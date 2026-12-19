@@ -580,11 +580,16 @@ var extensions = &script.Class{Name: "io.legado.app.help.JsExtensions", Methods:
 	},
 
 	"getCookie": func(c *script.Call) any {
-		k := env(c).e.Net.Cookies
-		if c.Null(1) {
-			return k.Get(c.Str(0))
+		t := env(c)
+		url := c.Str(0)
+		if !t.cookieURLAllowed(url) {
+			return ""
 		}
-		return k.GetKey(c.Str(0), c.Str(1))
+		k := t.e.Net.Cookies
+		if c.Null(1) {
+			return k.Get(url)
+		}
+		return k.GetKey(url, c.Str(1))
 	},
 	"getSource": func(c *script.Call) any { return sourceOf(env(c)) },
 

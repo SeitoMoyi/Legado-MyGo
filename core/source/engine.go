@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 
 	"legado-mygo/core/host"
@@ -103,6 +104,16 @@ func (e *Engine) task(ctx context.Context, src *model.BookSource) *task {
 func (t *task) fork(ctx context.Context) *task { return &task{e: t.e, ctx: ctx, src: t.src} }
 
 func (t *task) log(format string, a ...any) { t.say(true, format, a...) }
+
+// cookieURLAllowed confines script-visible cookie access to the registered
+// domain of the current book source. The HTTP client may still follow a source
+// request to a subdomain and manage its own response cookies.
+func (t *task) cookieURLAllowed(url string) bool {
+	if t == nil || t.src == nil || strings.TrimSpace(url) == "" {
+		return false
+	}
+	return strings.EqualFold(text.SubDomain(url), text.SubDomain(t.src.URL))
+}
 
 // say logs a line if show is set.
 func (t *task) say(show bool, format string, a ...any) {

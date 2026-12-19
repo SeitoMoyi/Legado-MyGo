@@ -260,4 +260,21 @@ func TestEPUB2And3WithImagePlaceholdersAndStore(t *testing.T) {
 	if b2.DurChapterIndex != 2 || b2.DurChapterPos != 42 {
 		t.Fatalf("progress lost on re-import: index=%d pos=%d", b2.DurChapterIndex, b2.DurChapterPos)
 	}
+
+	// Picker paths are copied into durable user data before being stored.
+	picked := filepath.Join(dir, "picked.txt")
+	if err := os.WriteFile(picked, []byte("第一章\n持久化测试正文"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	durable := filepath.Join(dir, "userdata")
+	b3, _, err := ImportToStorePersistent(db, picked, durable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b3.URL == picked || !strings.Contains(b3.URL, filepath.Join("userdata", "books")) {
+		t.Fatalf("book path was not persisted: %q", b3.URL)
+	}
+	if _, err := os.Stat(b3.URL); err != nil {
+		t.Fatalf("durable copy missing: %v", err)
+	}
 }

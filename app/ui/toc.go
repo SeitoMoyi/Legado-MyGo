@@ -16,7 +16,6 @@ func (a *App) tocPanelView(
 	onClose func(),
 	onSelect func(ch *model.Chapter),
 ) {
-	c := myui.Current()
 	reversed := myui.NewSignal(false)
 
 	ordered := myui.NewMemoFunc(func() []*model.Chapter {
@@ -43,10 +42,7 @@ func (a *App) tocPanelView(
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(s.Palette.Border),
-			s.Dynamic(func() s.Attr {
-				ins := c.SafeArea().Get()
-				return s.Padding(12+ins.Top, 16, 12, 16)
-			}),
+			s.Padding(12, 16),
 			s.Gap(8),
 		).Children(func() {
 			myui.Button("返回").Label("关闭目录").OnClick(onClose)
@@ -73,7 +69,7 @@ func (a *App) tocPanelView(
 			if a.cfg.Store != nil && item.BookURL != "" && item.URL != "" {
 				_, cached, _ = a.cfg.Store.Content(item)
 			}
-			myui.Row().Label("章节:" + item.Title).OnClick(func() {
+			myui.Row().Label("章节:"+item.Title).OnClick(func() {
 				onSelect(item)
 			}).Style(
 				s.Width(s.Fill),

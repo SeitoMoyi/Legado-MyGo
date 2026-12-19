@@ -207,7 +207,22 @@ func (a *App) toggleDetailShelf() {
 }
 
 func (a *App) detailView() {
-	c := myui.Current()
+	myui.Shortcut(0, myui.KeyEscape, func() {
+		if a.detailShowTOC.Peek() {
+			a.detailShowTOC.Set(false)
+			return
+		}
+		a.cancelDetail()
+		a.screen.Set(ScreenMain)
+	})
+	myui.Shortcut(0, myui.KeyBack, func() {
+		if a.detailShowTOC.Peek() {
+			a.detailShowTOC.Set(false)
+			return
+		}
+		a.cancelDetail()
+		a.screen.Set(ScreenMain)
+	})
 	myui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		myui.Show(a.detailShowTOC, func() {
 			b := a.detailBook.Peek()
@@ -234,10 +249,7 @@ func (a *App) detailView() {
 					s.Background(s.Palette.Surface),
 					s.BorderWidth(0, 0, 1, 0),
 					s.BorderColor(s.Palette.Border),
-					s.Dynamic(func() s.Attr {
-						ins := c.SafeArea().Get()
-						return s.Padding(12+ins.Top, 16, 12, 16)
-					}),
+					s.Padding(12, 16),
 					s.Gap(10),
 				).Children(func() {
 					myui.Button("返回").OnClick(func() {

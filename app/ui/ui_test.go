@@ -255,7 +255,7 @@ func TestSourceImportPasteFileAndToggle(t *testing.T) {
 	}
 
 	// 2. Toggle switch to disable the text source
-	if err := tt.Click("启用:本地测试书源"); err != nil {
+	if err := tt.Click("启用书源"); err != nil {
 		t.Fatalf("toggle source switch failed: %v", err)
 	}
 	tt.Frame()

@@ -159,35 +159,40 @@ func (a *App) stopSearch() {
 }
 
 func (a *App) searchView() {
-	c := myui.Current()
+	var searchHeader myui.Element
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Search header
-		myui.Row().Style(
+		myui.Row().Ref(&searchHeader).Style(
 			s.Width(s.Fill),
 			s.NoShrink(true),
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(s.Palette.Border),
-			s.Dynamic(func() s.Attr {
-				ins := c.SafeArea().Get()
-				return s.Padding(12+ins.Top, 16, 12, 16)
-			}),
+			s.Padding(12, 16),
 			s.Gap(8),
 		).Children(func() {
 			myui.TextInput(a.searchQuery).
 				Placeholder("输入书名或作者").
-				OnSubmit(func() { a.StartSearch(a.searchQuery.Peek()) }).
+				OnSubmit(func() {
+					searchHeader.Focus()
+					a.StartSearch(a.searchQuery.Peek())
+				}).
 				Label("搜索关键词").
 				Style(s.Grow(1), s.MinWidth(0))
 			myui.Show(a.searchBusy, func() {
 				myui.Button("停止").OnClick(func() { a.stopSearch() })
 			}, func() {
-				myui.PrimaryButton("搜索").OnClick(func() { a.StartSearch(a.searchQuery.Peek()) })
+				myui.PrimaryButton("搜索").OnClick(func() {
+					searchHeader.Focus()
+					a.StartSearch(a.searchQuery.Peek())
+				})
 			})
 		})
 
 		// Recent keywords chips
-		myui.Show(func() bool { return len(a.keywords.Get()) > 0 && len(a.searchResults.Get()) == 0 && !a.searchBusy.Get() }, func() {
+		myui.Show(func() bool {
+			return len(a.keywords.Get()) > 0 && len(a.searchResults.Get()) == 0 && !a.searchBusy.Get()
+		}, func() {
 			myui.Column().Style(s.Width(s.Fill), s.Padding(10, 16, 4, 16), s.Gap(6)).Children(func() {
 				myui.Text("最近搜索").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Row().Style(s.Wrap(true), s.GapX(6), s.GapY(6)).Children(func() {
@@ -262,7 +267,7 @@ func (a *App) searchView() {
 }
 
 func (a *App) searchResultRow(sb *model.SearchBook) {
-	myui.Column().Label("搜索结果:" + sb.Name).OnClick(func() {
+	myui.Column().Label("搜索结果:"+sb.Name).OnClick(func() {
 		a.openDetail(sb.Book(), false)
 	}).Style(
 		s.Width(s.Fill),
@@ -292,7 +297,7 @@ func (a *App) searchResultRow(sb *model.SearchBook) {
 		}
 		myui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		if sb.LatestChapterTitle != "" {
-			myui.Text("最新：" + sb.LatestChapterTitle).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
+			myui.Text("最新："+sb.LatestChapterTitle).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
 		}
 		if intro := strings.TrimSpace(sb.Intro); intro != "" {
 			myui.Text(intro).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))

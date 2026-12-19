@@ -398,11 +398,11 @@ func (rs *readerState) trustCertAndRetry() {
 }
 
 type layoutKey struct {
-	w, h        int
-	prefs       ReaderPrefs
-	fontVer     int
-	textVer     int
-	chapterIdx  int
+	w, h       int
+	prefs      ReaderPrefs
+	fontVer    int
+	textVer    int
+	chapterIdx int
 }
 
 func (a *App) readerView() {
@@ -441,6 +441,9 @@ func (a *App) readerView() {
 			// If scroll landed on the exact line already containing charPos (e.g. programmatic
 			// ScrollTo after mode switch or font resize), keep the finer charPos intact.
 			curPos := rs.charPos.Peek()
+			if sy >= int(rs.scrollState.MaxY())-1 && len(lay.Pages) > 0 && curPos >= lay.Pages[len(lay.Pages)-1].StartUTF16 {
+				return
+			}
 			if math.Abs(float64(lay.YForUTF16(curPos)-float32(sy))) < 2.0 {
 				return
 			}
@@ -458,22 +461,7 @@ func (a *App) readerView() {
 			rs.turnPage(1)
 		}
 	})
-	myui.Shortcut(0, myui.KeyPageDown, func() {
-		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
-			rs.turnPage(1)
-		}
-	})
-	myui.Shortcut(0, myui.KeySpace, func() {
-		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
-			rs.turnPage(1)
-		}
-	})
 	myui.Shortcut(0, myui.KeyLeft, func() {
-		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
-			rs.turnPage(-1)
-		}
-	})
-	myui.Shortcut(0, myui.KeyPageUp, func() {
 		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
 			rs.turnPage(-1)
 		}
@@ -633,11 +621,30 @@ func (a *App) readerPagedSurface() {
 				}
 			}
 		}
+	}).OnScroll(func(e myui.ScrollEvent) bool {
+		_, dy := e.Distance()
+		if dy > 0 {
+			rs.turnPage(1)
+		} else if dy < 0 {
+			rs.turnPage(-1)
+		}
+		return true
+	}).OnKey(func(e myui.KeyEvent) bool {
+		if rs.showTOC.Peek() || a.prefs.Peek().ScrollMode {
+			return false
+		}
+		switch e.Key {
+		case myui.KeyPageDown, myui.KeySpace, myui.KeyDown:
+			rs.turnPage(1)
+			return true
+		case myui.KeyPageUp, myui.KeyUp:
+			rs.turnPage(-1)
+			return true
+		}
+		return false
 	}).Draw(func(p *myui.Painter, r myui.Rect) {
 		prefs := a.prefs.Peek()
 		rt := LookupReaderTheme(prefs.ThemeID)
-		ins := c.SafeArea().Peek()
-
 		p.Fill(r, rt.BG, 0)
 
 		lay := rs.currentLayout()
@@ -647,9 +654,9 @@ func (a *App) readerPagedSurface() {
 		pgIdx := min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1)
 		pg := lay.Pages[pgIdx]
 
-		leftX := r.X + ins.Left + prefs.MarginX
-		topHeaderY := r.Y + ins.Top + 6
-		bodyTopY := r.Y + ins.Top + prefs.MarginY + 26
+		leftX := r.X + prefs.MarginX
+		topHeaderY := r.Y + 6
+		bodyTopY := r.Y + prefs.MarginY + 26
 
 		// Top subtle header (chapter title)
 		if ch := rs.currentChapter(); ch != nil {
@@ -658,7 +665,7 @@ func (a *App) readerPagedSurface() {
 		}
 		if rs.fromCache.Peek() {
 			badge := p.ShapeText("离线缓存", s.FontSize(10), 0)
-			p.Text(badge, r.X+r.W-ins.Right-prefs.MarginX-badge.Width, topHeaderY+1, rt.Muted)
+			p.Text(badge, r.X+r.W-prefs.MarginX-badge.Width, topHeaderY+1, rt.Muted)
 		}
 
 		// Body lines
@@ -675,7 +682,7 @@ func (a *App) readerPagedSurface() {
 		chNum := rs.chapterIdx.Peek() + 1
 		footerText := fmt.Sprintf("第 %d/%d 页 · 第 %d/%d 章", pgIdx+1, len(lay.Pages), chNum, totalChs)
 		foot := p.ShapeText(footerText, s.FontSize(11), 0)
-		p.Text(foot, r.X+r.W-ins.Right-prefs.MarginX-foot.Width, r.Y+r.H-ins.Bottom-20, rt.Muted)
+		p.Text(foot, r.X+r.W-prefs.MarginX-foot.Width, r.Y+r.H-20, rt.Muted)
 	})
 }
 
@@ -692,16 +699,29 @@ func (a *App) readerScrollSurface() {
 		scrollCanvas.Repaint()
 	})
 
-	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").Style(
+	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnKey(func(e myui.KeyEvent) bool {
+		step := c.Size().Peek().Height * 0.85
+		if step <= 0 {
+			step = 600
+		}
+		switch e.Key {
+		case myui.KeyPageDown, myui.KeySpace, myui.KeyDown:
+			rs.scrollState.ScrollTo(0, rs.scrollState.Y()+step)
+			return true
+		case myui.KeyPageUp, myui.KeyUp:
+			rs.scrollState.ScrollTo(0, rs.scrollState.Y()-step)
+			return true
+		}
+		return false
+	}).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).Children(func() {
 		myui.Column().Style(
 			s.Width(s.Fill),
 			s.Dynamic(func() s.Attr {
-				ins := c.SafeArea().Get()
 				prefs := a.prefs.Get()
-				return s.Padding(ins.Top+prefs.MarginY, ins.Right+prefs.MarginX, ins.Bottom+prefs.MarginY+24, ins.Left+prefs.MarginX)
+				return s.Padding(prefs.MarginY, prefs.MarginX, prefs.MarginY+24, prefs.MarginX)
 			}),
 			s.Gap(16),
 		).Children(func() {
@@ -780,7 +800,6 @@ func (a *App) readerScrollSurface() {
 }
 
 func (a *App) readerOverlaysView() {
-	c := myui.Current()
 	rs := a.reader
 	sliderVal := myui.NewSignal(float64(rs.chapterIdx.Peek()))
 
@@ -798,10 +817,7 @@ func (a *App) readerOverlaysView() {
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(0, 0, 1, 0),
 		s.BorderColor(s.Palette.Border),
-		s.Dynamic(func() s.Attr {
-			ins := c.SafeArea().Get()
-			return s.Padding(10+ins.Top, 14, 10, 14)
-		}),
+		s.Padding(10, 14),
 		s.Gap(10),
 	).Children(func() {
 		myui.Button("返回").Label("退出阅读").OnClick(func() {
@@ -841,10 +857,7 @@ func (a *App) readerOverlaysView() {
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1, 0, 0, 0),
 		s.BorderColor(s.Palette.Border),
-		s.Dynamic(func() s.Attr {
-			ins := c.SafeArea().Get()
-			return s.Padding(12, 16, 12+ins.Bottom, 16)
-		}),
+		s.Padding(12, 16),
 		s.Gap(10),
 	).Children(func() {
 		// Settings sheet when toggled open
@@ -924,13 +937,19 @@ func (a *App) readerTypographyControls() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 			myui.Text("行距").Style(s.Width(64), s.FontSize(13))
 			myui.Button("窄").Label("减小行距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.LineHeight = float32(math.Round(float64(p.LineHeight-0.1)*10) / 10); return p })
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+					p.LineHeight = float32(math.Round(float64(p.LineHeight-0.1)*10) / 10)
+					return p
+				})
 			})
 			myui.Text(func() string {
 				return fmt.Sprintf("%.1f", a.prefs.Get().LineHeight)
 			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
 			myui.Button("宽").Label("增大行距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.LineHeight = float32(math.Round(float64(p.LineHeight+0.1)*10) / 10); return p })
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+					p.LineHeight = float32(math.Round(float64(p.LineHeight+0.1)*10) / 10)
+					return p
+				})
 			})
 		})
 
@@ -974,7 +993,7 @@ func (a *App) readerTypographyControls() {
 			myui.Text("配色").Style(s.Width(64), s.FontSize(13))
 			for _, th := range ReaderThemes {
 				theme := th
-				myui.Button(theme.Label).Label("配色:" + theme.Label).OnClick(func() {
+				myui.Button(theme.Label).Label("配色:"+theme.Label).OnClick(func() {
 					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 						p.ThemeID = theme.ID
 						p.DarkUI = theme.Dark

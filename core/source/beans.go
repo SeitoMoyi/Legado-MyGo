@@ -412,13 +412,43 @@ func (cookies) JavaClass() *script.Class { return cookieClass }
 func ck(c *script.Call) *net.Cookies { return c.This.(cookies).t.e.Net.Cookies }
 
 var cookieClass = &script.Class{Name: "io.legado.app.help.http.CookieStore", Methods: map[string]script.Method{
-	"getCookie":     func(c *script.Call) any { return ck(c).Get(c.Str(0)) },
-	"getKey":        func(c *script.Call) any { return ck(c).GetKey(c.Str(0), c.Str(1)) },
-	"setCookie":     func(c *script.Call) any { ck(c).Set(c.Str(0), c.Opt(1, "")); return nil },
-	"replaceCookie": func(c *script.Call) any { ck(c).Replace(c.Str(0), c.Str(1)); return nil },
-	"removeCookie":  func(c *script.Call) any { ck(c).Remove(c.Str(0)); return nil },
-	"cookieToMap":   func(c *script.Call) any { return net.ParseCookies(c.Str(0)) },
-	"mapToCookie":   func(c *script.Call) any { return nilIfEmpty(net.FormatCookies(c.Strings(0))) },
+	"getCookie": func(c *script.Call) any {
+		url := c.Str(0)
+		if !c.This.(cookies).t.cookieURLAllowed(url) {
+			return ""
+		}
+		return ck(c).Get(url)
+	},
+	"getKey": func(c *script.Call) any {
+		url := c.Str(0)
+		if !c.This.(cookies).t.cookieURLAllowed(url) {
+			return ""
+		}
+		return ck(c).GetKey(url, c.Str(1))
+	},
+	"setCookie": func(c *script.Call) any {
+		url := c.Str(0)
+		if c.This.(cookies).t.cookieURLAllowed(url) {
+			ck(c).Set(url, c.Opt(1, ""))
+		}
+		return nil
+	},
+	"replaceCookie": func(c *script.Call) any {
+		url := c.Str(0)
+		if c.This.(cookies).t.cookieURLAllowed(url) {
+			ck(c).Replace(url, c.Str(1))
+		}
+		return nil
+	},
+	"removeCookie": func(c *script.Call) any {
+		url := c.Str(0)
+		if c.This.(cookies).t.cookieURLAllowed(url) {
+			ck(c).Remove(url)
+		}
+		return nil
+	},
+	"cookieToMap": func(c *script.Call) any { return net.ParseCookies(c.Str(0)) },
+	"mapToCookie": func(c *script.Call) any { return nilIfEmpty(net.FormatCookies(c.Strings(0))) },
 }}
 
 type cache struct{ t *task }

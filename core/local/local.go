@@ -3,8 +3,11 @@ package local
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -162,6 +165,66 @@ func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter,
 		return nil, nil, err
 	}
 	return book, chs, nil
+}
+
+// ImportToStorePersistent copies a picker-provided file into a durable user-data
+// directory before importing it. Android's document picker may return a path in
+// the application cache, which can be removed by the system at any time.
+// When userDataDir is empty this behaves like ImportToStore.
+func ImportToStorePersistent(db *store.Store, path, userDataDir string) (*model.Book, []*model.Chapter, error) {
+	if strings.TrimSpace(userDataDir) == "" {
+		return ImportToStore(db, path)
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("解析本地路径失败：%w", err)
+	}
+	root, err := filepath.Abs(userDataDir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("解析用户数据目录失败：%w", err)
+	}
+	booksDir := filepath.Join(root, "books")
+	if err := os.MkdirAll(booksDir, 0o755); err != nil {
+		return nil, nil, fmt.Errorf("创建本地书籍目录失败：%w", err)
+	}
+	// Keep files already in the durable directory stable across re-imports.
+	if rel, relErr := filepath.Rel(booksDir, abs); relErr == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return ImportToStore(db, abs)
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("打开本地文件失败：%w", err)
+	}
+	if info.IsDir() {
+		return nil, nil, errors.New("不能导入目录，请选择 TXT 或 EPUB 文件")
+	}
+	h := sha256.Sum256([]byte(abs))
+	name := hex.EncodeToString(h[:6]) + "-" + filepath.Base(abs)
+	durable := filepath.Join(booksDir, name)
+	if err := copyFile(abs, durable, info.Mode().Perm()); err != nil {
+		return nil, nil, err
+	}
+	return ImportToStore(db, durable)
+}
+
+func copyFile(src, dst string, mode os.FileMode) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return fmt.Errorf("读取本地书籍失败：%w", err)
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+	if err != nil {
+		return fmt.Errorf("保存本地书籍失败：%w", err)
+	}
+	if _, err = io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return fmt.Errorf("复制本地书籍失败：%w", err)
+	}
+	if err = out.Close(); err != nil {
+		return fmt.Errorf("关闭本地书籍失败：%w", err)
+	}
+	return nil
 }
 
 // cleanBookName strips the file extension and trims whitespace.

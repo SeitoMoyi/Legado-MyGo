@@ -8,7 +8,6 @@ import (
 )
 
 func (a *App) settingsView() {
-	c := myui.Current()
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Header
 		myui.Row().Style(
@@ -17,10 +16,7 @@ func (a *App) settingsView() {
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(s.Palette.Border),
-			s.Dynamic(func() s.Attr {
-				ins := c.SafeArea().Get()
-				return s.Padding(12+ins.Top, 16, 12, 16)
-			}),
+			s.Padding(12, 16),
 		).Children(func() {
 			myui.Text("设置").Style(s.FontSize(18), s.FontWeight(s.Bold))
 		})
@@ -68,14 +64,14 @@ func (a *App) settingsView() {
 			).Children(func() {
 				myui.Text("数据与安全").Style(s.FontSize(16), s.FontWeight(s.Semibold))
 				if a.cfg.DBPath != "" {
-					myui.Text("数据库位置：" + a.cfg.DBPath).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					myui.Text("数据库位置："+a.cfg.DBPath).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				}
 				myui.Text(func() string {
 					return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				if a.cfg.SecretsNote != nil {
 					if note := a.cfg.SecretsNote(); note != "" {
-						myui.Text("凭据存储：" + note).Style(s.FontSize(12), s.TextColor(s.Palette.Warning))
+						myui.Text("凭据存储："+note).Style(s.FontSize(12), s.TextColor(s.Palette.Warning))
 					}
 				}
 				myui.Text("HTTPS 坏证书默认拦截，可在书籍详情中针对单个书源放行。").Style(

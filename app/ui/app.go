@@ -44,6 +44,7 @@ type Config struct {
 	Store       *store.Store
 	Engine      *source.Engine
 	DBPath      string
+	UserDataDir string
 	PickFiles   func(title string, exts []string) ([]string, error)
 	OnTheme     func(dark bool)
 	SplitDash   bool
@@ -71,9 +72,9 @@ type App struct {
 	fontVersion *myui.Signal[int]
 
 	// Bookshelf
-	books         *myui.Signal[[]*model.Book]
-	shelfBusy     *myui.Signal[bool]
-	shelfStatus   *myui.Signal[string]
+	books       *myui.Signal[[]*model.Book]
+	shelfBusy   *myui.Signal[bool]
+	shelfStatus *myui.Signal[string]
 
 	// Sources
 	sources       *myui.Signal[[]*model.BookSource]
@@ -253,8 +254,12 @@ func (a *App) View() {
 	myui.Box().Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
-		s.Background(s.Palette.Background),
-		s.TextColor(s.Palette.Text),
+		s.Dynamic(func() s.Attr {
+			if a.screen.Get() == ScreenReader {
+				return s.Of(s.Background(LookupReaderTheme(a.prefs.Get().ThemeID).BG), s.TextColor(LookupReaderTheme(a.prefs.Get().ThemeID).FG))
+			}
+			return s.Of(s.Background(s.Palette.Background), s.TextColor(s.Palette.Text))
+		}),
 	).Children(func() {
 		myui.Dynamic(func() {
 			switch a.screen.Get() {
@@ -295,7 +300,6 @@ func (a *App) mainShellView() {
 }
 
 func (a *App) sidebarView() {
-	c := myui.Current()
 	myui.Column().Style(
 		s.Width(204),
 		s.NoShrink(true),
@@ -303,10 +307,7 @@ func (a *App) sidebarView() {
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(s.Palette.Border),
-		s.Dynamic(func() s.Attr {
-			ins := c.SafeArea().Get()
-			return s.Padding(16+ins.Top, 12, 16+ins.Bottom, 12+ins.Left)
-		}),
+		s.Padding(16, 12),
 		s.Gap(6),
 	).Children(func() {
 		myui.Column().Style(s.Padding(4, 8, 12, 8), s.Gap(2)).Children(func() {
@@ -340,7 +341,7 @@ func (a *App) sidebarView() {
 }
 
 func (a *App) navItem(tab Tab, label string) {
-	myui.Button(label).Label("导航:" + label).OnClick(func() {
+	myui.Button(label).Label("导航:"+label).OnClick(func() {
 		a.tab.Set(tab)
 	}).Style(
 		s.Width(s.Fill),
@@ -364,17 +365,13 @@ func (a *App) navItem(tab Tab, label string) {
 }
 
 func (a *App) bottomNavView() {
-	c := myui.Current()
 	myui.Row().Style(
 		s.Width(s.Fill),
 		s.NoShrink(true),
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1, 0, 0, 0),
 		s.BorderColor(s.Palette.Border),
-		s.Dynamic(func() s.Attr {
-			ins := c.SafeArea().Get()
-			return s.Padding(6, 8, 6+ins.Bottom, 8)
-		}),
+		s.Padding(6, 8),
 		s.Gap(4),
 	).Children(func() {
 		for _, item := range []struct {
@@ -387,7 +384,7 @@ func (a *App) bottomNavView() {
 			{TabSettings, "设置"},
 		} {
 			t, lbl := item.tab, item.label
-			myui.Button(lbl).Label("底部:" + lbl).OnClick(func() {
+			myui.Button(lbl).Label("底部:"+lbl).OnClick(func() {
 				a.tab.Set(t)
 			}).Style(
 				s.Grow(1),

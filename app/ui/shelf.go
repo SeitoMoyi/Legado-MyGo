@@ -39,7 +39,7 @@ func (a *App) ImportLocalFiles(paths []string) {
 			if p == "" {
 				continue
 			}
-			_, _, err := local.ImportToStore(a.cfg.Store, p)
+			_, _, err := local.ImportToStorePersistent(a.cfg.Store, p, a.cfg.UserDataDir)
 			if err != nil {
 				errs = append(errs, fmt.Sprintf("%s：%s", filepath.Base(p), err.Error()))
 				continue
@@ -153,7 +153,6 @@ func (a *App) removeFromShelf(b *model.Book) {
 }
 
 func (a *App) shelfView() {
-	c := myui.Current()
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Top header bar
 		myui.Row().Style(
@@ -162,10 +161,7 @@ func (a *App) shelfView() {
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(s.Palette.Border),
-			s.Dynamic(func() s.Attr {
-				ins := c.SafeArea().Get()
-				return s.Padding(12+ins.Top, 16, 12, 16)
-			}),
+			s.Padding(12, 16),
 			s.Gap(8),
 		).Children(func() {
 			myui.Text("书架").Style(s.FontSize(18), s.FontWeight(s.Bold))
@@ -258,7 +254,7 @@ func (a *App) shelfBookRow(b *model.Book) {
 		s.Gap(12),
 	).Children(func() {
 		// Main clickable area opens reader directly.
-		myui.Column().Label("打开书籍:" + b.Name).OnClick(func() {
+		myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
 			a.openReaderFromShelf(b)
 		}).Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
 			myui.Row().Style(s.Gap(8)).Children(func() {

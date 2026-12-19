@@ -68,11 +68,12 @@ func main() {
 		eng.Host.Secrets = secrets
 
 		app = appui.New(appui.Config{
-			Store:      db,
-			Engine:     eng,
-			DBPath:     dbPath,
-			SplitDash:  fonts.NeedsDashSplit(),
-			FontFamily: fonts.ReaderFont,
+			Store:       db,
+			Engine:      eng,
+			DBPath:      dbPath,
+			UserDataDir: dataDir,
+			SplitDash:   fonts.NeedsDashSplit(),
+			FontFamily:  fonts.ReaderFont,
 			OnTheme: func(dark bool) {
 				if dark {
 					mygo.Theme.SetSource(mygo.ThemeDark)
@@ -92,6 +93,21 @@ func main() {
 			app.Toast("未检测到系统凭据服务，登录凭据仅在本次运行中临时保留", true)
 		}
 
+		// File associations and command-line arguments can describe the same file.
+		// De-duplicate by canonical path so one open action imports only once.
+		seenFiles := make(map[string]struct{})
+		importLocalOnce := func(path string) {
+			abs, err := filepath.Abs(path)
+			if err != nil {
+				abs = path
+			}
+			if _, ok := seenFiles[abs]; ok {
+				return
+			}
+			seenFiles[abs] = struct{}{}
+			app.ImportLocalFiles([]string{abs})
+		}
+
 		fonts.InitAsync(app.NotifyFontReady)
 
 		// Handle files opened via OS file associations / Android share.
@@ -106,7 +122,7 @@ func main() {
 					}
 				}
 			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
-				app.ImportLocalFiles([]string{path})
+				importLocalOnce(path)
 			}
 		})
 
@@ -132,8 +148,8 @@ func main() {
 				initBooks = append(initBooks, arg)
 			}
 		}
-		if len(initBooks) > 0 {
-			app.ImportLocalFiles(initBooks)
+		for _, path := range initBooks {
+			importLocalOnce(path)
 		}
 
 		// Optional automated desktop screenshot hook for verification scripts.
