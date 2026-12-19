@@ -1,0 +1,260 @@
+[
+ {
+  "doc": "{\"code\":0,\"ok\":true,\"none\":null,\"msg\":\"a/b \\\"q\\\" \\u4e2d\\n\",\"price\":1.50,\"big\":12345678901234567890,\"f\":1e10,\"long\":1700000000000,\n\"data\":{\"list\":[{\"id\":1,\"name\":\"甲\",\"tags\":[\"x\",\"y\"],\"author\":{\"name\":\"A\"},\"n\":\"10\"},{\"id\":2,\"name\":\"乙\",\"tags\":[],\"author\":null},{\"id\":3,\"name\":\"丙\",\"vip\":true,\"price\":3.5,\"n\":10}],\"total\":3,\"my key\":\"k\",\"a.b\":\"dot\",\"empty\":[],\"eo\":{}},\n\"nums\":[3,1,2],\"strs\":[\"b\",\"a\"],\"nested\":[[1,2],[3,[4]]],\"list\":[{\"id\":9}]}",
+  "queries": [
+   "$",
+   "$.code",
+   "code",
+   "data.list",
+   "$.data.list",
+   "$.data.list[*].name",
+   "$.data.list[0].name",
+   "$.data.list[-1].name",
+   "$.data.list[0,2].id",
+   "$.data.list[0:2].id",
+   "$.data.list[1:].id",
+   "$.data.list[:1].id",
+   "$.data.list[-2:].id",
+   "$.data.list[:-1].id",
+   "$.data.list[9].id",
+   "$.data.list[9]",
+   "$.data.list[*]",
+   "$.data.list[*].author.name",
+   "$.data.list[0].author",
+   "$.data.list[1].author",
+   "$.data.list[*].nope",
+   "$.data.nope",
+   "$.data.nope.x",
+   "$.nope",
+   "$.none",
+   "$.none.x",
+   "$.ok",
+   "$.msg",
+   "$.price",
+   "$.big",
+   "$.f",
+   "$.long",
+   "$..name",
+   "$..id",
+   "$..list",
+   "$..list[0].id",
+   "$..list[*].id",
+   "$..[0].id",
+   "$..[0]",
+   "$..[*].id",
+   "$..author.name",
+   "$..*",
+   "$.data.*",
+   "$.*",
+   "$.data['my key']",
+   "$['data']['a.b']",
+   "$.data['total','my key']",
+   "$.data.list[*]['id','name']",
+   "$['code','ok']",
+   "$.data[\"total\"]",
+   "$.data.list[?(@.id==2)].name",
+   "$.data.list[?(@.id>1)].name",
+   "$.data.list[?(@.id>=1 && @.vip)].name",
+   "$.data.list[?(@.vip==true)].name",
+   "$.data.list[?(@.vip!=true)].name",
+   "$.data.list[?(!@.vip)].name",
+   "$.data.list[?(@.name=='甲')].id",
+   "$.data.list[?(@.name==\"甲\" || @.id==3)].id",
+   "$.data.list[?(@.name=~/[甲乙]/)].id",
+   "$.data.list[?(@.name =~ /.*X.*/i)].id",
+   "$.data.list[?(@.id in [1,3])].id",
+   "$.data.list[?(@.id nin [1,3])].id",
+   "$.data.list[?(@.tags contains 'x')].id",
+   "$.data.list[?(@.tags size 2)].id",
+   "$.data.list[?(@.tags empty true)].id",
+   "$.data.list[?(@.author)].id",
+   "$.data.list[?(@.author.name)].id",
+   "$.data.list[?(@.author==null)].id",
+   "$.data.list[?(@.n==10)].id",
+   "$.data.list[?(@.n=='10')].id",
+   "$.data.list[?(@.n===10)].id",
+   "$.data.list[?(@.price<4)].id",
+   "$.data.list[?(@.id == $.nums[0])].name",
+   "$.data.list[?(@.id)]",
+   "$.data.list[?(@.id==1)]",
+   "$.data.list[?(@.tags anyof ['y'])].id",
+   "$.data.list[?(@.tags subsetof ['x','y','z'])].id",
+   "$.data.list[?(@.tags noneof ['x'])].id",
+   "$.data.list[?(@.id=1)].id",
+   "$.data.list[?(@.name)][0]",
+   "$.data[?(@.id==1)]",
+   "$..[?(@.id==1)].name",
+   "$..[?(@.id==9)]",
+   "$.nums[?(@>1)]",
+   "$.strs[?(@=='a')]",
+   "$.data.list.length()",
+   "$.data.list.size()",
+   "$..id.length()",
+   "$.nums.min()",
+   "$.nums.max()",
+   "$.nums.sum()",
+   "$.nums.avg()",
+   "$.nums.stddev()",
+   "$.strs.concat()",
+   "$.data.keys()",
+   "$.nums.first()",
+   "$.nums.last()",
+   "$.nums.index(1)",
+   "$.concat($.msg,\"x\")",
+   "$.sum($.nums[0],$.nums[1])",
+   "$.data.list[0].name.length()",
+   "$.data.empty",
+   "$.data.eo",
+   "$.data.empty[*]",
+   "$.data.empty[0]",
+   "$.nested",
+   "$.nested[1][1][0]",
+   "$.nested[*][0]",
+   "$.nested[*]",
+   "$.data.list.name",
+   "$.code.x",
+   "$.nums[*].x",
+   "$.nums[0].x",
+   "$.",
+   "$..",
+   "$.data.",
+   "$data",
+   "$.data.list[",
+   "$.data.list[a]",
+   "$.data.list[?(@.id>)]",
+   "$.foo()",
+   "$.data.list[*].tags[*]",
+   "$.data.list[*].tags[0]",
+   "$.data.list[ 0 ].id",
+   "$.data.list[ * ].id",
+   "$.data. list",
+   " $.code ",
+   "$.data.list[0].tags",
+   "$.data.list[0]",
+   "$.data.list[0,9].id",
+   "$.data.list[*].length()",
+   "$..tags[*]",
+   "$..tags",
+   "$.data.list[?(@.name.length() > 0)].id",
+   "$.data.list[?(@['name']=='甲')].id",
+   "$.data.list[?((@.id==1 || @.id==2) && @.name=='乙')].id",
+   "$.data.list[?(@.id==1||@.id==2)].id",
+   "$.data.list[?(!(@.id==1))].id",
+   "@.code",
+   "$.data.list[1:9].id",
+   "$.data.list[2:1].id"
+  ]
+ },
+ {
+  "doc": "{a:1,'b':\"x\",c:hello world,d:[1,2,],}",
+  "queries": [
+   "$",
+   "$.a",
+   "$.b",
+   "$.c",
+   "$.d"
+  ]
+ },
+ {
+  "doc": "[{\"a\":1},{\"a\":2}]",
+  "queries": [
+   "$",
+   "$[0].a",
+   "$[*].a",
+   "$.a",
+   "$..a",
+   "[0].a",
+   "$.length()",
+   "$[1]"
+  ]
+ },
+ {
+  "doc": "{\"a\":\"line1\nline2\tz\"}",
+  "queries": [
+   "$.a"
+  ]
+ },
+ {
+  "doc": "{\"a\":1}trailing",
+  "queries": [
+   "$.a"
+  ]
+ },
+ {
+  "doc": "{\"a\":007,\"b\":-1.5E3,\"c\":0.1234567890123456789,\"d\":1.0,\"e\":100000000.5,\"f\":-0}",
+  "queries": [
+   "$.a",
+   "$.b",
+   "$.c",
+   "$.d",
+   "$.e",
+   "$.f"
+  ]
+ },
+ {
+  "doc": "\"str\"",
+  "queries": [
+   "$"
+  ]
+ },
+ {
+  "doc": "123",
+  "queries": [
+   "$",
+   "$.a"
+  ]
+ },
+ {
+  "doc": "not json",
+  "queries": [
+   "$"
+  ]
+ },
+ {
+  "doc": "",
+  "queries": [
+   "$"
+  ]
+ },
+ {
+  "doc": "{\"a\":[{\"b\":\"x/y\",\"c\":null,\"d\":1.0,\"e\":\"é< >\"}]}",
+  "queries": [
+   "$.a",
+   "$.a[0]",
+   "$"
+  ]
+ },
+ {
+  "doc": "{\"a\":{\"0\":\"z\"},\"1\":{\"b\":2}}",
+  "queries": [
+   "$.a.0",
+   "$.1.b",
+   "$.a['0']",
+   "$.a[0]"
+  ]
+ },
+ {
+  "doc": "{\"a\":tru,\"b\":nul, \"c\": 12ab}",
+  "queries": [
+   "$"
+  ]
+ },
+ {
+  "doc": "{\"a\":\"x\\qy\\/\"}",
+  "queries": [
+   "$.a"
+  ]
+ },
+ {
+  "doc": "{\"a\" 1}",
+  "queries": [
+   "$"
+  ]
+ },
+ {
+  "doc": "[1,2",
+  "queries": [
+   "$"
+  ]
+ }
+]

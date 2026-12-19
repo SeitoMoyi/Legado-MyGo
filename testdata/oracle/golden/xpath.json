@@ -1,0 +1,1725 @@
+[
+  [
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ],
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第1章",
+        "第1章"
+      ],
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ],
+      [
+        "el",
+        "第3章",
+        "第3章"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ],
+      [
+        "val",
+        "/2",
+        "/2"
+      ],
+      [
+        "val",
+        "/3",
+        "/3"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ],
+      [
+        "val",
+        "/2",
+        "/2"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ],
+      [
+        "el",
+        "尾",
+        "尾"
+      ],
+      [
+        "el",
+        "第3章",
+        "第3章"
+      ],
+      [
+        "el",
+        "10.5",
+        "10.5"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/2",
+        "/2"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ],
+      [
+        "el",
+        "第3章",
+        "第3章"
+      ]
+    ],
+    [
+      [
+        "val",
+        "c1",
+        "c1"
+      ],
+      [
+        "val",
+        "c2",
+        "c2"
+      ],
+      [
+        "val",
+        "c2 x",
+        "c2 x"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<a href=\"/1\" title=\"t1\">第1章</a>",
+        "<a href=\"/1\" title=\"t1\">第1章</a>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "标题",
+        "标题"
+      ]
+    ],
+    [
+      [
+        "el",
+        "甲",
+        "甲"
+      ],
+      [
+        "el",
+        "乙",
+        "乙"
+      ],
+      [
+        "el",
+        "丁",
+        "丁"
+      ],
+      [
+        "el",
+        "戊",
+        "戊"
+      ]
+    ],
+    [
+      [
+        "el",
+        "乙",
+        "乙"
+      ]
+    ],
+    [
+      [
+        "el",
+        "标题",
+        "标题"
+      ],
+      [
+        "el",
+        "副",
+        "副"
+      ],
+      [
+        "el",
+        "第1章",
+        "第1章"
+      ],
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ],
+      [
+        "el",
+        "尾",
+        "尾"
+      ],
+      [
+        "el",
+        "第3章",
+        "第3章"
+      ],
+      [
+        "el",
+        "10.5",
+        "10.5"
+      ],
+      [
+        "el",
+        "",
+        ""
+      ],
+      [
+        "el",
+        "甲",
+        "甲"
+      ],
+      [
+        "el",
+        "乙",
+        "乙"
+      ],
+      [
+        "el",
+        "丙",
+        "丙"
+      ],
+      [
+        "el",
+        "丁",
+        "丁"
+      ],
+      [
+        "el",
+        "戊",
+        "戊"
+      ],
+      [
+        "el",
+        "2024-01-02",
+        "2024-01-02"
+      ],
+      [
+        "el",
+        "散文本",
+        "散文本"
+      ]
+    ],
+    [
+      [
+        "el",
+        "甲",
+        "甲"
+      ],
+      [
+        "el",
+        "戊",
+        "戊"
+      ],
+      [
+        "el",
+        "二",
+        "二"
+      ]
+    ],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "val",
+        "甲 乙丙丁",
+        "甲 乙丙丁"
+      ],
+      [
+        "val",
+        "戊",
+        "戊"
+      ],
+      [
+        "val",
+        "",
+        ""
+      ],
+      [
+        "val",
+        "二",
+        "二"
+      ]
+    ],
+    [
+      [
+        "val",
+        "甲<br>\n乙<b>丙</b>丁",
+        "甲<br>\n乙<b>丙</b>丁"
+      ],
+      [
+        "val",
+        "二",
+        "二"
+      ]
+    ],
+    [
+      [
+        "val",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>"
+      ],
+      [
+        "val",
+        "<p>二</p>",
+        "<p>二</p>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "10.5",
+        "10.5"
+      ]
+    ],
+    [
+      [
+        "val",
+        "2024",
+        "2024"
+      ]
+    ],
+    [
+      [
+        "val",
+        "box a",
+        "box a"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ],
+      [
+        "val",
+        "in",
+        "in"
+      ],
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ],
+      [
+        "val",
+        "/2",
+        "/2"
+      ],
+      [
+        "val",
+        "/3",
+        "/3"
+      ]
+    ],
+    [
+      [
+        "val",
+        "a.png",
+        "a.png"
+      ]
+    ],
+    [
+      [
+        "val",
+        "c1",
+        "c1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "c1",
+        "c1"
+      ],
+      [
+        "val",
+        "c2",
+        "c2"
+      ],
+      [
+        "val",
+        "c2 x",
+        "c2 x"
+      ]
+    ],
+    [
+      [
+        "val",
+        "c2 x",
+        "c2 x"
+      ],
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "val",
+        "/3",
+        "/3"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/2",
+        "/2"
+      ]
+    ],
+    [
+      [
+        "val",
+        "box",
+        "box"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<h1>标题 <small>副</small></h1>",
+        "<h1>标题 <small>副</small></h1>"
+      ],
+      [
+        "el",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>"
+      ],
+      [
+        "el",
+        "<body>\n <div id=\"main\" class=\"box a\">\n  <h1>标题 <small>副</small></h1>\n  <ul>\n   <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n   <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n   <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n   <li>10.5</li>\n  </ul>\n  <p>甲<br>\n   乙<b>丙</b>丁</p>\n  <p class=\"p2\">戊</p>\n  <p></p><span>2024-01-02</span> 散文本\n </div>\n <div class=\"box\">\n  <p>二</p><img src=\"a.png\">\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td>3</td>\n     <td>4</td>\n    </tr>\n   </tbody>\n  </table>\n  <div class=\"in\">\n   in\n   <div>\n    nest\n   </div>\n  </div>\n </div>\n <script>var y=2;</script>\n</body>",
+        "<body>\n <div id=\"main\" class=\"box a\">\n  <h1>标题 <small>副</small></h1>\n  <ul>\n   <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n   <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n   <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n   <li>10.5</li>\n  </ul>\n  <p>甲<br>\n   乙<b>丙</b>丁</p>\n  <p class=\"p2\">戊</p>\n  <p></p><span>2024-01-02</span> 散文本\n </div>\n <div class=\"box\">\n  <p>二</p><img src=\"a.png\">\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td>3</td>\n     <td>4</td>\n    </tr>\n   </tbody>\n  </table>\n  <div class=\"in\">\n   in\n   <div>\n    nest\n   </div>\n  </div>\n </div>\n <script>var y=2;</script>\n</body>"
+      ],
+      [
+        "el",
+        "<html>\n <head>\n  <title>书名</title>\n  <script>var x=\"1\";</script>\n </head>\n <body>\n  <div id=\"main\" class=\"box a\">\n   <h1>标题 <small>副</small></h1>\n   <ul>\n    <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n    <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n    <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n    <li>10.5</li>\n   </ul>\n   <p>甲<br>\n    乙<b>丙</b>丁</p>\n   <p class=\"p2\">戊</p>\n   <p></p><span>2024-01-02</span> 散文本\n  </div>\n  <div class=\"box\">\n   <p>二</p><img src=\"a.png\">\n   <table>\n    <tbody>\n     <tr>\n      <td>1</td>\n      <td>2</td>\n     </tr>\n     <tr>\n      <td>3</td>\n      <td>4</td>\n     </tr>\n    </tbody>\n   </table>\n   <div class=\"in\">\n    in\n    <div>\n     nest\n    </div>\n   </div>\n  </div>\n  <script>var y=2;</script>\n </body>\n</html>",
+        "<html>\n <head>\n  <title>书名</title>\n  <script>var x=\"1\";</script>\n </head>\n <body>\n  <div id=\"main\" class=\"box a\">\n   <h1>标题 <small>副</small></h1>\n   <ul>\n    <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n    <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n    <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n    <li>10.5</li>\n   </ul>\n   <p>甲<br>\n    乙<b>丙</b>丁</p>\n   <p class=\"p2\">戊</p>\n   <p></p><span>2024-01-02</span> 散文本\n  </div>\n  <div class=\"box\">\n   <p>二</p><img src=\"a.png\">\n   <table>\n    <tbody>\n     <tr>\n      <td>1</td>\n      <td>2</td>\n     </tr>\n     <tr>\n      <td>3</td>\n      <td>4</td>\n     </tr>\n    </tbody>\n   </table>\n   <div class=\"in\">\n    in\n    <div>\n     nest\n    </div>\n   </div>\n  </div>\n  <script>var y=2;</script>\n </body>\n</html>"
+      ],
+      [
+        "el",
+        "<small>副</small>",
+        "<small>副</small>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/3",
+        "/3"
+      ],
+      [
+        "val",
+        "/1",
+        "/1"
+      ],
+      [
+        "val",
+        "/2",
+        "/2"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<div class=\"in\">\n in\n <div>\n  nest\n </div>\n</div>",
+        "<div class=\"in\">\n in\n <div>\n  nest\n </div>\n</div>"
+      ],
+      [
+        "el",
+        "<div>\n nest\n</div>",
+        "<div>\n nest\n</div>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "标题",
+        "标题"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<p>二</p>",
+        "<p>二</p>"
+      ],
+      [
+        "el",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>"
+      ],
+      [
+        "el",
+        "<p class=\"p2\">戊</p>",
+        "<p class=\"p2\">戊</p>"
+      ],
+      [
+        "el",
+        "<p></p>",
+        "<p></p>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<p>二</p>",
+        "<p>二</p>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1/3",
+        "/1/3"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<V>\n /2\n</V>",
+        "<V>\n /2\n</V>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第1章",
+        "第1章"
+      ],
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ]
+    ],
+    [
+      [
+        "val",
+        "4",
+        "4"
+      ]
+    ],
+    [
+      [
+        "val",
+        "2",
+        "2"
+      ]
+    ],
+    [
+      [
+        "val",
+        "第1章-第2章",
+        "第1章-第2章"
+      ]
+    ],
+    [
+      [
+        "val",
+        "标",
+        "标"
+      ]
+    ],
+    [
+      [
+        "val",
+        "1章",
+        "1章"
+      ]
+    ],
+    [
+      [
+        "val",
+        "第1",
+        "第1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "1",
+        "1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "2024",
+        "2024"
+      ]
+    ],
+    [
+      [
+        "val",
+        "02",
+        "02"
+      ]
+    ],
+    [
+      [
+        "val",
+        "2024-01",
+        "2024-01"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ],
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ],
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ]
+    ],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "el",
+        "<td>3</td>",
+        "<td>3</td>"
+      ],
+      [
+        "el",
+        "<td>4</td>",
+        "<td>4</td>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "2",
+        "2"
+      ],
+      [
+        "el",
+        "3",
+        "3"
+      ],
+      [
+        "el",
+        "4",
+        "4"
+      ]
+    ],
+    [
+      [
+        "el",
+        "3",
+        "3"
+      ]
+    ],
+    [
+      [
+        "el",
+        "2",
+        "2"
+      ],
+      [
+        "el",
+        "4",
+        "4"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<td>2</td>",
+        "<td>2</td>"
+      ],
+      [
+        "el",
+        "<td>4</td>",
+        "<td>4</td>"
+      ]
+    ],
+    [],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "el",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>"
+      ],
+      [
+        "el",
+        "<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>",
+        "<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "box a",
+        "box a"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<html>\n <head>\n  <title>书名</title>\n  <script>var x=\"1\";</script>\n </head>\n <body>\n  <div id=\"main\" class=\"box a\">\n   <h1>标题 <small>副</small></h1>\n   <ul>\n    <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n    <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n    <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n    <li>10.5</li>\n   </ul>\n   <p>甲<br>\n    乙<b>丙</b>丁</p>\n   <p class=\"p2\">戊</p>\n   <p></p><span>2024-01-02</span> 散文本\n  </div>\n  <div class=\"box\">\n   <p>二</p><img src=\"a.png\">\n   <table>\n    <tbody>\n     <tr>\n      <td>1</td>\n      <td>2</td>\n     </tr>\n     <tr>\n      <td>3</td>\n      <td>4</td>\n     </tr>\n    </tbody>\n   </table>\n   <div class=\"in\">\n    in\n    <div>\n     nest\n    </div>\n   </div>\n  </div>\n  <script>var y=2;</script>\n </body>\n</html>",
+        "<html>\n <head>\n  <title>书名</title>\n  <script>var x=\"1\";</script>\n </head>\n <body>\n  <div id=\"main\" class=\"box a\">\n   <h1>标题 <small>副</small></h1>\n   <ul>\n    <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n    <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n    <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n    <li>10.5</li>\n   </ul>\n   <p>甲<br>\n    乙<b>丙</b>丁</p>\n   <p class=\"p2\">戊</p>\n   <p></p><span>2024-01-02</span> 散文本\n  </div>\n  <div class=\"box\">\n   <p>二</p><img src=\"a.png\">\n   <table>\n    <tbody>\n     <tr>\n      <td>1</td>\n      <td>2</td>\n     </tr>\n     <tr>\n      <td>3</td>\n      <td>4</td>\n     </tr>\n    </tbody>\n   </table>\n   <div class=\"in\">\n    in\n    <div>\n     nest\n    </div>\n   </div>\n  </div>\n  <script>var y=2;</script>\n </body>\n</html>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<body>\n <div id=\"main\" class=\"box a\">\n  <h1>标题 <small>副</small></h1>\n  <ul>\n   <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n   <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n   <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n   <li>10.5</li>\n  </ul>\n  <p>甲<br>\n   乙<b>丙</b>丁</p>\n  <p class=\"p2\">戊</p>\n  <p></p><span>2024-01-02</span> 散文本\n </div>\n <div class=\"box\">\n  <p>二</p><img src=\"a.png\">\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td>3</td>\n     <td>4</td>\n    </tr>\n   </tbody>\n  </table>\n  <div class=\"in\">\n   in\n   <div>\n    nest\n   </div>\n  </div>\n </div>\n <script>var y=2;</script>\n</body>",
+        "<body>\n <div id=\"main\" class=\"box a\">\n  <h1>标题 <small>副</small></h1>\n  <ul>\n   <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n   <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n   <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n   <li>10.5</li>\n  </ul>\n  <p>甲<br>\n   乙<b>丙</b>丁</p>\n  <p class=\"p2\">戊</p>\n  <p></p><span>2024-01-02</span> 散文本\n </div>\n <div class=\"box\">\n  <p>二</p><img src=\"a.png\">\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td>3</td>\n     <td>4</td>\n    </tr>\n   </tbody>\n  </table>\n  <div class=\"in\">\n   in\n   <div>\n    nest\n   </div>\n  </div>\n </div>\n <script>var y=2;</script>\n</body>"
+      ],
+      [
+        "el",
+        "<div class=\"in\">\n in\n <div>\n  nest\n </div>\n</div>",
+        "<div class=\"in\">\n in\n <div>\n  nest\n </div>\n</div>"
+      ],
+      [
+        "el",
+        "<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>",
+        "<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "main",
+        "main"
+      ],
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      [
+        "val",
+        "",
+        ""
+      ],
+      [
+        "val",
+        "",
+        ""
+      ],
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "val",
+        "foo:bar",
+        "foo:bar"
+      ]
+    ],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ],
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "var x=\"1\";",
+        "var x=\"1\";"
+      ],
+      [
+        "el",
+        "var y=2;",
+        "var y=2;"
+      ]
+    ],
+    [
+      [
+        "val",
+        "var y=2;",
+        "var y=2;"
+      ]
+    ],
+    [
+      [
+        "val",
+        "3.0",
+        "3.0"
+      ]
+    ],
+    [
+      [
+        "val",
+        "1.5",
+        "1.5"
+      ]
+    ],
+    [
+      [
+        "val",
+        "3.0",
+        "3.0"
+      ]
+    ],
+    [
+      [
+        "val",
+        "6.0",
+        "6.0"
+      ]
+    ],
+    [
+      [
+        "val",
+        "-1.0",
+        "-1.0"
+      ]
+    ],
+    [
+      [
+        "val",
+        "2.5",
+        "2.5"
+      ]
+    ],
+    [
+      [
+        "val",
+        "abc",
+        "abc"
+      ]
+    ],
+    [
+      [
+        "val",
+        "10",
+        "10"
+      ]
+    ],
+    [
+      [
+        "val",
+        "10",
+        "10"
+      ]
+    ],
+    [
+      [
+        "val",
+        "1",
+        "1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/1",
+        "/1"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ],
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第1章",
+        "第1章"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>",
+        "<li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>",
+        "<li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>"
+      ],
+      [
+        "el",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>",
+        "<li class=\"c2 x\"><a href=\"/3\">第3章</a></li>"
+      ],
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "戊",
+        "戊"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<p class=\"p2\">戊</p>",
+        "<p class=\"p2\">戊</p>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "nest",
+        "nest"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>"
+      ],
+      [
+        "el",
+        "<p class=\"p2\">戊</p>",
+        "<p class=\"p2\">戊</p>"
+      ],
+      [
+        "el",
+        "<p>二</p>",
+        "<p>二</p>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<li>10.5</li>",
+        "<li>10.5</li>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/3",
+        "/3"
+      ]
+    ],
+    [
+      [
+        "val",
+        "main",
+        "main"
+      ]
+    ],
+    [
+      [
+        "el",
+        "",
+        ""
+      ],
+      [
+        "el",
+        "散文本",
+        "散文本"
+      ]
+    ],
+    [
+      [
+        "el",
+        "in",
+        "in"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<br>",
+        "<br>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>"
+      ],
+      [
+        "el",
+        "<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>",
+        "<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>"
+      ],
+      [
+        "el",
+        "<script>var y=2;</script>",
+        "<script>var y=2;</script>"
+      ]
+    ],
+    [
+      [
+        "val",
+        "box a",
+        "box a"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ],
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "val",
+        "box a",
+        "box a"
+      ],
+      [
+        "val",
+        "c1",
+        "c1"
+      ],
+      [
+        "val",
+        "c2",
+        "c2"
+      ],
+      [
+        "val",
+        "c2 x",
+        "c2 x"
+      ],
+      [
+        "val",
+        "p2",
+        "p2"
+      ],
+      [
+        "val",
+        "box",
+        "box"
+      ],
+      [
+        "val",
+        "in",
+        "in"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/2",
+        "/2"
+      ]
+    ],
+    [
+      [
+        "val",
+        "c2 x",
+        "c2 x"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ]
+    ],
+    [
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ]
+    ],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "val",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>\n<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>\n<script>var y=2;</script>",
+        "<div id=\"main\" class=\"box a\">\n <h1>标题 <small>副</small></h1>\n <ul>\n  <li class=\"c1\"><a href=\"/1\" title=\"t1\">第1章</a></li>\n  <li class=\"c2\"><a href=\"/2\">第2章</a> 尾</li>\n  <li class=\"c2 x\"><a href=\"/3\">第3章</a></li>\n  <li>10.5</li>\n </ul>\n <p>甲<br>\n  乙<b>丙</b>丁</p>\n <p class=\"p2\">戊</p>\n <p></p><span>2024-01-02</span> 散文本\n</div>\n<div class=\"box\">\n <p>二</p><img src=\"a.png\">\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td>3</td>\n    <td>4</td>\n   </tr>\n  </tbody>\n </table>\n <div class=\"in\">\n  in\n  <div>\n   nest\n  </div>\n </div>\n</div>\n<script>var y=2;</script>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "书名",
+        "书名"
+      ],
+      [
+        "el",
+        "",
+        ""
+      ],
+      [
+        "el",
+        "标题",
+        "标题"
+      ],
+      [
+        "el",
+        "副",
+        "副"
+      ],
+      [
+        "el",
+        "第1章",
+        "第1章"
+      ],
+      [
+        "el",
+        "第2章",
+        "第2章"
+      ],
+      [
+        "el",
+        "尾",
+        "尾"
+      ],
+      [
+        "el",
+        "第3章",
+        "第3章"
+      ],
+      [
+        "el",
+        "10.5",
+        "10.5"
+      ],
+      [
+        "el",
+        "",
+        ""
+      ],
+      [
+        "el",
+        "甲",
+        "甲"
+      ],
+      [
+        "el",
+        "乙",
+        "乙"
+      ],
+      [
+        "el",
+        "丙",
+        "丙"
+      ],
+      [
+        "el",
+        "丁",
+        "丁"
+      ],
+      [
+        "el",
+        "戊",
+        "戊"
+      ],
+      [
+        "el",
+        "2024-01-02",
+        "2024-01-02"
+      ],
+      [
+        "el",
+        "散文本",
+        "散文本"
+      ],
+      [
+        "el",
+        "",
+        ""
+      ],
+      [
+        "el",
+        "二",
+        "二"
+      ],
+      [
+        "el",
+        "1",
+        "1"
+      ],
+      [
+        "el",
+        "2",
+        "2"
+      ],
+      [
+        "el",
+        "3",
+        "3"
+      ],
+      [
+        "el",
+        "4",
+        "4"
+      ],
+      [
+        "el",
+        "in",
+        "in"
+      ],
+      [
+        "el",
+        "nest",
+        "nest"
+      ]
+    ],
+    [
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    {
+      "error": "XpathSyntaxErrorException"
+    },
+    [
+      [
+        "val",
+        "c1",
+        "c1"
+      ],
+      [
+        "val",
+        "c2",
+        "c2"
+      ],
+      [
+        "val",
+        "c2 x",
+        "c2 x"
+      ],
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "val",
+        "true",
+        "true"
+      ]
+    ],
+    [
+      [
+        "val",
+        "t1",
+        "t1"
+      ]
+    ],
+    [
+      [
+        "val",
+        "/2",
+        "/2"
+      ]
+    ],
+    [
+      [
+        "el",
+        "丙",
+        "丙"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>",
+        "<p>甲<br>\n 乙<b>丙</b>丁</p>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "丙",
+        "丙"
+      ]
+    ],
+    [
+      [
+        "el",
+        "副",
+        "副"
+      ]
+    ],
+    [
+      [
+        "val",
+        "a.png",
+        "a.png"
+      ]
+    ],
+    [
+      [
+        "val",
+        "",
+        ""
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "el",
+        "1",
+        "1"
+      ],
+      [
+        "el",
+        "2",
+        "2"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<a class=\"x\">2</a>",
+        "<a class=\"x\">2</a>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "t",
+        "t"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<b>3</b>",
+        "<b>3</b>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<a class=\"x\">1</a>",
+        "<a class=\"x\">1</a>"
+      ],
+      [
+        "el",
+        "<a class=\"x\">2</a>",
+        "<a class=\"x\">2</a>"
+      ]
+    ],
+    [],
+    [],
+    [
+      [
+        "el",
+        "2",
+        "2"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "el",
+        "一",
+        "一"
+      ],
+      [
+        "el",
+        "二",
+        "二"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<title>二</title>",
+        "<title>二</title>"
+      ]
+    ],
+    [],
+    [
+      [
+        "el",
+        "d",
+        "d"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<pubDate>d</pubDate>",
+        "<pubDate>d</pubDate>"
+      ]
+    ],
+    [
+      [
+        "el",
+        "一",
+        "一"
+      ]
+    ],
+    [
+      [
+        "el",
+        "<item><title>一</title><link>u1</link></item>",
+        "<item><title>一</title><link>u1</link></item>"
+      ],
+      [
+        "el",
+        "<item><title>二</title><pubDate>d</pubDate></item>",
+        "<item><title>二</title><pubDate>d</pubDate></item>"
+      ]
+    ]
+  ]
+]

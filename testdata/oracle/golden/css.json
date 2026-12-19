@@ -1,0 +1,3022 @@
+[
+  [
+    [
+      [
+        "<html lang=\"zh\">\n <head>\n  <title> 书  名 &amp; 作者 </title>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"a.css\">\n  <script>var a = \"<b>x</b>\" && 1;</script>\n  <style>p{color:red}</style>\n </head>\n <body class=\"Home page\">\n  <!-- top -->\n  <div id=\"main\" class=\"Box list\">\n   <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n   <ul class=\"chapters\">\n    <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n    <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n    <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n    <li><em>only</em> text &lt;tag&gt;</li>\n   </ul>\n   <p>段落一<br>\n    换行<br>\n     再换行</p>\n   <p>two spaces</p>\n   <p></p> text after <b>bold</b><i>it</i> tail\n   <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n  </div>\n  <pre> line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n  <div>\n   <div>\n    <p>deep</p>\n   </div>文<!--c-->字​­\n  </div>\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td colspan=\"2\">3</td>\n    </tr>\n   </tbody>\n  </table>\n  <dl>\n   <dt>\n    t\n   </dt>\n   <dd>\n    d1\n   </dd>\n   <dd>\n    d2\n   </dd>\n  </dl>\n  <script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n </body>\n</html>",
+        "书  名 & 作者 第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail  line1\n   line2 b\n  a\n b deep 文字 1 2 3 t d1 d2",
+        "",
+        "var a = \"<b>x</b>\" && 1;p{color:red} top cdocument.write(\"</\" + \"script>\");",
+        "[ ]"
+      ]
+    ],
+    [
+      [
+        "<title> 书  名 &amp; 作者 </title>",
+        "书  名 & 作者",
+        "书  名 & 作者",
+        "",
+        "[ 书 名 & 作者 ]"
+      ]
+    ],
+    [
+      [
+        "<head>\n <title> 书  名 &amp; 作者 </title>\n <meta charset=\"utf-8\">\n <link rel=\"stylesheet\" href=\"a.css\">\n <script>var a = \"<b>x</b>\" && 1;</script>\n <style>p{color:red}</style>\n</head>",
+        "书  名 & 作者",
+        "",
+        "var a = \"<b>x</b>\" && 1;p{color:red}",
+        "[ ]"
+      ]
+    ],
+    [
+      [
+        "<body class=\"Home page\">\n <!-- top -->\n <div id=\"main\" class=\"Box list\">\n  <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n  <ul class=\"chapters\">\n   <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n   <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n   <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n   <li><em>only</em> text &lt;tag&gt;</li>\n  </ul>\n  <p>段落一<br>\n   换行<br>\n    再换行</p>\n  <p>two spaces</p>\n  <p></p> text after <b>bold</b><i>it</i> tail\n  <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n </div>\n <pre> line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n <div>\n  <div>\n   <p>deep</p>\n  </div>文<!--c-->字​­\n </div>\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td colspan=\"2\">3</td>\n   </tr>\n  </tbody>\n </table>\n <dl>\n  <dt>\n   t\n  </dt>\n  <dd>\n   d1\n  </dd>\n  <dd>\n   d2\n  </dd>\n </dl>\n <script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n</body>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail  line1\n   line2 b\n  a\n b deep 文字 1 2 3 t d1 d2",
+        "",
+        " top cdocument.write(\"</\" + \"script>\");",
+        "[ ][ ][ ][ ][ ][ ][ ]"
+      ]
+    ],
+    [
+      [
+        "<!doctype html>\n<html lang=\"zh\">\n <head>\n  <title> 书  名 &amp; 作者 </title>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"a.css\">\n  <script>var a = \"<b>x</b>\" && 1;</script>\n  <style>p{color:red}</style>\n </head>\n <body class=\"Home page\">\n  <!-- top -->\n  <div id=\"main\" class=\"Box list\">\n   <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n   <ul class=\"chapters\">\n    <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n    <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n    <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n    <li><em>only</em> text &lt;tag&gt;</li>\n   </ul>\n   <p>段落一<br>\n    换行<br>\n     再换行</p>\n   <p>two spaces</p>\n   <p></p> text after <b>bold</b><i>it</i> tail\n   <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n  </div>\n  <pre> line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n  <div>\n   <div>\n    <p>deep</p>\n   </div>文<!--c-->字​­\n  </div>\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td colspan=\"2\">3</td>\n    </tr>\n   </tbody>\n  </table>\n  <dl>\n   <dt>\n    t\n   </dt>\n   <dd>\n    d1\n   </dd>\n   <dd>\n    d2\n   </dd>\n  </dl>\n  <script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n </body>\n</html>",
+        "书  名 & 作者 第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail  line1\n   line2 b\n  a\n b deep 文字 1 2 3 t d1 d2",
+        "",
+        "var a = \"<b>x</b>\" && 1;p{color:red} top cdocument.write(\"</\" + \"script>\");",
+        "[ ]"
+      ],
+      [
+        "<html lang=\"zh\">\n <head>\n  <title> 书  名 &amp; 作者 </title>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"a.css\">\n  <script>var a = \"<b>x</b>\" && 1;</script>\n  <style>p{color:red}</style>\n </head>\n <body class=\"Home page\">\n  <!-- top -->\n  <div id=\"main\" class=\"Box list\">\n   <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n   <ul class=\"chapters\">\n    <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n    <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n    <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n    <li><em>only</em> text &lt;tag&gt;</li>\n   </ul>\n   <p>段落一<br>\n    换行<br>\n     再换行</p>\n   <p>two spaces</p>\n   <p></p> text after <b>bold</b><i>it</i> tail\n   <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n  </div>\n  <pre> line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n  <div>\n   <div>\n    <p>deep</p>\n   </div>文<!--c-->字​­\n  </div>\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td colspan=\"2\">3</td>\n    </tr>\n   </tbody>\n  </table>\n  <dl>\n   <dt>\n    t\n   </dt>\n   <dd>\n    d1\n   </dd>\n   <dd>\n    d2\n   </dd>\n  </dl>\n  <script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n </body>\n</html>",
+        "书  名 & 作者 第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail  line1\n   line2 b\n  a\n b deep 文字 1 2 3 t d1 d2",
+        "",
+        "var a = \"<b>x</b>\" && 1;p{color:red} top cdocument.write(\"</\" + \"script>\");",
+        "[ ]"
+      ],
+      [
+        "<head>\n <title> 书  名 &amp; 作者 </title>\n <meta charset=\"utf-8\">\n <link rel=\"stylesheet\" href=\"a.css\">\n <script>var a = \"<b>x</b>\" && 1;</script>\n <style>p{color:red}</style>\n</head>",
+        "书  名 & 作者",
+        "",
+        "var a = \"<b>x</b>\" && 1;p{color:red}",
+        "[ ]"
+      ],
+      [
+        "<title> 书  名 &amp; 作者 </title>",
+        "书  名 & 作者",
+        "书  名 & 作者",
+        "",
+        "[ 书 名 & 作者 ]"
+      ],
+      [
+        "<meta charset=\"utf-8\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<link rel=\"stylesheet\" href=\"a.css\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<script>var a = \"<b>x</b>\" && 1;</script>",
+        "",
+        "",
+        "var a = \"<b>x</b>\" && 1;",
+        ""
+      ],
+      [
+        "<style>p{color:red}</style>",
+        "",
+        "",
+        "p{color:red}",
+        ""
+      ],
+      [
+        "<body class=\"Home page\">\n <!-- top -->\n <div id=\"main\" class=\"Box list\">\n  <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n  <ul class=\"chapters\">\n   <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n   <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n   <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n   <li><em>only</em> text &lt;tag&gt;</li>\n  </ul>\n  <p>段落一<br>\n   换行<br>\n    再换行</p>\n  <p>two spaces</p>\n  <p></p> text after <b>bold</b><i>it</i> tail\n  <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n </div>\n <pre> line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n <div>\n  <div>\n   <p>deep</p>\n  </div>文<!--c-->字​­\n </div>\n <table>\n  <tbody>\n   <tr>\n    <td>1</td>\n    <td>2</td>\n   </tr>\n   <tr>\n    <td colspan=\"2\">3</td>\n   </tr>\n  </tbody>\n </table>\n <dl>\n  <dt>\n   t\n  </dt>\n  <dd>\n   d1\n  </dd>\n  <dd>\n   d2\n  </dd>\n </dl>\n <script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n</body>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail  line1\n   line2 b\n  a\n b deep 文字 1 2 3 t d1 d2",
+        "",
+        " top cdocument.write(\"</\" + \"script>\");",
+        "[ ][ ][ ][ ][ ][ ][ ]"
+      ],
+      [
+        "<div id=\"main\" class=\"Box list\">\n <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n <ul class=\"chapters\">\n  <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n  <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n  <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n  <li><em>only</em> text &lt;tag&gt;</li>\n </ul>\n <p>段落一<br>\n  换行<br>\n   再换行</p>\n <p>two spaces</p>\n <p></p> text after <b>bold</b><i>it</i> tail\n <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n</div>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail",
+        "text after tail",
+        "",
+        "[ ][ ][ text after ][ tail][ ][ ]"
+      ],
+      [
+        "<h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>",
+        "第一章 开始",
+        "第一章 开始",
+        "",
+        "[第一章 开始]"
+      ],
+      [
+        "<ul class=\"chapters\">\n <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n <li><em>only</em> text &lt;tag&gt;</li>\n</ul>",
+        "第1章 第2章 粗体x 第3章 only text <tag>",
+        "",
+        "",
+        "[ ]"
+      ],
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<b>粗</b>",
+        "粗",
+        "粗",
+        "",
+        "[粗]"
+      ],
+      [
+        "<span>x</span>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ],
+      [
+        "<em>only</em>",
+        "only",
+        "only",
+        "",
+        "[only]"
+      ],
+      [
+        "<p>段落一<br>\n 换行<br>\n  再换行</p>",
+        "段落一 换行 再换行",
+        "段落一 换行 再换行",
+        "",
+        "[段落一][换行][ 再换行]"
+      ],
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<p>two spaces</p>",
+        "two spaces",
+        "two spaces",
+        "",
+        "[ two spaces ]"
+      ],
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<b>bold</b>",
+        "bold",
+        "bold",
+        "",
+        "[bold]"
+      ],
+      [
+        "<i>it</i>",
+        "it",
+        "it",
+        "",
+        "[it]"
+      ],
+      [
+        "<hr>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<img src=\"x.png\" alt=\"a&quot;b\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<input disabled type=\"text\" value=\"5 < 6\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<input checked data-e=\"\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<pre> line1\n   line2 <b>b</b>\n</pre>",
+        "line1\n   line2 b",
+        "line1\n   line2",
+        "",
+        "[ line1 line2 ][ ]"
+      ],
+      [
+        "<b>b</b>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ],
+      [
+        "<textarea> a\n b </textarea>",
+        "a\n b",
+        "a\n b",
+        "",
+        "[ a b ]"
+      ],
+      [
+        "<div>\n <div>\n  <p>deep</p>\n </div>文<!--c-->字​­\n</div>",
+        "deep 文字",
+        "文字",
+        "c",
+        "[文][字]"
+      ],
+      [
+        "<div>\n <p>deep</p>\n</div>",
+        "deep",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<p>deep</p>",
+        "deep",
+        "deep",
+        "",
+        "[deep]"
+      ],
+      [
+        "<table>\n <tbody>\n  <tr>\n   <td>1</td>\n   <td>2</td>\n  </tr>\n  <tr>\n   <td colspan=\"2\">3</td>\n  </tr>\n </tbody>\n</table>",
+        "1 2 3",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<tbody>\n <tr>\n  <td>1</td>\n  <td>2</td>\n </tr>\n <tr>\n  <td colspan=\"2\">3</td>\n </tr>\n</tbody>",
+        "1 2 3",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<tr>\n <td>1</td>\n <td>2</td>\n</tr>",
+        "1 2",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<td>1</td>",
+        "1",
+        "1",
+        "",
+        "[1]"
+      ],
+      [
+        "<td>2</td>",
+        "2",
+        "2",
+        "",
+        "[2]"
+      ],
+      [
+        "<tr>\n <td colspan=\"2\">3</td>\n</tr>",
+        "3",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<td colspan=\"2\">3</td>",
+        "3",
+        "3",
+        "",
+        "[3]"
+      ],
+      [
+        "<dl>\n <dt>\n  t\n </dt>\n <dd>\n  d1\n </dd>\n <dd>\n  d2\n </dd>\n</dl>",
+        "t d1 d2",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<dt>\n t\n</dt>",
+        "t",
+        "t",
+        "",
+        "[t]"
+      ],
+      [
+        "<dd>\n d1\n</dd>",
+        "d1",
+        "d1",
+        "",
+        "[d1]"
+      ],
+      [
+        "<dd>\n d2\n</dd>",
+        "d2",
+        "d2",
+        "",
+        "[d2]"
+      ],
+      [
+        "<script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>",
+        "",
+        "",
+        "document.write(\"</\" + \"script>\");",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<p>two spaces</p>",
+        "two spaces",
+        "two spaces",
+        "",
+        "[ two spaces ]"
+      ]
+    ],
+    [
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<p>deep</p>",
+        "deep",
+        "deep",
+        "",
+        "[deep]"
+      ]
+    ],
+    [
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<input checked data-e=\"\">",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<div id=\"main\" class=\"Box list\">\n <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n <ul class=\"chapters\">\n  <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n  <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n  <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n  <li><em>only</em> text &lt;tag&gt;</li>\n </ul>\n <p>段落一<br>\n  换行<br>\n   再换行</p>\n <p>two spaces</p>\n <p></p> text after <b>bold</b><i>it</i> tail\n <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n</div>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail",
+        "text after tail",
+        "",
+        "[ ][ ][ text after ][ tail][ ][ ]"
+      ]
+    ],
+    [
+      [
+        "<div id=\"main\" class=\"Box list\">\n <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n <ul class=\"chapters\">\n  <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n  <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n  <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n  <li><em>only</em> text &lt;tag&gt;</li>\n </ul>\n <p>段落一<br>\n  换行<br>\n   再换行</p>\n <p>two spaces</p>\n <p></p> text after <b>bold</b><i>it</i> tail\n <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n</div>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail",
+        "text after tail",
+        "",
+        "[ ][ ][ text after ][ tail][ ][ ]"
+      ]
+    ],
+    [],
+    [
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<ul class=\"chapters\">\n <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n <li><em>only</em> text &lt;tag&gt;</li>\n</ul>",
+        "第1章 第2章 粗体x 第3章 only text <tag>",
+        "",
+        "",
+        "[ ]"
+      ]
+    ],
+    [
+      [
+        "<p>段落一<br>\n 换行<br>\n  再换行</p>",
+        "段落一 换行 再换行",
+        "段落一 换行 再换行",
+        "",
+        "[段落一][换行][ 再换行]"
+      ],
+      [
+        "<p>two spaces</p>",
+        "two spaces",
+        "two spaces",
+        "",
+        "[ two spaces ]"
+      ],
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div id=\"main\" class=\"Box list\">\n <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n <ul class=\"chapters\">\n  <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n  <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n  <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n  <li><em>only</em> text &lt;tag&gt;</li>\n </ul>\n <p>段落一<br>\n  换行<br>\n   再换行</p>\n <p>two spaces</p>\n <p></p> text after <b>bold</b><i>it</i> tail\n <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n</div>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail",
+        "text after tail",
+        "",
+        "[ ][ ][ text after ][ tail][ ][ ]"
+      ],
+      [
+        "<pre> line1\n   line2 <b>b</b>\n</pre>",
+        "line1\n   line2 b",
+        "line1\n   line2",
+        "",
+        "[ line1 line2 ][ ]"
+      ],
+      [
+        "<div>\n <div>\n  <p>deep</p>\n </div>文<!--c-->字​­\n</div>",
+        "deep 文字",
+        "文字",
+        "c",
+        "[文][字]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ]
+    ],
+    [
+      [
+        "<script>var a = \"<b>x</b>\" && 1;</script>",
+        "",
+        "",
+        "var a = \"<b>x</b>\" && 1;",
+        ""
+      ],
+      [
+        "<script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>",
+        "",
+        "",
+        "document.write(\"</\" + \"script>\");",
+        ""
+      ]
+    ],
+    [
+      [
+        "<style>p{color:red}</style>",
+        "",
+        "",
+        "p{color:red}",
+        ""
+      ]
+    ],
+    [
+      [
+        "<script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>",
+        "",
+        "",
+        "document.write(\"</\" + \"script>\");",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<p>段落一<br>\n 换行<br>\n  再换行</p>",
+        "段落一 换行 再换行",
+        "段落一 换行 再换行",
+        "",
+        "[段落一][换行][ 再换行]"
+      ],
+      [
+        "<p>two spaces</p>",
+        "two spaces",
+        "two spaces",
+        "",
+        "[ two spaces ]"
+      ],
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<p>deep</p>",
+        "deep",
+        "deep",
+        "",
+        "[deep]"
+      ]
+    ],
+    [
+      [
+        "<p>deep</p>",
+        "deep",
+        "deep",
+        "",
+        "[deep]"
+      ]
+    ],
+    [
+      [
+        "<em>only</em>",
+        "only",
+        "only",
+        "",
+        "[only]"
+      ],
+      [
+        "<p>deep</p>",
+        "deep",
+        "deep",
+        "",
+        "[deep]"
+      ]
+    ],
+    [
+      [
+        "<pre> line1\n   line2 <b>b</b>\n</pre>",
+        "line1\n   line2 b",
+        "line1\n   line2",
+        "",
+        "[ line1 line2 ][ ]"
+      ]
+    ],
+    [
+      [
+        "<textarea> a\n b </textarea>",
+        "a\n b",
+        "a\n b",
+        "",
+        "[ a b ]"
+      ]
+    ],
+    [
+      [
+        "<td>1</td>",
+        "1",
+        "1",
+        "",
+        "[1]"
+      ],
+      [
+        "<td>2</td>",
+        "2",
+        "2",
+        "",
+        "[2]"
+      ],
+      [
+        "<td colspan=\"2\">3</td>",
+        "3",
+        "3",
+        "",
+        "[3]"
+      ]
+    ],
+    [
+      [
+        "<td>2</td>",
+        "2",
+        "2",
+        "",
+        "[2]"
+      ]
+    ],
+    [
+      [
+        "<input disabled type=\"text\" value=\"5 < 6\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<input checked data-e=\"\">",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<img src=\"x.png\" alt=\"a&quot;b\">",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<dd>\n d2\n</dd>",
+        "d2",
+        "d2",
+        "",
+        "[d2]"
+      ]
+    ],
+    [],
+    [
+      [
+        "<table>\n <tbody>\n  <tr>\n   <td>1</td>\n   <td>2</td>\n  </tr>\n  <tr>\n   <td colspan=\"2\">3</td>\n  </tr>\n </tbody>\n</table>",
+        "1 2 3",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<html lang=\"zh\">\n <head>\n  <title> 书  名 &amp; 作者 </title>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"a.css\">\n  <script>var a = \"<b>x</b>\" && 1;</script>\n  <style>p{color:red}</style>\n </head>\n <body class=\"Home page\">\n  <!-- top -->\n  <div id=\"main\" class=\"Box list\">\n   <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n   <ul class=\"chapters\">\n    <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n    <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n    <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n    <li><em>only</em> text &lt;tag&gt;</li>\n   </ul>\n   <p>段落一<br>\n    换行<br>\n     再换行</p>\n   <p>two spaces</p>\n   <p></p> text after <b>bold</b><i>it</i> tail\n   <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n  </div>\n  <pre> line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n  <div>\n   <div>\n    <p>deep</p>\n   </div>文<!--c-->字​­\n  </div>\n  <table>\n   <tbody>\n    <tr>\n     <td>1</td>\n     <td>2</td>\n    </tr>\n    <tr>\n     <td colspan=\"2\">3</td>\n    </tr>\n   </tbody>\n  </table>\n  <dl>\n   <dt>\n    t\n   </dt>\n   <dd>\n    d1\n   </dd>\n   <dd>\n    d2\n   </dd>\n  </dl>\n  <script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n </body>\n</html>",
+        "书  名 & 作者 第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail  line1\n   line2 b\n  a\n b deep 文字 1 2 3 t d1 d2",
+        "",
+        "var a = \"<b>x</b>\" && 1;p{color:red} top cdocument.write(\"</\" + \"script>\");",
+        "[ ]"
+      ]
+    ],
+    [],
+    [
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    {
+      "error": "SelectorParseException"
+    },
+    {
+      "error": "SelectorParseException"
+    },
+    {
+      "error": "SelectorParseException"
+    },
+    {
+      "error": "SelectorParseException"
+    },
+    {
+      "error": "ValidationException"
+    },
+    [],
+    [],
+    [
+      [
+        "<i>it</i>",
+        "it",
+        "it",
+        "",
+        "[it]"
+      ]
+    ],
+    [
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<p>段落一<br>\n 换行<br>\n  再换行</p>",
+        "段落一 换行 再换行",
+        "段落一 换行 再换行",
+        "",
+        "[段落一][换行][ 再换行]"
+      ]
+    ],
+    [
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>",
+        "第1章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<a href=\"/1.html\" title=\"一\">第1章</a>",
+        "第1章",
+        "第1章",
+        "",
+        "[第1章]"
+      ],
+      [
+        "<li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>",
+        "第2章 粗体x",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<a href=\"/2.html\">第2章 <b>粗</b>体</a>",
+        "第2章 粗体",
+        "第2章 体",
+        "",
+        "[第2章 ][体]"
+      ],
+      [
+        "<li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>",
+        "第3章",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ],
+      [
+        "<li><em>only</em> text &lt;tag&gt;</li>",
+        "only text <tag>",
+        "text <tag>",
+        "",
+        "[ ][ text <tag> ]"
+      ]
+    ],
+    [
+      [
+        "<div id=\"main\" class=\"Box list\">\n <h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n <ul class=\"chapters\">\n  <li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li>\n  <li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n  <li data-x=\"Foo Bar\"><a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a></li>\n  <li><em>only</em> text &lt;tag&gt;</li>\n </ul>\n <p>段落一<br>\n  换行<br>\n   再换行</p>\n <p>two spaces</p>\n <p></p> text after <b>bold</b><i>it</i> tail\n <hr><img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=\"text\" value=\"5 < 6\"><input checked data-e=\"\">\n</div>",
+        "第一章 开始 第1章 第2章 粗体x 第3章 only text <tag> 段落一 换行 再换行 two spaces text after boldit tail",
+        "text after tail",
+        "",
+        "[ ][ ][ text after ][ tail][ ][ ]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"/3.html?a=1&amp;b=2\" class=\"vip lock\">第3章</a>",
+        "第3章",
+        "第3章",
+        "",
+        "[第3章]"
+      ]
+    ],
+    [
+      [
+        "<span>x</span>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ]
+    ],
+    [
+      [
+        "<em>only</em>",
+        "only",
+        "only",
+        "",
+        "[only]"
+      ]
+    ],
+    [
+      [
+        "<title> 书  名 &amp; 作者 </title>",
+        "书  名 & 作者",
+        "书  名 & 作者",
+        "",
+        "[ 书 名 & 作者 ]"
+      ],
+      [
+        "<h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>",
+        "第一章 开始",
+        "第一章 开始",
+        "",
+        "[第一章 开始]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div class=\"x/\">\n   after\n   <p>a</p>\n   <p>b</p><foo />c<bar a />d <a href=\"foo/\">link</a><custom-el x=\"1\" y>\n    in \n    <i>x</i>\n   </custom-el>\n   <br>\n   <br>\n   <p></p>\n   <script src=\"a.js\"></script>\n   <div>\n    visible\n   </div>\n   <div>\n    foster\n   </div>\n   <table>\n    <tbody>\n     <tr>\n      <td>x</td>\n     </tr>\n    </tbody>\n   </table><b></b>\n   <p><b>mis</b>nest</p><select><option value=\"1\" selected>one</option><option>two</option></select>\n   <svg viewBox=\"0 0 1 1\">\n    <path d=\"M0\" /><text>t</text>\n   </svg><span>a</span> <span>b</span> <span>c</span>\n   <div>\n    <span>d</span>\n   </div><span> </span>\n   <h1><a>h</a></h1><iframe src=\"x\">inner &lt;b&gt;</iframe>\n   <noscript>\n    <img src=\"lazy.png\">\n   </noscript>\n   <p>a © … 中文 &amp;unknown; &amp;lt; a&amp;b<c></c></p>\n  </div>\n </body>\n</html>",
+        "after a bcd linkin x visible foster x misnest onetwo t a b c d h inner <b> a © … 中文 &unknown; &lt; a&b",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div class=\"x/\">\n  after\n  <p>a</p>\n  <p>b</p><foo />c<bar a />d <a href=\"foo/\">link</a><custom-el x=\"1\" y>\n   in \n   <i>x</i>\n  </custom-el>\n  <br>\n  <br>\n  <p></p>\n  <script src=\"a.js\"></script>\n  <div>\n   visible\n  </div>\n  <div>\n   foster\n  </div>\n  <table>\n   <tbody>\n    <tr>\n     <td>x</td>\n    </tr>\n   </tbody>\n  </table><b></b>\n  <p><b>mis</b>nest</p><select><option value=\"1\" selected>one</option><option>two</option></select>\n  <svg viewBox=\"0 0 1 1\">\n   <path d=\"M0\" /><text>t</text>\n  </svg><span>a</span> <span>b</span> <span>c</span>\n  <div>\n   <span>d</span>\n  </div><span> </span>\n  <h1><a>h</a></h1><iframe src=\"x\">inner &lt;b&gt;</iframe>\n  <noscript>\n   <img src=\"lazy.png\">\n  </noscript>\n  <p>a © … 中文 &amp;unknown; &amp;lt; a&amp;b<c></c></p>\n </div>\n</body>",
+        "after a bcd linkin x visible foster x misnest onetwo t a b c d h inner <b> a © … 中文 &unknown; &lt; a&b",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div class=\"x/\">\n after\n <p>a</p>\n <p>b</p><foo />c<bar a />d <a href=\"foo/\">link</a><custom-el x=\"1\" y>\n  in \n  <i>x</i>\n </custom-el>\n <br>\n <br>\n <p></p>\n <script src=\"a.js\"></script>\n <div>\n  visible\n </div>\n <div>\n  foster\n </div>\n <table>\n  <tbody>\n   <tr>\n    <td>x</td>\n   </tr>\n  </tbody>\n </table><b></b>\n <p><b>mis</b>nest</p><select><option value=\"1\" selected>one</option><option>two</option></select>\n <svg viewBox=\"0 0 1 1\">\n  <path d=\"M0\" /><text>t</text>\n </svg><span>a</span> <span>b</span> <span>c</span>\n <div>\n  <span>d</span>\n </div><span> </span>\n <h1><a>h</a></h1><iframe src=\"x\">inner &lt;b&gt;</iframe>\n <noscript>\n  <img src=\"lazy.png\">\n </noscript>\n <p>a © … 中文 &amp;unknown; &amp;lt; a&amp;b<c></c></p>\n</div>",
+        "after a bcd linkin x visible foster x misnest onetwo t a b c d h inner <b> a © … 中文 &unknown; &lt; a&b",
+        "aftercd",
+        "",
+        "[after][c][d][ ][ ][ ][ ][ ][ ][ ][ ][ ][ ]"
+      ],
+      [
+        "<div>\n visible\n</div>",
+        "visible",
+        "visible",
+        "",
+        "[visible]"
+      ],
+      [
+        "<div>\n foster\n</div>",
+        "foster",
+        "foster",
+        "",
+        "[foster]"
+      ],
+      [
+        "<div>\n <span>d</span>\n</div>",
+        "d",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<foo />",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<bar a />",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<custom-el x=\"1\" y>\n in \n <i>x</i>\n</custom-el>",
+        "in x",
+        "in",
+        "",
+        "[in ]"
+      ]
+    ],
+    [
+      [
+        "<p>a</p>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<p>b</p>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ],
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<p><b>mis</b>nest</p>",
+        "misnest",
+        "nest",
+        "",
+        "[nest]"
+      ],
+      [
+        "<p>a © … 中文 &amp;unknown; &amp;lt; a&amp;b<c></c></p>",
+        "a © … 中文 &unknown; &lt; a&b",
+        "a © … 中文 &unknown; &lt; a&b",
+        "",
+        "[a © … 中文 &unknown; &lt; a&b]"
+      ]
+    ],
+    [
+      [
+        "<a href=\"foo/\">link</a>",
+        "link",
+        "link",
+        "",
+        "[link]"
+      ],
+      [
+        "<a>h</a>",
+        "h",
+        "h",
+        "",
+        "[h]"
+      ]
+    ],
+    [
+      [
+        "<table>\n <tbody>\n  <tr>\n   <td>x</td>\n  </tr>\n </tbody>\n</table>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<b></b>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<b>mis</b>",
+        "mis",
+        "mis",
+        "",
+        "[mis]"
+      ]
+    ],
+    [
+      [
+        "<select><option value=\"1\" selected>one</option><option>two</option></select>",
+        "onetwo",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<option value=\"1\" selected>one</option>",
+        "one",
+        "one",
+        "",
+        "[one]"
+      ],
+      [
+        "<option>two</option>",
+        "two",
+        "two",
+        "",
+        "[two]"
+      ]
+    ],
+    [
+      [
+        "<svg viewBox=\"0 0 1 1\">\n <path d=\"M0\" /><text>t</text>\n</svg>",
+        "t",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<span>a</span>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<span>b</span>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ],
+      [
+        "<span>c</span>",
+        "c",
+        "c",
+        "",
+        "[c]"
+      ],
+      [
+        "<span>d</span>",
+        "d",
+        "d",
+        "",
+        "[d]"
+      ],
+      [
+        "<span> </span>",
+        "",
+        "",
+        "",
+        "[ ]"
+      ]
+    ],
+    [
+      [
+        "<h1><a>h</a></h1>",
+        "h",
+        "",
+        "",
+        "[ ]"
+      ]
+    ],
+    [
+      [
+        "<iframe src=\"x\">inner &lt;b&gt;</iframe>",
+        "inner <b>",
+        "inner <b>",
+        "",
+        "[inner <b>]"
+      ]
+    ],
+    [
+      [
+        "<noscript>\n <img src=\"lazy.png\">\n</noscript>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<img src=\"lazy.png\">",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [],
+    [
+      [
+        "<path d=\"M0\" />",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<head></head>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\"><channel><title>标题 &amp; x</title><Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item><!-- c --><item ID=\"2\">  two  <link>u</link></item></channel></rss>",
+        "标题 & xhttp://a.b/1<p>hi</p> & more x two u",
+        "",
+        "<p>hi</p> & more c ",
+        "[ ]"
+      ],
+      [
+        "<rss version=\"2.0\"><channel><title>标题 &amp; x</title><Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item><!-- c --><item ID=\"2\">  two  <link>u</link></item></channel></rss>",
+        "标题 & xhttp://a.b/1<p>hi</p> & more x two u",
+        "",
+        "<p>hi</p> & more c ",
+        ""
+      ],
+      [
+        "<channel><title>标题 &amp; x</title><Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item><!-- c --><item ID=\"2\">  two  <link>u</link></item></channel>",
+        "标题 & xhttp://a.b/1<p>hi</p> & more x two u",
+        "",
+        "<p>hi</p> & more c ",
+        ""
+      ],
+      [
+        "<title>标题 &amp; x</title>",
+        "标题 & x",
+        "标题 & x",
+        "",
+        "[标题 & x]"
+      ],
+      [
+        "<Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item>",
+        "http://a.b/1<p>hi</p> & more x",
+        "",
+        "<p>hi</p> & more",
+        ""
+      ],
+      [
+        "<Link>http://a.b/1</Link>",
+        "http://a.b/1",
+        "http://a.b/1",
+        "",
+        "[http://a.b/1]"
+      ],
+      [
+        "<desc><![CDATA[<p>hi</p> & more]]></desc>",
+        "<p>hi</p> & more",
+        "<p>hi</p> & more",
+        "<p>hi</p> & more",
+        "[<p>hi</p> & more]"
+      ],
+      [
+        "<empty />",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<br>x</br>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ],
+      [
+        "<item ID=\"2\">  two  <link>u</link></item>",
+        "two u",
+        "two",
+        "",
+        "[ two ]"
+      ],
+      [
+        "<link>u</link>",
+        "u",
+        "u",
+        "",
+        "[u]"
+      ]
+    ],
+    [
+      [
+        "<Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item>",
+        "http://a.b/1<p>hi</p> & more x",
+        "",
+        "<p>hi</p> & more",
+        ""
+      ],
+      [
+        "<item ID=\"2\">  two  <link>u</link></item>",
+        "two u",
+        "two",
+        "",
+        "[ two ]"
+      ]
+    ],
+    [
+      [
+        "<Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item>",
+        "http://a.b/1<p>hi</p> & more x",
+        "",
+        "<p>hi</p> & more",
+        ""
+      ],
+      [
+        "<item ID=\"2\">  two  <link>u</link></item>",
+        "two u",
+        "two",
+        "",
+        "[ two ]"
+      ]
+    ],
+    [
+      [
+        "<Link>http://a.b/1</Link>",
+        "http://a.b/1",
+        "http://a.b/1",
+        "",
+        "[http://a.b/1]"
+      ],
+      [
+        "<link>u</link>",
+        "u",
+        "u",
+        "",
+        "[u]"
+      ]
+    ],
+    [
+      [
+        "<desc><![CDATA[<p>hi</p> & more]]></desc>",
+        "<p>hi</p> & more",
+        "<p>hi</p> & more",
+        "<p>hi</p> & more",
+        "[<p>hi</p> & more]"
+      ]
+    ],
+    [
+      [
+        "<title>标题 &amp; x</title>",
+        "标题 & x",
+        "标题 & x",
+        "",
+        "[标题 & x]"
+      ]
+    ],
+    [
+      [
+        "<empty />",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<item ID=\"2\">  two  <link>u</link></item>",
+        "two u",
+        "two",
+        "",
+        "[ two ]"
+      ]
+    ],
+    [
+      [
+        "<rss version=\"2.0\"><channel><title>标题 &amp; x</title><Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty /><br>x</br></Item><!-- c --><item ID=\"2\">  two  <link>u</link></item></channel></rss>",
+        "标题 & xhttp://a.b/1<p>hi</p> & more x two u",
+        "",
+        "<p>hi</p> & more c ",
+        ""
+      ]
+    ],
+    [
+      [
+        "<br>x</br>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <p>one</p>\n  <p>two</p>\n </body>\n</html>",
+        "one two",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <p>one</p>\n <p>two</p>\n</body>",
+        "one two",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<p>one</p>",
+        "one",
+        "one",
+        "",
+        "[one]"
+      ],
+      [
+        "<p>two</p>",
+        "two",
+        "two",
+        "",
+        "[two]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  text only\n </body>\n</html>",
+        "text only",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n text only\n</body>",
+        "text only",
+        "text only",
+        "",
+        "[text only]"
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <a>1</a><a>2</a>\n </body>\n</html>",
+        "12",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <a>1</a><a>2</a>\n</body>",
+        "12",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<a>1</a>",
+        "1",
+        "1",
+        "",
+        "[1]"
+      ],
+      [
+        "<a>2</a>",
+        "2",
+        "2",
+        "",
+        "[2]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  12\n </body>\n</html>",
+        "12",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n 12\n</body>",
+        "12",
+        "12",
+        "",
+        "[1][2]"
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body></body>\n</html>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body></body>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <b> x </b> y\n </body>\n</html>",
+        "x y",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <b> x </b> y\n</body>",
+        "x y",
+        "y",
+        "",
+        "[ y ]"
+      ]
+    ],
+    [
+      [
+        "<b> x </b>",
+        "x",
+        "x",
+        "",
+        "[ x ]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <p>a</p> b <span>c</span>\n   <p>d</p>\n  </div>\n </body>\n</html>",
+        "a b c d",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <p>a</p> b <span>c</span>\n  <p>d</p>\n </div>\n</body>",
+        "a b c d",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <p>a</p> b <span>c</span>\n <p>d</p>\n</div>",
+        "a b c d",
+        "b",
+        "",
+        "[ ][ b ][ ][ ]"
+      ],
+      [
+        "<p>a</p>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<span>c</span>",
+        "c",
+        "c",
+        "",
+        "[c]"
+      ],
+      [
+        "<p>d</p>",
+        "d",
+        "d",
+        "",
+        "[d]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <a>1</a> <a>2</a> <a>3</a>\n  </div>\n </body>\n</html>",
+        "1 2 3",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <a>1</a> <a>2</a> <a>3</a>\n </div>\n</body>",
+        "1 2 3",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <a>1</a> <a>2</a> <a>3</a>\n</div>",
+        "1 2 3",
+        "",
+        "",
+        "[ ][ ]"
+      ],
+      [
+        "<a>1</a>",
+        "1",
+        "1",
+        "",
+        "[1]"
+      ],
+      [
+        "<a>2</a>",
+        "2",
+        "2",
+        "",
+        "[2]"
+      ],
+      [
+        "<a>3</a>",
+        "3",
+        "3",
+        "",
+        "[3]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <p>a<br>\n   b<br><br>\n   c</p>\n </body>\n</html>",
+        "a b c",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <p>a<br>\n  b<br><br>\n  c</p>\n</body>",
+        "a b c",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<p>a<br>\n b<br><br>\n c</p>",
+        "a b c",
+        "a b c",
+        "",
+        "[a][b][c]"
+      ],
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <br>\n   a\n  </div>\n </body>\n</html>",
+        "a",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <br>\n  a\n </div>\n</body>",
+        "a",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <br>\n a\n</div>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<br>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   a<!--x-->b<!-- y -->\n  </div>\n </body>\n</html>",
+        "ab",
+        "",
+        "x y ",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  a<!--x-->b<!-- y -->\n </div>\n</body>",
+        "ab",
+        "",
+        "x y ",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n a<!--x-->b<!-- y -->\n</div>",
+        "ab",
+        "ab",
+        "x y ",
+        "[a][b]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <ul>\n   <li>a</li>\n   <li>b \n    <ul>\n     <li>c</li>\n    </ul></li>\n  </ul>\n </body>\n</html>",
+        "a b c",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <ul>\n  <li>a</li>\n  <li>b \n   <ul>\n    <li>c</li>\n   </ul></li>\n </ul>\n</body>",
+        "a b c",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<ul>\n <li>a</li>\n <li>b \n  <ul>\n   <li>c</li>\n  </ul></li>\n</ul>",
+        "a b c",
+        "",
+        "",
+        "[ ][ ]"
+      ],
+      [
+        "<li>a</li>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<li>b \n <ul>\n  <li>c</li>\n </ul></li>",
+        "b c",
+        "b",
+        "",
+        "[b ]"
+      ],
+      [
+        "<ul>\n <li>c</li>\n</ul>",
+        "c",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<li>c</li>",
+        "c",
+        "c",
+        "",
+        "[c]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <span>a</span>\n   <div>\n    b\n   </div><span>c</span>\n  </div>\n </body>\n</html>",
+        "a b c",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <span>a</span>\n  <div>\n   b\n  </div><span>c</span>\n </div>\n</body>",
+        "a b c",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <span>a</span>\n <div>\n  b\n </div><span>c</span>\n</div>",
+        "a b c",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<span>a</span>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<div>\n b\n</div>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ],
+      [
+        "<span>c</span>",
+        "c",
+        "c",
+        "",
+        "[c]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body class=\"a\">\n  xyz\n </body>\n</html>",
+        "xyz",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body class=\"a\">\n xyz\n</body>",
+        "xyz",
+        "xyz",
+        "",
+        "[x][y][z]"
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <p></p>\n  <div>\n   a\n  </div>\n  <p></p>\n </body>\n</html>",
+        "a",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <p></p>\n <div>\n  a\n </div>\n <p></p>\n</body>",
+        "a",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<div>\n a\n</div>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<p></p>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <a href=\"x\">\n   <div>\n    block in a\n   </div></a>\n </body>\n</html>",
+        "block in a",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <a href=\"x\">\n  <div>\n   block in a\n  </div></a>\n</body>",
+        "block in a",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<a href=\"x\">\n <div>\n  block in a\n </div></a>",
+        "block in a",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<div>\n block in a\n</div>",
+        "block in a",
+        "block in a",
+        "",
+        "[block in a]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <h2><span><em>深</em></span>度</h2>\n </body>\n</html>",
+        "深度",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <h2><span><em>深</em></span>度</h2>\n</body>",
+        "深度",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<h2><span><em>深</em></span>度</h2>",
+        "深度",
+        "度",
+        "",
+        "[度]"
+      ],
+      [
+        "<span><em>深</em></span>",
+        "深",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<em>深</em>",
+        "深",
+        "深",
+        "",
+        "[深]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <img src=\"a\"> <img src=\"b\">\n  </div>\n </body>\n</html>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <img src=\"a\"> <img src=\"b\">\n </div>\n</body>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <img src=\"a\"> <img src=\"b\">\n</div>",
+        "",
+        "",
+        "",
+        "[ ][ ][ ]"
+      ],
+      [
+        "<img src=\"a\">",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<img src=\"b\">",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <center>\n   <font color=\"red\">a</font>\n   <p>b</p>\n  </center>\n </body>\n</html>",
+        "a b",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <center>\n  <font color=\"red\">a</font>\n  <p>b</p>\n </center>\n</body>",
+        "a b",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<center>\n <font color=\"red\">a</font>\n <p>b</p>\n</center>",
+        "a b",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<font color=\"red\">a</font>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<p>b</p>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <article>\n   <p>　　段落</p>\n   <p>　　段落二</p>\n  </article>\n </body>\n</html>",
+        "　　段落 　　段落二",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <article>\n  <p>　　段落</p>\n  <p>　　段落二</p>\n </article>\n</body>",
+        "　　段落 　　段落二",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<article>\n <p>　　段落</p>\n <p>　　段落二</p>\n</article>",
+        "　　段落 　　段落二",
+        "",
+        "",
+        "[ ]"
+      ],
+      [
+        "<p>　　段落</p>",
+        "　　段落",
+        "　　段落",
+        "",
+        "[　　段落]"
+      ],
+      [
+        "<p>　　段落二</p>",
+        "　　段落二",
+        "　　段落二",
+        "",
+        "[　　段落二]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <script>a\r\nb</script>x\n  </div>\n </body>\n</html>",
+        "x",
+        "",
+        "a\r\nb",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <script>a\r\nb</script>x\n </div>\n</body>",
+        "x",
+        "",
+        "a\r\nb",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <script>a\r\nb</script>x\n</div>",
+        "x",
+        "x",
+        "a\r\nb",
+        "[x]"
+      ],
+      [
+        "<script>a\r\nb</script>",
+        "",
+        "",
+        "a\r\nb",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <button>b</button><label>l<input></label>\n </body>\n</html>",
+        "bl",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <button>b</button><label>l<input></label>\n</body>",
+        "bl",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<button>b</button>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ],
+      [
+        "<label>l<input></label>",
+        "l",
+        "l",
+        "",
+        "[l]"
+      ],
+      [
+        "<input>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   a\n  </div> tail \n  <div>\n   b\n  </div>\n </body>\n</html>",
+        "a tail b",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  a\n </div> tail \n <div>\n  b\n </div>\n</body>",
+        "a tail b",
+        "tail",
+        "",
+        "[ tail ]"
+      ]
+    ],
+    [
+      [
+        "<div>\n a\n</div>",
+        "a",
+        "a",
+        "",
+        "[a]"
+      ],
+      [
+        "<div>\n b\n</div>",
+        "b",
+        "b",
+        "",
+        "[b]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <video src=\"a\" controls></video>\n  <audio></audio><source src=\"x\">\n </body>\n</html>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <video src=\"a\" controls></video>\n <audio></audio><source src=\"x\">\n</body>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<video src=\"a\" controls></video>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<audio></audio>",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "<source src=\"x\">",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head>\n  <title>t</title>\n </head>\n <body>\n  <div>\n   d\n  </div>\n </body>\n</html>",
+        "t d",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  d\n </div>\n</body>",
+        "d",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n d\n</div>",
+        "d",
+        "d",
+        "",
+        "[d]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <textarea>\n&lt;p&gt;x&lt;/p&gt;</textarea>\n </body>\n</html>",
+        "<p>x</p>",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <textarea>\n&lt;p&gt;x&lt;/p&gt;</textarea>\n</body>",
+        "<p>x</p>",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<textarea>\n&lt;p&gt;x&lt;/p&gt;</textarea>",
+        "<p>x</p>",
+        "<p>x</p>",
+        "",
+        "[ <p>x</p>]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <xmp>\n   &lt;b&gt;x&lt;/b&gt;\n  </xmp>\n </body>\n</html>",
+        "<b>x</b>",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <xmp>\n  &lt;b&gt;x&lt;/b&gt;\n </xmp>\n</body>",
+        "<b>x</b>",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<xmp>\n &lt;b&gt;x&lt;/b&gt;\n</xmp>",
+        "<b>x</b>",
+        "<b>x</b>",
+        "",
+        "[<b>x</b>]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head>\n  <template>\n   <p>x</p>\n  </template>\n </head>\n <body></body>\n</html>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body></body>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <p>x</p>\n </body>\n</html>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <p>x</p>\n</body>",
+        "x",
+        "",
+        "",
+        "[ ]"
+      ]
+    ],
+    [
+      [
+        "<p>x</p>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div class=\"a\">\n   x\n  </div>\n </body>\n</html>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div class=\"a\">\n  x\n </div>\n</body>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div class=\"a\">\n x\n</div>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <a href=\"1\" foo=\"2\">U</a>\n </body>\n</html>",
+        "U",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <a href=\"1\" foo=\"2\">U</a>\n</body>",
+        "U",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<a href=\"1\" foo=\"2\">U</a>",
+        "U",
+        "U",
+        "",
+        "[U]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div a=\"1\">\n   x\n  </div>\n </body>\n</html>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div a=\"1\">\n  x\n </div>\n</body>",
+        "x",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div a=\"1\">\n x\n</div>",
+        "x",
+        "x",
+        "",
+        "[x]"
+      ]
+    ]
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body></body>\n</html>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body></body>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    []
+  ],
+  [
+    [
+      [
+        "<html>\n <head></head>\n <body>\n  <div>\n   <!---->\n  </div>\n </body>\n</html>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<body>\n <div>\n  <!---->\n </div>\n</body>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      [
+        "<div>\n <!---->\n</div>",
+        "",
+        "",
+        "",
+        ""
+      ]
+    ]
+  ]
+]

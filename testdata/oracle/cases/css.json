@@ -1,0 +1,401 @@
+[
+ {
+  "doc": "<!DOCTYPE html>\n<html lang=\"zh\"><head><title> 书  名 &amp; 作者 </title><meta charset=utf-8><link rel=\"stylesheet\" href=\"a.css\">\n<script>var a = \"<b>x</b>\" && 1;</script><style>p{color:red}</style></head>\n<body class=\"Home page\">\n<!-- top --><div id=\"main\" class=\"Box list\"><h3 class=\"title\">第一章&nbsp;&nbsp;开始</h3>\n<ul class=\"chapters\"><li class=\"a\"><a href=\"/1.html\" title=\"一\">第1章</a></li><li><a href=\"/2.html\">第2章 <b>粗</b>体</a><span>x</span></li>\n<li data-x=\"Foo Bar\"><a href='/3.html?a=1&amp;b=2' class=\"vip lock\">第3章</a></li><li>  <em>only</em> text &lt;tag&gt; </li></ul>\n<p>段落一<br>换行<br/>\n再换行</p><p>  two   spaces </p><p></p>\ntext after <b>bold</b><i>it</i> tail<hr>\n<img src=\"x.png\" alt=\"a&quot;b\"><input disabled type=text value=\"5 < 6\"><input checked=\"checked\" data-e=\"\">\n</div>\n<pre>\n line1\n   line2 <b>b</b>\n</pre><textarea> a\n b </textarea>\n<div><div><p>deep</p></div>文<!--c-->字​­</div>\n<table><tr><td>1</td><td>2</td></tr><tr><td colspan=2>3</td></tr></table>\n<dl><dt>t</dt><dd>d1</dd><dd>d2</dd></dl>\n<script type=\"text/javascript\">document.write(\"</\" + \"script>\");</script>\n</body></html>",
+  "queries": [
+   "html",
+   "title",
+   "head",
+   "body",
+   "*",
+   "li",
+   "li a",
+   "ul > li",
+   "ul>li>a",
+   "li:eq(1)",
+   "li:gt(1)",
+   "li:lt(2)",
+   "li:nth-child(2n+1)",
+   "li:nth-child(odd)",
+   "li:nth-last-child(1)",
+   "li:first-child, li:last-child",
+   "p:nth-of-type(2)",
+   "p:last-of-type",
+   "li:contains(第2章)",
+   "li:containsOwn(TEXT)",
+   "a[href]",
+   "a[href^=/2]",
+   "a[href$='.html']",
+   "a[href*=a=1]",
+   "a[title=一]",
+   "a[title!=一]",
+   "[^data-]",
+   "[data-x='foo bar']",
+   "[data-x=\" foo bar \"]",
+   "a[href~=\\d+\\.html$]",
+   "li:has(a[title])",
+   "li:not(:has(a))",
+   "li:not(.a)",
+   ".box",
+   "#main",
+   "#Main",
+   ".vip.lock",
+   "h3 + ul",
+   "h3 ~ p",
+   "h3 ~ p:empty",
+   "body > div, body > pre",
+   "a:matches(第\\d+章)",
+   "a:matchesOwn(^第2)",
+   "script",
+   "style",
+   "script:containsData(write)",
+   "*|li",
+   "div p",
+   "div > div > p",
+   "div>div p, li > em",
+   "pre",
+   "textarea",
+   "td",
+   "tr td:eq(1)",
+   "input",
+   "img",
+   "dd:last-child",
+   "dd:only-child",
+   "table",
+   ":root",
+   "div:nth-child(2)",
+   "LI A",
+   "li >",
+   "li[",
+   "li:foo",
+   "a[=x]",
+   "",
+   "> div",
+   "~ b",
+   "b + i",
+   "li:nth-child(-n+2)",
+   "p:nth-child(3n)",
+   "br + br",
+   "li , a",
+   "html > body > *:eq(0)",
+   "a[class]",
+   "a.vip[href]",
+   "span:only-of-type",
+   "em:only-child",
+   "title,h3"
+  ]
+ },
+ {
+  "doc": "<div class=x/>after<p>a<p>b</p><foo/>c<bar a/>d</bar>\n<a href=foo/>link</a><custom-el x=\"1\" y>in <i>x</i></custom-el><br></br></p>\n<script src=\"a.js\"/><div>visible</div>\n<table><div>foster</div><tr><td>x</table><b><p>mis</b>nest</p>\n<select><option value=1 selected>one<option>two</select>\n<svg viewBox=\"0 0 1 1\"><path d=\"M0\"/><text>t</text></svg>\n<span>a</span> <span>b</span>\n<span>c</span><div><span>d</span></div><span> </span><h1><a>h</a> </h1>\n<iframe src=\"x\">inner <b></iframe><noscript><img src=lazy.png></noscript>\n<p>a &copy; &hellip; &#x4e2d;&#25991; &unknown; &amp;lt; a&b<c</p>",
+  "queries": [
+   "html",
+   "body",
+   "div",
+   "foo",
+   "bar",
+   "custom-el",
+   "p",
+   "a",
+   "table",
+   "b",
+   "select",
+   "option",
+   "svg",
+   "span",
+   "h1",
+   "iframe",
+   "noscript",
+   "noscript img",
+   "div.x",
+   "path",
+   "head"
+  ]
+ },
+ {
+  "doc": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\"><channel><title>标题 &amp; x</title><Item id=\"1\"><Link>http://a.b/1</Link><desc><![CDATA[<p>hi</p> & more]]></desc><empty/><br>x</Item><!-- c --><item ID=\"2\">  two  <link>u</link></item></channel></rss>",
+  "xml": true,
+  "queries": [
+   "*",
+   "item",
+   "Item",
+   "link",
+   "desc",
+   "channel > title",
+   "empty",
+   "item[id=2]",
+   "rss",
+   "br"
+  ]
+ },
+ {
+  "doc": "<p>one</p><p>two</p>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "text only",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<a>1</a><a>2</a>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<td>1</td><td>2</td>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "  <b> x </b>  y ",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div>\n  <p>a</p>\n  b\n  <span>c</span>\n  <p>d</p>\n</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div><a>1</a>\n<a>2</a>\n<a>3</a></div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<p>a<br>b<br><br>c</p>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div><br>a</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div>a<!--x-->b<!-- y --></div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<ul>\n<li>a</li>\n\n<li>b <ul><li>c</li></ul></li></ul>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div><span>a</span><div>b</div><span>c</span></div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<body>x<body class=a>y</body></html>z",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<p><div>a</div></p>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<a href=x><div>block in a</div></a>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<h2><span><em>深</em></span>度</h2>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div>  <img src=a>  <img src=b>  </div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<center><font color=red>a</font><p>b</p></center>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<article><p>　　段落</p>\n<p>　　段落二</p></article>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div><script>a\r\nb</script>x</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<button>b</button><label>l<input></label>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div>a</div> tail <div>b</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<video src=a controls></video><audio></audio><source src=x>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<title>t</title><div>d</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<textarea>\n<p>x</p></textarea>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<xmp><b>x</b></xmp>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<template><p>x</p></template>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<p>x</p>\n\n\n",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div\nclass=\"a\"\n>x</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<A HREF=1 Foo=2>U</A>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div a=1 a=2>x</div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<!-- only comment -->",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ },
+ {
+  "doc": "<div><!----></div>",
+  "queries": [
+   "html",
+   "body",
+   "body *"
+  ]
+ }
+]
