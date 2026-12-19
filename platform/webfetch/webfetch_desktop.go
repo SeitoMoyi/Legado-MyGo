@@ -41,9 +41,10 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 	htmlBody := p.HTML
 	targetURL := p.URL
 
-	// Desktop WebKitGTK cannot set arbitrary headers on navigation; pre-fetch via Go HTTP client
-	// and pass HTML + base URL to the hidden webview (matching the plan).
-	if htmlBody == "" && hasCustom && f.Client != nil && p.OverrideURLRegex == "" {
+	// Desktop WebKitGTK cannot set arbitrary headers on navigation and MyGo does not
+	// expose a per-session TLS error bypass; pre-fetch via Go HTTP client and pass
+	// HTML + base URL to the hidden webview (matching the plan).
+	if htmlBody == "" && (hasCustom || p.AllowBadCert) && f.Client != nil && p.OverrideURLRegex == "" {
 		res, err := f.Client.Do(ctx, &net.Request{
 			URL:          targetURL,
 			Header:       p.Header,
