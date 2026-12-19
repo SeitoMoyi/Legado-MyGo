@@ -736,7 +736,8 @@ func TestRealSourceNoveliaOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Redirect base URL and annotate endpoint to local mock server; all JS logic stays intact.
-	patched := strings.ReplaceAll(string(raw), "https://book.xkvi.top", srv.URL)
+	patched := strings.ReplaceAll(string(raw), "https://n.novelia.cc", srv.URL)
+	patched = strings.ReplaceAll(patched, "https://auth.novelia.cc", srv.URL)
 	patched = strings.ReplaceAll(patched, "https://static.kksk.io/api/annotate", srv.URL+"/api/annotate")
 	list, err := model.ParseSources(patched)
 	if err != nil || len(list) != 1 {
