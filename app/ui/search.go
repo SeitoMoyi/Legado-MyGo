@@ -279,7 +279,7 @@ func (a *App) searchResultRow(sb *model.SearchBook) {
 		s.Radius(10),
 		s.Gap(4),
 	).Children(func() {
-		myui.Row().Style(s.Gap(8)).Children(func() {
+		myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
 			myui.Text(sb.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
 			if sb.OriginName != "" {
 				myui.Badge(sb.OriginName)

@@ -137,6 +137,16 @@ func (rs *readerState) currentChapter() *model.Chapter {
 	return chs[idx]
 }
 
+// chapterTitle is the title of the chapter being read. Bindings reading it
+// follow the chapter.
+func (rs *readerState) chapterTitle() string {
+	chs, idx := rs.chapters.Get(), rs.chapterIdx.Get()
+	if idx < 0 || idx >= len(chs) || chs[idx] == nil {
+		return ""
+	}
+	return chs[idx].Title
+}
+
 func (rs *readerState) currentLayout() *typeset.ChapterLayout {
 	rs.layoutMu.RLock()
 	defer rs.layoutMu.RUnlock()
@@ -603,12 +613,7 @@ func (a *App) readerView() {
 						s.Gap(10),
 					).Children(func() {
 						myui.Text("正在加载章节...").Style(s.FontSize(16))
-						myui.Text(func() string {
-							if ch := rs.currentChapter(); ch != nil {
-								return ch.Title
-							}
-							return ""
-						}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+						myui.Text(rs.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 					})
 				}, func() {
 					myui.Show(func() bool { return a.prefs.Get().ScrollMode }, func() {
@@ -785,12 +790,7 @@ func (a *App) readerScrollSurface() {
 		).Children(func() {
 			// Chapter header bar in scroll mode
 			myui.Row().Style(s.Width(s.Fill), s.Height(scrollHeaderHeight), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-				myui.Text(func() string {
-					if ch := rs.currentChapter(); ch != nil {
-						return ch.Title
-					}
-					return ""
-				}).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
+				myui.Text(rs.chapterTitle).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
 					return s.TextColor(LookupReaderTheme(a.prefs.Get().ThemeID).Muted)
 				}))
 				// The buttons in the text take no focus: it would scroll to
@@ -890,12 +890,7 @@ func (a *App) readerOverlaysView() {
 				}
 				return ""
 			}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
-			myui.Text(func() string {
-				if ch := rs.currentChapter(); ch != nil {
-					return ch.Title
-				}
-				return ""
-			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			myui.Text(rs.chapterTitle).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 		myui.Button(func() string {
 			if LookupReaderTheme(a.prefs.Get().ThemeID).Dark {

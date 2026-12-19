@@ -284,7 +284,7 @@ func (a *App) shelfBookRow(b *model.Book) {
 		myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
 			a.openReaderFromShelf(b)
 		}).Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-			myui.Row().Style(s.Gap(8)).Children(func() {
+			myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
 				myui.Text(b.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
 				myui.Badge(originLabel)
 			})
