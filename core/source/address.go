@@ -495,6 +495,7 @@ func (t *task) webPage(p *host.WebPage, headers *jre.Object) (*response, error) 
 		return nil, fmt.Errorf("书源需要网页视图：%w", host.ErrUnavailable)
 	}
 	p.SourceKey = t.src.URL
+	p.AllowBadCert = t.src.AllowBadCert
 	p.Header = &model.Strings{}
 	for _, k := range headers.Keys() {
 		x, _ := headers.Get(k)

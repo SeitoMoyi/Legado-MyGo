@@ -1,0 +1,317 @@
+// Package typeset handles Chinese chapter typesetting, pagination, continuous scroll
+// layout, and UTF-16 reading position mapping on top of MyGo's text engine.
+package typeset
+
+import (
+	"strings"
+	"unicode/utf16"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// Config controls how a chapter is shaped and laid out.
+type Config struct {
+	Width       float32 // body text width in DIPs
+	Height      float32 // body text height per page in DIPs
+	FontSize    float32 // body font size in DIPs
+	LineHeight  float32 // line height multiplier (e.g. 1.7)
+	ParaGap     float32 // extra vertical gap between paragraphs in DIPs
+	IndentChars float32 // first-line indent in ems (typically 2)
+	Font        string  // font fallback chain
+	SplitDash   bool    // split "——" into separate spans (Android Noto Serif workaround)
+}
+
+// Line represents a single shaped visual line either on a Page or in Continuous Scroll.
+type Line struct {
+	Layout     *ui.TextLayout
+	LineIndex  int
+	Y          float32 // top offset within page (paged) or chapter (scroll)
+	Height     float32
+	IsTitle    bool
+	StartRune  int
+	EndRune    int
+	StartUTF16 int
+	EndUTF16   int
+	ParaFirst  bool
+	ParaLast   bool
+}
+
+// Page is one screenful of lines in paginated mode.
+type Page struct {
+	Lines      []Line
+	StartRune  int
+	EndRune    int
+	StartUTF16 int
+	EndUTF16   int
+}
+
+// ChapterLayout holds both paginated pages and continuous scroll lines for a chapter.
+type ChapterLayout struct {
+	Title       string
+	Body        string
+	Config      Config
+	Pages       []Page
+	ScrollLines []Line
+	TotalHeight float32
+	TotalRunes  int
+	TotalUTF16  int
+}
+
+// UTF16Len returns the number of UTF-16 code units in str.
+func UTF16Len(str string) int {
+	n := 0
+	for _, r := range str {
+		if r >= 0x10000 {
+			n += 2
+		} else {
+			n++
+		}
+	}
+	return n
+}
+
+// BuildSpans prepares spans for one paragraph, splitting consecutive em-dashes
+// when splitDash is true so Android's text shaping does not overlap the second dash
+// with the following character. Rune and UTF-16 offsets remain identical.
+func BuildSpans(para string, splitDash bool) []ui.Span {
+	if !splitDash || !strings.Contains(para, "——") {
+		return []ui.Span{{Text: para}}
+	}
+	var out []ui.Span
+	var last rune
+	for _, r := range para {
+		n := len(out)
+		if n > 0 && !(r == '—' && last == '—') && !(last == '—' && n > 1) {
+			out[n-1].Text += string(r)
+		} else {
+			sp := ui.Span{Text: string(r)}
+			if r == '—' && last == '—' {
+				sp.Style = s.LetterSpacing(0.001)
+			}
+			out = append(out, sp)
+		}
+		last = r
+	}
+	if len(out) == 0 {
+		return []ui.Span{{Text: ""}}
+	}
+	return out
+}
+
+// Layout shapes title and body text into both paginated Pages and continuous ScrollLines.
+func Layout(title, body string, c Config) *ChapterLayout {
+	if c.Width < 80 {
+		c.Width = 80
+	}
+	if c.Height < 80 {
+		c.Height = 80
+	}
+	if c.FontSize < 10 {
+		c.FontSize = 18
+	}
+	if c.LineHeight < 1.1 {
+		c.LineHeight = 1.6
+	}
+	if c.ParaGap < 0 {
+		c.ParaGap = 0
+	}
+
+	body = strings.ReplaceAll(body, "\r\n", "\n")
+	body = strings.ReplaceAll(body, "\r", "\n")
+
+	out := &ChapterLayout{
+		Title:      strings.TrimSpace(title),
+		Body:       body,
+		Config:     c,
+		TotalRunes: len([]rune(body)),
+		TotalUTF16: UTF16Len(body),
+	}
+
+	var curPage Page
+	var pageY float32
+	var scrollY float32
+
+	pushLine := func(ln Line) {
+		// Continuous scroll line
+		sl := ln
+		sl.Y = scrollY
+		out.ScrollLines = append(out.ScrollLines, sl)
+		scrollY += ln.Height
+
+		// Paginated line
+		if pageY+ln.Height > c.Height && len(curPage.Lines) > 0 {
+			finalizePage(&curPage)
+			out.Pages = append(out.Pages, curPage)
+			curPage = Page{}
+			pageY = 0
+		}
+		pl := ln
+		pl.Y = pageY
+		curPage.Lines = append(curPage.Lines, pl)
+		pageY += ln.Height
+	}
+
+	// Optional chapter title header on top of page 0 / start of scroll.
+	if out.Title != "" {
+		titleAttrs := s.Of(
+			s.FontSize(c.FontSize+4),
+			s.FontWeight(s.Bold),
+			s.LineHeight(1.35),
+			s.Font(c.Font),
+		)
+		tl := ui.ShapeRichTextWith(BuildSpans(out.Title, c.SplitDash), titleAttrs, ui.TextShape{
+			Width: c.Width,
+		})
+		for i := range tl.Lines {
+			l := &tl.Lines[i]
+			pushLine(Line{
+				Layout:    tl,
+				LineIndex: i,
+				Height:    l.Height,
+				IsTitle:   true,
+				ParaFirst: i == 0,
+				ParaLast:  i == len(tl.Lines)-1,
+			})
+		}
+		titleGap := c.FontSize * 0.9
+		pageY += titleGap
+		scrollY += titleGap
+	}
+
+	bodyAttrs := s.Of(
+		s.FontSize(c.FontSize),
+		s.LineHeight(c.LineHeight),
+		s.Font(c.Font),
+	)
+
+	runeOff := 0
+	utf16Off := 0
+	paras := strings.Split(body, "\n")
+
+	for pIdx, p := range paras {
+		pRunes := []rune(p)
+		// Build prefix UTF-16 table for this paragraph so rune->UTF16 mapping is O(1).
+		u16Prefix := make([]int, len(pRunes)+1)
+		for i, r := range pRunes {
+			u16Prefix[i+1] = u16Prefix[i] + utf16.RuneLen(r)
+		}
+
+		if strings.TrimSpace(p) != "" {
+			spans := BuildSpans(p, c.SplitDash)
+			layout := ui.ShapeRichTextWith(spans, bodyAttrs, ui.TextShape{
+				Width:   c.Width,
+				Justify: true,
+				Indent:  c.IndentChars * c.FontSize,
+			})
+			for i := range layout.Lines {
+				l := &layout.Lines[i]
+				sR := min(max(l.Start, 0), len(pRunes))
+				eR := min(max(l.End, sR), len(pRunes))
+				pushLine(Line{
+					Layout:     layout,
+					LineIndex:  i,
+					Height:     l.Height,
+					StartRune:  runeOff + sR,
+					EndRune:    runeOff + eR,
+					StartUTF16: utf16Off + u16Prefix[sR],
+					EndUTF16:   utf16Off + u16Prefix[eR],
+					ParaFirst:  i == 0,
+					ParaLast:   i == len(layout.Lines)-1,
+				})
+			}
+			if pIdx < len(paras)-1 {
+				pageY += c.ParaGap
+				scrollY += c.ParaGap
+			}
+		}
+
+		// Account for paragraph runes + '\n' separator (except after last paragraph).
+		runeOff += len(pRunes)
+		utf16Off += u16Prefix[len(pRunes)]
+		if pIdx < len(paras)-1 {
+			runeOff++
+			utf16Off++
+		}
+	}
+
+	if len(curPage.Lines) > 0 {
+		finalizePage(&curPage)
+		out.Pages = append(out.Pages, curPage)
+	}
+	if len(out.Pages) == 0 {
+		out.Pages = []Page{{}}
+	}
+	out.TotalHeight = scrollY
+	return out
+}
+
+func finalizePage(p *Page) {
+	firstBody := false
+	for _, l := range p.Lines {
+		if l.IsTitle {
+			continue
+		}
+		if !firstBody {
+			p.StartRune = l.StartRune
+			p.StartUTF16 = l.StartUTF16
+			firstBody = true
+		}
+		p.EndRune = l.EndRune
+		p.EndUTF16 = l.EndUTF16
+	}
+}
+
+// PageForUTF16 returns the 0-based page index containing UTF-16 offset pos.
+func (cl *ChapterLayout) PageForUTF16(pos int) int {
+	if cl == nil || len(cl.Pages) == 0 {
+		return 0
+	}
+	if pos <= 0 {
+		return 0
+	}
+	for i, pg := range cl.Pages {
+		if pos < pg.EndUTF16 {
+			return i
+		}
+	}
+	return len(cl.Pages) - 1
+}
+
+// YForUTF16 returns the continuous-scroll Y offset for UTF-16 offset pos.
+func (cl *ChapterLayout) YForUTF16(pos int) float32 {
+	if cl == nil || len(cl.ScrollLines) == 0 || pos <= 0 {
+		return 0
+	}
+	for _, l := range cl.ScrollLines {
+		if l.IsTitle {
+			continue
+		}
+		if pos < l.EndUTF16 {
+			return l.Y
+		}
+	}
+	last := cl.ScrollLines[len(cl.ScrollLines)-1]
+	return last.Y
+}
+
+// UTF16AtY returns the UTF-16 offset of the first body line visible at scroll offset y.
+func (cl *ChapterLayout) UTF16AtY(y float32) int {
+	if cl == nil || len(cl.ScrollLines) == 0 || y <= 0 {
+		return 0
+	}
+	for _, l := range cl.ScrollLines {
+		if l.IsTitle {
+			continue
+		}
+		if l.Y+l.Height > y {
+			return l.StartUTF16
+		}
+	}
+	for i := len(cl.ScrollLines) - 1; i >= 0; i-- {
+		if !cl.ScrollLines[i].IsTitle {
+			return cl.ScrollLines[i].StartUTF16
+		}
+	}
+	return 0
+}

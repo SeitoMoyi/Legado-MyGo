@@ -40,7 +40,7 @@ func LookupCharset(name string) (Charset, error) {
 		return UTF8, nil
 	case "gb2312", "gbk", "gb_2312-80", "euc-cn", "cp936", "ms936", "windows-936", "x-gbk", "csgb2312":
 		c.enc = simplifiedchinese.GBK
-	case "gb18030":
+	case "gb18030", "gb-18030":
 		c.enc = simplifiedchinese.GB18030
 	case "unicode", "utf-16", "utf16", "x-utf-16be", "ucs-2":
 		c.enc = unicode.UTF16(unicode.BigEndian, unicode.UseBOM)

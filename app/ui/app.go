@@ -1,0 +1,544 @@
+// Package ui implements the responsive MyGo native UI for Legado (Linux desktop & Android).
+package ui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
+	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/core/model"
+	corenet "legado-mygo/core/net"
+	"legado-mygo/core/source"
+	"legado-mygo/core/store"
+)
+
+// Tab identifies a top-level section of the app.
+type Tab int
+
+const (
+	TabShelf Tab = iota
+	TabSearch
+	TabSources
+	TabSettings
+)
+
+// Screen identifies the currently displayed screen.
+type Screen int
+
+const (
+	ScreenMain Screen = iota
+	ScreenDetail
+	ScreenReader
+)
+
+// Config wires engine, storage, and platform callbacks into the UI.
+type Config struct {
+	Store       *store.Store
+	Engine      *source.Engine
+	DBPath      string
+	PickFiles   func(title string, exts []string) ([]string, error)
+	OnTheme     func(dark bool)
+	SplitDash   bool
+	FontFamily  func() string
+	SecretsNote func() string
+}
+
+// App holds all reactive UI state and coordinates background engine operations.
+type App struct {
+	cfg Config
+
+	// Active UI context (set when View mounts; protected by mu for background goroutines).
+	ctxMu        sync.RWMutex
+	uiCtx        *myui.Context
+	pendingPosts []func()
+
+	// Navigation
+	tab       *myui.Signal[Tab]
+	screen    *myui.Signal[Screen]
+	prevTab   Tab // where to return from detail/reader
+	fromShelf bool
+
+	// Preferences & fonts
+	prefs       *myui.Signal[ReaderPrefs]
+	fontVersion *myui.Signal[int]
+
+	// Bookshelf
+	books         *myui.Signal[[]*model.Book]
+	shelfBusy     *myui.Signal[bool]
+	shelfStatus   *myui.Signal[string]
+
+	// Sources
+	sources       *myui.Signal[[]*model.BookSource]
+	sourceFilter  *myui.Signal[string]
+	pasteOpen     *myui.Signal[bool]
+	pasteText     *myui.Signal[string]
+	sourcesStatus *myui.Signal[string]
+
+	// Search
+	searchQuery   *myui.Signal[string]
+	searchResults *myui.Signal[[]*model.SearchBook]
+	searchBusy    *myui.Signal[bool]
+	searchStatus  *myui.Signal[string]
+	searchErrors  *myui.Signal[[]string]
+	keywords      *myui.Signal[[]string]
+	searchCancel  context.CancelFunc
+
+	// Book detail
+	detailBook     *myui.Signal[*model.Book]
+	detailChapters *myui.Signal[[]*model.Chapter]
+	detailInShelf  *myui.Signal[bool]
+	detailBusy     *myui.Signal[bool]
+	detailErr      *myui.Signal[string]
+	detailCertErr  *myui.Signal[bool]
+	detailShowTOC  *myui.Signal[bool]
+	detailCancel   context.CancelFunc
+
+	// Reader
+	reader *readerState
+}
+
+// New constructs an App initialized from cfg.Store.
+func New(cfg Config) *App {
+	if cfg.PickFiles == nil {
+		cfg.PickFiles = defaultPickFiles
+	}
+	if cfg.FontFamily == nil {
+		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
+	}
+	a := &App{
+		cfg:            cfg,
+		tab:            myui.NewSignal(TabShelf),
+		screen:         myui.NewSignal(ScreenMain),
+		prefs:          myui.NewSignal(loadPrefs(cfg.Store)),
+		fontVersion:    myui.NewSignal(0),
+		books:          myui.NewSignalFunc([]*model.Book(nil), nil),
+		shelfBusy:      myui.NewSignal(false),
+		shelfStatus:    myui.NewSignal(""),
+		sources:        myui.NewSignalFunc([]*model.BookSource(nil), nil),
+		sourceFilter:   myui.NewSignal(""),
+		pasteOpen:      myui.NewSignal(false),
+		pasteText:      myui.NewSignal(""),
+		sourcesStatus:  myui.NewSignal(""),
+		searchQuery:    myui.NewSignal(""),
+		searchResults:  myui.NewSignalFunc([]*model.SearchBook(nil), nil),
+		searchBusy:     myui.NewSignal(false),
+		searchStatus:   myui.NewSignal(""),
+		searchErrors:   myui.NewSignalFunc([]string(nil), nil),
+		keywords:       myui.NewSignalFunc([]string(nil), nil),
+		detailBook:     myui.NewSignalFunc[*model.Book](nil, nil),
+		detailChapters: myui.NewSignalFunc([]*model.Chapter(nil), nil),
+		detailInShelf:  myui.NewSignal(false),
+		detailBusy:     myui.NewSignal(false),
+		detailErr:      myui.NewSignal(""),
+		detailCertErr:  myui.NewSignal(false),
+		detailShowTOC:  myui.NewSignal(false),
+	}
+	a.reader = newReaderState(a)
+	a.reloadShelf()
+	a.reloadSources()
+	a.reloadKeywords()
+	return a
+}
+
+// NotifyFontReady triggers a reader relayout after an async platform font registration finishes.
+func (a *App) NotifyFontReady() {
+	a.post(func() {
+		a.fontVersion.Update(func(v int) int { return v + 1 })
+	})
+}
+
+// Toast displays a short notification in the active window (safe from any goroutine).
+func (a *App) Toast(msg string, long bool) {
+	a.post(func() {
+		c := a.context()
+		if c == nil {
+			return
+		}
+		timeout := 3 * time.Second
+		if long {
+			timeout = 6 * time.Second
+		}
+		c.AddToast(myui.Toast{Title: msg, Timeout: timeout})
+	})
+}
+
+// SaveOnClose persists active reading progress before the app exits.
+func (a *App) SaveOnClose() {
+	if a.reader != nil {
+		a.reader.persistProgress()
+	}
+}
+
+func (a *App) context() *myui.Context {
+	a.ctxMu.RLock()
+	defer a.ctxMu.RUnlock()
+	return a.uiCtx
+}
+
+func (a *App) post(fn func()) {
+	a.ctxMu.Lock()
+	c := a.uiCtx
+	if c == nil {
+		a.pendingPosts = append(a.pendingPosts, fn)
+		a.ctxMu.Unlock()
+		return
+	}
+	a.ctxMu.Unlock()
+	c.Post(fn)
+}
+
+func (a *App) updatePrefs(fn func(p ReaderPrefs) ReaderPrefs) {
+	next := fn(a.prefs.Peek()).clamped()
+	a.prefs.Set(next)
+	savePrefs(a.cfg.Store, next)
+	a.applyTheme(next.DarkUI)
+}
+
+func (a *App) toggleDayNight() {
+	a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+		if p.DarkUI || p.ThemeID == "night" {
+			p.DarkUI = false
+			if p.LightTheme == "" || p.LightTheme == "night" {
+				p.LightTheme = "paper"
+			}
+			p.ThemeID = p.LightTheme
+		} else {
+			if p.ThemeID != "" && p.ThemeID != "night" {
+				p.LightTheme = p.ThemeID
+			}
+			p.DarkUI = true
+			p.ThemeID = "night"
+		}
+		return p
+	})
+}
+
+func (a *App) applyTheme(dark bool) {
+	if c := a.context(); c != nil {
+		if dark {
+			c.SetTheme(myui.DarkTheme())
+		} else {
+			c.SetTheme(myui.LightTheme())
+		}
+	}
+	if a.cfg.OnTheme != nil {
+		a.cfg.OnTheme(dark)
+	}
+}
+
+// View returns the root MyGo UI view function.
+func (a *App) View() {
+	c := myui.Current()
+	a.ctxMu.Lock()
+	a.uiCtx = c
+	queued := a.pendingPosts
+	a.pendingPosts = nil
+	a.ctxMu.Unlock()
+	for _, fn := range queued {
+		c.Post(fn)
+	}
+
+	// Apply saved day/night theme immediately on mount.
+	a.applyTheme(a.prefs.Peek().DarkUI)
+
+	// Root container filling the window with responsive safe area support.
+	myui.Box().Style(
+		s.Width(s.Fill),
+		s.Height(s.Fill),
+		s.Background(s.Palette.Background),
+		s.TextColor(s.Palette.Text),
+	).Children(func() {
+		myui.Dynamic(func() {
+			switch a.screen.Get() {
+			case ScreenReader:
+				a.readerView()
+			case ScreenDetail:
+				a.detailView()
+			default:
+				a.mainShellView()
+			}
+		})
+	})
+}
+
+func (a *App) mainShellView() {
+	c := myui.Current()
+	wide := myui.NewMemo(func() bool {
+		return c.Size().Get().Width >= 720
+	})
+
+	myui.Show(wide, func() {
+		// Wide (desktop / tablet): left sidebar + main content pane.
+		myui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
+			a.sidebarView()
+			myui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+				a.activeTabView()
+			})
+		})
+	}, func() {
+		// Narrow (mobile / compact desktop): main content + bottom tab bar.
+		myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			myui.Box().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				a.activeTabView()
+			})
+			a.bottomNavView()
+		})
+	})
+}
+
+func (a *App) sidebarView() {
+	c := myui.Current()
+	myui.Column().Style(
+		s.Width(204),
+		s.NoShrink(true),
+		s.Height(s.Fill),
+		s.Background(s.Palette.Surface),
+		s.BorderWidth(0, 1, 0, 0),
+		s.BorderColor(s.Palette.Border),
+		s.Dynamic(func() s.Attr {
+			ins := c.SafeArea().Get()
+			return s.Padding(16+ins.Top, 12, 16+ins.Bottom, 12+ins.Left)
+		}),
+		s.Gap(6),
+	).Children(func() {
+		myui.Column().Style(s.Padding(4, 8, 12, 8), s.Gap(2)).Children(func() {
+			myui.Text("Legado").Style(s.FontSize(20), s.FontWeight(s.Bold))
+			myui.Text("MyGo 阅读器").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
+
+		a.navItem(TabShelf, "书架")
+		a.navItem(TabSearch, "搜索")
+		a.navItem(TabSources, "书源")
+		a.navItem(TabSettings, "设置")
+
+		myui.Spacer()
+
+		// Quick summary + Day/Night toggle
+		myui.Column().Style(s.Gap(8), s.Padding(8, 4, 0, 4)).Children(func() {
+			myui.Text(func() string {
+				return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
+			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+
+			myui.Button(func() string {
+				if a.prefs.Get().DarkUI {
+					return "切换日间模式"
+				}
+				return "切换夜间模式"
+			}).Label("切换主题").OnClick(func() {
+				a.toggleDayNight()
+			}).Style(s.Width(s.Fill))
+		})
+	})
+}
+
+func (a *App) navItem(tab Tab, label string) {
+	myui.Button(label).Label("导航:" + label).OnClick(func() {
+		a.tab.Set(tab)
+	}).Style(
+		s.Width(s.Fill),
+		s.Justify(s.Start),
+		s.Padding(10, 12),
+		s.Radius(8),
+		s.Dynamic(func() s.Attr {
+			if a.tab.Get() == tab {
+				return s.Of(
+					s.Background(s.Palette.Accent),
+					s.TextColor(s.Palette.AccentText),
+					s.FontWeight(s.Semibold),
+				)
+			}
+			return s.Of(
+				s.Background(s.Transparent),
+				s.TextColor(s.Palette.Text),
+			)
+		}),
+	)
+}
+
+func (a *App) bottomNavView() {
+	c := myui.Current()
+	myui.Row().Style(
+		s.Width(s.Fill),
+		s.NoShrink(true),
+		s.Background(s.Palette.Surface),
+		s.BorderWidth(1, 0, 0, 0),
+		s.BorderColor(s.Palette.Border),
+		s.Dynamic(func() s.Attr {
+			ins := c.SafeArea().Get()
+			return s.Padding(6, 8, 6+ins.Bottom, 8)
+		}),
+		s.Gap(4),
+	).Children(func() {
+		for _, item := range []struct {
+			tab   Tab
+			label string
+		}{
+			{TabShelf, "书架"},
+			{TabSearch, "搜索"},
+			{TabSources, "书源"},
+			{TabSettings, "设置"},
+		} {
+			t, lbl := item.tab, item.label
+			myui.Button(lbl).Label("底部:" + lbl).OnClick(func() {
+				a.tab.Set(t)
+			}).Style(
+				s.Grow(1),
+				s.MinHeight(42),
+				s.Radius(8),
+				s.Dynamic(func() s.Attr {
+					if a.tab.Get() == t {
+						return s.Of(
+							s.Background(s.Palette.Accent),
+							s.TextColor(s.Palette.AccentText),
+							s.FontWeight(s.Semibold),
+						)
+					}
+					return s.Of(
+						s.Background(s.Transparent),
+						s.TextColor(s.Palette.TextMuted),
+					)
+				}),
+			)
+		}
+	})
+}
+
+func (a *App) activeTabView() {
+	myui.Dynamic(func() {
+		switch a.tab.Get() {
+		case TabSearch:
+			a.searchView()
+		case TabSources:
+			a.sourcesView()
+		case TabSettings:
+			a.settingsView()
+		default:
+			a.shelfView()
+		}
+	})
+}
+
+// formatError turns technical network/engine errors into understandable Chinese messages.
+func formatError(err error) string {
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, context.Canceled) {
+		return "操作已取消"
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "网络请求超时，请检查网络连接或稍后重试"
+	}
+	if errors.Is(err, corenet.ErrCertificate) {
+		return "网站 HTTPS 证书不受信任（已默认拦截，可在详情或书源管理中单独放行）"
+	}
+	if errors.Is(err, source.ErrUnsupported) {
+		return "该书源为音频、图片或下载类型，当前版本不支持"
+	}
+	if errors.Is(err, source.ErrNoChapters) {
+		return "未能解析到目录章节，请检查书源规则"
+	}
+	if errors.Is(err, source.ErrNoContent) {
+		return "本章正文为空，可能已失效或需要登录"
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		if netErr.Timeout() {
+			return "网络连接超时，请检查网络状态后重试"
+		}
+		return "网络连接失败，当前可能处于离线状态或目标站不可达"
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "connection refused") || strings.Contains(msg, "no such host") || strings.Contains(msg, "network is unreachable") {
+		return "无法连接到服务器（请检查网络或确认本地测试服务已启动）"
+	}
+	return msg
+}
+
+func defaultPickFiles(title string, exts []string) ([]string, error) {
+	opts := mygo.OpenDialogOptions{
+		Title:    title,
+		Multiple: true,
+	}
+	if len(exts) > 0 {
+		opts.Filters = []mygo.FileFilter{{Name: title, Extensions: exts}}
+	}
+	return mygo.Dialog.Open(opts)
+}
+
+func cloneBook(b *model.Book) *model.Book {
+	if b == nil {
+		return nil
+	}
+	cp := &model.Book{
+		URL:                b.URL,
+		TocURL:             b.TocURL,
+		Origin:             b.Origin,
+		OriginName:         b.OriginName,
+		Name:               b.Name,
+		Author:             b.Author,
+		Kind:               b.Kind,
+		CustomTag:          b.CustomTag,
+		CoverURL:           b.CoverURL,
+		CustomCoverURL:     b.CustomCoverURL,
+		Intro:              b.Intro,
+		CustomIntro:        b.CustomIntro,
+		Charset:            b.Charset,
+		Type:               b.Type,
+		Group:              b.Group,
+		LatestChapterTitle: b.LatestChapterTitle,
+		LatestChapterTime:  b.LatestChapterTime,
+		LastCheckTime:      b.LastCheckTime,
+		LastCheckCount:     b.LastCheckCount,
+		TotalChapterNum:    b.TotalChapterNum,
+		DurChapterTitle:    b.DurChapterTitle,
+		DurChapterIndex:    b.DurChapterIndex,
+		DurChapterPos:      b.DurChapterPos,
+		DurChapterTime:     b.DurChapterTime,
+		WordCount:          b.WordCount,
+		CanUpdate:          b.CanUpdate,
+		Order:              b.Order,
+		OriginOrder:        b.OriginOrder,
+		ReadConfig:         b.ReadConfig,
+		SyncTime:           b.SyncTime,
+		Extra:              b.Extra,
+		InfoHTML:           b.InfoHTML,
+		TocHTML:            b.TocHTML,
+		DownloadURLs:       append([]string(nil), b.DownloadURLs...),
+	}
+	cp.SetVariableJSON(b.VariableJSON())
+	return cp
+}
+
+func cloneChapter(c *model.Chapter) *model.Chapter {
+	if c == nil {
+		return nil
+	}
+	cp := &model.Chapter{
+		URL:             c.URL,
+		Title:           c.Title,
+		IsVolume:        c.IsVolume,
+		BaseURL:         c.BaseURL,
+		BookURL:         c.BookURL,
+		Index:           c.Index,
+		IsVip:           c.IsVip,
+		IsPay:           c.IsPay,
+		ResourceURL:     c.ResourceURL,
+		Tag:             c.Tag,
+		WordCount:       c.WordCount,
+		Start:           c.Start,
+		End:             c.End,
+		StartFragmentID: c.StartFragmentID,
+		EndFragmentID:   c.EndFragmentID,
+	}
+	cp.SetVariableJSON(c.VariableJSON())
+	return cp
+}

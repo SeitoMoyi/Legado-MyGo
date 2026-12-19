@@ -30,8 +30,9 @@
 - **需宿主界面的方法**：`webView*`、`startBrowser*`、`getVerificationCode`、`openUrl` 通过 `core/host` 接口委托给外层平台；无宿主实现（如纯引擎测试或命令行）时返回包装 `host.ErrUnavailable` 的明确错误。
 - **不实现的字段保留**：`exploreScreen`、`ruleReview`、`coverDecodeJs`、`imageDecode`、`payAction`、`downloadUrls` 及未知扩展字段导入时原样保留、导出时写回。
 
-## 4. 解析器细微差异
+## 4. 解析器细微差异与实现选型
 
+- **本地 EPUB 解析**：经核查 `github.com/readium/go-toolkit`（v0.18.0）会引入大量云端与无关依赖（GCP Storage、AWS SDK、gRPC、OpenTelemetry、pdfcpu 等），不适合打包进移动端应用；因此 `core/local/epub.go` 直接使用 Go 标准库 `archive/zip`、`encoding/xml` 与已依赖的 `golang.org/x/net/html` 解析 EPUB 2（NCX）/ EPUB 3（NAV）及片段定位。本里程碑按确认方案只显示文字，插图位置以 `[插图]`（或 `[插图：alt]`）占位。
 - **HTML 解析**：使用 `golang.org/x/net/html`（HTML5 算法）配合自写 jsoup 选择器，与 Java `jsoup` 在极少数畸形标签纠错（如隐式表格闭合边界）上可能存在轻微差异；常规选择器与 `testdata/oracle` 对照集全部一致。
 - **XPath 与 JSONPath**：以 `testdata/oracle` 中原版 Java 库（JsoupXpath 2.5.3、Jayway JsonPath 2.9.0、jsoup 1.18.3）的实际运行结果为基准验证通过；若未来遇到未覆盖的极端语法再补充对照用例。
 - **`concurrentRate` 并发限速**：对齐安卓 `ConcurrentRateLimiter.kt` 的窗口计数语义（详见 `core/net/limit.go`）。

@@ -1,0 +1,9 @@
+{
+  "mobile": {
+    "id": "webfetch",
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "WebFetchPlugin"
+    }
+  }
+}

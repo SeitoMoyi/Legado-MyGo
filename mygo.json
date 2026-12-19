@@ -1,0 +1,27 @@
+{
+  "name": "Legado",
+  "slug": "legado-mygo",
+  "identifier": "io.legado.mygo",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "fileAssociations": [
+    {
+      "ext": ["txt", "epub"],
+      "name": "Electronic Book",
+      "role": "Viewer"
+    },
+    {
+      "ext": ["json"],
+      "name": "Legado Book Source",
+      "role": "Viewer"
+    }
+  ],
+  "linux": {
+    "comment": "Open-source novel reader migrated to MyGo",
+    "categories": ["Utility", "Office"]
+  },
+  "android": {
+    "minSdk": 29,
+    "receiveSharedText": true
+  }
+}

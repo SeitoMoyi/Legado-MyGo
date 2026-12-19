@@ -1,0 +1,88 @@
+package ui
+
+import (
+	"fmt"
+
+	s "github.com/egoist/mygo/style"
+	myui "github.com/egoist/mygo/ui"
+)
+
+func (a *App) settingsView() {
+	c := myui.Current()
+	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		// Header
+		myui.Row().Style(
+			s.Width(s.Fill),
+			s.NoShrink(true),
+			s.Background(s.Palette.Surface),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(s.Palette.Border),
+			s.Dynamic(func() s.Attr {
+				ins := c.SafeArea().Get()
+				return s.Padding(12+ins.Top, 16, 12, 16)
+			}),
+		).Children(func() {
+			myui.Text("设置").Style(s.FontSize(18), s.FontWeight(s.Bold))
+		})
+
+		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
+			// Appearance & Reading Defaults card
+			myui.Column().Style(
+				s.Width(s.Fill),
+				s.MaxWidth(720),
+				s.Margin(0, s.AutoMargin),
+				s.Padding(16),
+				s.Background(s.Palette.Surface),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Radius(12),
+				s.Gap(12),
+			).Children(func() {
+				myui.Text("阅读与外观").Style(s.FontSize(16), s.FontWeight(s.Semibold))
+				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
+					myui.Text("应用日夜主题").Style(s.FontSize(14))
+					myui.Button(func() string {
+						if a.prefs.Get().DarkUI {
+							return "当前：夜间（点此切日间）"
+						}
+						return "当前：日间（点此切夜间）"
+					}).Label("设置页切换日夜").OnClick(func() {
+						a.toggleDayNight()
+					})
+				})
+				myui.Divider()
+				a.readerTypographyControls()
+			})
+
+			// Storage & Diagnostics card
+			myui.Column().Style(
+				s.Width(s.Fill),
+				s.MaxWidth(720),
+				s.Margin(0, s.AutoMargin),
+				s.Padding(16),
+				s.Background(s.Palette.Surface),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Radius(12),
+				s.Gap(8),
+			).Children(func() {
+				myui.Text("数据与安全").Style(s.FontSize(16), s.FontWeight(s.Semibold))
+				if a.cfg.DBPath != "" {
+					myui.Text("数据库位置：" + a.cfg.DBPath).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				}
+				myui.Text(func() string {
+					return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
+				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				if a.cfg.SecretsNote != nil {
+					if note := a.cfg.SecretsNote(); note != "" {
+						myui.Text("凭据存储：" + note).Style(s.FontSize(12), s.TextColor(s.Palette.Warning))
+					}
+				}
+				myui.Text("HTTPS 坏证书默认拦截，可在书籍详情中针对单个书源放行。").Style(
+					s.FontSize(12),
+					s.TextColor(s.Palette.TextMuted),
+				)
+			})
+		})
+	})
+}

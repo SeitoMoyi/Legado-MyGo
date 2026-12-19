@@ -1,0 +1,170 @@
+package typeset
+
+import (
+	"math"
+	"strings"
+	"testing"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+func sampleChapterText() string {
+	para1 := "雨从黄昏时分就开始落了下来，细细密密地打在青石板街上。檐下灯笼轻轻摇曳，把半条长街照得暖黄而模糊。陈砚收起油纸伞，在茶馆门口抖落肩头水珠，低声道：“渡口见——别带旁人。”"
+	para2 := "掌柜抬头看了他一眼，把温好的黄酒推过来，笑道：“外头风紧，客官先暖暖身子。今夜江面雾大，渡船怕是要晚些才开。不过老船夫向来守信，只要说好三更，便绝不误时。”"
+	para3 := "窗外偶尔传来一两声更鼓，远处的山影沉在墨色里，连星光也被厚云遮尽。案上摊开的旧书页边微微卷起，夹着一枚早年摘下的银杏叶，叶脉清晰如初，仿佛时光从未走远。"
+	var b strings.Builder
+	for range 12 {
+		b.WriteString(para1)
+		b.WriteByte('\n')
+		b.WriteString(para2)
+		b.WriteByte('\n')
+		b.WriteString(para3)
+		b.WriteByte('\n')
+	}
+	return strings.TrimSuffix(b.String(), "\n")
+}
+
+func TestPaginationCoverageAlignmentAndReflow(t *testing.T) {
+	ch := sampleChapterText()
+	runes := []rune(ch)
+	cfg := Config{
+		Width:       344,
+		Height:      640,
+		FontSize:    19,
+		LineHeight:  1.7,
+		ParaGap:     8,
+		IndentChars: 2,
+		Font:        "Noto Serif CJK SC, Noto Sans CJK SC",
+	}
+
+	lay := Layout("第一章 江南夜雨", ch, cfg)
+	if len(lay.Pages) < 3 {
+		t.Fatalf("expected >= 3 pages, got %d", len(lay.Pages))
+	}
+
+	lastRune := 0
+	gaps, overflow, kinsoku, unjust, indentBad := 0, 0, 0, 0, 0
+	for pIdx, pg := range lay.Pages {
+		if len(pg.Lines) == 0 {
+			t.Fatalf("page %d has no lines", pIdx)
+		}
+		lastLine := pg.Lines[len(pg.Lines)-1]
+		if lastLine.Y+lastLine.Height > cfg.Height+0.5 {
+			overflow++
+		}
+		for _, l := range pg.Lines {
+			if l.IsTitle {
+				continue
+			}
+			if l.StartRune != lastRune && strings.TrimSpace(string(runes[lastRune:l.StartRune])) != "" {
+				gaps++
+			}
+			lastRune = l.EndRune
+			ln := l.Layout.Lines[l.LineIndex]
+			if l.EndRune > l.StartRune && !l.ParaFirst && strings.ContainsRune("，。！？；：”’」』）》、…", runes[l.StartRune]) {
+				kinsoku++
+			}
+			if !l.ParaLast {
+				if math.Abs(float64(ln.X+ln.Width-cfg.Width)) > 1.5 {
+					unjust++
+				}
+			}
+			if l.ParaFirst && math.Abs(float64(ln.X-2*cfg.FontSize)) > 1.0 {
+				indentBad++
+			}
+		}
+	}
+
+	if lastRune != len(runes) {
+		t.Errorf("coverage incomplete: lastRune=%d, total=%d", lastRune, len(runes))
+	}
+	if gaps != 0 || overflow != 0 || kinsoku != 0 || unjust != 0 || indentBad != 0 {
+		t.Errorf("layout quality issues: gaps=%d overflow=%d kinsoku=%d unjust=%d indentBad=%d",
+			gaps, overflow, kinsoku, unjust, indentBad)
+	}
+
+	// Reflow position preservation across font-size change.
+	anchor := lay.Pages[2].StartUTF16
+	if anchor <= 0 {
+		t.Fatalf("expected positive anchor on page 2, got %d", anchor)
+	}
+	cfgLarge := cfg
+	cfgLarge.FontSize = 24
+	layLarge := Layout("第一章 江南夜雨", ch, cfgLarge)
+	newPage := layLarge.PageForUTF16(anchor)
+	pg := layLarge.Pages[newPage]
+	if anchor < pg.StartUTF16 || anchor >= pg.EndUTF16 {
+		t.Errorf("reflow page %d [%d,%d) does not contain anchor %d", newPage, pg.StartUTF16, pg.EndUTF16, anchor)
+	}
+
+	// Continuous scroll Y <-> UTF-16 round-trip.
+	y := lay.YForUTF16(anchor)
+	gotAnchor := lay.UTF16AtY(y)
+	if gotAnchor != anchor {
+		t.Errorf("scroll round-trip: anchor=%d -> y=%v -> %d", anchor, y, gotAnchor)
+	}
+}
+
+func TestUTF16SurrogatePairsAndDashSplit(t *testing.T) {
+	// Include supplementary-plane CJK char U+2A6A5 (2 UTF-16 units) and "——".
+	body := "第一段：𪚥字占两个UTF-16单元。\n第二段：渡口见——别带旁人。"
+	cfg := Config{
+		Width:       260,
+		Height:      400,
+		FontSize:    18,
+		LineHeight:  1.6,
+		ParaGap:     8,
+		IndentChars: 2,
+		SplitDash:   true,
+	}
+
+	spans := BuildSpans("渡口见——别带旁人。", true)
+	if len(spans) < 3 {
+		t.Fatalf("expected em-dash split into >=3 spans, got %+v", spans)
+	}
+	var joined strings.Builder
+	for _, sp := range spans {
+		joined.WriteString(sp.Text)
+	}
+	if joined.String() != "渡口见——别带旁人。" {
+		t.Fatalf("split spans altered text: %q", joined.String())
+	}
+
+	lay := Layout("", body, cfg)
+	if lay.TotalUTF16 != lay.TotalRunes+1 {
+		t.Fatalf("UTF16Len(%q) = %d, TotalRunes = %d (want +1 for surrogate pair)", body, lay.TotalUTF16, lay.TotalRunes)
+	}
+	lastPage := lay.Pages[len(lay.Pages)-1]
+	if lastPage.EndUTF16 != lay.TotalUTF16 {
+		t.Errorf("lastPage.EndUTF16 = %d, want %d", lastPage.EndUTF16, lay.TotalUTF16)
+	}
+}
+
+func TestHeadlessRenderPage(t *testing.T) {
+	lay := Layout("序章", sampleChapterText(), Config{
+		Width:       320,
+		Height:      500,
+		FontSize:    18,
+		LineHeight:  1.6,
+		ParaGap:     8,
+		IndentChars: 2,
+	})
+	pg := lay.Pages[0]
+	img := ui.Render(func() {
+		bg, fg := s.Hex("#f5ecd9"), s.Hex("#3b3226")
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(bg)).Draw(func(p *ui.Painter, r ui.Rect) {
+			p.Fill(r, bg, 0)
+			for _, l := range pg.Lines {
+				ln := l.Layout.Lines[l.LineIndex]
+				y := r.Y + 20 + l.Y
+				p.Clip(ui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height}, 0, func() {
+					p.Text(l.Layout, r.X+20, y-ln.Y, fg)
+				})
+			}
+		})
+	}, 360, 560, 1)
+	if img.Bounds().Dx() != 360 || img.Bounds().Dy() != 560 {
+		t.Fatalf("unexpected render size: %v", img.Bounds())
+	}
+}

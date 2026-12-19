@@ -1,5 +1,8 @@
 /bin/
 /data/
+/.mygo/
+/dist/
+/legado-mygo
 *.db
 *.db-shm
 *.db-wal

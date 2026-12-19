@@ -1,0 +1,167 @@
+// Legado-MyGo desktop and Android native reading application.
+package main
+
+import (
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo"
+	myui "github.com/egoist/mygo/ui"
+
+	appui "legado-mygo/app/ui"
+	"legado-mygo/core/source"
+	"legado-mygo/core/store"
+	_ "legado-mygo/platform/cleartext"
+	"legado-mygo/platform/fonts"
+	platHost "legado-mygo/platform/host"
+	"legado-mygo/platform/webfetch"
+)
+
+func resolveDirs() (dataDir, cacheDir string) {
+	if custom := strings.TrimSpace(os.Getenv("LEGADO_DATA_DIR")); custom != "" {
+		dataDir = custom
+		cacheDir = filepath.Join(custom, "cache")
+	} else {
+		var err error
+		if dataDir, err = mygo.App.Path(mygo.PathUserData); err != nil || dataDir == "" {
+			home, _ := os.UserHomeDir()
+			dataDir = filepath.Join(home, ".local", "share", "legado-mygo")
+		}
+		if cacheDir, err = mygo.App.Path(mygo.PathCache); err != nil || cacheDir == "" {
+			cacheDir = filepath.Join(dataDir, "cache")
+		}
+	}
+	_ = os.MkdirAll(dataDir, 0o755)
+	_ = os.MkdirAll(cacheDir, 0o755)
+	return dataDir, cacheDir
+}
+
+func main() {
+	mygo.App.SetName("Legado")
+
+	var (
+		db  *store.Store
+		app *appui.App
+	)
+
+	mygo.App.WhenReady(func() {
+		dataDir, cacheDir := resolveDirs()
+		dbPath := filepath.Join(dataDir, "legado.db")
+
+		var err error
+		db, err = store.Open(dbPath)
+		if err != nil {
+			log.Fatalf("打开数据库失败：%v", err)
+		}
+
+		eng := source.New(db)
+		eng.CacheDir = cacheDir
+		eng.Host.WebView = webfetch.New(eng.Net)
+
+		notifier := &platHost.Notifier{}
+		eng.Host.Notifier = notifier
+
+		secrets := &platHost.Secrets{}
+		eng.Host.Secrets = secrets
+
+		app = appui.New(appui.Config{
+			Store:      db,
+			Engine:     eng,
+			DBPath:     dbPath,
+			SplitDash:  fonts.NeedsDashSplit(),
+			FontFamily: fonts.ReaderFont,
+			OnTheme: func(dark bool) {
+				if dark {
+					mygo.Theme.SetSource(mygo.ThemeDark)
+				} else {
+					mygo.Theme.SetSource(mygo.ThemeLight)
+				}
+			},
+			SecretsNote: func() string {
+				if secrets.MemoryOnly() {
+					return "系统未提供凭据服务，登录信息仅在本次运行期间保留在内存中"
+				}
+				return "由系统凭据服务加密保管（不写入数据库）"
+			},
+		})
+		notifier.SetHandler(app.Toast)
+		secrets.OnMemoryFallback = func() {
+			app.Toast("未检测到系统凭据服务，登录凭据仅在本次运行中临时保留", true)
+		}
+
+		fonts.InitAsync(app.NotifyFontReady)
+
+		// Handle files opened via OS file associations / Android share.
+		mygo.App.OnOpenFile(func(path string) {
+			lower := strings.ToLower(path)
+			switch {
+			case strings.HasSuffix(lower, ".json"):
+				if raw, err := os.ReadFile(path); err == nil {
+					if n, _, err := app.ImportSourcesJSON(string(raw)); err == nil {
+						app.Toast("已导入书源文件", false)
+						_ = n
+					}
+				}
+			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
+				app.ImportLocalFiles([]string{path})
+			}
+		})
+
+		win := mygo.NewWindow(mygo.WindowOptions{
+			Title:     "Legado",
+			Width:     1040,
+			Height:    740,
+			MinWidth:  360,
+			MinHeight: 540,
+			Content:   myui.View(app.View),
+		})
+		win.OnClose(func(_ *mygo.CloseEvent) {
+			if app != nil {
+				app.SaveOnClose()
+			}
+		})
+
+		// Optional initial files from CLI args for convenience.
+		var initBooks []string
+		for _, arg := range os.Args[1:] {
+			lower := strings.ToLower(arg)
+			if strings.HasSuffix(lower, ".txt") || strings.HasSuffix(lower, ".epub") {
+				initBooks = append(initBooks, arg)
+			}
+		}
+		if len(initBooks) > 0 {
+			app.ImportLocalFiles(initBooks)
+		}
+
+		// Optional automated desktop screenshot hook for verification scripts.
+		if shotPath := strings.TrimSpace(os.Getenv("LEGADO_SCREENSHOT")); shotPath != "" {
+			go func() {
+				time.Sleep(1200 * time.Millisecond)
+				if png, err := win.CapturePage(); err == nil {
+					_ = os.WriteFile(shotPath, png, 0o644)
+				} else {
+					log.Printf("截图失败：%v", err)
+				}
+				if os.Getenv("LEGADO_QUIT_AFTER_SHOT") != "" {
+					mygo.App.Quit()
+				}
+			}()
+		}
+	})
+
+	mygo.App.OnBeforeQuit(func(_ *mygo.QuitEvent) {
+		if app != nil {
+			app.SaveOnClose()
+		}
+		if db != nil {
+			_ = db.Close()
+		}
+	})
+
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}

@@ -27,6 +27,8 @@ type WebPage struct {
 	DelayMS          int64
 	// SourceKey is the source the page belongs to; its cookies are shared.
 	SourceKey string
+	// AllowBadCert permits untrusted TLS certificates when the user opted in for this source.
+	AllowBadCert bool
 }
 
 // WebView loads pages that need a real browser.
