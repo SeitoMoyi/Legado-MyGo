@@ -1,0 +1,6 @@
+<resources>
+    <!-- Laid over the Activity's theme by FocusHighlight. -->
+    <style name="LegadoNoFocusHighlight">
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+    </style>
+</resources>

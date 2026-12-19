@@ -1,3 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
+    <application android:usesCleartextTraffic="true">
+        <!-- Only runs code before the Activity is made; it holds no data. -->
+        <provider
+            android:name="legado_mygo.platform.cleartext.FocusHighlight"
+            android:authorities="${applicationId}.focushighlight"
+            android:exported="false" />
+    </application>
 </manifest>
