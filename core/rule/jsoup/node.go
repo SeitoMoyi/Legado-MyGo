@@ -286,7 +286,9 @@ func isSpace(r rune) bool {
 	return r == ' ' || r == '\t' || r == '\n' || r == '\f' || r == '\r'
 }
 
-func isBlank(s string) bool { return strings.IndexFunc(s, func(r rune) bool { return !isSpace(r) }) < 0 }
+func isBlank(s string) bool {
+	return strings.IndexFunc(s, func(r rune) bool { return !isSpace(r) }) < 0
+}
 
 func (n *Node) isBlankText() bool { return n != nil && n.Kind == Text && isBlank(n.Data) }
 

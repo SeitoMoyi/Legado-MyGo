@@ -25,7 +25,7 @@ var propNames = map[string]string{
 	"alphabetic": `\p{L}\p{Nl}`, "ideographic": `\p{Han}\u3006\u3007`, "letter": `\p{L}`, "lowercase": `\p{Ll}`, "uppercase": `\p{Lu}`,
 	"punctuation": `\p{P}`, "whitespace": `\s`, "white_space": `\s`, "control": `\p{Cc}`, "hex_digit": `0-9a-fA-F`,
 	"javalowercase": `\p{Ll}`, "javauppercase": `\p{Lu}`, "javawhitespace": `\s`, "javaletter": `\p{L}`, "javadigit": `\p{Nd}`,
-	"javaletterordigit": `\p{L}\p{Nd}`,
+	"javaletterordigit":    `\p{L}\p{Nd}`,
 	"cjkunifiedideographs": `\u4e00-\u9fff`, "cjk_unified_ideographs": `\u4e00-\u9fff`,
 	"cjksymbolsandpunctuation": `\u3000-\u303f`, "cjk_symbols_and_punctuation": `\u3000-\u303f`,
 	"halfwidthandfullwidthforms": `\uff00-\uffef`, "halfwidth_and_fullwidth_forms": `\uff00-\uffef`,

@@ -1,0 +1,230 @@
+package store
+
+import (
+	"database/sql"
+	"errors"
+
+	"legado-mygo/core/jre"
+	"legado-mygo/core/model"
+)
+
+type bookRow struct{ variable, config, extra string }
+
+func bookColumns(b *model.Book, r *bookRow) []column {
+	return []column{
+		{"url", &b.URL}, {"toc_url", &b.TocURL}, {"origin", &b.Origin}, {"origin_name", &b.OriginName},
+		{"name", &b.Name}, {"author", &b.Author}, {"kind", &b.Kind}, {"custom_tag", &b.CustomTag},
+		{"cover_url", &b.CoverURL}, {"custom_cover_url", &b.CustomCoverURL}, {"intro", &b.Intro},
+		{"custom_intro", &b.CustomIntro}, {"charset", &b.Charset}, {"type", &b.Type}, {"grp", &b.Group},
+		{"latest_chapter_title", &b.LatestChapterTitle}, {"latest_chapter_time", &b.LatestChapterTime},
+		{"last_check_time", &b.LastCheckTime}, {"last_check_count", &b.LastCheckCount},
+		{"total_chapter_num", &b.TotalChapterNum}, {"dur_chapter_title", &b.DurChapterTitle},
+		{"dur_chapter_index", &b.DurChapterIndex}, {"dur_chapter_pos", &b.DurChapterPos},
+		{"dur_chapter_time", &b.DurChapterTime}, {"word_count", &b.WordCount}, {"can_update", &b.CanUpdate},
+		{"sort", &b.Order}, {"origin_order", &b.OriginOrder}, {"variable", &r.variable},
+		{"read_config", &r.config}, {"sync_time", &b.SyncTime}, {"extra", &r.extra},
+	}
+}
+
+func scanBook(rows *sql.Rows) (*model.Book, error) {
+	b, r := &model.Book{}, &bookRow{}
+	if err := rows.Scan(pointers(bookColumns(b, r))...); err != nil {
+		return nil, err
+	}
+	b.SetVariableJSON(r.variable)
+	var err error
+	if b.ReadConfig, err = model.ParseReadConfig(r.config); err != nil {
+		return nil, err
+	}
+	if r.extra != "" {
+		v, err := jre.ParseJSON(r.extra)
+		if err != nil {
+			return nil, err
+		}
+		b.Extra, _ = v.(*jre.Object)
+	}
+	return b, nil
+}
+
+func bookArgs(b *model.Book) []column {
+	r := &bookRow{variable: b.VariableJSON()}
+	if b.ReadConfig != nil {
+		r.config = model.RuleJSON(b.ReadConfig)
+	}
+	if b.Extra != nil {
+		r.extra = jre.JSON(b.Extra)
+	}
+	return bookColumns(b, r)
+}
+
+func (s *Store) books(where string, args ...any) ([]*model.Book, error) {
+	cols := names(bookColumns(&model.Book{}, &bookRow{}), "")
+	return query(s.db, "SELECT "+cols+" FROM books "+where, scanBook, args...)
+}
+
+// Books lists the shelf, the book read last first.
+func (s *Store) Books() ([]*model.Book, error) {
+	return s.books("ORDER BY dur_chapter_time DESC, rowid")
+}
+
+// Book returns nil when there is no such book.
+func (s *Store) Book(url string) (*model.Book, error) { return first(s.books("WHERE url = ?", url)) }
+
+// BookByName finds a book by its name and author.
+func (s *Store) BookByName(name, author string) (*model.Book, error) {
+	return first(s.books("WHERE name = ? AND author = ?", name, author))
+}
+
+// ErrDuplicateBook means another book has the same name and author.
+var ErrDuplicateBook = errors.New("书架上已有同名同作者的书")
+
+// SaveBook adds a book, or replaces the one with the same address.
+func (s *Store) SaveBook(b *model.Book) error {
+	return s.tx(func(tx *sql.Tx) error {
+		var other string
+		err := tx.QueryRow("SELECT url FROM books WHERE name = ? AND author = ? AND url <> ?", b.Name, b.Author, b.URL).Scan(&other)
+		if err == nil {
+			return ErrDuplicateBook
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		cols := bookArgs(b)
+		_, err = tx.Exec(upsert("books", "url", cols), values(cols)...)
+		return err
+	})
+}
+
+// DeleteBook removes a book with its chapters and their text.
+func (s *Store) DeleteBook(url string) error {
+	_, err := s.db.Exec("DELETE FROM books WHERE url = ?", url)
+	return err
+}
+
+// SaveProgress stores where the reader is; pos counts UTF-16 units.
+func (s *Store) SaveProgress(url string, index, pos int, title string) error {
+	_, err := s.db.Exec("UPDATE books SET dur_chapter_index = ?, dur_chapter_pos = ?, dur_chapter_title = ?, dur_chapter_time = ? WHERE url = ?",
+		index, pos, title, now(), url)
+	return err
+}
+
+func chapterColumns(c *model.Chapter, variable *string) []column {
+	return []column{
+		{"book_url", &c.BookURL}, {"url", &c.URL}, {"title", &c.Title}, {"is_volume", &c.IsVolume},
+		{"base_url", &c.BaseURL}, {"idx", &c.Index}, {"is_vip", &c.IsVip}, {"is_pay", &c.IsPay},
+		{"resource_url", &c.ResourceURL}, {"tag", &c.Tag}, {"word_count", &c.WordCount},
+		{"start", &c.Start}, {"end", &c.End}, {"start_fragment", &c.StartFragmentID},
+		{"end_fragment", &c.EndFragmentID}, {"variable", variable},
+	}
+}
+
+func scanChapter(rows *sql.Rows) (*model.Chapter, error) {
+	c, v := &model.Chapter{}, ""
+	err := rows.Scan(pointers(chapterColumns(c, &v))...)
+	c.SetVariableJSON(v)
+	return c, err
+}
+
+func (s *Store) chapters(where string, args ...any) ([]*model.Chapter, error) {
+	v := ""
+	cols := names(chapterColumns(&model.Chapter{}, &v), "")
+	return query(s.db, "SELECT "+cols+" FROM chapters "+where, scanChapter, args...)
+}
+
+// Chapters lists the chapters of a book in order.
+func (s *Store) Chapters(bookURL string) ([]*model.Chapter, error) {
+	return s.chapters("WHERE book_url = ? ORDER BY idx", bookURL)
+}
+
+// Chapter returns nil when the book has no chapter at that index.
+func (s *Store) Chapter(bookURL string, index int) (*model.Chapter, error) {
+	return first(s.chapters("WHERE book_url = ? AND idx = ?", bookURL, index))
+}
+
+// ReplaceChapters swaps the whole list. Text that was already fetched stays
+// with the chapters that are still there.
+func (s *Store) ReplaceChapters(bookURL string, list []*model.Chapter) error {
+	return s.tx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec("DELETE FROM chapters WHERE book_url = ?", bookURL); err != nil {
+			return err
+		}
+		v := ""
+		st, err := tx.Prepare(upsert("chapters", "book_url, url", chapterColumns(&model.Chapter{}, &v)))
+		if err != nil {
+			return err
+		}
+		defer st.Close()
+		for _, c := range list {
+			c.BookURL = bookURL
+			v := c.VariableJSON()
+			if _, err := st.Exec(values(chapterColumns(c, &v))...); err != nil {
+				return err
+			}
+		}
+		_, err = tx.Exec("DELETE FROM chapter_contents WHERE book_url = ? AND url NOT IN (SELECT url FROM chapters WHERE book_url = ?)", bookURL, bookURL)
+		return err
+	})
+}
+
+// UpdateChapter saves what reading the text changed, such as the title.
+func (s *Store) UpdateChapter(c *model.Chapter) error {
+	_, err := s.db.Exec("UPDATE chapters SET title = ?, word_count = ?, variable = ?, resource_url = ?, tag = ? WHERE book_url = ? AND url = ?",
+		c.Title, c.WordCount, c.VariableJSON(), c.ResourceURL, c.Tag, c.BookURL, c.URL)
+	return err
+}
+
+// Content returns the saved text of a chapter.
+func (s *Store) Content(c *model.Chapter) (text string, ok bool, err error) {
+	err = s.db.QueryRow("SELECT content FROM chapter_contents WHERE book_url = ? AND url = ?", c.BookURL, c.URL).Scan(&text)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return text, err == nil, err
+}
+
+// SaveContent keeps the text of a chapter for reading offline.
+func (s *Store) SaveContent(c *model.Chapter, text string) error {
+	_, err := s.db.Exec(`INSERT INTO chapter_contents (book_url, url, content, time) VALUES (?, ?, ?, ?)
+		ON CONFLICT(book_url, url) DO UPDATE SET content = excluded.content, time = excluded.time`, c.BookURL, c.URL, text, now())
+	return err
+}
+
+// ClearContents drops all saved text of a book.
+func (s *Store) ClearContents(bookURL string) error {
+	_, err := s.db.Exec("DELETE FROM chapter_contents WHERE book_url = ?", bookURL)
+	return err
+}
+
+func searchColumns(b *model.SearchBook, variable *string) []column {
+	return []column{
+		{"url", &b.URL}, {"origin", &b.Origin}, {"origin_name", &b.OriginName}, {"origin_order", &b.OriginOrder},
+		{"type", &b.Type}, {"name", &b.Name}, {"author", &b.Author}, {"kind", &b.Kind}, {"cover_url", &b.CoverURL},
+		{"intro", &b.Intro}, {"word_count", &b.WordCount}, {"latest_chapter_title", &b.LatestChapterTitle},
+		{"toc_url", &b.TocURL}, {"time", &b.Time}, {"variable", variable},
+	}
+}
+
+// SaveSearchBooks remembers search results.
+func (s *Store) SaveSearchBooks(list ...*model.SearchBook) error {
+	return s.tx(func(tx *sql.Tx) error {
+		for _, b := range list {
+			v := b.VariableJSON()
+			cols := searchColumns(b, &v)
+			if _, err := tx.Exec(upsert("search_books", "url", cols), values(cols)...); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// SearchBooks finds remembered results for a book, for changing its source.
+func (s *Store) SearchBooks(name, author string) ([]*model.SearchBook, error) {
+	v := ""
+	return query(s.db, "SELECT "+names(searchColumns(&model.SearchBook{}, &v), "")+" FROM search_books WHERE name = ? AND author = ? ORDER BY origin_order",
+		func(rows *sql.Rows) (*model.SearchBook, error) {
+			b, v := &model.SearchBook{}, ""
+			err := rows.Scan(pointers(searchColumns(b, &v))...)
+			b.SetVariableJSON(v)
+			return b, err
+		}, name, author)
+}

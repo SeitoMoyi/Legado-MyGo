@@ -1,0 +1,37 @@
+# 与安卓版 Legado（CCSSNE/legado）的已知差异
+
+本文档记录 `legado-mygo` 规则引擎与安卓版 Legado（`aa8819f383933923c4355801420e531aa80482f5`）之间有意为之或受运行环境限制的差异。
+
+## 1. 安全与网络策略（有意调整）
+
+- **HTTPS 坏证书默认拒绝**：安卓版全局信任所有自签名或过期证书；本项目默认校验证书，遇到不可信证书返回 `net.ErrCertificate`，可按书源单独设置 `allow_bad_cert` 放行。
+- **跨站重定向不转发 Cookie**：重定向到不同主域名（registered domain）时，剥离请求头中的 `Cookie` 与 `Authorization`；安卓版会继续携带。
+- **不支持 SOCKS4 代理**：仅支持 `http://` 和 `socks5://`，遇到 `socks4://` 返回明确错误。
+- **登录凭据不入 SQLite**：`loginHeader` / `userInfo` 经由 `host.Secrets` 交由系统凭据库保管（无宿主机凭据库时仅存内存），不落盘到数据库 `cache` 表。
+- **JS 文件操作限定在缓存目录**：`java.getFile` / `readFile` / `readTxtFile` / `deleteFile` 严格限制在 `Engine.CacheDir` 内，拒绝 `..` 与越界符号链接（抛出 `java.lang.SecurityException`），禁止删除根目录，单文件读取上限 64 MB；`CacheDir` 为空时直接拒绝。
+- **设备标识 `java.androidId`**：首次运行时随机生成并持久化在 `settings` 表，不读取硬件/系统设备 ID。
+
+## 2. JavaScript 引擎与 Rhino 兼容（环境差异）
+
+- **JS 运行时为 goja（纯 Go），非 Rhino（JVM）**：
+  - 支持书源常用的 ES5/ES6+ 语法以及 `for each`、条件 `catch (e if cond)`、表达式闭包 `function(x) expr`、`toSource`、`String.prototype.quote` 等 Rhino 扩展。
+  - **不支持 E4X**（JS 中直接书写 XML 字面量）：明确报错说明，不静默失败。
+  - **Java 类替身按需覆盖**：已内置书源常用的 `java.lang.*`、`java.util.*`、`java.text.*`、`java.io.*`、`java.net.*`、`java.security.*`、`javax.crypto.*`、`android.util.Base64`、`org.jsoup.*` 等类。未实现的 Java 类在首次访问时强制写入调试日志（防止被书源 `try/catch` 吞掉），并在构造或调用时抛出包含完整类名的 `ClassNotFoundException`。
+  - 禁止反射、进程执行、任意文件访问与 `System.exit`（`java.lang.Runtime`、`java.io.File` 构造、`Class.forName` 等均拒绝）。
+- **脚本执行预算与 ReDoS 防护**：
+  - 单次脚本 CPU 预算默认 15 秒（等待网络与 `Thread.sleep` 不计入），支持取消，死循环与无限递归会中断并恢复可用状态。
+  - 正则引擎（`regexp2/v2`，供 `core/jre` 与 `goja` 共用）统一设置 1 秒匹配超时，防止灾难性回溯卡死。
+- **内存缓存跨运行时隔离**：`cache.putMemory` 跨任务保存时会把 JS 对象/数组转为纯值拷贝，避免跨 `goja.Runtime` 共享对象。
+
+## 3. 范围取舍（按已确认的一期/二期/砍掉清单）
+
+- **不支持的书源类型**：音频（`1`）、图片/漫画（`2`）、下载类（`3`）书源可正常导入、存储并原样导出（含未知字段），但标记 `unsupported`，不参与搜索（`SearchableSources` 过滤），调用引擎方法返回 `source.ErrUnsupported`。
+- **二期 JS 方法**：压缩包相关（`unzipFile`、`un7zFile`、`unrarFile`、`unArchiveFile`、`getTxtInFolder`、`getZip*`、`getRar*`、`get7z*`）与字体混淆（`queryTTF`、`queryBase64TTF`、`replaceFont`）方法已注册，调用时返回明确的“当前版本暂不支持”错误。
+- **需宿主界面的方法**：`webView*`、`startBrowser*`、`getVerificationCode`、`openUrl` 通过 `core/host` 接口委托给外层平台；无宿主实现（如纯引擎测试或命令行）时返回包装 `host.ErrUnavailable` 的明确错误。
+- **不实现的字段保留**：`exploreScreen`、`ruleReview`、`coverDecodeJs`、`imageDecode`、`payAction`、`downloadUrls` 及未知扩展字段导入时原样保留、导出时写回。
+
+## 4. 解析器细微差异
+
+- **HTML 解析**：使用 `golang.org/x/net/html`（HTML5 算法）配合自写 jsoup 选择器，与 Java `jsoup` 在极少数畸形标签纠错（如隐式表格闭合边界）上可能存在轻微差异；常规选择器与 `testdata/oracle` 对照集全部一致。
+- **XPath 与 JSONPath**：以 `testdata/oracle` 中原版 Java 库（JsoupXpath 2.5.3、Jayway JsonPath 2.9.0、jsoup 1.18.3）的实际运行结果为基准验证通过；若未来遇到未覆盖的极端语法再补充对照用例。
+- **`concurrentRate` 并发限速**：对齐安卓 `ConcurrentRateLimiter.kt` 的窗口计数语义（详见 `core/net/limit.go`）。

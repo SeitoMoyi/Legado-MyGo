@@ -675,11 +675,15 @@ var axes = map[string]func(elems) elems{
 	"ancestor-or-self": func(c elems) elems {
 		return flat(c, func(e *jsoup.Node) []*jsoup.Node { return append(e.Parents(), e) })
 	},
-	"descendant-or-self":    func(c elems) elems { return descendants(c, true) },
-	"following-sibling-one": func(c elems) elems { return flat(c, func(e *jsoup.Node) []*jsoup.Node { return some(e.NextElement()) }) },
-	"preceding-sibling-one": func(c elems) elems { return flat(c, func(e *jsoup.Node) []*jsoup.Node { return some(e.PrevElement()) }) },
-	"following-sibling":     func(c elems) elems { return flat(c, func(e *jsoup.Node) []*jsoup.Node { return siblings(e, 1) }) },
-	"preceding-sibling":     func(c elems) elems { return flat(c, func(e *jsoup.Node) []*jsoup.Node { return siblings(e, -1) }) },
+	"descendant-or-self": func(c elems) elems { return descendants(c, true) },
+	"following-sibling-one": func(c elems) elems {
+		return flat(c, func(e *jsoup.Node) []*jsoup.Node { return some(e.NextElement()) })
+	},
+	"preceding-sibling-one": func(c elems) elems {
+		return flat(c, func(e *jsoup.Node) []*jsoup.Node { return some(e.PrevElement()) })
+	},
+	"following-sibling": func(c elems) elems { return flat(c, func(e *jsoup.Node) []*jsoup.Node { return siblings(e, 1) }) },
+	"preceding-sibling": func(c elems) elems { return flat(c, func(e *jsoup.Node) []*jsoup.Node { return siblings(e, -1) }) },
 	"following": func(c elems) elems {
 		return flat(c, func(e *jsoup.Node) (out []*jsoup.Node) {
 			for _, x := range append(e.Parents(), e) {

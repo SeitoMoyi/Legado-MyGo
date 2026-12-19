@@ -138,8 +138,8 @@ type (
 		op   string
 		l, r node
 	}
-	negate struct{ x node }
-	union  struct{ l, r node }
+	negate  struct{ x node }
+	union   struct{ l, r node }
 	absPath struct {
 		deep bool
 		path *relPath
