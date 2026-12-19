@@ -288,6 +288,25 @@ func (rs *readerState) persistProgress() {
 	}
 }
 
+const (
+	scrollHeaderHeight = 32
+	scrollHeaderGap    = 16
+)
+
+// scrollTextTop is how far the text starts below the top of the scroll content.
+func scrollTextTop(prefs ReaderPrefs) float32 {
+	return prefs.MarginY + scrollHeaderHeight + scrollHeaderGap
+}
+
+// scrollYFor is the scroll offset that puts the line holding pos at the top.
+func scrollYFor(lay *typeset.ChapterLayout, pos int, prefs ReaderPrefs) float32 {
+	y := lay.YForUTF16(pos)
+	if y <= 0 {
+		return 0
+	}
+	return y + scrollTextTop(prefs)
+}
+
 func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	if viewW < 120 || viewH < 120 {
 		return
@@ -323,7 +342,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		rs.pageIdx.Set(last)
 		rs.charPos.Set(lay.Pages[last].StartUTF16)
 		if prefs.ScrollMode {
-			rs.scrollState.ScrollTo(0, lay.YForUTF16(lay.Pages[last].StartUTF16))
+			rs.scrollState.ScrollTo(0, scrollYFor(lay, lay.Pages[last].StartUTF16, prefs))
 		}
 		rs.persistProgress()
 	} else {
@@ -331,7 +350,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		pg := lay.PageForUTF16(anchor)
 		rs.pageIdx.Set(pg)
 		if prefs.ScrollMode {
-			rs.scrollState.ScrollTo(0, lay.YForUTF16(anchor))
+			rs.scrollState.ScrollTo(0, scrollYFor(lay, anchor, prefs))
 		}
 	}
 	rs.layoutVer.Update(func(v int) int { return v + 1 })
@@ -441,13 +460,14 @@ func (a *App) readerView() {
 			// If scroll landed on the exact line already containing charPos (e.g. programmatic
 			// ScrollTo after mode switch or font resize), keep the finer charPos intact.
 			curPos := rs.charPos.Peek()
+			prefs := a.prefs.Peek()
 			if sy >= int(rs.scrollState.MaxY())-1 && len(lay.Pages) > 0 && curPos >= lay.Pages[len(lay.Pages)-1].StartUTF16 {
 				return
 			}
-			if math.Abs(float64(lay.YForUTF16(curPos)-float32(sy))) < 2.0 {
+			if math.Abs(float64(scrollYFor(lay, curPos, prefs)-float32(sy))) < 2.0 {
 				return
 			}
-			pos := lay.UTF16AtY(float32(sy))
+			pos := lay.UTF16AtY(float32(sy) - scrollTextTop(prefs))
 			if pos != curPos {
 				rs.charPos.Set(pos)
 				rs.persistProgress()
@@ -704,10 +724,10 @@ func (a *App) readerScrollSurface() {
 				prefs := a.prefs.Get()
 				return s.Padding(prefs.MarginY, prefs.MarginX, prefs.MarginY+24, prefs.MarginX)
 			}),
-			s.Gap(16),
+			s.Gap(scrollHeaderGap),
 		).Children(func() {
 			// Chapter header bar in scroll mode
-			myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
+			myui.Row().Style(s.Width(s.Fill), s.Height(scrollHeaderHeight), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				myui.Text(func() string {
 					if ch := rs.currentChapter(); ch != nil {
 						return ch.Title

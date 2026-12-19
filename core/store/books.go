@@ -94,6 +94,25 @@ func (s *Store) SaveBook(b *model.Book) error {
 	})
 }
 
+// MoveLocalBook gives a local book another file address, name and origin name.
+// Its chapters and reading progress stay with it.
+func (s *Store) MoveLocalBook(oldURL, newURL, name, originName string) error {
+	return s.tx(func(tx *sql.Tx) error {
+		var n int
+		err := tx.QueryRow(`SELECT count(*) FROM books WHERE url <> ?1 AND (url = ?2 OR
+			(name = ?3 AND author = (SELECT author FROM books WHERE url = ?1)))`, oldURL, newURL, name).Scan(&n)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return ErrDuplicateBook
+		}
+		_, err = tx.Exec("UPDATE books SET url = ?, name = ?, origin_name = ? WHERE url = ? AND origin = ?",
+			newURL, name, originName, oldURL, model.LocalOrigin)
+		return err
+	})
+}
+
 // DeleteBook removes a book with its chapters and their text.
 func (s *Store) DeleteBook(url string) error {
 	_, err := s.db.Exec("DELETE FROM books WHERE url = ?", url)

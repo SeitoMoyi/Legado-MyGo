@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -166,5 +167,42 @@ func TestHeadlessRenderPage(t *testing.T) {
 	}, 360, 560, 1)
 	if img.Bounds().Dx() != 360 || img.Bounds().Dy() != 560 {
 		t.Fatalf("unexpected render size: %v", img.Bounds())
+	}
+}
+
+// Paragraphs keep one indent whatever spaces the text brings along, and line
+// ranges still count those spaces.
+func TestLeadingSpacesDoNotAddToIndent(t *testing.T) {
+	para := strings.Repeat("雨落在青石板上😀，檐下灯笼轻轻摇曳。", 8)
+	cfg := Config{Width: 340, Height: 600, FontSize: 19, LineHeight: 1.7, ParaGap: 8, IndentChars: 2, Font: "Noto Serif CJK SC"}
+	want := Layout("", para+"\n"+para, cfg)
+	for _, lead := range []string{"　　", "  ", "\t", "\u00a0　"} {
+		body := lead + para + "\n" + lead + "\n" + lead + para
+		got := Layout("", body, cfg)
+		if len(got.ScrollLines) != len(want.ScrollLines) {
+			t.Fatalf("lead %q: %d lines, want %d", lead, len(got.ScrollLines), len(want.ScrollLines))
+		}
+		units := utf16.Encode([]rune(body))
+		runes := []rune(body)
+		prev := 0
+		for i, l := range got.ScrollLines {
+			g, w := l.Layout.Lines[l.LineIndex], want.ScrollLines[i].Layout.Lines[want.ScrollLines[i].LineIndex]
+			if g.X != w.X || g.Width != w.Width {
+				t.Errorf("lead %q line %d at x=%v w=%v, want x=%v w=%v", lead, i, g.X, g.Width, w.X, w.Width)
+			}
+			if a, b := string(utf16.Decode(units[l.StartUTF16:l.EndUTF16])), string(runes[l.StartRune:l.EndRune]); a != b {
+				t.Errorf("lead %q line %d: UTF-16 range %q, rune range %q", lead, i, a, b)
+			}
+			if gap := string(utf16.Decode(units[prev:l.StartUTF16])); strings.TrimSpace(gap) != "" {
+				t.Errorf("lead %q line %d skips %q", lead, i, gap)
+			}
+			if l.ParaFirst && !strings.HasPrefix(string(runes[l.StartRune:l.EndRune]), lead) {
+				t.Errorf("lead %q line %d does not start at its paragraph", lead, i)
+			}
+			prev = l.EndUTF16
+		}
+		if prev != len(units) {
+			t.Errorf("lead %q: lines end at %d of %d", lead, prev, len(units))
+		}
 	}
 }

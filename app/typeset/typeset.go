@@ -4,7 +4,9 @@ package typeset
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -198,7 +200,14 @@ func Layout(title, body string, c Config) *ChapterLayout {
 		}
 
 		if strings.TrimSpace(p) != "" {
-			spans := BuildSpans(p, c.SplitDash)
+			// Online text carries Android's two wide spaces at the start of
+			// each paragraph and local text may keep its own. Config.IndentChars
+			// is the only indent drawn, so those spaces are not shaped; they
+			// still count in the first line's range, as reading positions are
+			// offsets into the unchanged body.
+			trimmed := strings.TrimLeftFunc(p, unicode.IsSpace)
+			lead := len(pRunes) - utf8.RuneCountInString(trimmed)
+			spans := BuildSpans(trimmed, c.SplitDash)
 			layout := ui.ShapeRichTextWith(spans, bodyAttrs, ui.TextShape{
 				Width:   c.Width,
 				Justify: true,
@@ -206,8 +215,11 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			})
 			for i := range layout.Lines {
 				l := &layout.Lines[i]
-				sR := min(max(l.Start, 0), len(pRunes))
-				eR := min(max(l.End, sR), len(pRunes))
+				sR := min(max(l.Start+lead, 0), len(pRunes))
+				eR := min(max(l.End+lead, sR), len(pRunes))
+				if i == 0 {
+					sR = 0
+				}
 				pushLine(Line{
 					Layout:     layout,
 					LineIndex:  i,

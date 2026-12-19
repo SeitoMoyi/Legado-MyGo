@@ -12,6 +12,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	appui "legado-mygo/app/ui"
+	"legado-mygo/core/local"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
 	_ "legado-mygo/platform/cleartext"
@@ -55,6 +56,10 @@ func main() {
 		db, err = store.Open(dbPath)
 		if err != nil {
 			log.Fatalf("打开数据库失败：%v", err)
+		}
+
+		if err := local.MigrateLegacyBooks(db, dataDir); err != nil {
+			log.Printf("整理旧版本导入的本地书失败：%v", err)
 		}
 
 		eng := source.New(db)
