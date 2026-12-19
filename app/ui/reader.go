@@ -586,6 +586,7 @@ func (a *App) readerPagedSurface() {
 	rs := a.reader
 	var canvas myui.Element
 	var downX, downY float32
+	var wheel pageWheel
 
 	// MyGo Draw does not track signals: trigger Repaint reactively via Effect.
 	myui.Effect(func() {
@@ -632,11 +633,8 @@ func (a *App) readerPagedSurface() {
 			}
 		}
 	}).OnScroll(func(e myui.ScrollEvent) bool {
-		_, dy := e.Distance()
-		if dy > 0 {
-			rs.turnPage(1)
-		} else if dy < 0 {
-			rs.turnPage(-1)
+		if dir := wheel.step(e, time.Now()); dir != 0 {
+			rs.turnPage(dir)
 		}
 		return true
 	}).Draw(func(p *myui.Painter, r myui.Rect) {
@@ -957,7 +955,7 @@ func (a *App) readerTypographyControls() {
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = false; return p })
 			}).Style(s.Dynamic(func() s.Attr {
 				if !a.prefs.Get().ScrollMode {
-					return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
+					return selectedButtonStyle()
 				}
 				return s.Of()
 			}))
@@ -965,7 +963,7 @@ func (a *App) readerTypographyControls() {
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = true; return p })
 			}).Style(s.Dynamic(func() s.Attr {
 				if a.prefs.Get().ScrollMode {
-					return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
+					return selectedButtonStyle()
 				}
 				return s.Of()
 			}))
@@ -988,6 +986,8 @@ func (a *App) readerTypographyControls() {
 				}).Style(
 					s.Background(theme.BG),
 					s.TextColor(theme.FG),
+					s.Hover(s.Background(theme.BG)),
+					s.Pressed(s.Background(theme.BG)),
 					s.BorderWidth(2),
 					s.Dynamic(func() s.Attr {
 						if a.prefs.Get().ThemeID == theme.ID {

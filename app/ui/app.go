@@ -374,6 +374,18 @@ func (a *App) sidebarView() {
 	})
 }
 
+// selectedButtonStyle marks the chosen button of a group. It sets the hover
+// and pressed backgrounds too: a plain button's are light grey, which hides
+// the accent's white label under the pointer.
+func selectedButtonStyle() s.Attr {
+	return s.Of(
+		s.Background(s.Palette.Accent),
+		s.TextColor(s.Palette.AccentText),
+		s.Hover(s.Background(s.Palette.AccentHover)),
+		s.Pressed(s.Background(s.Palette.AccentPressed)),
+	)
+}
+
 func (a *App) navItem(tab Tab, label string) {
 	myui.Button(label).Label("导航:"+label).OnClick(func() {
 		a.tab.Set(tab)
@@ -384,11 +396,7 @@ func (a *App) navItem(tab Tab, label string) {
 		s.Radius(8),
 		s.Dynamic(func() s.Attr {
 			if a.tab.Get() == tab {
-				return s.Of(
-					s.Background(s.Palette.Accent),
-					s.TextColor(s.Palette.AccentText),
-					s.FontWeight(s.Semibold),
-				)
+				return s.Of(selectedButtonStyle(), s.FontWeight(s.Semibold))
 			}
 			return s.Of(
 				s.Background(s.Transparent),
@@ -426,11 +434,7 @@ func (a *App) bottomNavView() {
 				s.Radius(8),
 				s.Dynamic(func() s.Attr {
 					if a.tab.Get() == t {
-						return s.Of(
-							s.Background(s.Palette.Accent),
-							s.TextColor(s.Palette.AccentText),
-							s.FontWeight(s.Semibold),
-						)
+						return s.Of(selectedButtonStyle(), s.FontWeight(s.Semibold))
 					}
 					return s.Of(
 						s.Background(s.Transparent),
