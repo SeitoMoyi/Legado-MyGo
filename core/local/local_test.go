@@ -261,8 +261,9 @@ func TestEPUB2And3WithImagePlaceholdersAndStore(t *testing.T) {
 		t.Fatalf("progress lost on re-import: index=%d pos=%d", b2.DurChapterIndex, b2.DurChapterPos)
 	}
 
-	// Picker paths are copied into durable user data before being stored.
-	picked := filepath.Join(dir, "picked.txt")
+	// Picker paths are copied into durable user data before being stored,
+	// preserving clean display name and OriginName without hash prefixes.
+	picked := filepath.Join(dir, "sample_utf8.txt")
 	if err := os.WriteFile(picked, []byte("第一章\n持久化测试正文"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +275,32 @@ func TestEPUB2And3WithImagePlaceholdersAndStore(t *testing.T) {
 	if b3.URL == picked || !strings.Contains(b3.URL, filepath.Join("userdata", "books")) {
 		t.Fatalf("book path was not persisted: %q", b3.URL)
 	}
+	if b3.Name != "sample_utf8" {
+		t.Fatalf("persisted TXT book.Name = %q, want %q", b3.Name, "sample_utf8")
+	}
+	if b3.OriginName != "sample_utf8.txt" {
+		t.Fatalf("persisted TXT book.OriginName = %q, want %q", b3.OriginName, "sample_utf8.txt")
+	}
 	if _, err := os.Stat(b3.URL); err != nil {
 		t.Fatalf("durable copy missing: %v", err)
+	}
+	// Re-importing the same source path is idempotent and keeps reading progress.
+	if err := db.SaveProgress(b3.URL, 0, 12, "第一章"); err != nil {
+		t.Fatal(err)
+	}
+	b3Again, _, err := ImportToStorePersistent(db, picked, durable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b3Again.URL != b3.URL || b3Again.Name != "sample_utf8" || b3Again.DurChapterPos != 12 {
+		t.Fatalf("re-import mismatch: url=%q name=%q pos=%d", b3Again.URL, b3Again.Name, b3Again.DurChapterPos)
+	}
+	// Re-importing the durable copy directly also keeps the clean name.
+	b3Direct, _, err := ImportToStorePersistent(db, b3.URL, durable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b3Direct.URL != b3.URL || b3Direct.Name != "sample_utf8" || b3Direct.OriginName != "sample_utf8.txt" {
+		t.Fatalf("direct durable re-import mismatch: %+v", b3Direct)
 	}
 }

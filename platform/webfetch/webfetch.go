@@ -10,6 +10,7 @@ import (
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/net"
+	"legado-mygo/core/text"
 )
 
 var jobSeq atomic.Uint64
@@ -43,4 +44,14 @@ func headerMap(h *model.Strings) (ua string, headers map[string]string, hasCusto
 		}
 	}
 	return ua, headers, hasCustom
+}
+
+func sameCookieDomain(sourceKey, rawURL string) bool {
+	if strings.TrimSpace(sourceKey) == "" {
+		return true
+	}
+	if strings.TrimSpace(rawURL) == "" {
+		return false
+	}
+	return strings.EqualFold(text.SubDomain(rawURL), text.SubDomain(sourceKey))
 }

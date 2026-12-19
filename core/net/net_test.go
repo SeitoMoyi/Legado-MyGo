@@ -118,6 +118,23 @@ func TestCookieJarSwitchAndOperations(t *testing.T) {
 	if c.Cookies.Get("https://www.sub.example.com/a") != "" {
 		t.Errorf("remove failed")
 	}
+
+	// CookieDomain confines CookieJar reads and Set-Cookie writes to matching registered domain.
+	c.Cookies.Remove(srv.URL)
+	c.Cookies.Set(srv.URL, "sid=secret")
+	crossCheck, err := c.Do(ctx, &Request{URL: srv.URL + "/cookies/check", UseCookies: true, CookieDomain: "https://other.example.net"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if crossCheck.Text() != "" {
+		t.Errorf("CookieDomain failed to block jar read: %q", crossCheck.Text())
+	}
+	if _, err := c.Do(ctx, &Request{URL: srv.URL + "/cookies/set", UseCookies: true, CookieDomain: "https://other.example.net"}); err != nil {
+		t.Fatal(err)
+	}
+	if c.Cookies.GetKey(srv.URL, "sid") != "secret" || c.Cookies.GetKey(srv.URL, "pref") != "" {
+		t.Errorf("CookieDomain failed to block jar write: %q", c.Cookies.Get(srv.URL))
+	}
 }
 
 func TestLimiterConcurrentRate(t *testing.T) {

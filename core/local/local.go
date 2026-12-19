@@ -199,8 +199,11 @@ func ImportToStorePersistent(db *store.Store, path, userDataDir string) (*model.
 		return nil, nil, errors.New("不能导入目录，请选择 TXT 或 EPUB 文件")
 	}
 	h := sha256.Sum256([]byte(abs))
-	name := hex.EncodeToString(h[:6]) + "-" + filepath.Base(abs)
-	durable := filepath.Join(booksDir, name)
+	itemDir := filepath.Join(booksDir, hex.EncodeToString(h[:6]))
+	if err := os.MkdirAll(itemDir, 0o755); err != nil {
+		return nil, nil, fmt.Errorf("创建本地书籍目录失败：%w", err)
+	}
+	durable := filepath.Join(itemDir, filepath.Base(abs))
 	if err := copyFile(abs, durable, info.Mode().Perm()); err != nil {
 		return nil, nil, err
 	}

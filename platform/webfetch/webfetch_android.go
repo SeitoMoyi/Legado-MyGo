@@ -36,9 +36,9 @@ type androidResponse struct {
 }
 
 var (
-	plugin    = mygo.Native("webfetch")
-	uaOnce    sync.Once
-	cachedUA  string
+	plugin   = mygo.Native("webfetch")
+	uaOnce   sync.Once
+	cachedUA string
 )
 
 func (f *Fetcher) UserAgent() string {
@@ -66,8 +66,9 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 		defer cancel()
 	}
 
-	// Sync cookies from engine cookie jar into Android CookieManager before navigation.
-	if f.Client != nil && f.Client.Cookies != nil && p.URL != "" {
+	// Sync cookies from engine cookie jar into Android CookieManager before navigation
+	// only when the target belongs to the source's own registered domain.
+	if f.Client != nil && f.Client.Cookies != nil && p.URL != "" && sameCookieDomain(p.SourceKey, p.URL) {
 		if existing := f.Client.Cookies.Get(p.URL); existing != "" {
 			for _, part := range strings.Split(existing, ";") {
 				if kv := strings.TrimSpace(part); kv != "" {
@@ -114,7 +115,7 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 	if finalURL == "" {
 		finalURL = p.URL
 	}
-	if f.Client != nil && f.Client.Cookies != nil && out.Cookie != "" {
+	if f.Client != nil && f.Client.Cookies != nil && out.Cookie != "" && sameCookieDomain(p.SourceKey, finalURL) {
 		f.Client.Cookies.Replace(finalURL, out.Cookie)
 	}
 	return finalURL, out.Body, nil

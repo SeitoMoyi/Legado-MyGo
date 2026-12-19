@@ -10,7 +10,7 @@
 - **登录凭据不入 SQLite**：`loginHeader` / `userInfo` 经由 `host.Secrets` 交由系统凭据库保管（无宿主机凭据库时仅存内存），不落盘到数据库 `cache` 表。
 - **JS 文件操作限定在缓存目录**：`java.getFile` / `readFile` / `readTxtFile` / `deleteFile` 严格限制在 `Engine.CacheDir` 内，拒绝 `..` 与越界符号链接（抛出 `java.lang.SecurityException`），禁止删除根目录，单文件读取上限 64 MB；`CacheDir` 为空时直接拒绝。
 - **设备标识 `java.androidId`**：首次运行时随机生成并持久化在 `settings` 表，不读取硬件/系统设备 ID。
-- **脚本 Cookie 按书源隔离**：`cookie.*`、`java.getCookie` 的显式读写只允许当前书源注册域名及其子域名，拒绝跨书源域名访问。底层 HTTP 客户端仍按请求地址维护 Cookie，以保持书源网络请求行为。
+- **Cookie 按书源注册域名隔离**：除 `cookie.*`、`java.getCookie` 显式读写限制在当前书源注册域名及其子域名外，书源发起的网络请求（`java.ajax`/`ajaxAll`/`connect`/`get`/`post`/`head`、`java.net.URL`、`Jsoup.connect`、跨站重定向以及隐藏 WebView 抓取）在访问其他书源域名时均禁用 CookieJar 携带与 `Set-Cookie` 持久化，防止书源 A 通过请求读取或污染书源 B 的登录 Cookie。
 
 ## 2. JavaScript 引擎与 Rhino 兼容（环境差异）
 

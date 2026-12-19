@@ -49,6 +49,7 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 			URL:          targetURL,
 			Header:       p.Header,
 			UseCookies:   true,
+			CookieDomain: p.SourceKey,
 			AllowBadCert: p.AllowBadCert,
 		})
 		if err != nil {
@@ -61,8 +62,9 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 	ses := mygo.NewEphemeralSession()
 	jar := ses.Cookies
 
-	// Push existing engine cookies into the ephemeral WebView session.
-	if f.Client != nil && f.Client.Cookies != nil && targetURL != "" {
+	// Push existing engine cookies into the ephemeral WebView session only for
+	// the source's own registered domain.
+	if f.Client != nil && f.Client.Cookies != nil && targetURL != "" && sameCookieDomain(p.SourceKey, targetURL) {
 		if u, err := neturl.Parse(targetURL); err == nil && u.Hostname() != "" {
 			if raw := f.Client.Cookies.Get(targetURL); raw != "" {
 				parsed := net.ParseCookies(raw)
@@ -150,7 +152,7 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 	defer tick.Stop()
 
 	syncCookies := func(u string) {
-		if f.Client == nil || f.Client.Cookies == nil || u == "" || u == "about:blank" {
+		if f.Client == nil || f.Client.Cookies == nil || u == "" || u == "about:blank" || !sameCookieDomain(p.SourceKey, u) {
 			return
 		}
 		cs, err := jar.List(mygo.CookieFilter{URL: u})

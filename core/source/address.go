@@ -371,10 +371,13 @@ func (a *address) request() (*net.Request, error) {
 	for _, k := range a.headers.Keys() {
 		q.Header.Set(k, a.header(k))
 	}
-	// Cookies that the user or a script saved go with every request, whether
-	// or not the source keeps those it receives.
-	if c := net.MergeCookies(a.t.e.Net.Cookies.Get(a.domain()), a.header("Cookie")); c != "" {
-		q.Header.Set("Cookie", c)
+	// Cookies that the user or a script saved go with every request to the
+	// source's own registered domain, whether or not the source keeps those
+	// it receives. Cross-domain requests must not read another source's cookies.
+	if a.t.cookieURLAllowed(a.plain) {
+		if c := net.MergeCookies(a.t.e.Net.Cookies.Get(a.domain()), a.header("Cookie")); c != "" {
+			q.Header.Set("Cookie", c)
+		}
 	}
 	if !a.post {
 		if a.hasQuery {

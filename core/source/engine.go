@@ -109,7 +109,7 @@ func (t *task) log(format string, a ...any) { t.say(true, format, a...) }
 // domain of the current book source. The HTTP client may still follow a source
 // request to a subdomain and manage its own response cookies.
 func (t *task) cookieURLAllowed(url string) bool {
-	if t == nil || t.src == nil || strings.TrimSpace(url) == "" {
+	if t == nil || t.src == nil || strings.TrimSpace(url) == "" || strings.TrimSpace(t.src.URL) == "" {
 		return false
 	}
 	return strings.EqualFold(text.SubDomain(url), text.SubDomain(t.src.URL))
@@ -193,6 +193,11 @@ func (t *task) library() (parts []func() (string, error)) {
 // applies what the user allowed for the source.
 func (t *task) fetch(q *net.Request) (res *net.Response, err error) {
 	q.AllowBadCert = t.src.AllowBadCert
+	if strings.TrimSpace(t.src.URL) == "" {
+		q.UseCookies = false
+	} else {
+		q.CookieDomain = t.src.URL
+	}
 	t.idle(func() {
 		var release func()
 		if release, err = t.e.Net.Limiter.Acquire(t.ctx, t.src.URL, t.src.ConcurrentRate); err != nil {

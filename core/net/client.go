@@ -67,7 +67,10 @@ type Request struct {
 	Proxy       string // "http://host:port@user@password"
 	Retry       int    // how often to ask again after a status that is not 2xx
 	// UseCookies sends the stored cookies and saves the ones that come back.
-	UseCookies   bool
+	UseCookies bool
+	// CookieDomain, when non-empty, confines CookieJar reads and writes (including
+	// across redirects) to addresses sharing its registered domain.
+	CookieDomain string
 	NoRedirect   bool
 	AllowBadCert bool
 	Timeout      time.Duration
@@ -136,7 +139,8 @@ func (c *Client) call(ctx context.Context, q *Request, timeout time.Duration) (*
 	body := q.Body
 	redirected := 0
 	for hop := 0; ; hop++ {
-		res, err := c.once(ctx, tr, method, at, head, body, q.UseCookies)
+		useJar := q.UseCookies && cookieDomainAllowed(q.CookieDomain, at.String())
+		res, err := c.once(ctx, tr, method, at, head, body, useJar)
 		if err != nil {
 			return nil, explain(err, at, timeout)
 		}
@@ -165,6 +169,15 @@ func (c *Client) call(ctx context.Context, q *Request, timeout time.Duration) (*
 		}
 		at, redirected = next, res.Status
 	}
+}
+
+func cookieDomainAllowed(cookieDomain, targetURL string) bool {
+	if strings.TrimSpace(cookieDomain) == "" {
+		return true
+	}
+	srcDom := text.SubDomain(cookieDomain)
+	dstDom := text.SubDomain(targetURL)
+	return srcDom != "" && strings.EqualFold(srcDom, dstDom)
 }
 
 func isRedirect(status int) bool {

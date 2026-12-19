@@ -298,7 +298,7 @@ func (a *epubArchive) parseNav(navPath string) []epubNavItem {
 }
 
 type ncxNavPoint struct {
-	Label   string        `xml:"navLabel>text"`
+	Label   string `xml:"navLabel>text"`
 	Content struct {
 		Src string `xml:"src,attr"`
 	} `xml:"content"`
