@@ -75,6 +75,7 @@ type App struct {
 	books       *myui.Signal[[]*model.Book]
 	shelfBusy   *myui.Signal[bool]
 	shelfStatus *myui.Signal[string]
+	shelfReveal *myui.Signal[string]
 
 	// Sources
 	sources       *myui.Signal[[]*model.BookSource]
@@ -123,6 +124,7 @@ func New(cfg Config) *App {
 		books:          myui.NewSignalFunc([]*model.Book(nil), nil),
 		shelfBusy:      myui.NewSignal(false),
 		shelfStatus:    myui.NewSignal(""),
+		shelfReveal:    myui.NewSignal(""),
 		sources:        myui.NewSignalFunc([]*model.BookSource(nil), nil),
 		sourceFilter:   myui.NewSignal(""),
 		pasteOpen:      myui.NewSignal(false),

@@ -254,17 +254,23 @@ func (a *App) sourceRow(src *model.BookSource) {
 
 		myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.End), s.MinWidth(0)).Children(func() {
 			if unsup == "" {
-				sw := myui.Switch(enabledSig, "启用书源")
-				myui.Watch(func() bool { return enabledSig.Get() }, func(on, prev bool) {
-					if on == prev {
+				myui.Switch(enabledSig, "启用书源")
+				// Watch also runs as the row is made, so compare with what is
+				// stored: saving then would reload the list, which makes the
+				// rows again, without end.
+				saved := item.Enabled
+				myui.Watch(func() bool { return enabledSig.Get() }, func(on, _ bool) {
+					if on == saved || a.cfg.Store == nil {
 						return
 					}
-					if a.cfg.Store != nil {
-						_ = a.cfg.Store.SetSourceEnabled(item.URL, on)
-						a.reloadSources()
+					if err := a.cfg.Store.SetSourceEnabled(item.URL, on); err != nil {
+						enabledSig.Set(saved)
+						a.Toast("保存书源状态失败："+err.Error(), true)
+						return
 					}
+					saved = on
+					a.reloadSources()
 				})
-				_ = sw
 			}
 			if unsup == "" {
 				myui.Button(func() string {

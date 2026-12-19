@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,18 +44,20 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 	a.shelfStatus.Set("正在导入本地书籍...")
 	go func() {
 		var imported int
+		var lastURL string
 		var errs []string
 		for _, p := range paths {
 			p = strings.TrimSpace(p)
 			if p == "" {
 				continue
 			}
-			_, _, err := local.ImportToStorePersistent(a.cfg.Store, p, a.cfg.UserDataDir)
+			b, _, err := local.ImportToStorePersistent(a.cfg.Store, p, a.cfg.UserDataDir)
 			if err != nil {
 				errs = append(errs, fmt.Sprintf("%s：%s", filepath.Base(p), err.Error()))
 				continue
 			}
 			imported++
+			lastURL = b.URL
 		}
 		list, _ := a.cfg.Store.Books()
 		a.post(func() {
@@ -63,6 +66,7 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 			}
 			a.shelfBusy.Set(false)
 			a.books.Set(list)
+			a.shelfReveal.Set(lastURL)
 			if imported > 0 && len(errs) == 0 {
 				msg := fmt.Sprintf("已导入 %d 本本地书籍", imported)
 				a.shelfStatus.Set(msg)
@@ -231,9 +235,19 @@ func (a *App) shelfView() {
 				})
 			})
 		}, func() {
-			myui.List(a.books, func(b *model.Book) string { return b.URL }, func(b *model.Book, _ myui.ListRow) {
+			list := myui.List(a.books, func(b *model.Book) string { return b.URL }, func(b *model.Book, _ myui.ListRow) {
 				a.shelfBookRow(b)
 			}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+			// Show a book just imported: the list keeps its place as it grows.
+			myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
+				if url == "" {
+					return
+				}
+				if i := slices.IndexFunc(a.books.Peek(), func(b *model.Book) bool { return b.URL == url }); i >= 0 {
+					list.ScrollTo(i, s.Start)
+				}
+				a.shelfReveal.Set("")
+			})
 		})
 	})
 }
