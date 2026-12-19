@@ -252,7 +252,7 @@ func (a *App) sourceRow(src *model.BookSource) {
 			myui.Text(item.URL).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 
-		myui.Row().Style(s.Gap(8), s.NoShrink(true)).Children(func() {
+		myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.End), s.MinWidth(0)).Children(func() {
 			if unsup == "" {
 				sw := myui.Switch(enabledSig, "启用书源")
 				myui.Watch(func() bool { return enabledSig.Get() }, func(on, prev bool) {
@@ -266,27 +266,29 @@ func (a *App) sourceRow(src *model.BookSource) {
 				})
 				_ = sw
 			}
-			myui.Button(func() string {
-				if item.AllowBadCert {
-					return "撤销证书信任"
-				}
-				return "信任证书"
-			}).Label("证书信任:" + item.Name).OnClick(func() {
-				if a.cfg.Store == nil {
-					return
-				}
-				if err := a.cfg.Store.SetAllowBadCert(item.URL, !item.AllowBadCert); err != nil {
-					a.Toast("保存证书设置失败："+err.Error(), true)
-					return
-				}
-				a.reloadSources()
-				a.Toast(func() string {
+			if unsup == "" {
+				myui.Button(func() string {
 					if item.AllowBadCert {
-						return "已撤销证书信任"
+						return "撤销证书信任"
 					}
-					return "已信任此书源的非可信证书"
-				}(), false)
-			})
+					return "信任证书"
+				}).Label("证书信任:" + item.Name).OnClick(func() {
+					if a.cfg.Store == nil {
+						return
+					}
+					if err := a.cfg.Store.SetAllowBadCert(item.URL, !item.AllowBadCert); err != nil {
+						a.Toast("保存证书设置失败："+err.Error(), true)
+						return
+					}
+					a.reloadSources()
+					a.Toast(func() string {
+						if item.AllowBadCert {
+							return "已撤销证书信任"
+						}
+						return "已信任此书源的非可信证书"
+					}(), false)
+				})
+			}
 			myui.Button("删除").Label("删除书源:" + item.Name).OnClick(func() {
 				if a.cfg.Store != nil {
 					_ = a.cfg.Store.DeleteSource(item.URL)

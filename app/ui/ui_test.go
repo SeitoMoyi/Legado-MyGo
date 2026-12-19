@@ -247,6 +247,9 @@ func TestSourceImportPasteFileAndToggle(t *testing.T) {
 	if !tt.HasText("本地测试书源") || !tt.HasText("测试有声书源") || !tt.HasText("不支持：") {
 		t.Fatalf("expected both sources with unsupported badge: %q", tt.Texts())
 	}
+	if tt.HasText("证书信任:测试有声书源") {
+		t.Fatal("unsupported source should not expose certificate trust controls")
+	}
 
 	// Verify searchable sources exclude audio source
 	searchable, err := db.SearchableSources()
@@ -601,6 +604,18 @@ func TestVisualRenderScreens(t *testing.T) {
 	waitUntil(t, tt, 3*time.Second, "reader laid out", func() bool {
 		return app.reader.currentLayout() != nil && len(app.reader.currentLayout().Pages) >= 2
 	})
+	startPage := app.reader.pageIdx.Peek()
+	tt.Key(0, myui.KeyPageDown)
+	tt.Frame()
+	if app.reader.pageIdx.Peek() <= startPage {
+		t.Fatalf("PageDown did not advance paged reader: %d -> %d", startPage, app.reader.pageIdx.Peek())
+	}
+	advancedPage := app.reader.pageIdx.Peek()
+	tt.Key(0, myui.KeyPageUp)
+	tt.Frame()
+	if app.reader.pageIdx.Peek() >= advancedPage {
+		t.Fatalf("PageUp did not move paged reader back: %d -> %d", advancedPage, app.reader.pageIdx.Peek())
+	}
 	saveSnap("reader_day_paged", tt)
 
 	// Open overlay menu + typography sheet + night mode

@@ -478,6 +478,16 @@ func (a *App) readerView() {
 			rs.closeReader()
 		}
 	})
+	myui.Show(func() bool {
+		return !a.prefs.Get().ScrollMode && !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get()
+	}, func() {
+		myui.Shortcut(0, myui.KeyPageDown, func() { rs.turnPage(1) })
+		myui.Shortcut(0, myui.KeySpace, func() { rs.turnPage(1) })
+		myui.Shortcut(0, myui.KeyDown, func() { rs.turnPage(1) })
+		myui.Shortcut(0, myui.KeyPageUp, func() { rs.turnPage(-1) })
+		myui.Shortcut(0, myui.KeyUp, func() { rs.turnPage(-1) })
+		myui.Box().Style(s.Width(0), s.Height(0))
+	})
 
 	myui.Box().Style(
 		s.Width(s.Fill),
@@ -629,19 +639,6 @@ func (a *App) readerPagedSurface() {
 			rs.turnPage(-1)
 		}
 		return true
-	}).OnKey(func(e myui.KeyEvent) bool {
-		if rs.showTOC.Peek() || a.prefs.Peek().ScrollMode {
-			return false
-		}
-		switch e.Key {
-		case myui.KeyPageDown, myui.KeySpace, myui.KeyDown:
-			rs.turnPage(1)
-			return true
-		case myui.KeyPageUp, myui.KeyUp:
-			rs.turnPage(-1)
-			return true
-		}
-		return false
 	}).Draw(func(p *myui.Painter, r myui.Rect) {
 		prefs := a.prefs.Peek()
 		rt := LookupReaderTheme(prefs.ThemeID)
@@ -699,21 +696,7 @@ func (a *App) readerScrollSurface() {
 		scrollCanvas.Repaint()
 	})
 
-	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnKey(func(e myui.KeyEvent) bool {
-		step := c.Size().Peek().Height * 0.85
-		if step <= 0 {
-			step = 600
-		}
-		switch e.Key {
-		case myui.KeyPageDown, myui.KeySpace, myui.KeyDown:
-			rs.scrollState.ScrollTo(0, rs.scrollState.Y()+step)
-			return true
-		case myui.KeyPageUp, myui.KeyUp:
-			rs.scrollState.ScrollTo(0, rs.scrollState.Y()-step)
-			return true
-		}
-		return false
-	}).Style(
+	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).Children(func() {

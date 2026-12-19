@@ -26,7 +26,17 @@ func (a *App) reloadShelf() {
 
 // ImportLocalFiles imports local TXT or EPUB paths in a background goroutine.
 func (a *App) ImportLocalFiles(paths []string) {
+	a.ImportLocalFilesDone(paths, nil)
+}
+
+// ImportLocalFilesDone imports paths and calls done after the result has been
+// posted to the UI. It lets platform entry points clear temporary de-duplication
+// state after an import has really finished.
+func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 	if len(paths) == 0 || a.cfg.Store == nil {
+		if done != nil {
+			done()
+		}
 		return
 	}
 	a.shelfBusy.Set(true)
@@ -48,6 +58,9 @@ func (a *App) ImportLocalFiles(paths []string) {
 		}
 		list, _ := a.cfg.Store.Books()
 		a.post(func() {
+			if done != nil {
+				defer done()
+			}
 			a.shelfBusy.Set(false)
 			a.books.Set(list)
 			if imported > 0 && len(errs) == 0 {

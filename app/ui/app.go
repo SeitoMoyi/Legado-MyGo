@@ -249,6 +249,40 @@ func (a *App) View() {
 
 	// Apply saved day/night theme immediately on mount.
 	a.applyTheme(a.prefs.Peek().DarkUI)
+	myui.Effect(func() {
+		screen := a.screen.Get()
+		prefs := a.prefs.Get()
+		if screen == ScreenReader {
+			base := myui.LightTheme()
+			if prefs.DarkUI {
+				base = myui.DarkTheme()
+			}
+			rt := LookupReaderTheme(prefs.ThemeID)
+			windowTheme := *base
+			windowTheme.Background = rt.BG
+			c.SetTheme(&windowTheme)
+			return
+		}
+		if prefs.DarkUI {
+			c.SetTheme(myui.DarkTheme())
+		} else {
+			c.SetTheme(myui.LightTheme())
+		}
+	})
+	myui.ToastViewport(func(v myui.Element) {
+		v.Style(
+			s.Position(s.Absolute),
+			s.Right(16),
+			s.Dynamic(func() s.Attr {
+				bottom := float32(16)
+				if c.Size().Get().Width < 720 {
+					bottom = 82
+				}
+				return s.Bottom(bottom)
+			}),
+			s.Gap(8),
+		)
+	})
 
 	// Root container filling the window with responsive safe area support.
 	myui.Box().Style(

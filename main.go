@@ -94,18 +94,35 @@ func main() {
 		}
 
 		// File associations and command-line arguments can describe the same file.
-		// De-duplicate by canonical path so one open action imports only once.
+		// De-duplicate by canonical path while an import is active, then forget
+		// paths after completion so the same file can be opened again later.
 		seenFiles := make(map[string]struct{})
-		importLocalOnce := func(path string) {
-			abs, err := filepath.Abs(path)
-			if err != nil {
-				abs = path
+		importLocalBatch := func(paths []string) {
+			var unique []string
+			var keys []string
+			for _, path := range paths {
+				if strings.TrimSpace(path) == "" {
+					continue
+				}
+				abs, err := filepath.Abs(path)
+				if err != nil {
+					abs = path
+				}
+				if _, ok := seenFiles[abs]; ok {
+					continue
+				}
+				seenFiles[abs] = struct{}{}
+				unique = append(unique, abs)
+				keys = append(keys, abs)
 			}
-			if _, ok := seenFiles[abs]; ok {
+			if len(unique) == 0 {
 				return
 			}
-			seenFiles[abs] = struct{}{}
-			app.ImportLocalFiles([]string{abs})
+			app.ImportLocalFilesDone(unique, func() {
+				for _, key := range keys {
+					delete(seenFiles, key)
+				}
+			})
 		}
 
 		fonts.InitAsync(app.NotifyFontReady)
@@ -122,7 +139,7 @@ func main() {
 					}
 				}
 			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
-				importLocalOnce(path)
+				importLocalBatch([]string{path})
 			}
 		})
 
@@ -148,8 +165,8 @@ func main() {
 				initBooks = append(initBooks, arg)
 			}
 		}
-		for _, path := range initBooks {
-			importLocalOnce(path)
+		if len(initBooks) > 0 {
+			importLocalBatch(initBooks)
 		}
 
 		// Optional automated desktop screenshot hook for verification scripts.
