@@ -289,6 +289,7 @@ func (rs *readerState) persistProgress() {
 }
 
 const (
+	scrollKeyLine      = 40 // what an arrow key scrolls
 	scrollHeaderHeight = 32
 	scrollHeaderGap    = 16
 )
@@ -336,6 +337,12 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	rs.layout = lay
 	rs.layoutMu.Unlock()
 
+	if rs.loading.Peek() {
+		// The chapter changed and its text is still to come: the place to
+		// open it at waits for the text.
+		rs.layoutVer.Update(func(v int) int { return v + 1 })
+		return
+	}
 	if rs.pendingEndOfChapter && len(lay.Pages) > 0 {
 		rs.pendingEndOfChapter = false
 		last := len(lay.Pages) - 1
@@ -372,6 +379,35 @@ func (rs *readerState) turnPage(delta int) {
 	if next >= len(lay.Pages) {
 		rs.nextChapter()
 	} else {
+		rs.prevChapter(true)
+	}
+}
+
+// scrollBy scrolls the text in continuous scroll mode and reports whether it
+// could move that way.
+func (rs *readerState) scrollBy(dy float32) bool {
+	y := rs.scrollState.Y()
+	to := max(0, min(y+dy, rs.scrollState.MaxY()))
+	if to == y {
+		return false
+	}
+	rs.scrollState.ScrollTo(0, to)
+	return true
+}
+
+// scrollPage scrolls by the viewH in view, less a line to read on from, and
+// goes on to the chapter beyond at either end.
+func (rs *readerState) scrollPage(dir int, viewH float32) {
+	lay := rs.currentLayout()
+	if lay == nil {
+		return
+	}
+	keep := max(scrollKeyLine, lay.Config.FontSize*lay.Config.LineHeight)
+	switch {
+	case rs.scrollBy(float32(dir) * max(viewH-keep, viewH/2)):
+	case dir > 0:
+		rs.nextChapter()
+	default:
 		rs.prevChapter(true)
 	}
 }
@@ -453,7 +489,7 @@ func (a *App) readerView() {
 		}
 		return int(rs.scrollState.Y())
 	}, func(sy, prev int) {
-		if sy < 0 || prev < 0 || sy == prev {
+		if sy < 0 || prev < 0 || sy == prev || rs.loading.Peek() {
 			return
 		}
 		if lay := rs.currentLayout(); lay != nil {
@@ -499,13 +535,34 @@ func (a *App) readerView() {
 		}
 	})
 	myui.Show(func() bool {
-		return !a.prefs.Get().ScrollMode && !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get()
+		return !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
 	}, func() {
-		myui.Shortcut(0, myui.KeyPageDown, func() { rs.turnPage(1) })
-		myui.Shortcut(0, myui.KeySpace, func() { rs.turnPage(1) })
-		myui.Shortcut(0, myui.KeyDown, func() { rs.turnPage(1) })
-		myui.Shortcut(0, myui.KeyPageUp, func() { rs.turnPage(-1) })
-		myui.Shortcut(0, myui.KeyUp, func() { rs.turnPage(-1) })
+		// Continuous scroll needs these too: MyGo scrolls by the keys only a
+		// container around the focus or under a mouse, and a touch screen with
+		// a page turner or keyboard has neither.
+		page := func(dir int) {
+			if !a.prefs.Peek().ScrollMode {
+				rs.turnPage(dir)
+				return
+			}
+			ins := c.SafeArea().Peek()
+			rs.scrollPage(dir, c.Size().Peek().Height-ins.Top-ins.Bottom)
+		}
+		line := func(dir int) {
+			if !a.prefs.Peek().ScrollMode {
+				rs.turnPage(dir)
+				return
+			}
+			rs.scrollBy(float32(dir) * scrollKeyLine)
+		}
+		myui.Shortcut(0, myui.KeyPageDown, func() { page(1) })
+		myui.Shortcut(0, myui.KeySpace, func() { page(1) })
+		myui.Shortcut(0, myui.KeyPageUp, func() { page(-1) })
+		myui.Shortcut(myui.Shift, myui.KeySpace, func() { page(-1) })
+		myui.Shortcut(0, myui.KeyDown, func() { line(1) })
+		myui.Shortcut(0, myui.KeyUp, func() { line(-1) })
+		// Tab reaches nothing in the text, so the menu has a key of its own.
+		myui.Shortcut(0, myui.KeyEnter, func() { rs.showMenu.Set(true) })
 		myui.Box().Style(s.Width(0), s.Height(0))
 	})
 
@@ -736,9 +793,11 @@ func (a *App) readerScrollSurface() {
 				}).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
 					return s.TextColor(LookupReaderTheme(a.prefs.Get().ThemeID).Muted)
 				}))
+				// The buttons in the text take no focus: it would scroll to
+				// them, losing the reader's place, and then take Space.
 				myui.Button("菜单").OnClick(func() {
 					rs.showMenu.Update(func(v bool) bool { return !v })
-				}).Style(s.Padding(4, 10), s.FontSize(12))
+				}).TabStop(false).KeepFocus().Style(s.Padding(4, 10), s.FontSize(12))
 			})
 
 			// Custom-drawn virtualized scroll text block
@@ -789,12 +848,12 @@ func (a *App) readerScrollSurface() {
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(12), s.Padding(12, 0)).Children(func() {
 				myui.Button("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
 					rs.prevChapter(false)
-				}).Style(s.Grow(1))
+				}).TabStop(false).KeepFocus().Style(s.Grow(1))
 				myui.PrimaryButton("下一章").Disabled(func() bool {
 					return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
 				}).OnClick(func() {
 					rs.nextChapter()
-				}).Style(s.Grow(1))
+				}).TabStop(false).KeepFocus().Style(s.Grow(1))
 			})
 		})
 	})

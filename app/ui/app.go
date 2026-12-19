@@ -30,6 +30,9 @@ const (
 	TabSettings
 )
 
+// sidebarWidth is the navigation's, which windows at least 720 wide show.
+const sidebarWidth = 204
+
 // Screen identifies the currently displayed screen.
 type Screen int
 
@@ -337,7 +340,7 @@ func (a *App) mainShellView() {
 
 func (a *App) sidebarView() {
 	myui.Column().Style(
-		s.Width(204),
+		s.Width(sidebarWidth),
 		s.NoShrink(true),
 		s.Height(s.Fill),
 		s.Background(s.Palette.Surface),

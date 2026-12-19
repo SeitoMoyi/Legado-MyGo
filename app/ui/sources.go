@@ -100,6 +100,7 @@ func (a *App) pickSourceFiles() {
 }
 
 func (a *App) sourcesView() {
+	narrow := narrowList()
 	filtered := myui.NewMemoFunc(func() []*model.BookSource {
 		q := strings.ToLower(strings.TrimSpace(a.sourceFilter.Get()))
 		all := a.sources.Get()
@@ -128,7 +129,7 @@ func (a *App) sourcesView() {
 			s.Padding(12, 16),
 			s.Gap(8),
 		).Children(func() {
-			myui.Text("书源管理").Style(s.FontSize(18), s.FontWeight(s.Bold))
+			myui.Text("书源管理").Style(s.FontSize(18), s.FontWeight(s.Bold), s.SingleLine(true), s.NoShrink(true))
 			myui.Text(func() string {
 				all := a.sources.Get()
 				enabled := 0
@@ -137,8 +138,11 @@ func (a *App) sourcesView() {
 						enabled++
 					}
 				}
+				if narrow() {
+					return fmt.Sprintf("%d/%d", enabled, len(all))
+				}
 				return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(all))
-			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			myui.Spacer()
 			myui.Button("粘贴导入").OnClick(func() {
 				a.pasteText.Set("")
@@ -183,7 +187,7 @@ func (a *App) sourcesView() {
 			})
 		}, func() {
 			myui.List(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource, _ myui.ListRow) {
-				a.sourceRow(src)
+				a.sourceRow(src, narrow)
 			}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(6, 16, 12, 16))
 		})
 	})
@@ -221,7 +225,20 @@ func (a *App) sourcesView() {
 	})
 }
 
-func (a *App) sourceRow(src *model.BookSource) {
+// narrowList returns whether the main area is too narrow for a row to hold a
+// name beside its controls. Bindings reading it follow the window.
+func narrowList() func() bool {
+	c := myui.Current()
+	return func() bool {
+		w := c.Size().Get().Width
+		if w >= 720 {
+			w -= sidebarWidth
+		}
+		return w < 560
+	}
+}
+
+func (a *App) sourceRow(src *model.BookSource, narrow func() bool) {
 	item := src
 	unsup := item.Unsupported()
 	enabledSig := myui.NewSignal(item.Enabled)
@@ -235,6 +252,12 @@ func (a *App) sourceRow(src *model.BookSource) {
 		s.BorderColor(s.Palette.Border),
 		s.Radius(10),
 		s.Gap(10),
+		s.Dynamic(func() s.Attr {
+			if narrow() { // the controls go below the name
+				return s.Of(s.Direction(s.Vertical), s.Align(s.Stretch))
+			}
+			return s.Of()
+		}),
 	).Children(func() {
 		myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
 			myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
