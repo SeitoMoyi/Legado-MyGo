@@ -1,0 +1,9 @@
+{
+  "name": "WebFetchE2E",
+  "slug": "webfetch-e2e",
+  "identifier": "io.legado.webfetche2e",
+  "version": "0.1.0",
+  "android": {
+    "minSdk": 29
+  }
+}

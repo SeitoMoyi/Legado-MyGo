@@ -17,16 +17,19 @@ import (
 )
 
 type androidRequest struct {
-	ID          string            `json:"id"`
-	URL         string            `json:"url"`
-	HTML        string            `json:"html,omitempty"`
-	Headers     map[string]string `json:"headers,omitempty"`
-	JS          string            `json:"js,omitempty"`
-	SourceRegex string            `json:"sourceRegex,omitempty"`
-	Override    string            `json:"override,omitempty"`
-	DelayMS     int64             `json:"delay,omitempty"`
-	BlockImages bool              `json:"blockImages,omitempty"`
-	AllowSSL    bool              `json:"allowSsl,omitempty"`
+	ID           string            `json:"id"`
+	URL          string            `json:"url"`
+	HTML         string            `json:"html,omitempty"`
+	Headers      map[string]string `json:"headers,omitempty"`
+	JS           string            `json:"js,omitempty"`
+	SourceRegex  string            `json:"sourceRegex,omitempty"`
+	Override     string            `json:"override,omitempty"`
+	DelayMS      int64             `json:"delay,omitempty"`
+	BlockImages  bool              `json:"blockImages,omitempty"`
+	AllowSSL     bool              `json:"allowSsl,omitempty"`
+	AllowCookies bool              `json:"allowCookies"`
+	CookieURL    string            `json:"cookieUrl,omitempty"`
+	Cookies      []string          `json:"cookies,omitempty"`
 }
 
 type androidResponse struct {
@@ -66,13 +69,16 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 		defer cancel()
 	}
 
-	// Sync cookies from engine cookie jar into Android CookieManager before navigation
-	// only when the target belongs to the source's own registered domain.
-	if f.Client != nil && f.Client.Cookies != nil && p.URL != "" && sameCookieDomain(p.SourceKey, p.URL) {
+	// Only pass and accept cookies for targets in the source's own registered domain.
+	// WebFetchPlugin clears Android's process-global CookieManager before and after
+	// every serialized job, so cross-source fetches start completely cookie-free.
+	allowCookies := p.URL != "" && sameCookieDomain(p.SourceKey, p.URL)
+	var seedCookies []string
+	if allowCookies && f.Client != nil && f.Client.Cookies != nil {
 		if existing := f.Client.Cookies.Get(p.URL); existing != "" {
 			for _, part := range strings.Split(existing, ";") {
 				if kv := strings.TrimSpace(part); kv != "" {
-					_ = plugin.Call(ctx, "setCookie", map[string]string{"url": p.URL, "cookie": kv}, nil)
+					seedCookies = append(seedCookies, kv)
 				}
 			}
 		}
@@ -80,16 +86,19 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 
 	_, hdrs, _ := headerMap(p.Header)
 	req := androidRequest{
-		ID:          nextJobID(),
-		URL:         p.URL,
-		HTML:        p.HTML,
-		Headers:     hdrs,
-		JS:          p.JS,
-		SourceRegex: p.SourceRegex,
-		Override:    p.OverrideURLRegex,
-		DelayMS:     p.DelayMS,
-		BlockImages: p.SourceRegex == "",
-		AllowSSL:    p.AllowBadCert,
+		ID:           nextJobID(),
+		URL:          p.URL,
+		HTML:         p.HTML,
+		Headers:      hdrs,
+		JS:           p.JS,
+		SourceRegex:  p.SourceRegex,
+		Override:     p.OverrideURLRegex,
+		DelayMS:      p.DelayMS,
+		BlockImages:  p.SourceRegex == "",
+		AllowSSL:     p.AllowBadCert,
+		AllowCookies: allowCookies,
+		CookieURL:    p.URL,
+		Cookies:      seedCookies,
 	}
 
 	stop := context.AfterFunc(ctx, func() {
@@ -115,7 +124,7 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 	if finalURL == "" {
 		finalURL = p.URL
 	}
-	if f.Client != nil && f.Client.Cookies != nil && out.Cookie != "" && sameCookieDomain(p.SourceKey, finalURL) {
+	if allowCookies && f.Client != nil && f.Client.Cookies != nil && out.Cookie != "" && sameCookieDomain(p.SourceKey, finalURL) {
 		f.Client.Cookies.Replace(finalURL, out.Cookie)
 	}
 	return finalURL, out.Body, nil

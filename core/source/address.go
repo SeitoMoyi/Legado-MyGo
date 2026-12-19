@@ -29,22 +29,23 @@ type address struct {
 	data    model.RuleData
 	chapter *model.Chapter
 
-	rule     string // with scripts and page numbers filled in
-	url      string
-	plain    string // url without its query
-	headers  *jre.Object
-	kind     string // "type" of the options; set means: give the bytes as hex
-	post     bool
-	body     string
-	form     string
-	query    string
-	hasQuery bool
-	charset  string
-	proxy    string
-	retry    int
-	webView  bool
-	webJS    string
-	delay    int64
+	rule            string // with scripts and page numbers filled in
+	url             string
+	plain           string // url without its query
+	headers         *jre.Object
+	explicitHeaders map[string]bool // lower-cased names set explicitly for this request
+	kind            string          // "type" of the options; set means: give the bytes as hex
+	post            bool
+	body            string
+	form            string
+	query           string
+	hasQuery        bool
+	charset         string
+	proxy           string
+	retry           int
+	webView         bool
+	webJS           string
+	delay           int64
 }
 
 type addressOption func(*address)
@@ -59,7 +60,13 @@ func withChapter(c *model.Chapter) addressOption {
 
 // withHeaders uses these instead of the headers of the source.
 func withHeaders(h *model.Strings) addressOption {
-	return func(a *address) { a.headers = object(h) }
+	return func(a *address) {
+		a.headers = object(h)
+		a.explicitHeaders = map[string]bool{}
+		for _, k := range h.Keys() {
+			a.explicitHeaders[strings.ToLower(k)] = true
+		}
+	}
 }
 
 func object(h *model.Strings) *jre.Object {
@@ -237,9 +244,13 @@ func (a *address) options(s string) error {
 		h, _ = jre.ParseJSON(s)
 	}
 	if m, ok := h.(*jre.Object); ok {
+		if a.explicitHeaders == nil {
+			a.explicitHeaders = map[string]bool{}
+		}
 		for _, k := range m.Keys() {
 			v, _ := m.Get(k)
 			a.headers.Set(k, toText(orNull(v)))
+			a.explicitHeaders[strings.ToLower(k)] = true
 		}
 	}
 	switch b, _ := o.Get("body"); b := b.(type) {
@@ -365,16 +376,27 @@ const (
 	jsonType = "application/json; charset=UTF-8"
 )
 
+func isCredentialHeader(k string) bool {
+	return strings.EqualFold(k, "Cookie") ||
+		strings.EqualFold(k, "Authorization") ||
+		strings.EqualFold(k, "Proxy-Authorization")
+}
+
 func (a *address) request() (*net.Request, error) {
 	q := &net.Request{Method: "GET", URL: a.plain, Proxy: a.proxy, Retry: a.retry, UseCookies: a.t.src.EnabledCookies}
 	q.Header = &model.Strings{}
+	sameDomain := a.t.cookieURLAllowed(a.plain)
 	for _, k := range a.headers.Keys() {
+		if !sameDomain && isCredentialHeader(k) && !a.explicitHeaders[strings.ToLower(k)] {
+			continue
+		}
 		q.Header.Set(k, a.header(k))
 	}
 	// Cookies that the user or a script saved go with every request to the
 	// source's own registered domain, whether or not the source keeps those
-	// it receives. Cross-domain requests must not read another source's cookies.
-	if a.t.cookieURLAllowed(a.plain) {
+	// it receives. Cross-domain requests must not read another source's cookies
+	// nor leak source-inherited credentials to third-party domains.
+	if sameDomain {
 		if c := net.MergeCookies(a.t.e.Net.Cookies.Get(a.domain()), a.header("Cookie")); c != "" {
 			q.Header.Set("Cookie", c)
 		}
@@ -489,10 +511,10 @@ func (a *address) loadWebView(js, regex string) (*response, error) {
 		}
 		p.URL, p.HTML = r.URL, r.Text()
 	}
-	return a.t.webPage(p, a.headers)
+	return a.t.webPage(p, a.headers, a.explicitHeaders)
 }
 
-func (t *task) webPage(p *host.WebPage, headers *jre.Object) (*response, error) {
+func (t *task) webPage(p *host.WebPage, headers *jre.Object, explicit map[string]bool) (*response, error) {
 	v := t.e.Host.WebView
 	if v == nil {
 		return nil, fmt.Errorf("书源需要网页视图：%w", host.ErrUnavailable)
@@ -500,7 +522,11 @@ func (t *task) webPage(p *host.WebPage, headers *jre.Object) (*response, error) 
 	p.SourceKey = t.src.URL
 	p.AllowBadCert = t.src.AllowBadCert
 	p.Header = &model.Strings{}
+	sameDomain := t.cookieURLAllowed(p.URL)
 	for _, k := range headers.Keys() {
+		if !sameDomain && isCredentialHeader(k) && !explicit[strings.ToLower(k)] {
+			continue
+		}
 		x, _ := headers.Get(k)
 		p.Header.Set(k, toText(orNull(x)))
 	}

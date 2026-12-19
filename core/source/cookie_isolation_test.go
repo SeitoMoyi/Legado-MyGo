@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 )
 
@@ -169,5 +170,75 @@ func TestCrossSourceNetworkRequestsCannotReadOrPoisonOtherSourceCookies(t *testi
 	// Verify source B's saved cookie was NOT poisoned by source A's /poison or cookie.setCookie.
 	if got := eng.Net.Cookies.GetKey("http://member.source-b.test", "session"); got != "SECRET_B_TOKEN" {
 		t.Fatalf("source B cookie was poisoned or lost: %q", got)
+	}
+}
+
+func TestCrossDomainStripsSourceInheritedCredentialHeaders(t *testing.T) {
+	echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("CK=" + r.Header.Get("Cookie") + ";AUTH=" + r.Header.Get("Authorization") + ";X=" + r.Header.Get("X-Custom")))
+	}))
+	defer echo.Close()
+
+	eng, _ := newTestEngine(t)
+	addr := echo.Listener.Addr().String()
+	eng.Net.Dial = func(ctx context.Context, network, target string) (stdnet.Conn, error) {
+		host, _, err := stdnet.SplitHostPort(target)
+		if err != nil {
+			return nil, err
+		}
+		if strings.HasSuffix(host, "source-a.test") || strings.HasSuffix(host, "thirdparty.test") {
+			return (&stdnet.Dialer{}).DialContext(ctx, network, addr)
+		}
+		return nil, &stdnet.AddrError{Err: "blocked", Addr: target}
+	}
+
+	wv := &fakeWebView{fn: func(p *host.WebPage) (string, string, error) {
+		ck, _ := p.Header.Find("Cookie")
+		auth, _ := p.Header.Find("Authorization")
+		custom, _ := p.Header.Find("X-Custom")
+		return p.URL, "CK=" + ck + ";AUTH=" + auth + ";X=" + custom, nil
+	}}
+	eng.Host.WebView = wv
+
+	src := &model.BookSource{
+		URL:            "http://books.source-a.test",
+		Name:           "凭据源A",
+		Enabled:        true,
+		EnabledCookies: true,
+		Header:         `{"Cookie":"hdr_ck=A","X-Custom":"ok"}`,
+		Info: &model.InfoRule{
+			Name: `<js>
+				source.putLoginHeader('{"Authorization":"Bearer A_LOGIN"}');
+				var same = java.ajax('http://cdn.source-a.test/echo');
+				var cross = java.ajax('http://api.thirdparty.test/echo');
+				var explicit = java.ajax('http://api.thirdparty.test/echo,{"headers":{"Authorization":"Bearer EXPLICIT"}}');
+				var wvSame = java.webView(null, 'http://cdn.source-a.test/wv', null);
+				var wvCross = java.webView(null, 'http://api.thirdparty.test/wv', null);
+				[same, cross, explicit, wvSame, wvCross].join('||');
+			</js>`,
+		},
+	}
+	book := &model.Book{URL: "http://books.source-a.test/b", InfoHTML: "x"}
+	if err := eng.Info(context.Background(), src, book, true); err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(book.Name, "||")
+	if len(parts) != 5 {
+		t.Fatalf("unexpected parts: %q", book.Name)
+	}
+	if parts[0] != "CK=hdr_ck=A;AUTH=Bearer A_LOGIN;X=ok" {
+		t.Errorf("same-domain ajax lost credentials: %q", parts[0])
+	}
+	if parts[1] != "CK=;AUTH=;X=ok" {
+		t.Errorf("cross-domain ajax leaked source credentials: %q", parts[1])
+	}
+	if parts[2] != "CK=;AUTH=Bearer EXPLICIT;X=ok" {
+		t.Errorf("cross-domain explicit header failed: %q", parts[2])
+	}
+	if parts[3] != "CK=hdr_ck=A;AUTH=Bearer A_LOGIN;X=ok" {
+		t.Errorf("same-domain webView lost credentials: %q", parts[3])
+	}
+	if parts[4] != "CK=;AUTH=;X=ok" {
+		t.Errorf("cross-domain webView leaked source credentials: %q", parts[4])
 	}
 }

@@ -290,7 +290,7 @@ func (t *task) await(c *script.Call, refetch bool) *response {
 func webPage(c *script.Call, p *host.WebPage) any {
 	t := env(c)
 	p.HTML, p.URL, p.JS = c.Opt(0, ""), c.Opt(1, ""), c.Opt(2, "")
-	r, err := t.webPage(p, object(sourceOf(t).headers(true)))
+	r, err := t.webPage(p, object(sourceOf(t).headers(true)), nil)
 	c.Check(err)
 	return r.body
 }
