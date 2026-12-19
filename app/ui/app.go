@@ -113,6 +113,13 @@ type App struct {
 	detailSource   *myui.Signal[*model.BookSource]
 	detailCancel   context.CancelFunc
 
+	// Source switching
+	sourceSwitchOpen       *myui.Signal[bool]
+	sourceSwitchBusy       *myui.Signal[bool]
+	sourceSwitchErr        *myui.Signal[string]
+	sourceSwitchCandidates *myui.Signal[[]*sourceCandidate]
+	sourceSwitchCancel     context.CancelFunc
+
 	// Logins; nil while none is going on
 	login *myui.Signal[*loginForm]
 	web   *myui.Signal[*webLogin]
@@ -130,36 +137,40 @@ func New(cfg Config) *App {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
 	}
 	a := &App{
-		cfg:            cfg,
-		tab:            myui.NewSignal(TabShelf),
-		screen:         myui.NewSignal(ScreenMain),
-		prefs:          myui.NewSignal(loadPrefs(cfg.Store)),
-		fontVersion:    myui.NewSignal(0),
-		books:          myui.NewSignalFunc([]*model.Book(nil), nil),
-		shelfBusy:      myui.NewSignal(false),
-		shelfStatus:    myui.NewSignal(""),
-		shelfReveal:    myui.NewSignal(""),
-		sources:        myui.NewSignalFunc([]*model.BookSource(nil), nil),
-		sourceFilter:   myui.NewSignal(""),
-		pasteOpen:      myui.NewSignal(false),
-		pasteText:      myui.NewSignal(""),
-		sourcesStatus:  myui.NewSignal(""),
-		searchQuery:    myui.NewSignal(""),
-		searchResults:  myui.NewSignalFunc([]*model.SearchBook(nil), nil),
-		searchBusy:     myui.NewSignal(false),
-		searchStatus:   myui.NewSignal(""),
-		searchErrors:   myui.NewSignalFunc([]string(nil), nil),
-		keywords:       myui.NewSignalFunc([]string(nil), nil),
-		detailBook:     myui.NewSignalFunc[*model.Book](nil, nil),
-		detailChapters: myui.NewSignalFunc([]*model.Chapter(nil), nil),
-		detailInShelf:  myui.NewSignal(false),
-		detailBusy:     myui.NewSignal(false),
-		detailErr:      myui.NewSignal(""),
-		detailCertErr:  myui.NewSignal(false),
-		detailShowTOC:  myui.NewSignal(false),
-		detailSource:   myui.NewSignalFunc[*model.BookSource](nil, nil),
-		login:          myui.NewSignal[*loginForm](nil),
-		web:            myui.NewSignal[*webLogin](nil),
+		cfg:                    cfg,
+		tab:                    myui.NewSignal(TabShelf),
+		screen:                 myui.NewSignal(ScreenMain),
+		prefs:                  myui.NewSignal(loadPrefs(cfg.Store)),
+		fontVersion:            myui.NewSignal(0),
+		books:                  myui.NewSignalFunc([]*model.Book(nil), nil),
+		shelfBusy:              myui.NewSignal(false),
+		shelfStatus:            myui.NewSignal(""),
+		shelfReveal:            myui.NewSignal(""),
+		sources:                myui.NewSignalFunc([]*model.BookSource(nil), nil),
+		sourceFilter:           myui.NewSignal(""),
+		pasteOpen:              myui.NewSignal(false),
+		pasteText:              myui.NewSignal(""),
+		sourcesStatus:          myui.NewSignal(""),
+		searchQuery:            myui.NewSignal(""),
+		searchResults:          myui.NewSignalFunc([]*model.SearchBook(nil), nil),
+		searchBusy:             myui.NewSignal(false),
+		searchStatus:           myui.NewSignal(""),
+		searchErrors:           myui.NewSignalFunc([]string(nil), nil),
+		keywords:               myui.NewSignalFunc([]string(nil), nil),
+		detailBook:             myui.NewSignalFunc[*model.Book](nil, nil),
+		detailChapters:         myui.NewSignalFunc([]*model.Chapter(nil), nil),
+		detailInShelf:          myui.NewSignal(false),
+		detailBusy:             myui.NewSignal(false),
+		detailErr:              myui.NewSignal(""),
+		detailCertErr:          myui.NewSignal(false),
+		detailShowTOC:          myui.NewSignal(false),
+		detailSource:           myui.NewSignalFunc[*model.BookSource](nil, nil),
+		sourceSwitchOpen:       myui.NewSignal(false),
+		sourceSwitchBusy:       myui.NewSignal(false),
+		sourceSwitchErr:        myui.NewSignal(""),
+		sourceSwitchCandidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
+		login:                  myui.NewSignal[*loginForm](nil),
+		web:                    myui.NewSignal[*webLogin](nil),
 	}
 	a.reader = newReaderState(a)
 	a.reloadShelf()
@@ -328,6 +339,7 @@ func (a *App) View() {
 		})
 	})
 	a.loginDialog()
+	a.sourceSwitchDialog()
 }
 
 func (a *App) mainShellView() {

@@ -63,6 +63,12 @@ func (a *App) cancelDetail() {
 		a.detailCancel()
 		a.detailCancel = nil
 	}
+	if a.sourceSwitchCancel != nil {
+		a.sourceSwitchCancel()
+		a.sourceSwitchCancel = nil
+	}
+	a.sourceSwitchOpen.Set(false)
+	a.sourceSwitchBusy.Set(false)
 	a.detailBusy.Set(false)
 }
 
@@ -124,6 +130,14 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		var tocErr error
 		if infoErr == nil {
 			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, false)
+		}
+		if infoErr == nil && bookSnap.DurChapterTitle != "" {
+			for i, ch := range chs {
+				if ch != nil && ch.Title == bookSnap.DurChapterTitle {
+					bookSnap.DurChapterIndex = i
+					break
+				}
+			}
 		}
 		if err := infoErr; err == nil {
 			err = tocErr
@@ -271,6 +285,7 @@ func (a *App) detailView() {
 							})
 						})
 					})
+					myui.Button("换源").OnClick(func() { a.openSourceSwitch() })
 					myui.Button("刷新").Disabled(a.detailBusy).OnClick(func() {
 						a.loadDetailAsync(a.detailBook.Peek(), len(a.detailChapters.Peek()) > 0)
 					})
