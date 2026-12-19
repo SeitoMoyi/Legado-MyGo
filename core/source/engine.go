@@ -95,6 +95,9 @@ type task struct {
 	// turn is held while pages that were loaded side by side are read, since
 	// they share the book. It is given up while waiting for the network.
 	turn *sync.Mutex
+	// status is that of the last reply, for judging a login. Scripts that load
+	// pages side by side do so in forks, so one goroutine writes it.
+	status int
 }
 
 func (e *Engine) task(ctx context.Context, src *model.BookSource) *task {
@@ -206,6 +209,9 @@ func (t *task) fetch(q *net.Request) (res *net.Response, err error) {
 		defer release()
 		res, err = t.e.Net.Do(t.ctx, q)
 	})
+	if err == nil && res != nil {
+		t.status = res.Status
+	}
 	if t.ctx.Err() != nil {
 		return nil, t.ctx.Err()
 	}

@@ -40,6 +40,12 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 	}
 	a.detailBook.Set(bookCopy)
 	a.detailInShelf.Set(inShelf)
+	a.detailSource.Set(nil)
+	if a.cfg.Store != nil && !local.IsLocal(bookCopy) {
+		if src, err := a.cfg.Store.Source(bookCopy.Origin); err == nil && canLogin(src) {
+			a.detailSource.Set(src)
+		}
+	}
 
 	// Load existing cached chapters right away if available.
 	var cachedChs []*model.Chapter
@@ -258,6 +264,13 @@ func (a *App) detailView() {
 					})
 					myui.Text("书籍详情").Style(s.FontSize(17), s.FontWeight(s.Semibold))
 					myui.Spacer()
+					myui.Show(func() bool { return a.detailSource.Get() != nil }, func() {
+						myui.Button("登录").Label("登录此书源").OnClick(func() {
+							a.startLogin(a.detailSource.Peek(), func() {
+								a.loadDetailAsync(a.detailBook.Peek(), len(a.detailChapters.Peek()) > 0)
+							})
+						})
+					})
 					myui.Button("刷新").Disabled(a.detailBusy).OnClick(func() {
 						a.loadDetailAsync(a.detailBook.Peek(), len(a.detailChapters.Peek()) > 0)
 					})

@@ -214,6 +214,25 @@ func StringMap(s string) (*Strings, error) {
 	return stringsOf(o), nil
 }
 
+// StringMaps reads a JSON list of objects whose values are used as text.
+func StringMaps(s string) ([]*Strings, error) {
+	v, err := jre.ParseJSON(s)
+	if err != nil {
+		return nil, err
+	}
+	l, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("JSON 不是数组")
+	}
+	var out []*Strings
+	for _, x := range l {
+		if o, ok := x.(*jre.Object); ok {
+			out = append(out, stringsOf(o))
+		}
+	}
+	return out, nil
+}
+
 // StrictStringMap is StringMap for standard JSON only.
 func StrictStringMap(s string) (*Strings, error) {
 	v, err := jre.ParseStrictJSON(s)

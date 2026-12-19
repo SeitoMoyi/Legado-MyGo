@@ -21,12 +21,17 @@ import org.json.JSONTokener
  *   3. Uses LOAD_NO_CACHE so authenticated responses cannot leak via HTTP disk cache.
  *   4. Reads cookies only if allowed, then wipes CookieManager before replying and
  *      starting the next queued job.
+ *
+ * A login page that the user sees is an ordinary MyGo web view, which shares that
+ * CookieManager. Between loginBegin and loginEnd no job runs, and both wipe it.
  */
 class WebFetchPlugin : MyGoPlugin {
     private val main = Handler(Looper.getMainLooper())
     private val jobs = HashMap<String, Job>()
     private val queue = ArrayDeque<Job>()
     private var active: Job? = null
+    private var login = false
+    private var loginWaiting: PluginReply? = null
 
     override fun call(method: String, args: JSONObject, reply: PluginReply) {
         val jar = CookieManager.getInstance()
@@ -55,13 +60,62 @@ class WebFetchPlugin : MyGoPlugin {
                 jar.flush()
                 reply.success(it)
             }
+            "loginBegin" -> main.post {
+                if (login || loginWaiting != null) {
+                    reply.failure(PluginFailure("Busy", "已有一个登录页面打开"))
+                } else {
+                    loginWaiting = reply
+                    pump()
+                }
+            }
+            "loginCookies" -> main.post {
+                val out = JSONArray()
+                for (u in parseStringList(args.optJSONArray("urls"))) out.put(jar.getCookie(u) ?: "")
+                reply.success(out)
+            }
+            "loginEnd" -> main.post {
+                loginWaiting?.failure(PluginFailure("Canceled", "登录已取消"))
+                loginWaiting = null
+                if (!login) {
+                    reply.success(null)
+                } else {
+                    wipe {
+                        login = false
+                        reply.success(null)
+                        pump()
+                    }
+                }
+            }
             "userAgent" -> reply.success(WebSettings.getDefaultUserAgent(PluginHost.context))
             else -> reply.failure(PluginFailure("NoMethod", method))
         }
     }
 
+    /** Drops all that a page of a login may have left. */
+    private fun wipe(then: () -> Unit) {
+        WebStorage.getInstance().deleteAllData()
+        WebView(PluginHost.context).apply {
+            clearCache(true)
+            destroy()
+        }
+        val jar = CookieManager.getInstance()
+        jar.removeAllCookies {
+            jar.flush()
+            then()
+        }
+    }
+
     private fun pump() {
-        if (active != null) return
+        if (active != null || login) return
+        loginWaiting?.let { reply ->
+            loginWaiting = null
+            login = true
+            wipe {
+                CookieManager.getInstance().setAcceptCookie(true)
+                reply.success(null)
+            }
+            return
+        }
         while (queue.isNotEmpty()) {
             val next = queue.removeFirst()
             if (!next.isDone()) {

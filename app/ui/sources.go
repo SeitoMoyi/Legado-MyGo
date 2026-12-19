@@ -242,6 +242,7 @@ func (a *App) sourceRow(src *model.BookSource, narrow func() bool) {
 	item := src
 	unsup := item.Unsupported()
 	enabledSig := myui.NewSignal(item.Enabled)
+	loggedIn := a.cfg.Engine != nil && a.cfg.Engine.LoginSaved(item)
 
 	myui.Row().Style(
 		s.Width(s.Fill),
@@ -271,6 +272,9 @@ func (a *App) sourceRow(src *model.BookSource, narrow func() bool) {
 				if item.AllowBadCert {
 					myui.Badge("已信任非可信证书")
 				}
+				if loggedIn {
+					myui.Badge("已保存登录信息")
+				}
 			})
 			myui.Text(item.URL).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
@@ -295,6 +299,7 @@ func (a *App) sourceRow(src *model.BookSource, narrow func() bool) {
 					a.reloadSources()
 				})
 			}
+			a.loginButtons(item, loggedIn)
 			if unsup == "" {
 				myui.Button(func() string {
 					if item.AllowBadCert {
@@ -321,6 +326,9 @@ func (a *App) sourceRow(src *model.BookSource, narrow func() bool) {
 			myui.Button("删除").Label("删除书源:" + item.Name).OnClick(func() {
 				if a.cfg.Store != nil {
 					_ = a.cfg.Store.DeleteSource(item.URL)
+					if loggedIn {
+						go func() { _ = a.cfg.Engine.Logout(item) }()
+					}
 					a.reloadSources()
 					a.Toast("已删除书源："+item.Name, false)
 				}

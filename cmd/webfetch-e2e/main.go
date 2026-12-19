@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
@@ -27,17 +28,25 @@ import (
 func main() {
 	mygo.App.SetName("WebFetchE2E")
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
+		shown := myui.NewSignalFunc[myui.NativeWebView](nil, nil)
+		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:  "WebFetch E2E",
 			Width:  420,
 			Height: 640,
 			Content: myui.View(func() {
 				myui.Text("WebFetch Cookie Isolation E2E")
+				myui.Dynamic(func() {
+					if v := shown.Get(); v != nil {
+						myui.WebView(v).Style(s.Width(s.Fill), s.Height(400))
+					}
+				})
 			}),
 		})
 		go func() {
 			time.Sleep(500 * time.Millisecond)
 			out, ok := runE2E()
+			out2, ok2 := runLoginE2E(win, func(v myui.NativeWebView) { mygo.RunOnMain(func() { shown.Set(v) }) })
+			out, ok = out+"\n"+out2, ok && ok2
 			for _, line := range strings.Split(out, "\n") {
 				log.Printf("WEBFETCH_E2E %s", line)
 			}

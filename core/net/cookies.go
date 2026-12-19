@@ -124,6 +124,16 @@ func (c *Cookies) Replace(url, cookie string) {
 	c.save(d, cookie)
 }
 
+// Assign makes cookie all there is for an address. Unlike Set it also drops the
+// cookies in memory, which would otherwise win over the new ones.
+func (c *Cookies) Assign(url, cookie string) {
+	d := text.SubDomain(url)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.session, d)
+	c.save(d, cookie)
+}
+
 // Remove drops every cookie of an address.
 func (c *Cookies) Remove(url string) {
 	d := text.SubDomain(url)

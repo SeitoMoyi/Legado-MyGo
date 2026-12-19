@@ -40,6 +40,7 @@ const (
 	ScreenMain Screen = iota
 	ScreenDetail
 	ScreenReader
+	ScreenWebLogin
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -53,6 +54,11 @@ type Config struct {
 	SplitDash   bool
 	FontFamily  func() string
 	SecretsNote func() string
+	// OpenLoginPage shows a web page for logging in. It is not called on the
+	// UI thread, and nil turns web logins off.
+	OpenLoginPage func(context.Context, *source.WebLogin, LoginPageEvents) (LoginPage, error)
+	// OpenURL shows an address in the system's browser.
+	OpenURL func(url string) error
 }
 
 // App holds all reactive UI state and coordinates background engine operations.
@@ -104,7 +110,12 @@ type App struct {
 	detailErr      *myui.Signal[string]
 	detailCertErr  *myui.Signal[bool]
 	detailShowTOC  *myui.Signal[bool]
+	detailSource   *myui.Signal[*model.BookSource]
 	detailCancel   context.CancelFunc
+
+	// Logins; nil while none is going on
+	login *myui.Signal[*loginForm]
+	web   *myui.Signal[*webLogin]
 
 	// Reader
 	reader *readerState
@@ -146,6 +157,9 @@ func New(cfg Config) *App {
 		detailErr:      myui.NewSignal(""),
 		detailCertErr:  myui.NewSignal(false),
 		detailShowTOC:  myui.NewSignal(false),
+		detailSource:   myui.NewSignalFunc[*model.BookSource](nil, nil),
+		login:          myui.NewSignal[*loginForm](nil),
+		web:            myui.NewSignal[*webLogin](nil),
 	}
 	a.reader = newReaderState(a)
 	a.reloadShelf()
@@ -306,11 +320,14 @@ func (a *App) View() {
 				a.readerView()
 			case ScreenDetail:
 				a.detailView()
+			case ScreenWebLogin:
+				a.webLoginView()
 			default:
 				a.mainShellView()
 			}
 		})
 	})
+	a.loginDialog()
 }
 
 func (a *App) mainShellView() {

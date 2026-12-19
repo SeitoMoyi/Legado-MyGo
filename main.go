@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"path/filepath"
@@ -35,8 +36,9 @@ func resolveDirs() (dataDir, cacheDir string) {
 			cacheDir = filepath.Join(dataDir, "cache")
 		}
 	}
-	_ = os.MkdirAll(dataDir, 0o755)
-	_ = os.MkdirAll(cacheDir, 0o755)
+	// For the user alone: the database has the cookies of logins.
+	_ = os.MkdirAll(dataDir, 0o700)
+	_ = os.MkdirAll(cacheDir, 0o700)
 	return dataDir, cacheDir
 }
 
@@ -46,12 +48,18 @@ func main() {
 	var (
 		db  *store.Store
 		app *appui.App
+		win *mygo.Window
 	)
 
 	mygo.App.WhenReady(func() {
 		dataDir, cacheDir := resolveDirs()
 		dbPath := filepath.Join(dataDir, "legado.db")
 
+		// SQLite gives its other files the mode of this one.
+		if f, err := os.OpenFile(dbPath, os.O_CREATE|os.O_RDWR, 0o600); err == nil {
+			_ = f.Chmod(0o600)
+			_ = f.Close()
+		}
 		var err error
 		db, err = store.Open(dbPath)
 		if err != nil {
@@ -91,6 +99,21 @@ func main() {
 					return "系统未提供凭据服务，登录信息仅在本次运行期间保留在内存中"
 				}
 				return "由系统凭据服务加密保管（不写入数据库）"
+			},
+			OpenURL: mygo.Shell.OpenExternal,
+			OpenLoginPage: func(ctx context.Context, w *source.WebLogin, ev appui.LoginPageEvents) (appui.LoginPage, error) {
+				p, err := webfetch.OpenLogin(ctx, win, webfetch.LoginOptions{
+					SourceURL:    w.SourceURL,
+					URL:          w.URL,
+					UserAgent:    w.UserAgent,
+					AllowBadCert: w.AllowBadCert,
+					OnURL:        ev.OnURL,
+					OnFail:       ev.OnFail,
+				})
+				if err != nil {
+					return nil, err // not a nil *LoginPage, which is not a nil LoginPage
+				}
+				return p, nil
 			},
 		})
 		notifier.SetHandler(app.Toast)
@@ -148,7 +171,7 @@ func main() {
 			}
 		})
 
-		win := mygo.NewWindow(mygo.WindowOptions{
+		win = mygo.NewWindow(mygo.WindowOptions{
 			Title:     "Legado",
 			Width:     1040,
 			Height:    740,

@@ -154,6 +154,16 @@ func (rs *readerState) currentLayout() *typeset.ChapterLayout {
 }
 
 func (rs *readerState) loadChapter(idx, pos int, goToEnd bool) {
+	rs.load(idx, pos, goToEnd, false)
+}
+
+// refreshChapter asks the site again for the chapter being read, whose kept
+// text may be from before a login. The kept text stays until that works.
+func (rs *readerState) refreshChapter() {
+	rs.load(rs.chapterIdx.Peek(), rs.charPos.Peek(), false, true)
+}
+
+func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	chs := rs.chapters.Peek()
 	if idx < 0 || idx >= len(chs) {
 		return
@@ -180,7 +190,7 @@ func (rs *readerState) loadChapter(idx, pos int, goToEnd bool) {
 	rs.persistProgress()
 
 	// Fast-path: check offline SQLite cache first for online books!
-	if !local.IsLocal(book) && rs.app.cfg.Store != nil {
+	if !fresh && !local.IsLocal(book) && rs.app.cfg.Store != nil {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
 			rs.loading.Set(false)
 			rs.fromCache.Set(true)
@@ -892,6 +902,11 @@ func (a *App) readerOverlaysView() {
 			}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Text(rs.chapterTitle).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
+		if !local.IsLocal(rs.book.Peek()) {
+			myui.Button("刷新").Label("刷新本章").Disabled(rs.loading).OnClick(func() {
+				rs.refreshChapter()
+			})
+		}
 		myui.Button(func() string {
 			if LookupReaderTheme(a.prefs.Get().ThemeID).Dark {
 				return "日间"
