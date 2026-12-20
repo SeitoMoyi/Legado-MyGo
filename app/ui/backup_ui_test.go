@@ -1,0 +1,298 @@
+package ui
+
+import (
+	"archive/zip"
+	"bytes"
+	"database/sql"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	myui "github.com/egoist/mygo/ui"
+	_ "modernc.org/sqlite"
+
+	"legado-mygo/core/model"
+	"legado-mygo/core/source"
+	"legado-mygo/core/store"
+	"legado-mygo/internal/testserver"
+)
+
+func newBackupTestApp(t *testing.T, pick func(string, []string) ([]string, error)) (*App, *store.Store, string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "backup-ui.db")
+	dataDir := filepath.Join(dir, "userdata")
+	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	db, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	eng := source.New(db)
+	eng.Net.Dial = testserver.LocalOnlyDialer
+	app := New(Config{
+		Store:       db,
+		Engine:      eng,
+		DBPath:      dbPath,
+		UserDataDir: dataDir,
+		PickFiles:   pick,
+	})
+	return app, db, dbPath, dataDir
+}
+
+func makeBackupZipFile(t *testing.T, dir, name string, files map[string][]byte) string {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for k, v := range files {
+		w, err := zw.Create(k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(dir, name)
+	if err := os.WriteFile(p, buf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestBackupSettingsScreenAndAuthFailure(t *testing.T) {
+	dav := testserver.StartWebDAV("alice", "s3cr3t-pass")
+	defer dav.Close()
+	dav.SetDir("/dav")
+
+	app, _, dbPath, _ := newBackupTestApp(t, nil)
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+
+	click(t, tt, "导航:设置")
+	click(t, tt, "打开备份与恢复")
+	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool {
+		return tt.HasText("备份与恢复") && tt.HasText("保存并测试连接")
+	})
+
+	// Responsive check at 360px phone width.
+	tt.Resize(360, 780)
+	settle(tt)
+	if !tt.HasText("备份到 WebDAV") || !tt.HasText("从 WebDAV 恢复") {
+		t.Fatalf("missing backup buttons on 360px layout: %q", tt.Texts())
+	}
+
+	// Fill valid credentials and test connection.
+	setReplaceField(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
+	setReplaceField(t, tt, "WebDAV 账号", "alice")
+	setReplaceField(t, tt, "WebDAV 密码", "s3cr3t-pass")
+	setReplaceField(t, tt, "WebDAV 子目录", "legado")
+	setReplaceField(t, tt, "设备名称", "TestLinux")
+	click(t, tt, "保存并测试连接")
+	waitUntil(t, tt, 3*time.Second, "WebDAV dirs created", func() bool {
+		return dav.HasDir("/dav/legado") && dav.HasDir("/dav/legado/bookProgress")
+	})
+
+	// Plaintext password must never enter SQLite.
+	rawDB, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rawDB.Close()
+	var leaks int
+	_ = rawDB.QueryRow("SELECT COUNT(*) FROM settings WHERE value LIKE '%s3cr3t-pass%'").Scan(&leaks)
+	if leaks != 0 {
+		t.Fatal("plaintext WebDAV password leaked into settings table")
+	}
+
+	// 401 failure shows Chinese error and must NOT wipe saved password.
+	setReplaceField(t, tt, "WebDAV 密码", "wrong-pass")
+	click(t, tt, "保存并测试连接")
+	waitUntil(t, tt, 3*time.Second, "401 error shown", func() bool {
+		for _, txt := range tt.Texts() {
+			if strings.Contains(txt, "401") || strings.Contains(txt, "认证失败") {
+				return true
+			}
+		}
+		return false
+	})
+	if pw, ok := app.cfg.Engine.Host.Secrets.Secret("webdav_password"); !ok || pw == "" {
+		t.Fatal("401 failure must not wipe previously saved webdav_password")
+	}
+	assertCleanTester(t, tt)
+}
+
+func TestBackupToWebDAVAndRestoreWithConfirmCancelAndSnapshot(t *testing.T) {
+	dav := testserver.StartWebDAV("alice", "s3cr3t")
+	defer dav.Close()
+	dav.SetDir("/dav/legado")
+
+	app, db, _, dataDir := newBackupTestApp(t, nil)
+	if err := db.SaveBook(&model.Book{
+		URL: "http://127.0.0.1:9001/book/1", Name: "原书架书籍", Author: "甲",
+		Type: model.BookText, DurChapterIndex: 3,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+
+	click(t, tt, "导航:设置")
+	click(t, tt, "打开备份与恢复")
+	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool { return tt.HasText("保存并测试连接") })
+
+	setReplaceField(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
+	setReplaceField(t, tt, "WebDAV 账号", "alice")
+	setReplaceField(t, tt, "WebDAV 密码", "s3cr3t")
+	click(t, tt, "保存并测试连接")
+	waitUntil(t, tt, 3*time.Second, "connected", func() bool { return dav.HasDir("/dav/legado/bookProgress") })
+
+	// Upload backup.
+	click(t, tt, "备份到 WebDAV")
+	waitUntil(t, tt, 3*time.Second, "backup uploaded", func() bool {
+		for _, f := range dav.ListFiles() {
+			if strings.Contains(f, "/backup") && strings.HasSuffix(f, ".zip") {
+				return true
+			}
+		}
+		return false
+	})
+
+	// Mutate local DB after backup.
+	if err := db.SaveBook(&model.Book{
+		URL: "http://127.0.0.1:9001/book/2", Name: "后来新增的书", Author: "乙",
+		Type: model.BookText,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Open restore list, choose backup, then Cancel on preview confirmation.
+	click(t, tt, "从 WebDAV 恢复")
+	waitUntil(t, tt, 3*time.Second, "backup list dialog", func() bool {
+		for _, txt := range tt.Texts() {
+			if strings.HasPrefix(txt, "backup") && strings.HasSuffix(txt, ".zip") {
+				return true
+			}
+		}
+		return false
+	})
+	for _, txt := range tt.Texts() {
+		if strings.HasPrefix(txt, "backup") && strings.HasSuffix(txt, ".zip") {
+			click(t, tt, txt)
+			break
+		}
+	}
+	waitUntil(t, tt, 3*time.Second, "restore confirm dialog", func() bool {
+		return tt.HasText("确认恢复") && tt.HasText("取消")
+	})
+	click(t, tt, "取消")
+	settle(tt)
+	if b, _ := db.Book("http://127.0.0.1:9001/book/2"); b == nil {
+		t.Fatal("cancel must not mutate database")
+	}
+
+	// Restore again and Confirm -> snapshot must be created under dataDir/backups.
+	click(t, tt, "从 WebDAV 恢复")
+	waitUntil(t, tt, 3*time.Second, "backup list dialog 2", func() bool {
+		for _, txt := range tt.Texts() {
+			if strings.HasPrefix(txt, "backup") && strings.HasSuffix(txt, ".zip") {
+				return true
+			}
+		}
+		return false
+	})
+	for _, txt := range tt.Texts() {
+		if strings.HasPrefix(txt, "backup") && strings.HasSuffix(txt, ".zip") {
+			click(t, tt, txt)
+			break
+		}
+	}
+	waitUntil(t, tt, 3*time.Second, "restore confirm dialog 2", func() bool { return tt.HasText("确认恢复") })
+	click(t, tt, "确认恢复")
+	waitUntil(t, tt, 3*time.Second, "pre-restore snapshot created", func() bool {
+		entries, err := os.ReadDir(filepath.Join(dataDir, "backups"))
+		return err == nil && len(entries) > 0
+	})
+	assertCleanTester(t, tt)
+}
+
+func TestLocalBackupFileRestoreWithConfirm(t *testing.T) {
+	zipPath := makeBackupZipFile(t, t.TempDir(), "android-sample.zip", map[string][]byte{
+		"bookshelf.json": []byte(`[{"bookUrl":"http://127.0.0.1:9002/b1","name":"本地恢复测试书","author":"测试作者","type":0}]`),
+		"config.xml":     []byte(`<map><boolean name="syncBookProgress" value="true" /></map>`),
+	})
+	app, db, _, _ := newBackupTestApp(t, func(_ string, _ []string) ([]string, error) {
+		return []string{zipPath}, nil
+	})
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+
+	click(t, tt, "导航:设置")
+	click(t, tt, "打开备份与恢复")
+	click(t, tt, "从本地文件恢复")
+	waitUntil(t, tt, 3*time.Second, "local restore confirm", func() bool {
+		return tt.HasText("确认恢复")
+	})
+	click(t, tt, "确认恢复")
+	waitUntil(t, tt, 3*time.Second, "book restored", func() bool {
+		b, _ := db.Book("http://127.0.0.1:9002/b1")
+		return b != nil && b.Name == "本地恢复测试书"
+	})
+	assertCleanTester(t, tt)
+}
+
+func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
+	dav := testserver.StartWebDAV("alice", "s3cr3t")
+	defer dav.Close()
+	dav.SetDir("/dav/legado/bookProgress")
+
+	app, tt := openDesktopReader(t)
+	book := app.reader.book.Peek()
+	if book == nil {
+		t.Fatal("expected open book in reader")
+	}
+
+	// Configure WebDAV via UI settings.
+	_ = app.cfg.Store.SetSetting("web_dav_url", dav.URL+"/dav/")
+	_ = app.cfg.Store.SetSetting("web_dav_account", "alice")
+	_ = app.cfg.Store.SetSetting("webDavDir", "legado")
+	_ = app.cfg.Engine.Host.Secrets.SetSecret("webdav_password", "s3cr3t")
+
+	// Open reader menu and push current progress.
+	tt.ClickAt(tapPointForZone(clickZoneCenter, 1040, 740))
+	settle(tt)
+	click(t, tt, "上传进度")
+	waitUntil(t, tt, 3*time.Second, "progress uploaded", func() bool {
+		return len(dav.ListFiles()) > 0
+	})
+
+	// Server error (500) must not crash or block reader.
+	dav.ForceStatus = 500
+	click(t, tt, "拉取进度")
+	settle(tt)
+	dav.ForceStatus = 0
+
+	// Put a remote progress ahead of local and pull.
+	remoteJSON, _ := json.Marshal(map[string]any{
+		"name":            book.Name,
+		"author":          book.Author,
+		"durChapterIndex": 1,
+		"durChapterPos":   0,
+		"durChapterTime":  time.Now().UnixMilli(),
+		"durChapterTitle": "第二章",
+	})
+	dav.SetFile("/dav/legado/bookProgress/"+book.Name+"_"+book.Author+".json", remoteJSON, time.Now())
+	click(t, tt, "拉取进度")
+	waitUntil(t, tt, 3*time.Second, "jumped to chapter 1", func() bool {
+		return app.reader.chapterIdx.Peek() == 1
+	})
+	assertCleanTester(t, tt)
+}
