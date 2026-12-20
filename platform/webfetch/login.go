@@ -184,6 +184,13 @@ func (l *LoginPage) Cookies(ctx context.Context) (string, error) {
 	if sameCookieDomain(l.o.SourceURL, l.o.URL) {
 		urls = append([]string{l.o.URL}, urls...)
 	}
+	cur := ""
+	if l.view != nil {
+		cur = l.view.Page().URL()
+		if isWeb(cur) && sameCookieDomain(l.o.SourceURL, cur) {
+			urls = append(urls, cur)
+		}
+	}
 	// What the address of the source itself is sent counts most: that is where
 	// the cookies are going to be used.
 	s, _, _ := strings.Cut(l.o.SourceURL, "#")
@@ -191,7 +198,18 @@ func (l *LoginPage) Cookies(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("读取网页 Cookie 失败：%w", err)
 	}
-	return net.MergeCookies(c), nil
+	merged := net.MergeCookies(c)
+	// Fallback/supplement with document.cookie from the live page if on the
+	// source's domain (covers OEM Android WebViews where CookieManager misses
+	// host-only or recently-set non-HttpOnly cookies).
+	if l.view != nil && (cur == "" || sameCookieDomain(l.o.SourceURL, cur)) {
+		if v, evalErr := l.view.Page().EvalContext(ctx, "document.cookie"); evalErr == nil {
+			if dc, ok := v.(string); ok && strings.TrimSpace(dc) != "" {
+				merged = net.MergeCookies(dc, merged)
+			}
+		}
+	}
+	return merged, nil
 }
 
 // Back goes to the page before, if there is one.

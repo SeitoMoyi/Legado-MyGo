@@ -41,9 +41,14 @@ func beginPage(ctx context.Context, _ *mygo.PageOptions, rawURL, cookie string) 
 	return pluginJar{}, nil
 }
 
-func (pluginJar) list(ctx context.Context, _ string, urls []string) (string, error) {
+func (pluginJar) list(ctx context.Context, domain string, urls []string) (string, error) {
+	query := make([]string, 0, len(urls)+2)
+	if d := strings.TrimPrefix(strings.TrimSpace(domain), "."); d != "" && !strings.Contains(d, ":") {
+		query = append(query, "https://"+d+"/", "https://www."+d+"/")
+	}
+	query = append(query, urls...)
 	var l []string
-	if err := plugin.Call(ctx, "loginCookies", map[string][]string{"urls": urls}, &l); err != nil {
+	if err := plugin.Call(ctx, "loginCookies", map[string][]string{"urls": query}, &l); err != nil {
 		return "", err
 	}
 	return net.MergeCookies(l...), nil
