@@ -25,6 +25,7 @@ type Tab int
 
 const (
 	TabShelf Tab = iota
+	TabExplore
 	TabSearch
 	TabSources
 	TabSettings
@@ -111,6 +112,7 @@ type App struct {
 	searchRun         uint64          // tells the answers of this search from older ones
 	searchCtx         context.Context // nil while nothing loads
 	searchSlots       chan struct{}
+	explore           *exploreState
 
 	// Book detail
 	detailBook     *myui.Signal[*model.Book]
@@ -185,6 +187,7 @@ func New(cfg Config) *App {
 		sourceSwitchMoving:     myui.NewSignal(false),
 		sourceSwitchErr:        myui.NewSignal(""),
 		sourceSwitchCandidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
+		explore:                newExploreState(),
 		login:                  myui.NewSignal[*loginForm](nil),
 		web:                    myui.NewSignal[*webLogin](nil),
 	}
@@ -400,6 +403,7 @@ func (a *App) sidebarView() {
 		})
 
 		a.navItem(TabShelf, "书架")
+		a.navItem(TabExplore, "发现")
 		a.navItem(TabSearch, "搜索")
 		a.navItem(TabSources, "书源")
 		a.navItem(TabSettings, "设置")
@@ -471,6 +475,7 @@ func (a *App) bottomNavView() {
 			label string
 		}{
 			{TabShelf, "书架"},
+			{TabExplore, "发现"},
 			{TabSearch, "搜索"},
 			{TabSources, "书源"},
 			{TabSettings, "设置"},
@@ -499,6 +504,8 @@ func (a *App) bottomNavView() {
 func (a *App) activeTabView() {
 	myui.Dynamic(func() {
 		switch a.tab.Get() {
+		case TabExplore:
+			a.exploreView()
 		case TabSearch:
 			a.searchView()
 		case TabSources:

@@ -139,6 +139,28 @@ func (s *Store) SetSourceEnabled(url string, on bool) error {
 	return err
 }
 
+// MoveSourceToTop gives a source an order before every other source.
+func (s *Store) MoveSourceToTop(url string) error {
+	return s.tx(func(tx *sql.Tx) error {
+		var order int64
+		if err := tx.QueryRow("SELECT COALESCE(MIN(custom_order), 0) - 1 FROM book_sources").Scan(&order); err != nil {
+			return err
+		}
+		result, err := tx.Exec("UPDATE book_sources SET custom_order = ? WHERE url = ?", order, url)
+		if err != nil {
+			return err
+		}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return sql.ErrNoRows
+		}
+		return nil
+	})
+}
+
 // SetAllowBadCert records the user's choice for one source.
 func (s *Store) SetAllowBadCert(url string, on bool) error {
 	_, err := s.db.Exec("UPDATE book_sources SET allow_bad_cert = ? WHERE url = ?", on, url)

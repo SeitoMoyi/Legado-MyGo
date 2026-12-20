@@ -66,15 +66,31 @@ func (a *App) StartSearch(rawKey string) {
 	a.searchFollows.Set(false)
 
 	allSources, _ := a.cfg.Store.Sources()
-	searchable, err := a.cfg.Store.SearchableSources()
-	if err != nil {
-		a.searchStatus.Set("读取书源失败：" + err.Error())
-		return
-	}
+	var searchable []*model.BookSource
 	a.searchSkipped = 0
-	for _, src := range allSources {
-		if src.Unsupported() != "" {
-			a.searchSkipped++
+
+	if scope := a.explore.searchScope.Peek(); scope != nil {
+		src, err := a.cfg.Store.Source(scope.URL)
+		if err != nil {
+			a.searchStatus.Set("读取搜索范围失败：" + err.Error())
+			return
+		}
+		if src == nil || !src.Enabled || src.Unsupported() != "" || strings.TrimSpace(src.SearchURL) == "" {
+			a.searchStatus.Set("当前搜索范围的已选书源不可用，请改为搜索全部书源")
+			return
+		}
+		searchable = []*model.BookSource{src}
+	} else {
+		var err error
+		searchable, err = a.cfg.Store.SearchableSources()
+		if err != nil {
+			a.searchStatus.Set("读取书源失败：" + err.Error())
+			return
+		}
+		for _, src := range allSources {
+			if src.Unsupported() != "" {
+				a.searchSkipped++
+			}
 		}
 	}
 	if len(searchable) == 0 {
@@ -276,6 +292,26 @@ func (a *App) searchView() {
 			})
 		})
 
+		// Per-source scope set from the explore menu.
+		myui.Dynamic(func() {
+			scope := a.explore.searchScope.Get()
+			if scope == nil {
+				return
+			}
+			myui.Row().Style(
+				s.Width(s.Fill),
+				s.NoShrink(true),
+				s.Background(s.Palette.Surface),
+				s.BorderWidth(0, 0, 1, 0),
+				s.BorderColor(s.Palette.Border),
+				s.Padding(6, 16),
+				s.Gap(8),
+			).Children(func() {
+				myui.Text("仅搜索："+scope.Name).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
+				myui.Button("搜索全部书源").OnClick(func() { a.explore.searchScope.Set(nil) }).Style(s.Padding(4, 10), s.FontSize(12))
+			})
+		})
+
 		// Recent keywords chips
 		myui.Show(func() bool {
 			return len(a.keywords.Get()) > 0 && len(a.searchResults.Get()) == 0 && !a.searchBusy.Get()
@@ -363,40 +399,5 @@ func (a *App) searchView() {
 }
 
 func (a *App) searchResultRow(sb *model.SearchBook) {
-	myui.Column().Label("搜索结果:"+sb.Name).OnClick(func() {
-		a.openDetail(sb.Book(), false)
-	}).Style(
-		s.Width(s.Fill),
-		s.Padding(12, 14),
-		s.Margin(0, 0, 8, 0),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(10),
-		s.Gap(4),
-	).Children(func() {
-		myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
-			myui.Text(sb.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
-			if sb.OriginName != "" {
-				myui.Badge(sb.OriginName)
-			}
-		})
-		meta := sb.Author
-		if meta == "" {
-			meta = "未知作者"
-		}
-		if sb.Kind != "" {
-			meta += " · " + sb.Kind
-		}
-		if sb.WordCount != "" {
-			meta += " · " + sb.WordCount
-		}
-		myui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-		if sb.LatestChapterTitle != "" {
-			myui.Text("最新："+sb.LatestChapterTitle).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
-		}
-		if intro := strings.TrimSpace(sb.Intro); intro != "" {
-			myui.Text(intro).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-		}
-	})
+	a.bookResultRow(sb, "搜索结果:")
 }
