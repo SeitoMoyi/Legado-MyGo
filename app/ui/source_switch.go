@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/host"
+	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
@@ -21,20 +23,116 @@ type sourceCandidate struct {
 	book *model.SearchBook
 }
 
-// openSourceSwitch searches the other enabled sources for books of the same
-// name. The book stays as it is until one is chosen and its chapters are here.
+type sourceSwitchMode int
+
+const (
+	sourceSwitchBook sourceSwitchMode = iota
+	sourceSwitchChapter
+)
+
+// sourceSwitchState holds the dialog's target book, its mode and the work
+// that may still be running. The dialog never changes the book until the
+// user finishes the whole flow.
+type sourceSwitchState struct {
+	app *App
+
+	mode         sourceSwitchMode
+	book         *model.Book
+	inShelf      bool
+	fromReader   bool
+	chapterIdx   int
+	chapterTitle string
+	chapterTotal int
+
+	open       *myui.Signal[bool]
+	busy       *myui.Signal[bool]
+	err        *myui.Signal[string]
+	candidates *myui.Signal[[]*sourceCandidate]
+	moving     *myui.Signal[bool] // chosen source is loading its TOC or chapter
+	tocOpen    *myui.Signal[bool]
+	toc        *myui.Signal[[]*model.Chapter]
+	tocCand    *myui.Signal[*sourceCandidate]
+	tocBook    *myui.Signal[*model.Book]
+	matchIdx   *myui.Signal[int]
+
+	cancel context.CancelFunc
+	run    uint64
+}
+
+func newSourceSwitchState(a *App) *sourceSwitchState {
+	return &sourceSwitchState{
+		app:        a,
+		open:       myui.NewSignal(false),
+		busy:       myui.NewSignal(false),
+		err:        myui.NewSignal(""),
+		candidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
+		moving:     myui.NewSignal(false),
+		tocOpen:    myui.NewSignal(false),
+		toc:        myui.NewSignalFunc([]*model.Chapter(nil), nil),
+		tocCand:    myui.NewSignalFunc[*sourceCandidate](nil, nil),
+		tocBook:    myui.NewSignalFunc[*model.Book](nil, nil),
+		matchIdx:   myui.NewSignal(-1),
+	}
+}
+
+func (st *sourceSwitchState) stopWork() {
+	st.run++
+	if st.cancel != nil {
+		st.cancel()
+		st.cancel = nil
+	}
+}
+
+// openSourceSwitch opens whole-book source switching for the book on Detail.
 func (a *App) openSourceSwitch() {
-	book := a.detailBook.Peek()
+	a.openSourceSwitchFor(a.detailBook.Peek(), a.detailInShelf.Peek(), sourceSwitchBook, false, 0, "", 0)
+}
+
+func (a *App) openReaderBookSourceSwitch() {
+	rs := a.reader
+	book := rs.book.Peek()
+	if book == nil || local.IsLocal(book) {
+		return
+	}
+	a.openSourceSwitchFor(cloneBook(book), rs.inShelf, sourceSwitchBook, true, 0, "", len(rs.chapters.Peek()))
+}
+
+func (a *App) openReaderChapterSourceSwitch() {
+	rs := a.reader
+	book := rs.book.Peek()
+	ch := rs.currentChapter()
+	if book == nil || ch == nil || local.IsLocal(book) {
+		return
+	}
+	a.openSourceSwitchFor(cloneBook(book), rs.inShelf, sourceSwitchChapter, true, ch.Index, ch.Title, len(rs.chapters.Peek()))
+}
+
+// openSourceSwitchFor searches the other enabled sources for books of the
+// same name. The book stays as it is until the user finishes choosing.
+func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwitchMode, fromReader bool, chapterIdx int, chapterTitle string, chapterTotal int) {
 	if book == nil || a.cfg.Store == nil || a.cfg.Engine == nil {
 		return
 	}
+	st := a.sourceSwitch
 	a.cancelSourceSwitch()
-	a.sourceSwitchErr.Set("")
-	a.sourceSwitchCandidates.Set(nil)
-	a.sourceSwitchOpen.Set(true)
+	st.mode = mode
+	st.book = book
+	st.inShelf = inShelf
+	st.fromReader = fromReader
+	st.chapterIdx = chapterIdx
+	st.chapterTitle = chapterTitle
+	st.chapterTotal = chapterTotal
+	st.err.Set("")
+	st.candidates.Set(nil)
+	st.tocOpen.Set(false)
+	st.toc.Set(nil)
+	st.tocCand.Set(nil)
+	st.tocBook.Set(nil)
+	st.matchIdx.Set(-1)
+	st.open.Set(true)
 	sources, err := a.cfg.Store.SearchableSources()
 	if err != nil {
-		a.sourceSwitchErr.Set("读取书源失败：" + err.Error())
+		st.err.Set("读取书源失败：" + err.Error())
 		return
 	}
 	var usable []*model.BookSource
@@ -44,15 +142,16 @@ func (a *App) openSourceSwitch() {
 		}
 	}
 	if len(usable) == 0 {
-		a.sourceSwitchErr.Set("没有其他可搜索的书源")
+		st.err.Set("没有其他可搜索的书源")
 		return
 	}
 
-	a.sourceSwitchBusy.Set(true)
+	st.busy.Set(true)
 	ctx, cancel := context.WithCancel(context.Background())
 	ctx = host.WithPromptScope(ctx, host.NewPromptScope())
-	a.sourceSwitchCancel = cancel
-	run, name := a.sourceSwitchRun, book.Name
+	st.cancel = cancel
+	run, name := st.run, book.Name
+	engine := a.cfg.Engine
 	answered, failed, firstErr := 0, 0, ""
 	sem := make(chan struct{}, searchThreads)
 	for _, src := range usable {
@@ -63,11 +162,11 @@ func (a *App) openSourceSwitch() {
 				return
 			}
 			one, done := host.WithTimeout(ctx, searchTimeout)
-			found, err := a.cfg.Engine.FindByName(one, src, name)
+			found, err := engine.FindByName(one, src, name)
 			done()
 			<-sem
 			a.post(func() {
-				if run != a.sourceSwitchRun {
+				if run != st.run {
 					return
 				}
 				if err != nil {
@@ -76,16 +175,16 @@ func (a *App) openSourceSwitch() {
 						firstErr = fmt.Sprintf("[%s] %s", src.Name, formatError(err))
 					}
 				}
-				list := append([]*sourceCandidate(nil), a.sourceSwitchCandidates.Peek()...)
+				list := append([]*sourceCandidate(nil), st.candidates.Peek()...)
 				for _, b := range found {
 					list = append(list, &sourceCandidate{src: src, book: b})
 				}
-				a.sourceSwitchCandidates.Set(list)
+				st.candidates.Set(list)
 				if answered++; answered < len(usable) {
 					return
 				}
 				cancel()
-				a.sourceSwitchBusy.Set(false)
+				st.busy.Set(false)
 				msg := ""
 				if len(list) == 0 {
 					msg = "其他书源都没有找到同名书籍"
@@ -93,7 +192,7 @@ func (a *App) openSourceSwitch() {
 				if failed > 0 {
 					msg = fmt.Sprintf("%d 个书源查找失败：%s", failed, firstErr)
 				}
-				a.sourceSwitchErr.Set(msg)
+				st.err.Set(msg)
 			})
 		}()
 	}
@@ -101,64 +200,90 @@ func (a *App) openSourceSwitch() {
 
 // cancelSourceSwitch ends what the dialog has going on.
 func (a *App) cancelSourceSwitch() {
-	a.sourceSwitchRun++
-	if a.sourceSwitchCancel != nil {
-		a.sourceSwitchCancel()
-		a.sourceSwitchCancel = nil
-	}
-	a.sourceSwitchBusy.Set(false)
-	a.sourceSwitchMoving.Set(false)
-}
-
-// chooseSource loads the chapters from the other source and then puts the
-// book in the place of the old one, on the shelf too. If that fails, the old
-// one stays.
-func (a *App) chooseSource(c *sourceCandidate) {
-	old := a.detailBook.Peek()
-	if c == nil || c.book == nil || old == nil || a.sourceSwitchMoving.Peek() {
+	st := a.sourceSwitch
+	if st == nil {
 		return
 	}
-	a.cancelSourceSwitch()
-	a.sourceSwitchErr.Set("")
-	a.sourceSwitchMoving.Set(true)
+	st.stopWork()
+	st.busy.Set(false)
+	st.moving.Set(false)
+	st.tocOpen.Set(false)
+	st.toc.Set(nil)
+	st.tocCand.Set(nil)
+	st.tocBook.Set(nil)
+	st.matchIdx.Set(-1)
+}
+
+// chooseSource picks a candidate source. In chapter mode it loads the
+// candidate's TOC for the user to pick a chapter; in whole-book mode it
+// replaces the book after the new TOC is here.
+func (a *App) chooseSource(c *sourceCandidate) {
+	if a.sourceSwitch.mode == sourceSwitchChapter {
+		a.chooseChapterSource(c)
+		return
+	}
+	st := a.sourceSwitch
+	old := st.book
+	if c == nil || c.book == nil || old == nil || st.moving.Peek() {
+		return
+	}
+	st.stopWork()
+	st.busy.Set(false)
+	st.err.Set("")
+	st.moving.Set(true)
 	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
-	a.sourceSwitchCancel = cancel
-	run, book := a.sourceSwitchRun, c.book.Book()
+	st.cancel = cancel
+	run := st.run
+	oldSnap := cloneBook(old)
+	oldURL := old.URL
+	inShelf, fromReader := st.inShelf, st.fromReader
+	engine := a.cfg.Engine
 	go func() {
 		defer cancel()
-		err := a.cfg.Engine.Info(ctx, c.src, book, false)
+		book := c.book.Book()
+		err := engine.Info(ctx, c.src, book, false)
 		var chs []*model.Chapter
 		if err == nil {
-			chs, err = a.cfg.Engine.Toc(ctx, c.src, book, false)
+			chs, err = engine.Toc(ctx, c.src, book, false)
 		}
 		if err == nil && len(chs) == 0 {
 			err = source.ErrNoChapters
 		}
 		a.post(func() {
-			if run != a.sourceSwitchRun {
+			if run != st.run {
 				return
 			}
-			if err == nil {
-				err = a.replaceDetailBook(old, book, chs)
+			if err == nil && fromReader {
+				rs := a.reader
+				cur := rs.book.Peek()
+				if a.screen.Peek() != ScreenReader || !rs.open || cur == nil || cur.URL != oldURL {
+					err = errors.New("当前阅读位置已变化，未换源")
+				}
 			}
-			a.sourceSwitchMoving.Set(false)
+			if err == nil {
+				err = a.applyBookSwitch(oldSnap, book, chs, inShelf, fromReader)
+			}
+			st.moving.Set(false)
 			if errors.Is(err, store.ErrDuplicateBook) {
-				a.sourceSwitchErr.Set("这本书在书架上已有另一条记录，没有换源")
+				st.err.Set("这本书在书架上已有另一条记录，没有换源")
 				return
 			}
 			if err != nil {
-				a.sourceSwitchErr.Set("换源失败，仍使用原书源：" + formatError(err))
+				st.err.Set("换源失败，仍使用原书源：" + formatError(err))
 				return
 			}
-			a.sourceSwitchOpen.Set(false)
+			st.open.Set(false)
 			a.Toast("已切换到「"+c.src.Name+"」", false)
 		})
 	}()
 }
 
-func (a *App) replaceDetailBook(old, book *model.Book, chs []*model.Chapter) error {
-	inShelf := a.detailInShelf.Peek()
-	if inShelf {
+func (a *App) applyBookSwitch(old, book *model.Book, chs []*model.Chapter, inShelf, fromReader bool) error {
+	if old == nil || book == nil {
+		return errors.New("书籍信息不完整")
+	}
+	oldURL := old.URL
+	if inShelf && a.cfg.Store != nil {
 		saved, err := a.cfg.Store.Book(old.URL)
 		if err != nil {
 			return err
@@ -168,13 +293,24 @@ func (a *App) replaceDetailBook(old, book *model.Book, chs []*model.Chapter) err
 		}
 	}
 	source.MigrateBook(old, book, chs)
-	if inShelf {
+	if inShelf && a.cfg.Store != nil {
 		if err := a.cfg.Store.SwitchBook(old.URL, book, chs); err != nil {
 			return err
 		}
 		a.reloadShelf()
 	}
-	if a.detailCancel != nil { // the old book may still be loading
+	if cur := a.detailBook.Peek(); cur != nil && cur.URL == oldURL {
+		a.syncDetailAfterSwitch(book, chs, inShelf)
+	}
+	if fromReader {
+		a.openReader(book, chs, book.DurChapterIndex, book.DurChapterPos, inShelf)
+	}
+	return nil
+}
+
+func (a *App) syncDetailAfterSwitch(book *model.Book, chs []*model.Chapter, inShelf bool) {
+	a.cancelDetailTitles()
+	if a.detailCancel != nil {
 		a.detailCancel()
 		a.detailCancel = nil
 	}
@@ -184,56 +320,307 @@ func (a *App) replaceDetailBook(old, book *model.Book, chs []*model.Chapter) err
 	a.detailCertErr.Set(false)
 	a.detailBook.Set(book)
 	a.detailChapters.Set(chs)
+	a.detailInShelf.Set(inShelf)
 	a.detailSource.Set(nil)
-	if src, err := a.cfg.Store.Source(book.Origin); err == nil && canLogin(src) {
-		a.detailSource.Set(src)
+	if a.cfg.Store != nil {
+		if src, err := a.cfg.Store.Source(book.Origin); err == nil && canLogin(src) {
+			a.detailSource.Set(src)
+		}
 	}
-	return nil
+}
+
+// chooseChapterSource loads the candidate's TOC and matches the chapter being
+// read in it.
+func (a *App) chooseChapterSource(c *sourceCandidate) {
+	st := a.sourceSwitch
+	if c == nil || c.book == nil || st.book == nil || st.mode != sourceSwitchChapter || st.moving.Peek() {
+		return
+	}
+	st.stopWork()
+	st.busy.Set(false)
+	st.err.Set("")
+	st.moving.Set(true)
+	st.tocOpen.Set(false)
+	st.toc.Set(nil)
+	st.tocCand.Set(nil)
+	st.tocBook.Set(nil)
+	st.matchIdx.Set(-1)
+	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
+	st.cancel = cancel
+	run := st.run
+	curIdx, curTitle, curTotal := st.chapterIdx, st.chapterTitle, st.chapterTotal
+	engine := a.cfg.Engine
+	go func() {
+		defer cancel()
+		book := c.book.Book()
+		var err error
+		if strings.TrimSpace(book.TocURL) == "" {
+			err = engine.Info(ctx, c.src, book, false)
+		}
+		var toc []*model.Chapter
+		if err == nil {
+			toc, err = engine.Toc(ctx, c.src, book, true)
+		}
+		if err == nil && len(toc) == 0 {
+			err = source.ErrNoChapters
+		}
+		matched := -1
+		if err == nil {
+			matched = source.MatchChapter(curIdx, curTitle, curTotal, toc)
+			if matched < 0 || matched >= len(toc) {
+				matched = 0
+			}
+		}
+		a.post(func() {
+			if run != st.run {
+				return
+			}
+			st.moving.Set(false)
+			if err != nil {
+				if errors.Is(err, context.Canceled) {
+					return
+				}
+				st.err.Set("获取新书源目录失败：" + formatError(err))
+				return
+			}
+			st.tocCand.Set(c)
+			st.tocBook.Set(book)
+			st.toc.Set(toc)
+			st.matchIdx.Set(matched)
+			st.tocOpen.Set(true)
+		})
+	}()
+}
+
+func (a *App) backToSourceCandidates() {
+	st := a.sourceSwitch
+	if st == nil || st.mode != sourceSwitchChapter {
+		return
+	}
+	st.stopWork()
+	st.moving.Set(false)
+	st.err.Set("")
+	st.tocOpen.Set(false)
+	st.toc.Set(nil)
+	st.tocCand.Set(nil)
+	st.tocBook.Set(nil)
+	st.matchIdx.Set(-1)
+}
+
+// chooseChapterContent fetches the picked chapter from the candidate source
+// and replaces the reader's current chapter text. The book and chapter list
+// stay from the original source.
+func (a *App) chooseChapterContent(idx int) {
+	st := a.sourceSwitch
+	toc := st.toc.Peek()
+	cand := st.tocCand.Peek()
+	candBook := st.tocBook.Peek()
+	old := st.book
+	if st.mode != sourceSwitchChapter || old == nil || cand == nil || cand.book == nil || candBook == nil ||
+		idx < 0 || idx >= len(toc) || st.moving.Peek() {
+		return
+	}
+	st.stopWork()
+	st.err.Set("")
+	st.moving.Set(true)
+	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
+	st.cancel = cancel
+	run := st.run
+	src := cand.src
+	bookSnap := cloneBook(candBook)
+	chSnap := cloneChapter(toc[idx])
+	nextURL := ""
+	if idx+1 < len(toc) {
+		nextURL = toc[idx+1].URL
+	}
+	bookURL := old.URL
+	curIdx := st.chapterIdx
+	engine := a.cfg.Engine
+	go func() {
+		defer cancel()
+		body, err := engine.Content(ctx, src, bookSnap, chSnap, nextURL)
+		if err == nil && strings.TrimSpace(body) == "" {
+			err = source.ErrNoContent
+		}
+		a.post(func() {
+			if run != st.run {
+				return
+			}
+			if err != nil {
+				st.moving.Set(false)
+				if errors.Is(err, context.Canceled) {
+					return
+				}
+				st.err.Set("获取章节正文失败：" + formatError(err))
+				return
+			}
+			rs := a.reader
+			curBook := rs.book.Peek()
+			curCh := rs.currentChapter()
+			if a.screen.Peek() != ScreenReader || !rs.open || curBook == nil || curBook.URL != bookURL ||
+				curCh == nil || curCh.Index != curIdx {
+				st.moving.Set(false)
+				st.err.Set("当前阅读位置已变化，未替换正文")
+				return
+			}
+			if rs.inShelf && a.cfg.Store != nil {
+				if saveErr := a.cfg.Store.SaveContent(curCh, body); saveErr != nil {
+					st.moving.Set(false)
+					st.err.Set("写入本章缓存失败：" + saveErr.Error())
+					return
+				}
+			}
+			if rs.loadCancel != nil {
+				rs.loadCancel()
+				rs.loadCancel = nil
+			}
+			rs.cancelPrefetch()
+			rs.loadRun++
+			rs.loading.Set(false)
+			rs.errMsg.Set("")
+			rs.certErr.Set(false)
+			rs.fromCache.Set(false)
+			rs.receiveRaw(body, curBook, curCh)
+			st.moving.Set(false)
+			st.open.Set(false)
+			a.Toast(fmt.Sprintf("已使用「%s」替换本章正文", src.Name), false)
+		})
+	}()
 }
 
 func (a *App) sourceSwitchDialog() {
+	st := a.sourceSwitch
 	// The dialog closes by its button, by Escape or by a press outside.
-	myui.Watch(a.sourceSwitchOpen.Get, func(open, was bool) {
+	myui.Watch(st.open.Get, func(open, was bool) {
 		if was && !open {
 			a.cancelSourceSwitch()
 		}
 	})
-	keyboardDialog(a.sourceSwitchOpen, func(panel myui.Element) {
+	keyboardDialog(st.open, func(panel myui.Element) {
 		panel.Label("换源").Style(s.Width(520), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		title := "换源"
-		if b := a.detailBook.Peek(); b != nil {
+		heading := "换源"
+		switch st.mode {
+		case sourceSwitchChapter:
+			heading = "单章换源"
+		case sourceSwitchBook:
+			if st.fromReader {
+				heading = "整书换源"
+			}
+		}
+		title := heading
+		if b := st.book; b != nil {
 			title += " · " + b.Name
 			if b.Author != "" {
 				title += "（" + b.Author + "）"
 			}
 		}
 		myui.Text(title).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Show(func() bool { return a.sourceSwitchBusy.Get() || a.sourceSwitchMoving.Get() }, func() {
-			myui.Text(func() string {
-				if a.sourceSwitchMoving.Get() {
-					return "正在获取新书源的目录..."
-				}
-				return "正在其他书源中查找..."
-			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-		})
-		myui.Show(func() bool { return a.sourceSwitchErr.Get() != "" }, func() {
-			myui.Text(a.sourceSwitchErr).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
-		})
-		myui.List(a.sourceSwitchCandidates, func(c *sourceCandidate) string { return c.src.URL + "\n" + c.book.URL }, func(c *sourceCandidate, _ myui.ListRow) {
-			myui.Row().Style(s.Width(s.Fill), s.Padding(8, 0), s.Gap(10), s.Align(s.Center)).Children(func() {
-				myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-					myui.Text(c.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold))
-					author := c.book.Author
-					if author == "" {
-						author = "未提供作者"
+		if st.mode == sourceSwitchChapter {
+			myui.Text("当前章节："+st.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		}
+
+		myui.Show(func() bool { return !st.tocOpen.Get() }, func() {
+			myui.Show(func() bool { return st.busy.Get() || st.moving.Get() }, func() {
+				myui.Text(func() string {
+					if st.moving.Get() {
+						return "正在获取新书源的目录..."
 					}
-					myui.Text(c.book.Name+" · "+author).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-				})
-				myui.Button("使用").Label("使用书源:" + c.src.Name).Disabled(a.sourceSwitchMoving).OnClick(func() { a.chooseSource(c) })
+					return "正在其他书源中查找..."
+				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			})
-		}).Style(s.Width(s.Fill), s.MaxHeight(380))
-		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("关闭").OnClick(func() { a.sourceSwitchOpen.Set(false) })
+			myui.Show(func() bool { return st.err.Get() != "" }, func() {
+				myui.Text(st.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
+			})
+			myui.List(st.candidates, func(c *sourceCandidate) string { return c.src.URL + "\n" + c.book.URL }, func(c *sourceCandidate, _ myui.ListRow) {
+				myui.Row().Style(s.Width(s.Fill), s.Padding(8, 0), s.Gap(10), s.Align(s.Center)).Children(func() {
+					myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+						myui.Text(c.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold))
+						author := c.book.Author
+						if author == "" {
+							author = "未提供作者"
+						}
+						line := c.book.Name + " · " + author
+						if c.book.LatestChapterTitle != "" {
+							line += " · 最新：" + c.book.LatestChapterTitle
+						}
+						myui.Text(line).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+					})
+					myui.Button("使用").Label("使用书源:" + c.src.Name).Disabled(st.moving).OnClick(func() { a.chooseSource(c) })
+				})
+			}).Style(s.Width(s.Fill), s.MaxHeight(380))
+			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+				myui.Button("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
+			})
+		})
+
+		myui.Show(func() bool { return st.mode == sourceSwitchChapter && st.tocOpen.Get() }, func() {
+			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				myui.Button("返回书源列表").Label("返回书源列表").OnClick(func() { a.backToSourceCandidates() }).Style(s.MinWidth(104))
+				myui.Text(func() string {
+					cand := st.tocCand.Get()
+					if cand == nil || cand.src == nil {
+						return ""
+					}
+					return "书源：" + cand.src.Name
+				}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			})
+			myui.Text(func() string {
+				if st.moving.Get() {
+					return "正在获取章节正文..."
+				}
+				toc := st.toc.Get()
+				idx := st.matchIdx.Get()
+				if idx >= 0 && idx < len(toc) {
+					return fmt.Sprintf("已定位到匹配章节「%s」，可点选本章或相邻章节", toc[idx].Title)
+				}
+				return "请选择要替换为的章节"
+			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Show(func() bool { return st.err.Get() != "" }, func() {
+				myui.Text(st.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
+			})
+			list := myui.List(st.toc, func(ch *model.Chapter) string {
+				return fmt.Sprintf("%d\n%s\n%s", ch.Index, ch.URL, ch.Title)
+			}, func(ch *model.Chapter, _ myui.ListRow) {
+				myui.Row().Label("选择章节:"+ch.Title).OnClick(func() {
+					if st.moving.Peek() {
+						return
+					}
+					a.chooseChapterContent(ch.Index)
+				}).Style(
+					s.Width(s.Fill),
+					s.Padding(10, 12),
+					s.Margin(0, 0, 6, 0),
+					s.Gap(8),
+					s.Align(s.Center),
+					s.BorderWidth(1),
+					s.Radius(8),
+					s.Dynamic(func() s.Attr {
+						if ch.Index == st.matchIdx.Get() {
+							return s.Of(s.Background(s.Palette.Selection), s.BorderColor(s.Palette.Accent))
+						}
+						return s.Of(s.Background(s.Palette.Surface), s.BorderColor(s.Palette.Border))
+					}),
+				).Children(func() {
+					myui.Text(fmt.Sprintf("%d.", ch.Index+1)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+					myui.Text(ch.Title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.FontSize(14))
+					myui.Show(func() bool { return ch.Index == st.matchIdx.Get() }, func() {
+						myui.Badge("匹配")
+					})
+				})
+			}).Style(s.Width(s.Fill), s.MaxHeight(380))
+			myui.Watch(func() int {
+				if !st.tocOpen.Get() {
+					return -1
+				}
+				return st.matchIdx.Get()
+			}, func(idx, _ int) {
+				if idx >= 0 {
+					list.ScrollTo(idx, s.Start)
+				}
+			})
+			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+				myui.Button("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
+			})
 		})
 	})
 }

@@ -626,6 +626,10 @@ func (a *App) readerView() {
 		if a.replace.closeDialogs() {
 			return
 		}
+		if a.sourceSwitchOpen.Peek() {
+			a.sourceSwitchOpen.Set(false)
+			return
+		}
 		switch {
 		case rs.showTOC.Peek():
 			rs.showTOC.Set(false)
@@ -1152,6 +1156,22 @@ func (a *App) readerOverlaysView() {
 				rs.noteReaderInput()
 				rs.showTOC.Set(true)
 			}).Style(s.Grow(1), s.MinWidth(60))
+
+			myui.Show(func() bool {
+				b := rs.book.Get()
+				return b != nil && !local.IsLocal(b)
+			}, func() {
+				myui.Button("单章换源").Label("单章换源").OnClick(func() {
+					rs.noteReaderInput()
+					rs.showMenu.Set(false)
+					a.openReaderChapterSourceSwitch()
+				}).Style(s.Grow(1), s.MinWidth(84))
+				myui.Button("整书换源").Label("整书换源").OnClick(func() {
+					rs.noteReaderInput()
+					rs.showMenu.Set(false)
+					a.openReaderBookSourceSwitch()
+				}).Style(s.Grow(1), s.MinWidth(84))
+			})
 
 			myui.Button("书签").Label("添加书签").OnClick(func() {
 				rs.noteReaderInput()

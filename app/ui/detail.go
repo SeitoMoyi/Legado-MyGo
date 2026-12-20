@@ -247,22 +247,20 @@ func (a *App) toggleDetailShelf() {
 }
 
 func (a *App) detailView() {
-	myui.Shortcut(0, myui.KeyEscape, func() {
+	detailBack := func() {
+		if a.sourceSwitchOpen.Peek() {
+			a.sourceSwitchOpen.Set(false)
+			return
+		}
 		if a.detailShowTOC.Peek() {
 			a.detailShowTOC.Set(false)
 			return
 		}
 		a.cancelDetail()
 		a.screen.Set(ScreenMain)
-	})
-	myui.Shortcut(0, myui.KeyBack, func() {
-		if a.detailShowTOC.Peek() {
-			a.detailShowTOC.Set(false)
-			return
-		}
-		a.cancelDetail()
-		a.screen.Set(ScreenMain)
-	})
+	}
+	myui.Shortcut(0, myui.KeyEscape, detailBack)
+	myui.Shortcut(0, myui.KeyBack, detailBack)
 	myui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		myui.Show(a.detailShowTOC, func() {
 			b := a.detailBook.Peek()
