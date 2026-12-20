@@ -41,6 +41,7 @@ const (
 	ScreenDetail
 	ScreenReader
 	ScreenWebLogin
+	ScreenSourceDebug
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -50,6 +51,8 @@ type Config struct {
 	DBPath      string
 	UserDataDir string
 	PickFiles   func(title string, exts []string) ([]string, error)
+	Clipboard   func(text string)
+	SaveFile    func(title, defaultPath string) (string, error)
 	OnTheme     func(dark bool)
 	SplitDash   bool
 	FontFamily  func() string
@@ -92,6 +95,8 @@ type App struct {
 	pasteOpen     *myui.Signal[bool]
 	pasteText     *myui.Signal[string]
 	sourcesStatus *myui.Signal[string]
+	sourceManage  *sourceListState
+	sourceDebug   *sourceDebugState
 
 	// Search
 	searchQuery       *myui.Signal[string]
@@ -146,6 +151,12 @@ func New(cfg Config) *App {
 	if cfg.PickFiles == nil {
 		cfg.PickFiles = defaultPickFiles
 	}
+	if cfg.Clipboard == nil {
+		cfg.Clipboard = mygo.Clipboard.WriteText
+	}
+	if cfg.SaveFile == nil {
+		cfg.SaveFile = defaultSaveFile
+	}
 	if cfg.FontFamily == nil {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
 	}
@@ -164,6 +175,8 @@ func New(cfg Config) *App {
 		pasteOpen:              myui.NewSignal(false),
 		pasteText:              myui.NewSignal(""),
 		sourcesStatus:          myui.NewSignal(""),
+		sourceManage:           newSourceListState(cfg.Store),
+		sourceDebug:            newSourceDebugState(),
 		searchQuery:            myui.NewSignal(""),
 		searchResults:          myui.NewSignalFunc([]*model.SearchBook(nil), nil),
 		searchBusy:             myui.NewSignal(false),
@@ -187,6 +200,9 @@ func New(cfg Config) *App {
 		sourceSwitchCandidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
 		login:                  myui.NewSignal[*loginForm](nil),
 		web:                    myui.NewSignal[*webLogin](nil),
+	}
+	if cfg.Engine != nil {
+		cfg.Engine.SetDebug(a.sourceDebug.dispatch)
 	}
 	a.reader = newReaderState(a)
 	a.reloadShelf()
@@ -349,6 +365,8 @@ func (a *App) View() {
 				a.detailView()
 			case ScreenWebLogin:
 				a.webLoginView()
+			case ScreenSourceDebug:
+				a.sourceDebugView()
 			default:
 				a.mainShellView()
 			}
