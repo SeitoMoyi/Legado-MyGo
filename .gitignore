@@ -6,3 +6,5 @@ dist/
 *.db
 *.db-shm
 *.db-wal
+/testdata/books/*
+!/testdata/books/sample*

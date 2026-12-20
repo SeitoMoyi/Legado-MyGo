@@ -11,6 +11,7 @@ A novel reader for Android and Linux, written in Go with the [MyGo](https://gith
 - **Reading:** page turning or continuous scrolling, fonts, spacing, day and night themes, tap zones, replacement rules, Simplified/Traditional conversion, bookmarks, dictionary
 - **Local books:** TXT (with custom TOC rules and long-chapter splitting) and EPUB (including embedded illustrations with tap-to-preview)
 - **Offline:** download chapters for reading without a network
+- **Languages:** Simplified Chinese, English, or follow the system; switch live in Settings
 - **Sync:** back up and restore through WebDAV or a file, and sync reading progress with the Android app
 
 Differences from the Android app are listed in [docs/differences.md](docs/differences.md).
@@ -61,6 +62,7 @@ Tests use local fake websites and need no network.
 | `cmd/legado` | Command-line rule debugger |
 | `cmd/webfetch-e2e` | App that tests hidden web pages on a device |
 | `testdata/` | Sample books and sources, and answers from the original Java libraries |
+| `locales/` | zh-Hans and English UI text catalogs (MyGo i18n) |
 | `docs/` | Progress and differences from Android |
 
 Working on the code, by hand or with an AI agent: read [AGENTS.md](AGENTS.md) first.
