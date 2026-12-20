@@ -102,6 +102,7 @@ type App struct {
 	keywords          *myui.Signal[[]string]
 	searchCancel      context.CancelFunc
 	searchCanLoadMore *myui.Signal[bool]
+	searchFollows     *myui.Signal[bool] // there is more to load without asking the user
 	searchSources     []*searchSourceState
 	searchSeen        map[string]bool
 	searchKey         string          // what the results are for, whatever the box says now
@@ -170,6 +171,7 @@ func New(cfg Config) *App {
 		searchErrors:           myui.NewSignalFunc([]string(nil), nil),
 		keywords:               myui.NewSignalFunc([]string(nil), nil),
 		searchCanLoadMore:      myui.NewSignal(false),
+		searchFollows:          myui.NewSignal(false),
 		detailBook:             myui.NewSignalFunc[*model.Book](nil, nil),
 		detailChapters:         myui.NewSignalFunc([]*model.Chapter(nil), nil),
 		detailInShelf:          myui.NewSignal(false),

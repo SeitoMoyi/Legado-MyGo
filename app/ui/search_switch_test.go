@@ -336,9 +336,6 @@ func TestScrollingToEndLoadsNextPage(t *testing.T) {
 	if asked.Load() != 1 {
 		t.Fatalf("%d pages without scrolling", asked.Load())
 	}
-	if r, ok := tt.Find("加载更多"); !ok || r.X < 0 || r.X+r.W > 420 {
-		t.Errorf("the button is at %+v in a window 420 wide", r)
-	}
 	for i, want := range []int{40, 40} {
 		for range 60 {
 			tt.Scroll(myui.Point{X: 200, Y: 400}, 0, 200)
@@ -370,5 +367,45 @@ func TestEndReachedWhileLoadingLoadsOnce(t *testing.T) {
 	settle(tt)
 	if asked.Load() != 2 || app.searchBusy.Peek() {
 		t.Errorf("%d pages asked, busy %v", asked.Load(), app.searchBusy.Peek())
+	}
+}
+
+func TestShortResultsFillTheList(t *testing.T) {
+	var asked atomic.Int32
+	for _, c := range []struct {
+		name    string
+		fail    string
+		minimum int
+	}{{"until it can scroll", "", 6}, {"an error waits", "2", 3}} {
+		asked.Store(0)
+		a := (&site{search: paged(func(p string) int {
+			asked.Add(1)
+			if p == c.fail {
+				return 500
+			}
+			return 200
+		})}).serve(t)
+		app, _, tt := startWith(t, siteSource(a.URL, "甲", true))
+		click(t, tt, "底部:搜索")
+		app.StartSearch("foo")
+		waitUntil(t, tt, 5*time.Second, c.name, func() bool {
+			return !app.searchBusy.Peek() && len(app.searchResults.Peek()) >= c.minimum && (c.fail == "" || len(app.searchErrors.Peek()) == 1)
+		})
+		for range 30 {
+			tt.Frame()
+			time.Sleep(10 * time.Millisecond)
+		}
+		n := asked.Load()
+		if c.fail != "" && n != 2 || n > 6 {
+			t.Errorf("%s: %d pages asked", c.name, n)
+		}
+		for range 30 {
+			tt.Frame()
+			time.Sleep(5 * time.Millisecond)
+		}
+		if asked.Load() != n {
+			t.Errorf("%s: goes on loading", c.name)
+		}
+		assertCleanTester(t, tt)
 	}
 }

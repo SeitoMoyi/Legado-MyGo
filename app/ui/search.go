@@ -63,6 +63,7 @@ func (a *App) StartSearch(rawKey string) {
 	a.searchResults.Set(nil)
 	a.searchErrors.Set(nil)
 	a.searchCanLoadMore.Set(false)
+	a.searchFollows.Set(false)
 
 	allSources, _ := a.cfg.Store.Sources()
 	searchable, err := a.cfg.Store.SearchableSources()
@@ -189,7 +190,7 @@ func (a *App) takeSearchPage(st *searchSourceState, page int, found []*model.Sea
 
 // showSearchState tells how far the sources are, after what.
 func (a *App) showSearchState(what string) {
-	loading, more := 0, false
+	loading, more, follows := 0, false, false
 	var errs []string
 	for _, st := range a.searchSources {
 		if st.loading {
@@ -199,7 +200,9 @@ func (a *App) showSearchState(what string) {
 			errs = append(errs, st.err)
 		}
 		more = more || st.idle()
+		follows = follows || st.idle() && st.err == "" // an error waits for the user
 	}
+	a.searchFollows.Set(follows && a.searchCtx != nil)
 	a.searchBusy.Set(loading > 0)
 	a.searchCanLoadMore.Set(more)
 	a.searchErrors.Set(errs)
@@ -209,9 +212,9 @@ func (a *App) showSearchState(what string) {
 	case loading > 0:
 		status = fmt.Sprintf("正在加载 %d 个书源 · 已找到 %d 本", loading, len(a.searchResults.Peek()))
 	case len(errs) > 0:
-		status += fmt.Sprintf(" · %d 个书源出错，可继续加载重试", len(errs))
+		status += fmt.Sprintf(" · %d 个书源出错，滑到底部可重试", len(errs))
 	case more:
-		status += " · 可继续加载"
+		status += " · 下滑继续加载"
 	default:
 		status += " · 没有更多了"
 	}
@@ -344,15 +347,15 @@ func (a *App) searchView() {
 			})
 		}, func() {
 			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-				myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
+				list := myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
 					a.searchResultRow(sb)
 				}).NearEnd(3).EndReached(func(int) { a.searchEndReached() }).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
-				// Scrolling loads more by itself; the button is for a list too
-				// short to scroll and for trying again after an error.
-				myui.Show(a.searchCanLoadMore, func() {
-					myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 16)).Children(func() {
-						myui.Button("加载更多").OnClick(func() { a.loadMoreSearch() }).Style(s.Grow(1))
-					})
+				// Results too few to scroll never reach their end that way, so
+				// pages follow until they fill the list.
+				myui.AfterFrame(func() {
+					if a.searchFollows.Peek() && list.AtEnd() {
+						a.loadMoreSearch()
+					}
 				})
 			})
 		})
