@@ -87,7 +87,13 @@ func clickMenu(t *testing.T, tt *myui.Tester, opener, item string) {
 	settle(tt)
 	click(t, tt, opener)
 	tt.Frame()
-	click(t, tt, item)
+	if err := tt.Click(item); err != nil {
+		// A late rebuild closed the menu: open it once more.
+		settle(tt)
+		click(t, tt, opener)
+		tt.Frame()
+		click(t, tt, item)
+	}
 }
 
 func fill(t *testing.T, tt *myui.Tester, label, text string) {
