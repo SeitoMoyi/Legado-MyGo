@@ -471,7 +471,13 @@ func TestCacheSettingsPersistAndReaderPrefetchesConfiguredCount(t *testing.T) {
 		f.tt.Scroll(myui.Point{X: 30, Y: 400}, 0, 100)
 		f.tt.Frame()
 	}
-	click(t, f.tt, "增加预读章数")
+	for i := 0; f.tt.Click("增加预读章数") != nil; i++ {
+		if i == 30 {
+			t.Fatalf("prefetch count never came into view: %q", f.tt.Texts())
+		}
+		f.tt.Scroll(myui.Point{X: 30, Y: 400}, 0, 100)
+		f.tt.Frame()
+	}
 	waitUntil(t, f.tt, 3*time.Second, "settings changed", func() bool {
 		p := f.app.prefs.Peek()
 		return p.ThreadCount == 9 && p.PreDownloadNum == 2 && f.tt.HasExactText("9") && f.tt.HasText("2 章")
