@@ -166,6 +166,12 @@ func TestMenuInteractionsStillWork(t *testing.T) {
 	if tt.HasText("第一项") {
 		t.Fatalf("Escape did not close the menu: %q", tt.Texts())
 	}
+	if err := tt.Click("相邻按钮"); err != nil {
+		t.Fatal(err)
+	}
+	if adjacentClicks != 1 {
+		t.Fatalf("click after Escape did not fire adjacent button, clicks = %d", adjacentClicks)
+	}
 
 	// Keyboard opens and chooses an item.
 	if err := tt.Focus("菜单"); err != nil {

@@ -248,8 +248,12 @@ func TestDetailMobileHeaderStickyCTAAndOverflow(t *testing.T) {
 			t.Fatalf("unshelved overflow should hide %q: %q", hidden, tt.Texts())
 		}
 	}
-	tt.CloseMenu()
-
+	// Dismissing the open overflow menu via an outside click must not trigger
+	// the button underneath; a second click then activates it.
+	click(t, tt, "加入书架")
+	if app.detailInShelf.Peek() {
+		t.Fatal("outside click dismissing detail overflow menu should not add book to shelf")
+	}
 	click(t, tt, "加入书架")
 	waitUntil(t, tt, 3*time.Second, "added to shelf", func() bool {
 		b, _ := db.Book(app.detailBook.Peek().URL)

@@ -38,11 +38,23 @@ func menuGuardFor(ctx *myui.Context) *menuGuard {
 			s.Width(s.Fill), s.Height(s.Fill),
 			s.ZIndex(1000),
 			s.Background(transparent),
-		).AccessHidden(true).OnClick(func() {}).HitTest(func(x, y float32, _ myui.Rect) bool {
+		).AccessHidden(true).OnClick(func() {
+			g.clearHold()
+		}).Draw(func(*myui.Painter, myui.Rect) {
+			g.clearHold()
+		}).HitTest(func(x, y float32, _ myui.Rect) bool {
 			return g.blocks()
 		})
 	})
 	return g
+}
+
+func (g *menuGuard) clearHold() {
+	g.hold = false
+	if g.cancel != nil {
+		g.cancel()
+		g.cancel = nil
+	}
 }
 
 func (g *menuGuard) blocks() bool {
@@ -81,6 +93,9 @@ func watchMenuGuard(ctx *myui.Context, open *myui.Signal[bool], tr *menuTrigger)
 			if len(tr.guard.tracked) == 0 {
 				g := tr.guard
 				g.hold = true
+				if g.el.Valid() {
+					g.el.Repaint()
+				}
 				if g.cancel == nil {
 					g.cancel = g.ctx.After(0, func() {
 						g.hold = false
