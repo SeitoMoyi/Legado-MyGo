@@ -237,6 +237,13 @@ func (c *cacheUI) openChoices(bookURL, name string, current, total int) {
 	c.choiceOpen.Set(true)
 }
 
+func (c *cacheUI) openBookDownload(b *model.Book) {
+	if b == nil || local.IsLocal(b) {
+		return
+	}
+	c.openChoices(b.URL, b.Name, b.DurChapterIndex, b.TotalChapterNum)
+}
+
 func (c *cacheUI) chooseAfter(limit int) {
 	url, current, total := c.choiceURL.Peek(), c.choiceCurrent.Peek(), c.choiceTotal.Peek()
 	if current+1 >= total {

@@ -11,18 +11,71 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 )
 
+const shelfGridPadX float32 = 12
+
 type shelfGridRow struct {
 	Key    string
 	Cols   int
 	CardW  float32
+	Pad    float32
 	CoverW float32
 	CoverH float32
 	Books  []*model.Book
+}
+
+func shelfGridGap(cols int) float32 {
+	switch cols {
+	case 6:
+		return 4
+	case 5:
+		return 6
+	case 4:
+		return 8
+	default:
+		return 10
+	}
+}
+
+func shelfGridContentWidth(viewWidth float32) float32 {
+	contentW := viewWidth - 2*shelfGridPadX
+	if viewWidth >= 720 {
+		contentW -= sidebarWidth
+	}
+	if contentW < 120 {
+		contentW = 120
+	}
+	return contentW
+}
+
+func shelfGridCardPad(cardW float32) float32 {
+	switch {
+	case cardW < 60:
+		return 1
+	case cardW < 76:
+		return 4
+	default:
+		return 6
+	}
+}
+
+func shelfGridMetrics(viewWidth float32, cols int) (cardW, pad, coverW, coverH float32) {
+	cols = max(1, min(cols, 6))
+	contentW := shelfGridContentWidth(viewWidth)
+	gap := shelfGridGap(cols)
+	cardW = (contentW - gap*float32(cols-1)) / float32(cols)
+	if cardW < 40 {
+		cardW = 40
+	}
+	pad = shelfGridCardPad(cardW)
+	coverW = max(cardW-2*pad-2, float32(48))
+	coverH = coverW * 4 / 3
+	return
 }
 
 func sameBookOrder(a, b []*model.Book) bool {
@@ -238,6 +291,10 @@ func (a *App) refreshShelfTOC() {
 }
 
 func (a *App) removeFromShelf(b *model.Book) {
+	a.deleteBookFromShelf(b, false)
+}
+
+func (a *App) deleteBookFromShelf(b *model.Book, fromDetail bool) {
 	if b == nil || a.cfg.Store == nil {
 		return
 	}
@@ -245,8 +302,17 @@ func (a *App) removeFromShelf(b *model.Book) {
 		a.Toast("移出书架失败："+err.Error(), true)
 		return
 	}
+	if fromDetail {
+		if cur := a.detailBook.Peek(); cur != nil && cur.URL == b.URL {
+			a.detailInShelf.Set(false)
+			a.Toast("已移出书架", false)
+		} else {
+			a.Toast("已移出书架："+b.Name, false)
+		}
+	} else {
+		a.Toast("已移出书架："+b.Name, false)
+	}
 	a.reloadShelf()
-	a.Toast("已移出书架："+b.Name, false)
 }
 
 func (a *App) moveShelfBook(b *model.Book, action string) {
@@ -362,19 +428,7 @@ func (a *App) shelfView() {
 		if width <= 0 {
 			width = 360
 		}
-		contentW := width - 32
-		if width >= 720 {
-			contentW -= sidebarWidth
-		}
-		if contentW < 120 {
-			contentW = 120
-		}
-		gap := float32(10)
-		cardW := (contentW - gap*float32(cols-1)) / float32(cols)
-		if cardW < 40 {
-			cardW = 40
-		}
-		coverH := cardW * 4 / 3
+		cardW, pad, coverW, coverH := shelfGridMetrics(width, cols)
 		rows := make([]shelfGridRow, 0, (len(books)+cols-1)/cols)
 		for i := 0; i < len(books); i += cols {
 			end := min(i+cols, len(books))
@@ -383,12 +437,13 @@ func (a *App) shelfView() {
 			for j, b := range chunk {
 				urls[j] = b.URL
 			}
-			key := fmt.Sprintf("%d:%.1f:%d:%s", cols, cardW, i, strings.Join(urls, "\x00"))
+			key := fmt.Sprintf("%d:%.1f:%.1f:%.1f:%d:%s", cols, cardW, pad, coverW, i, strings.Join(urls, "\x00"))
 			rows = append(rows, shelfGridRow{
 				Key:    key,
 				Cols:   cols,
 				CardW:  cardW,
-				CoverW: cardW,
+				Pad:    pad,
+				CoverW: coverW,
 				CoverH: coverH,
 				Books:  chunk,
 			})
@@ -396,45 +451,40 @@ func (a *App) shelfView() {
 		return rows
 	}, sameGridRows)
 
-	compact := s.Of(s.Padding(5, 10), s.FontSize(12))
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		// Top header bar
-		myui.Column().Style(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(10, 14),
-			s.Gap(8),
-		).Children(func() {
-			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				myui.Text("书架").Style(s.FontSize(18), s.FontWeight(s.Bold))
-				myui.Text(func() string {
-					return fmt.Sprintf("(%d)", len(a.books.Get()))
-				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-				myui.Spacer()
+		kit.PageHeader(func() myui.Element {
+			return myui.Row().Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+				myui.Text("书架").Style(
+					s.FontSize(18),
+					s.FontWeight(s.Semibold),
+					s.SingleLine(true),
+					s.NoShrink(true),
+				)
+				count := kit.Badge(func() string { return fmt.Sprintf("%d", len(filtered.Get())) }, kit.Neutral)
+				count.Label(func() string { return fmt.Sprintf("当前分组共 %d 本", len(filtered.Get())) })
 			})
-			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
-				myui.Button("布局/排序").Label("书架布局与排序").Style(compact).OnClick(func() {
-					a.shelf.layoutOpen.Set(true)
-				})
-				myui.Button("管理分组").Label("管理书架分组").Style(compact).OnClick(func() {
-					a.shelf.manageOpen.Set(true)
-				})
-				myui.Button("离线缓存").Label("打开离线缓存管理").Style(compact).OnClick(func() {
-					a.cache.openScreen()
-				})
-				myui.Button("刷新目录").Style(compact).Disabled(a.shelfBusy).OnClick(func() {
-					a.refreshShelfTOC()
-				})
-				myui.PrimaryButton("导入本地").Style(compact).Disabled(a.shelfBusy).OnClick(func() {
-					a.pickLocalBookFiles()
-				})
+		}, nil, nil, func() {
+			refreshBtn := kit.AdaptiveButton(kit.RefreshCw(), "刷新", "刷新目录", kit.Outline, func() {
+				a.refreshShelfTOC()
 			})
+			refreshBtn.Disabled(a.shelfBusy)
+			importBtn := kit.AdaptiveButton(kit.Plus(), "导入", "导入本地", kit.Primary, func() {
+				a.pickLocalBookFiles()
+			})
+			importBtn.Disabled(a.shelfBusy)
+			kit.IconMenuButton(kit.MoreHorizontal(), "书架更多选项", kit.Ghost, func(m *myui.Menu) {
+				m.Item("布局与排序").OnClick(func() { a.shelf.layoutOpen.Set(true) })
+				m.Item("管理分组").OnClick(func() { a.shelf.manageOpen.Set(true) })
+				m.Separator()
+				m.Item("离线缓存").OnClick(func() { a.cache.openScreen() })
+				if w := c.Size().Peek().Width; w > 0 && w < 720 {
+					m.Separator()
+					m.Item("切换主题").OnClick(func() { a.toggleDayNight() })
+				}
+			}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
 		})
 
-		// Group tab bar
+		// Single-row group tab bar; extra tabs scroll horizontally on phones.
 		myui.Row().Style(
 			s.Width(s.Fill),
 			s.NoShrink(true),
@@ -443,16 +493,19 @@ func (a *App) shelfView() {
 			s.BorderColor(s.Palette.Border),
 			s.Padding(8, 14),
 			s.Gap(6),
-			s.Wrap(true),
+			s.Align(s.Center),
+			s.Overflow(s.ScrollX),
 		).Children(func() {
 			myui.For(visibleGroups, func(g *model.BookGroup) int64 { return g.GroupID }, func(g *model.BookGroup) {
 				group := *g
 				myui.Button(group.GroupName).Label("书架分组:"+group.GroupName).OnClick(func() {
 					a.setActiveBookGroup(group.GroupID)
 				}).Style(
-					s.Padding(5, 10),
+					s.Padding(7, 10),
 					s.FontSize(12),
-					s.Radius(14),
+					s.Radius(15),
+					s.MinHeight(30),
+					s.NoShrink(true),
 					s.Dynamic(func() s.Attr {
 						if a.prefs.Get().ActiveBookGroup == group.GroupID {
 							return selectedButtonStyle()
@@ -470,71 +523,68 @@ func (a *App) shelfView() {
 		myui.Show(func() bool { return a.shelfStatus.Get() != "" }, func() {
 			myui.Row().Style(
 				s.Width(s.Fill),
-				s.Padding(8, 16),
+				s.NoShrink(true),
+				s.Padding(4, 8, 4, 12),
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(s.Palette.Border),
+				s.Gap(8),
+				s.Align(s.Center),
 			).Children(func() {
-				myui.Text(a.shelfStatus).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				myui.Text(a.shelfStatus).Style(
+					s.Grow(1),
+					s.MinWidth(0),
+					s.FontSize(12),
+					s.TextColor(s.Palette.TextMuted),
+				)
+				closeBtn := kit.IconButton(kit.X(), "关闭提示", kit.Ghost, func() { a.shelfStatus.Set("") })
+				closeBtn.Style(s.Width(28), s.Height(28), s.MinWidth(28), s.MinHeight(28))
 			})
 		})
 
 		// Book list or empty state
 		myui.Show(func() bool { return len(a.books.Get()) == 0 }, func() {
-			myui.Column().Style(
-				s.Grow(1),
-				s.Width(s.Fill),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Padding(32),
-				s.Gap(12),
-			).Children(func() {
-				myui.Text("书架还是空的").Style(s.FontSize(18), s.FontWeight(s.Semibold))
-				myui.Text("可以导入本地 TXT / EPUB 书籍，或导入书源后搜索网络小说。").Style(
-					s.FontSize(13),
-					s.TextColor(s.Palette.TextMuted),
-				)
-				myui.Row().Style(s.Gap(10), s.Padding(8, 0, 0, 0)).Children(func() {
-					myui.PrimaryButton("导入本地书籍").OnClick(func() {
-						a.pickLocalBookFiles()
-					})
-					myui.Button("去搜索").OnClick(func() {
-						a.tab.Set(TabSearch)
-					})
-					myui.Button("管理书源").OnClick(func() {
-						a.tab.Set(TabSources)
-					})
+			kit.EmptyState(kit.BookOpen(), "书架还是空的", "可以导入本地 TXT / EPUB 书籍，或导入书源后搜索网络小说。", func() {
+				kit.Button("导入本地书籍", kit.Primary, kit.MD, func() {
+					a.pickLocalBookFiles()
+				})
+				kit.Button("去搜索", kit.Outline, kit.MD, func() {
+					a.tab.Set(TabSearch)
+				})
+				kit.Button("管理书源", kit.Outline, kit.MD, func() {
+					a.tab.Set(TabSources)
 				})
 			})
 		}, func() {
 			myui.Show(func() bool { return len(filtered.Get()) == 0 }, func() {
-				myui.Column().Style(
-					s.Grow(1),
-					s.Width(s.Fill),
-					s.Align(s.Center),
-					s.Justify(s.Center),
-					s.Padding(32),
-					s.Gap(12),
-				).Children(func() {
-					myui.Text("这个分组还没有书").Style(s.FontSize(18), s.FontWeight(s.Semibold))
-					myui.Text("可以在书籍详情中设置分组，或切换到其他分组。").Style(
-						s.FontSize(13),
-						s.TextColor(s.Palette.TextMuted),
-					)
-					myui.Row().Style(s.Gap(10), s.Wrap(true)).Children(func() {
-						myui.Button("全部书籍").OnClick(func() {
-							a.setActiveBookGroup(model.BookGroupAll)
-						})
-						myui.Button("管理分组").Label("管理书架分组").OnClick(func() {
-							a.shelf.manageOpen.Set(true)
-						})
+				kit.EmptyState(kit.BookOpen(), "这个分组还没有书", "可以在书籍详情中设置分组，或切换到其他分组。", func() {
+					kit.Button("全部书籍", kit.Outline, kit.MD, func() {
+						a.setActiveBookGroup(model.BookGroupAll)
 					})
+					manageBtn := kit.Button("管理分组", kit.Outline, kit.MD, func() {
+						a.shelf.manageOpen.Set(true)
+					})
+					manageBtn.Label("管理书架分组")
 				})
 			}, func() {
 				myui.Show(isGrid, func() {
-					myui.List(gridRows, func(r shelfGridRow) string { return r.Key }, func(r shelfGridRow, _ myui.ListRow) {
+					gridList := myui.List(gridRows, func(r shelfGridRow) string { return r.Key }, func(r shelfGridRow, _ myui.ListRow) {
 						a.shelfGridRow(r, sortMode)
-					}).TrackScroll(a.shelfScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+					})
+					gridList.TrackScroll(a.shelfScroll)
+					gridList.Style(s.Grow(1), s.Width(s.Fill), s.Padding(10, shelfGridPadX))
+					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
+						if url == "" {
+							return
+						}
+						for i, r := range gridRows.Peek() {
+							if slices.IndexFunc(r.Books, func(b *model.Book) bool { return b.URL == url }) >= 0 {
+								gridList.ScrollTo(i, s.Start)
+								break
+							}
+						}
+						a.shelfReveal.Set("")
+					})
 				}, func() {
 					list := myui.List(filtered, func(b *model.Book) string { return b.URL }, func(b *model.Book, _ myui.ListRow) {
 						a.shelfBookRow(b, sortMode)
@@ -586,8 +636,67 @@ func shelfProgressShort(b *model.Book) string {
 	return fmt.Sprintf("读至 %d/%d章", idx, b.TotalChapterNum)
 }
 
+func shelfGridBadge(b *model.Book) (string, kit.Tone, bool) {
+	if b.Type&model.BookUpdateError != 0 {
+		return "更新失败", kit.Danger, true
+	}
+	if local.IsLocal(b) {
+		return "本地", kit.Neutral, true
+	}
+	return "", kit.Neutral, false
+}
+
+func (a *App) shelfBookMenu(m *myui.Menu, b *model.Book) {
+	if m == nil || b == nil {
+		return
+	}
+	m.Item("书籍详情").OnClick(func() {
+		a.openDetail(b, true)
+	})
+	m.Item("设置分组").OnClick(func() {
+		a.openBookGroupAssignFor(b)
+	})
+	if !local.IsLocal(b) {
+		m.Separator()
+		m.Item("整书换源").OnClick(func() {
+			a.openShelfBookSourceSwitch(b)
+		})
+		m.Item("离线缓存").OnClick(func() {
+			a.cache.openBookDownload(b)
+		})
+	}
+	m.Separator()
+	m.Item("移出书架").Danger().OnClick(func() {
+		a.askRemoveFromShelf(b)
+	})
+}
+
+func (a *App) shelfManualSortControls(b *model.Book, size float32, compact bool) {
+	if b == nil {
+		return
+	}
+	up := kit.IconButton(kit.ArrowUp(), "上移书籍:"+b.Name, kit.Ghost, func() { a.moveShelfBook(b, "up") })
+	up.Style(s.Width(size), s.Height(size), s.MinWidth(size), s.MinHeight(size))
+	down := kit.IconButton(kit.ArrowDown(), "下移书籍:"+b.Name, kit.Ghost, func() { a.moveShelfBook(b, "down") })
+	down.Style(s.Width(size), s.Height(size), s.MinWidth(size), s.MinHeight(size))
+	top := kit.Button("置顶", kit.Ghost, kit.XS, func() { a.moveShelfBook(b, "top") })
+	top.Label("置顶书籍:" + b.Name)
+	if compact {
+		top.Style(s.Height(size), s.MinHeight(size), s.Padding(0, 5), s.FontSize(10))
+	} else {
+		top.Style(s.Height(size), s.MinHeight(size), s.Padding(0, 8), s.FontSize(11))
+	}
+}
+
 func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
-	originLabel := shelfOriginLabel(b)
+	author := b.Author
+	if author == "" {
+		author = "未知作者"
+	}
+	meta := author
+	if b.LatestChapterTitle != "" {
+		meta += " · 最新：" + b.LatestChapterTitle
+	}
 	progress := "未开始阅读"
 	if b.TotalChapterNum > 0 {
 		chTitle := b.DurChapterTitle
@@ -596,66 +705,68 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 		}
 		progress = fmt.Sprintf("读至：%s (%d/%d章)", chTitle, b.DurChapterIndex+1, b.TotalChapterNum)
 	}
-	action := s.Of(s.Padding(4, 8), s.FontSize(11))
 
-	myui.Row().Style(
-		s.Width(s.Fill),
-		s.Padding(12, 14),
-		s.Margin(0, 0, 8, 0),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(10),
-		s.Gap(8),
-		s.Align(s.Center),
-	).Children(func() {
-		// The cover and metadata open the reader directly; row actions stay
-		// outside this target so their clicks do not bubble into it.
-		myui.Row().Label("打开书籍:"+b.Name).OnClick(func() {
-			a.openReaderFromShelf(b)
-		}).Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Start), s.Reverse(true)).Children(func() {
-			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
-					myui.Text(b.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
-					myui.Badge(originLabel)
+	card := kit.Card(false, func() {
+		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+			myui.Row().Label("打开书籍:"+b.Name).OnClick(func() {
+				a.openReaderFromShelf(b)
+			}).Style(
+				s.Grow(1),
+				s.MinWidth(0),
+				s.Padding(10, 12),
+				s.Gap(10),
+				s.Align(s.Center),
+				s.Reverse(true),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			).Children(func() {
+				myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+					myui.Row().Style(s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
+						myui.Text(b.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true), s.MinWidth(0))
+						if local.IsLocal(b) {
+							kit.Badge("本地", kit.Neutral)
+						} else {
+							kit.Badge(shelfOriginLabel(b), kit.Neutral)
+						}
+						if b.Type&model.BookUpdateError != 0 {
+							kit.Badge("更新失败", kit.Danger)
+						}
+					})
+					myui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+					myui.Text(progress).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
 				})
-				meta := b.Author
-				if meta == "" {
-					meta = "未知作者"
-				}
-				if b.LatestChapterTitle != "" {
-					meta += " · 最新：" + b.LatestChapterTitle
-				}
-				myui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-				myui.Text(progress).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
+				a.bookCoverView(b, shelfCoverWidth, shelfCoverHeight, coverListMaxSide)
 			})
-			a.bookCoverView(b, shelfCoverWidth, shelfCoverHeight, coverListMaxSide)
+			menuBtn := kit.IconMenuButton(kit.MoreHorizontal(), "书籍操作:"+b.Name, kit.Ghost, func(m *myui.Menu) {
+				a.shelfBookMenu(m, b)
+			}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
+			menuBtn.Style(s.Margin(0, 6, 0, 0))
 		})
-
-		// One above the other, they leave a phone's width to the text.
-		myui.Column().Style(s.Gap(4), s.NoShrink(true)).Children(func() {
-			myui.Button("详情").Label("详情:" + b.Name).OnClick(func() {
-				a.openDetail(b, true)
-			}).Style(action)
-			myui.Button("分组").Label("分组:" + b.Name).OnClick(func() {
-				a.openBookGroupAssignFor(b)
-			}).Style(action)
-			myui.Button("移出").Label("移出:" + b.Name).OnClick(func() {
-				a.removeFromShelf(b)
-			}).Style(action)
-			myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
-				myui.Column().Style(s.Gap(4)).Children(func() {
-					myui.Button("上移").Label("上移书籍:" + b.Name).Style(action).OnClick(func() { a.moveShelfBook(b, "up") })
-					myui.Button("下移").Label("下移书籍:" + b.Name).Style(action).OnClick(func() { a.moveShelfBook(b, "down") })
-					myui.Button("置顶").Label("置顶书籍:" + b.Name).Style(action).OnClick(func() { a.moveShelfBook(b, "top") })
-				})
+		myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
+			myui.Row().Style(
+				s.Width(s.Fill),
+				s.Padding(4, 8, 4, 12),
+				s.Gap(4),
+				s.Justify(s.End),
+				s.Align(s.Center),
+				s.BorderWidth(1, 0, 0, 0),
+				s.BorderColor(s.Palette.Border),
+			).Children(func() {
+				a.shelfManualSortControls(b, 32, false)
 			})
 		})
 	})
+	card.Style(s.Margin(0, 0, 8, 0))
 }
 
 func (a *App) shelfGridRow(row shelfGridRow, sortMode *myui.Memo[int]) {
-	myui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Start), s.Margin(0, 0, 10, 0)).Children(func() {
+	myui.Row().Style(
+		s.Width(s.Fill),
+		s.Gap(shelfGridGap(row.Cols)),
+		s.Align(s.Start),
+		s.Margin(0, 0, 10, 0),
+	).Children(func() {
 		for _, b := range row.Books {
 			a.shelfGridCard(b, row, sortMode)
 		}
@@ -663,63 +774,73 @@ func (a *App) shelfGridRow(row shelfGridRow, sortMode *myui.Memo[int]) {
 }
 
 func (a *App) shelfGridCard(b *model.Book, row shelfGridRow, sortMode *myui.Memo[int]) {
-	pad := float32(6)
+	pad := row.Pad
+	if pad <= 0 {
+		pad = shelfGridCardPad(row.CardW)
+	}
 	titleSize := 12
+	btnSize := float32(36)
 	if row.CardW < 68 {
-		pad = 4
 		titleSize = 10
+		btnSize = 28
 	} else if row.CardW > 112 {
 		titleSize = 13
 	}
-	small := 10
-	action := s.Of(s.Padding(2, 5), s.FontSize(10))
-	myui.Column().Style(
-		s.Width(row.CardW),
-		s.NoShrink(true),
-		s.Padding(pad),
-		s.Gap(4),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(8),
-	).Children(func() {
-		myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
-			a.openReaderFromShelf(b)
-		}).Style(s.Width(s.Fill), s.Gap(4), s.Align(s.Stretch)).Children(func() {
-			a.bookCoverView(b, row.CoverW, row.CoverH, coverListMaxSide)
-			myui.Text(b.Name).Style(
-				s.FontSize(titleSize),
-				s.FontWeight(s.Semibold),
-				s.MaxLines(2),
-				s.LineHeight(1.15),
-			)
-			author := b.Author
-			if author == "" {
-				author = "未知作者"
-			}
-			myui.Text(author).Style(s.FontSize(small), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			myui.Row().Style(s.Wrap(true), s.Gap(3), s.Align(s.Center)).Children(func() {
-				myui.Badge(shelfOriginLabel(b))
+	manualSize := float32(30)
+	if row.CardW < 68 {
+		manualSize = 24
+	}
+
+	card := kit.Card(false, func() {
+		myui.Column().Style(s.Width(s.Fill), s.Padding(pad), s.Gap(3)).Children(func() {
+			myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
+				a.openReaderFromShelf(b)
+			}).Style(
+				s.Width(s.Fill),
+				s.Gap(3),
+				s.Align(s.Stretch),
+				s.Cursor(s.CursorPointer),
+			).Children(func() {
+				myui.Box().Style(
+					s.Width(row.CoverW),
+					s.Height(row.CoverH),
+					s.AlignSelf(s.Center),
+					s.NoShrink(true),
+				).Children(func() {
+					a.bookCoverView(b, row.CoverW, row.CoverH, coverListMaxSide)
+					if label, tone, ok := shelfGridBadge(b); ok {
+						myui.Box().Style(s.Position(s.Absolute), s.Left(3), s.Top(3)).Children(func() {
+							badge := kit.Badge(label, tone)
+							badge.Style(s.FontSize(8), s.Padding(1, 4))
+						})
+					}
+				})
+				myui.Text(b.Name).Style(
+					s.Width(s.Fill),
+					s.FontSize(titleSize),
+					s.FontWeight(s.Semibold),
+					s.MaxLines(2),
+					s.LineHeight(1.15),
+				)
 			})
-			myui.Text(shelfProgressShort(b)).Style(s.FontSize(small), s.TextColor(s.Palette.Accent), s.SingleLine(true))
-		})
-		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(3)).Children(func() {
-			myui.Button("详情").Label("详情:" + b.Name).Style(action).OnClick(func() {
-				a.openDetail(b, true)
+			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+				menuBtn := kit.IconMenuButton(kit.MoreHorizontal(), "书籍操作:"+b.Name, kit.Ghost, func(m *myui.Menu) {
+					a.shelfBookMenu(m, b)
+				}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
+				menuBtn.Style(s.Width(btnSize), s.Height(btnSize), s.MinWidth(btnSize), s.MinHeight(btnSize))
 			})
-			myui.Button("分组").Label("分组:" + b.Name).Style(action).OnClick(func() {
-				a.openBookGroupAssignFor(b)
-			})
-			myui.Button("移出").Label("移出:" + b.Name).Style(action).OnClick(func() {
-				a.removeFromShelf(b)
-			})
-		})
-		myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
-			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(3)).Children(func() {
-				myui.Button("上移").Label("上移书籍:" + b.Name).Style(action).OnClick(func() { a.moveShelfBook(b, "up") })
-				myui.Button("下移").Label("下移书籍:" + b.Name).Style(action).OnClick(func() { a.moveShelfBook(b, "down") })
-				myui.Button("置顶").Label("置顶书籍:" + b.Name).Style(action).OnClick(func() { a.moveShelfBook(b, "top") })
+			myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
+				myui.Row().Style(
+					s.Width(s.Fill),
+					s.Gap(2),
+					s.Wrap(true),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+				).Children(func() {
+					a.shelfManualSortControls(b, manualSize, true)
+				})
 			})
 		})
 	})
+	card.Style(s.Width(row.CardW), s.NoShrink(true), s.AlignSelf(s.Start))
 }

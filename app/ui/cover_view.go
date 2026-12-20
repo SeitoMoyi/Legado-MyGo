@@ -77,6 +77,85 @@ func (a *App) coverCell(b *model.Book, width, height float32, maxSide int) myui.
 	})
 }
 
+type coverPalette struct {
+	lightBg     s.Color
+	darkBg      s.Color
+	lightInk    s.Color
+	darkInk     s.Color
+	lightMuted  s.Color
+	darkMuted   s.Color
+	lightAccent s.Color
+	darkAccent  s.Color
+}
+
+var morandiCoverPalettes = []coverPalette{
+	// soft slate
+	{
+		lightBg: s.Hex("#d7dde3"), darkBg: s.Hex("#3b444c"),
+		lightInk: s.Hex("#2f3740"), darkInk: s.Hex("#e4e9ee"),
+		lightMuted: s.Hex("#5c6773"), darkMuted: s.Hex("#aab4be"),
+		lightAccent: s.Hex("#7c8b99"), darkAccent: s.Hex("#8fa0ae"),
+	},
+	// warm linen
+	{
+		lightBg: s.Hex("#e8e0d2"), darkBg: s.Hex("#4a4338"),
+		lightInk: s.Hex("#3b342b"), darkInk: s.Hex("#f0e8da"),
+		lightMuted: s.Hex("#6f6557"), darkMuted: s.Hex("#bdb3a3"),
+		lightAccent: s.Hex("#a08f78"), darkAccent: s.Hex("#b8a68d"),
+	},
+	// sage
+	{
+		lightBg: s.Hex("#d9e0d5"), darkBg: s.Hex("#3c463b"),
+		lightInk: s.Hex("#303a2f"), darkInk: s.Hex("#e3ebdf"),
+		lightMuted: s.Hex("#5f6d5c"), darkMuted: s.Hex("#aebaa9"),
+		lightAccent: s.Hex("#81917c"), darkAccent: s.Hex("#96a891"),
+	},
+	// muted terracotta
+	{
+		lightBg: s.Hex("#e6d3c8"), darkBg: s.Hex("#4c3b33"),
+		lightInk: s.Hex("#3f2f27"), darkInk: s.Hex("#f0e0d6"),
+		lightMuted: s.Hex("#766056"), darkMuted: s.Hex("#c0aaa0"),
+		lightAccent: s.Hex("#a57e6b"), darkAccent: s.Hex("#bb917c"),
+	},
+	// dusty indigo
+	{
+		lightBg: s.Hex("#d7dae4"), darkBg: s.Hex("#373b4a"),
+		lightInk: s.Hex("#2c3040"), darkInk: s.Hex("#e2e5f0"),
+		lightMuted: s.Hex("#5a6078"), darkMuted: s.Hex("#aab0c4"),
+		lightAccent: s.Hex("#7a82a0"), darkAccent: s.Hex("#8f98b8"),
+	},
+	// warm taupe
+	{
+		lightBg: s.Hex("#e2dcd6"), darkBg: s.Hex("#45403c"),
+		lightInk: s.Hex("#37322e"), darkInk: s.Hex("#ede7e1"),
+		lightMuted: s.Hex("#6b635c"), darkMuted: s.Hex("#b9b1aa"),
+		lightAccent: s.Hex("#958a80"), darkAccent: s.Hex("#aba096"),
+	},
+	// muted rose
+	{
+		lightBg: s.Hex("#e6d8d8"), darkBg: s.Hex("#4a3c3d"),
+		lightInk: s.Hex("#3e3031"), darkInk: s.Hex("#f0e3e3"),
+		lightMuted: s.Hex("#746263"), darkMuted: s.Hex("#bfadad"),
+		lightAccent: s.Hex("#a18283"), darkAccent: s.Hex("#b8999a"),
+	},
+	// olive parchment
+	{
+		lightBg: s.Hex("#e4e0cf"), darkBg: s.Hex("#444234"),
+		lightInk: s.Hex("#383528"), darkInk: s.Hex("#eeead9"),
+		lightMuted: s.Hex("#6d6854"), darkMuted: s.Hex("#bab5a1"),
+		lightAccent: s.Hex("#979170"), darkAccent: s.Hex("#ada785"),
+	},
+}
+
+func coverPaletteFor(name string) coverPalette {
+	var h uint32 = 2166136261
+	for _, r := range name {
+		h ^= uint32(r)
+		h *= 16777619
+	}
+	return morandiCoverPalettes[int(h%uint32(len(morandiCoverPalettes)))]
+}
+
 func defaultCoverView(name, author string, width, height float32) myui.Element {
 	pad := float32(4)
 	titleSize := 9
@@ -85,39 +164,72 @@ func defaultCoverView(name, author string, width, height float32) myui.Element {
 	if width >= 80 {
 		pad, titleSize, authorSize, lines = 7, 13, 9, 4
 	}
-	return myui.Column().Style(
+	pal := coverPaletteFor(name)
+	bg := s.LightDark(pal.lightBg, pal.darkBg)
+	ink := s.LightDark(pal.lightInk, pal.darkInk)
+	muted := s.LightDark(pal.lightMuted, pal.darkMuted)
+	accent := s.LightDark(pal.lightAccent, pal.darkAccent)
+	spineW := max(float32(3), min(width/16, float32(5)))
+	return myui.Box().Style(
 		s.Position(s.Absolute),
 		s.Left(0),
 		s.Top(0),
 		s.Right(0),
 		s.Bottom(0),
-		s.Padding(pad),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.Gap(3),
-		s.Background(s.Palette.SurfacePressed),
+		s.Background(bg),
+		s.Overflow(s.Clip),
 	).Children(func() {
 		myui.Box().Style(
-			s.Width(max(12, width/5)),
-			s.Height(2),
-			s.Radius(1),
-			s.Background(s.Palette.Accent),
+			s.Position(s.Absolute),
+			s.Left(0),
+			s.Top(0),
+			s.Bottom(0),
+			s.Width(spineW),
+			s.Background(accent),
 		)
-		myui.Text(name).Style(
-			s.Width(s.Fill),
-			s.FontSize(titleSize),
-			s.FontWeight(s.Semibold),
-			s.TextAlign(s.Center),
-			s.MaxLines(lines),
-			s.LineHeight(1.15),
-			s.TextColor(s.Palette.Text),
+		myui.Box().Style(
+			s.Position(s.Absolute),
+			s.Left(spineW+4),
+			s.Right(4),
+			s.Top(height*0.12),
+			s.Bottom(4),
+			s.BorderWidth(1),
+			s.BorderColor(accent),
+			s.Radius(2),
 		)
-		myui.Text(author).Style(
-			s.Width(s.Fill),
-			s.FontSize(authorSize),
-			s.TextAlign(s.Center),
-			s.SingleLine(true),
-			s.TextColor(s.Palette.TextMuted),
-		)
+		myui.Column().Style(
+			s.Position(s.Absolute),
+			s.Left(spineW),
+			s.Top(4),
+			s.Right(4),
+			s.Bottom(4),
+			s.Padding(pad/2, pad),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.Gap(3),
+		).Children(func() {
+			myui.Box().Style(
+				s.Width(max(12, width/5)),
+				s.Height(2),
+				s.Radius(1),
+				s.Background(accent),
+			)
+			myui.Text(name).Style(
+				s.Width(s.Fill),
+				s.FontSize(titleSize),
+				s.FontWeight(s.Semibold),
+				s.TextAlign(s.Center),
+				s.MaxLines(lines),
+				s.LineHeight(1.15),
+				s.TextColor(ink),
+			)
+			myui.Text(author).Style(
+				s.Width(s.Fill),
+				s.FontSize(authorSize),
+				s.TextAlign(s.Center),
+				s.SingleLine(true),
+				s.TextColor(muted),
+			)
+		})
 	})
 }

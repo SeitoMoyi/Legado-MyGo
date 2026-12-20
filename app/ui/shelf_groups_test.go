@@ -52,9 +52,16 @@ func shelfOrderFromUI(t *testing.T, tt *myui.Tester, names []string) []string {
 	return out
 }
 
+func shelfOverflow(t *testing.T, tt *myui.Tester, item string) {
+	t.Helper()
+	click(t, tt, "书架更多选项")
+	click(t, tt, item)
+	tt.Frame()
+}
+
 func setShelfLayoutUI(t *testing.T, tt *myui.Tester, label string) {
 	t.Helper()
-	click(t, tt, "书架布局与排序")
+	shelfOverflow(t, tt, "布局与排序")
 	click(t, tt, "布局:"+label)
 	click(t, tt, "关闭")
 	tt.Frame()
@@ -62,9 +69,16 @@ func setShelfLayoutUI(t *testing.T, tt *myui.Tester, label string) {
 
 func setShelfSortUI(t *testing.T, tt *myui.Tester, label string) {
 	t.Helper()
-	click(t, tt, "书架布局与排序")
+	shelfOverflow(t, tt, "布局与排序")
 	click(t, tt, "排序:"+label)
 	click(t, tt, "关闭")
+	tt.Frame()
+}
+
+func openBookAction(t *testing.T, tt *myui.Tester, name, action string) {
+	t.Helper()
+	click(t, tt, "书籍操作:"+name)
+	click(t, tt, action)
 	tt.Frame()
 }
 
@@ -310,7 +324,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	tt.Frame()
 
 	// Create a custom group with sort override from the manage dialog.
-	click(t, tt, "管理书架分组")
+	shelfOverflow(t, tt, "管理分组")
 	for _, name := range []string{"全部", "本地", "音频", "网络未分组"} {
 		if !tt.HasText(name) {
 			t.Errorf("manage dialog missing default group %q: %q", name, tt.Texts())
@@ -333,7 +347,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	tt.Frame()
 
 	// Assign 书一 from Detail using the checklist dialog.
-	click(t, tt, "详情:书一")
+	openBookAction(t, tt, "书一", "书籍详情")
 	waitUntil(t, tt, 3*time.Second, "detail shown", func() bool { return tt.HasText("设置书籍分组") })
 	if !tt.HasText("未分组") {
 		t.Fatalf("detail should show 未分组 before assignment: %q", tt.Texts())
@@ -374,7 +388,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	}
 
 	// Hide the active custom group: it disappears from tabs and active falls back to All.
-	click(t, tt, "管理书架分组")
+	shelfOverflow(t, tt, "管理分组")
 	hideLabel := "显示分组:追更"
 	// Rows inside the scroll view: scroll down until the custom row is reachable.
 	for i := 0; i < 6; i++ {
@@ -408,7 +422,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	}
 
 	// Delete custom group and verify book bits are cleared.
-	click(t, tt, "管理书架分组")
+	shelfOverflow(t, tt, "管理分组")
 	delLabel := "删除分组:追更"
 	for i := 0; i < 6; i++ {
 		tt.Frame()
@@ -418,6 +432,17 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 		tt.Scroll(myui.Point{X: 210, Y: 400}, 0, 250)
 	}
 	click(t, tt, delLabel)
+	tt.Frame()
+	if !tt.HasText("只会失去这个分组标记") {
+		t.Fatalf("delete group confirmation missing: %q", tt.Texts())
+	}
+	click(t, tt, "取消")
+	tt.Frame()
+	if groups, _ := db.BookGroups(); findBookGroup(groups, 1) == nil {
+		t.Fatal("group deleted before confirmation")
+	}
+	click(t, tt, delLabel)
+	click(t, tt, "确认删除")
 	waitUntil(t, tt, 3*time.Second, "group deleted", func() bool {
 		groups, _ := db.BookGroups()
 		return findBookGroup(groups, 1) == nil
@@ -432,7 +457,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	tt.Frame()
 
 	// Quick-create a group from inside the assignment dialog; it stays checked.
-	click(t, tt, "详情:书二")
+	openBookAction(t, tt, "书二", "书籍详情")
 	waitUntil(t, tt, 3*time.Second, "detail book2", func() bool { return tt.HasText("设置书籍分组") })
 	click(t, tt, "设置书籍分组")
 	click(t, tt, "新建分组")
@@ -570,7 +595,7 @@ func TestShelfGroupEditReorderAndBadges(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	click(t, tt, "管理书架分组")
+	shelfOverflow(t, tt, "管理分组")
 	click(t, tt, "新建分组")
 	fill(t, tt, "分组名称", "待改分组")
 	click(t, tt, "保存")

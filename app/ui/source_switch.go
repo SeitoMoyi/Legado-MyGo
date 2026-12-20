@@ -40,6 +40,7 @@ type sourceSwitchState struct {
 	book         *model.Book
 	inShelf      bool
 	fromReader   bool
+	fromShelf    bool
 	chapterIdx   int
 	chapterTitle string
 	chapterTotal int
@@ -88,6 +89,13 @@ func (a *App) openSourceSwitch() {
 	a.openSourceSwitchFor(a.detailBook.Peek(), a.detailInShelf.Peek(), sourceSwitchBook, false, 0, "", 0)
 }
 
+func (a *App) openShelfBookSourceSwitch(b *model.Book) {
+	if b == nil || local.IsLocal(b) {
+		return
+	}
+	a.openSourceSwitchFor(cloneBook(b), true, sourceSwitchBook, false, 0, "", 0)
+}
+
 func (a *App) openReaderBookSourceSwitch() {
 	rs := a.reader
 	book := rs.book.Peek()
@@ -119,6 +127,7 @@ func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwi
 	st.book = book
 	st.inShelf = inShelf
 	st.fromReader = fromReader
+	st.fromShelf = inShelf && !fromReader && a.screen.Peek() == ScreenMain
 	st.chapterIdx = chapterIdx
 	st.chapterTitle = chapterTitle
 	st.chapterTotal = chapterTotal
@@ -503,7 +512,7 @@ func (a *App) sourceSwitchDialog() {
 		case sourceSwitchChapter:
 			heading = "单章换源"
 		case sourceSwitchBook:
-			if st.fromReader {
+			if st.fromReader || st.fromShelf {
 				heading = "整书换源"
 			}
 		}

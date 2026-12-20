@@ -2,17 +2,27 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
 )
 
 type shelfUIState struct {
 	layoutOpen *myui.Signal[bool]
 	manageOpen *myui.Signal[bool]
+
+	confirmRemoveOpen   *myui.Signal[bool]
+	confirmRemoveURL    string
+	confirmRemoveName   string
+	confirmRemoveDetail bool
+	confirmDeleteOpen   *myui.Signal[bool]
+	confirmDeleteID     int64
+	confirmDeleteName   string
 
 	editOpen       *myui.Signal[bool]
 	editID         int64
@@ -30,15 +40,17 @@ type shelfUIState struct {
 
 func newShelfState() *shelfUIState {
 	return &shelfUIState{
-		layoutOpen:  myui.NewSignal(false),
-		manageOpen:  myui.NewSignal(false),
-		editOpen:    myui.NewSignal(false),
-		editName:    myui.NewSignal(""),
-		editSort:    myui.NewSignal(-1),
-		editRefresh: myui.NewSignal(true),
-		editErr:     myui.NewSignal(""),
-		assignOpen:  myui.NewSignal(false),
-		assignBook:  myui.NewSignalFunc[*model.Book](nil, nil),
+		layoutOpen:        myui.NewSignal(false),
+		manageOpen:        myui.NewSignal(false),
+		confirmRemoveOpen: myui.NewSignal(false),
+		confirmDeleteOpen: myui.NewSignal(false),
+		editOpen:          myui.NewSignal(false),
+		editName:          myui.NewSignal(""),
+		editSort:          myui.NewSignal(-1),
+		editRefresh:       myui.NewSignal(true),
+		editErr:           myui.NewSignal(""),
+		assignOpen:        myui.NewSignal(false),
+		assignBook:        myui.NewSignalFunc[*model.Book](nil, nil),
 	}
 }
 
@@ -221,6 +233,60 @@ func (a *App) deleteCustomBookGroup(groupID int64, name string) {
 	a.reloadBookGroups()
 	a.reloadShelf()
 	a.Toast("已删除分组："+name, false)
+}
+
+func (a *App) askDeleteCustomBookGroup(groupID int64, name string) {
+	if groupID <= 0 || a.shelf == nil {
+		return
+	}
+	st := a.shelf
+	st.confirmDeleteID = groupID
+	st.confirmDeleteName = name
+	st.confirmDeleteOpen.Set(true)
+}
+
+func (a *App) confirmDeleteCustomBookGroup() {
+	st := a.shelf
+	if st == nil {
+		return
+	}
+	id, name := st.confirmDeleteID, st.confirmDeleteName
+	st.confirmDeleteID, st.confirmDeleteName = 0, ""
+	if id > 0 {
+		a.deleteCustomBookGroup(id, name)
+	}
+}
+
+func (a *App) askRemoveFromShelf(b *model.Book) {
+	a.askRemoveBook(b, false)
+}
+
+func (a *App) askDetailRemoveFromShelf(b *model.Book) {
+	a.askRemoveBook(b, true)
+}
+
+func (a *App) askRemoveBook(b *model.Book, fromDetail bool) {
+	if b == nil || a.shelf == nil {
+		return
+	}
+	st := a.shelf
+	st.confirmRemoveURL = b.URL
+	st.confirmRemoveName = b.Name
+	st.confirmRemoveDetail = fromDetail
+	st.confirmRemoveOpen.Set(true)
+}
+
+func (a *App) confirmRemoveFromShelf() {
+	st := a.shelf
+	if st == nil {
+		return
+	}
+	url, name, fromDetail := st.confirmRemoveURL, st.confirmRemoveName, st.confirmRemoveDetail
+	st.confirmRemoveURL, st.confirmRemoveName, st.confirmRemoveDetail = "", "", false
+	if url == "" {
+		return
+	}
+	a.deleteBookFromShelf(&model.Book{URL: url, Name: name}, fromDetail)
 }
 
 func (a *App) openNewBookGroup(fromAssign bool) {
@@ -421,7 +487,7 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 			}).Style(compact)
 			if item.GroupID > 0 {
 				myui.Button("删除").Label("删除分组:" + item.GroupName).OnClick(func() {
-					a.deleteCustomBookGroup(item.GroupID, item.GroupName)
+					a.askDeleteCustomBookGroup(item.GroupID, item.GroupName)
 				}).Style(compact)
 			}
 		})
@@ -433,6 +499,12 @@ func (a *App) shelfDialogs() {
 	if st == nil {
 		return
 	}
+	kit.AlertDialog(st.confirmRemoveOpen, "移出书架", func() string {
+		return fmt.Sprintf("确定要将《%s》移出书架吗？移出后书籍会从书架移除。", a.shelf.confirmRemoveName)
+	}, "确认移出", true, func() { a.confirmRemoveFromShelf() })
+	kit.AlertDialog(st.confirmDeleteOpen, "删除分组", func() string {
+		return fmt.Sprintf("确定要删除分组「%s」吗？书籍仍会保留在书架，只会失去这个分组标记。", a.shelf.confirmDeleteName)
+	}, "确认删除", true, func() { a.confirmDeleteCustomBookGroup() })
 	a.layoutSortDialog()
 	a.bookGroupManageDialog()
 	a.bookGroupAssignDialog()

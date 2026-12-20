@@ -206,6 +206,24 @@ func IconButton(icon *myui.SVG, a11yLabel string, variant ButtonVariant, onClick
 	return el
 }
 
+// IconMenuButton returns an icon-only button with an accessible label that
+// opens a popover menu.
+func IconMenuButton(icon *myui.SVG, a11yLabel string, variant ButtonVariant, build func(m *myui.Menu), options ...myui.PopoverMenuButtonOptions) myui.Element {
+	if a11yLabel == "" {
+		a11yLabel = "更多"
+	}
+	el := myui.ButtonBase().Label(a11yLabel).Style(
+		ButtonStyle(variant, MD),
+		s.Width(40),
+		s.Height(40),
+		s.MinWidth(40),
+		s.MinHeight(40),
+		s.Padding(0),
+	)
+	el.Children(func() { iconEl(icon, 18) })
+	return el.PopoverMenuButton(build, options...)
+}
+
 // AdaptiveButton shows an icon-only square below 560px and icon plus text label above.
 func AdaptiveButton(icon *myui.SVG, label, a11yLabel string, variant ButtonVariant, onClick func()) myui.Element {
 	accessible := a11yLabel
@@ -275,8 +293,9 @@ func ClickableCard(label string, onClick func(), children func()) myui.Element {
 	).Children(children)
 }
 
-// Badge returns a subtle tinted pill.
-func Badge(label string, tone Tone) myui.Element {
+// Badge returns a subtle tinted pill. The label may be a string or a reactive
+// string source such as func() string.
+func Badge(label any, tone Tone) myui.Element {
 	bg, fg := badgeNeutralBg, badgeNeutralFg
 	switch tone {
 	case Accent:
@@ -288,7 +307,7 @@ func Badge(label string, tone Tone) myui.Element {
 	case Danger:
 		bg, fg = badgeDangerBg, badgeDangerFg
 	}
-	return myui.Text(label).Style(
+	return textValueEl(label).Style(
 		s.Background(bg),
 		s.TextColor(fg),
 		s.Padding(2, 8),
@@ -400,8 +419,9 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 	return el
 }
 
-// AlertDialog shows a reusable confirmation dialog bound to open.
-func AlertDialog(open *myui.Signal[bool], title, description, confirmLabel string, destructive bool, onConfirm func()) {
+// AlertDialog shows a reusable confirmation dialog bound to open. Title and
+// description accept plain or reactive strings.
+func AlertDialog[T, M myui.StringValue](open *myui.Signal[bool], title T, description M, confirmLabel string, destructive bool, onConfirm func()) {
 	if confirmLabel == "" {
 		confirmLabel = "确认"
 	}
@@ -518,13 +538,17 @@ func PageHeader(title, subtitle any, leading, trailing func()) myui.Element {
 			leading()
 		}
 		myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-			textValueEl(title).Style(
-				s.FontSize(18),
-				s.FontWeight(s.Semibold),
-				s.SingleLine(true),
-				s.MinWidth(0),
-				s.Grow(1),
-			)
+			if titleEl, ok := title.(func() myui.Element); ok && titleEl != nil {
+				titleEl()
+			} else {
+				textValueEl(title).Style(
+					s.FontSize(18),
+					s.FontWeight(s.Semibold),
+					s.SingleLine(true),
+					s.MinWidth(0),
+					s.Grow(1),
+				)
+			}
 			if !isBlank(subtitle) {
 				myui.Show(func() bool { return !isBlank(subtitle) }, func() {
 					textValueEl(subtitle).Style(

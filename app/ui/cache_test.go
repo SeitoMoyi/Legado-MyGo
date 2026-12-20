@@ -144,6 +144,13 @@ func TestCachePreferenceBounds(t *testing.T) {
 	}
 }
 
+func openShelfCache(t *testing.T, tt *myui.Tester) {
+	t.Helper()
+	click(t, tt, "书架更多选项")
+	click(t, tt, "离线缓存")
+	tt.Frame()
+}
+
 func TestCacheScreenProgressPauseResumeAndClearBook(t *testing.T) {
 	var hits atomic.Int32
 	f := newCacheFixture(t, 4, func(w http.ResponseWriter, r *http.Request) {
@@ -156,7 +163,7 @@ func TestCacheScreenProgressPauseResumeAndClearBook(t *testing.T) {
 		p.PreDownloadNum = 0
 		return p
 	})
-	click(t, f.tt, "打开离线缓存管理")
+	openShelfCache(t, f.tt)
 	waitUntil(t, f.tt, 5*time.Second, "cache screen", func() bool {
 		return f.app.screen.Peek() == ScreenCache && f.tt.HasText("0/4 章")
 	})
@@ -216,7 +223,7 @@ func TestCacheScreenCancelStopsQueue(t *testing.T) {
 		fmt.Fprint(w, `<div id="content">迟到的正文</div>`)
 	})
 	f.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThreadCount = 1; p.PreDownloadNum = 0; return p })
-	click(t, f.tt, "打开离线缓存管理")
+	openShelfCache(t, f.tt)
 	waitUntil(t, f.tt, 5*time.Second, "cache screen", func() bool { return f.tt.HasText("开始缓存:缓存测试书") })
 	click(t, f.tt, "开始缓存:缓存测试书")
 	select {
@@ -248,7 +255,7 @@ func TestCacheScreenFitsPhoneAndDesktop(t *testing.T) {
 	f := newCacheFixture(t, 4, nil)
 	for _, size := range []struct{ w, h float32 }{{360, 760}, {1000, 700}} {
 		f.tt.Resize(size.w, size.h)
-		click(t, f.tt, "打开离线缓存管理")
+		openShelfCache(t, f.tt)
 		waitUntil(t, f.tt, 5*time.Second, "responsive cache screen", func() bool {
 			return f.tt.HasText("开始缓存:缓存测试书") && f.tt.HasText("清理全部缓存") && f.tt.HasText("0/4 章")
 		})
@@ -271,7 +278,7 @@ func TestCacheScreenFetchesMissingTOCBeforeDownload(t *testing.T) {
 	}
 	f.app.reloadShelf()
 	f.tt.Frame()
-	click(t, f.tt, "打开离线缓存管理")
+	openShelfCache(t, f.tt)
 	waitUntil(t, f.tt, 5*time.Second, "empty cache screen", func() bool { return f.tt.HasText("开始缓存:缓存测试书") })
 	click(t, f.tt, "开始缓存:缓存测试书")
 	waitUntil(t, f.tt, 8*time.Second, "prepared and downloaded", func() bool {
@@ -316,7 +323,7 @@ func TestClearAllCachePreservesAppDataAndReaderStillLoads(t *testing.T) {
 	if err := os.WriteFile(cover, []byte("cover"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	click(t, f.tt, "打开离线缓存管理")
+	openShelfCache(t, f.tt)
 	waitUntil(t, f.tt, 5*time.Second, "cached counts", func() bool { return f.tt.HasText("2/4 章") })
 	click(t, f.tt, "清理全部缓存")
 	if !f.tt.HasText("不会影响书架、阅读进度、登录和 Cookie") {
@@ -362,7 +369,7 @@ func TestOfflineCacheTotalExcludesCovers(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(f.cacheDir, "scripts.dat"), make([]byte, 1024), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	click(t, f.tt, "打开离线缓存管理")
+	openShelfCache(t, f.tt)
 	waitUntil(t, f.tt, 5*time.Second, "cache size refresh", func() bool {
 		return f.app.screen.Peek() == ScreenCache && !f.app.cache.loading.Peek()
 	})
@@ -431,7 +438,7 @@ func TestReaderCacheRangeAndTOCUpdatesLive(t *testing.T) {
 func TestDetailCacheAfter50(t *testing.T) {
 	f := newCacheFixture(t, 4, nil)
 	f.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThreadCount = 2; return p })
-	click(t, f.tt, "详情:缓存测试书")
+	openBookAction(t, f.tt, "缓存测试书", "书籍详情")
 	waitUntil(t, f.tt, 6*time.Second, "detail", func() bool {
 		return f.app.screen.Peek() == ScreenDetail && !f.app.detailBusy.Peek() && f.tt.HasText("共 4 章")
 	})

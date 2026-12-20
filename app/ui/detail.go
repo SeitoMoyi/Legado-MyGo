@@ -236,13 +236,7 @@ func (a *App) toggleDetailShelf() {
 		return
 	}
 	if a.detailInShelf.Peek() {
-		if err := a.cfg.Store.DeleteBook(b.URL); err != nil {
-			a.Toast("移出书架失败："+err.Error(), true)
-			return
-		}
-		a.detailInShelf.Set(false)
-		a.reloadShelf()
-		a.Toast("已移出书架", false)
+		a.askDetailRemoveFromShelf(b)
 		return
 	}
 
