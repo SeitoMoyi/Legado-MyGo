@@ -95,6 +95,8 @@ func sampleAndroidBackupFiles() map[string][]byte {
 				"durChapterPos": 345,
 				"durChapterTitle": "第十三章 雾散",
 				"durChapterTime": 1700000001000,
+				"chapterInVolumeIndex": 3,
+				"durVolumeIndex": 1,
 				"androidFutureField": "keep-book-extra"
 			},
 			{
@@ -116,6 +118,8 @@ func sampleAndroidBackupFiles() map[string][]byte {
 				"bookSourceType": 0,
 				"enabled": true,
 				"searchUrl": "http://127.0.0.1:8080/s?q={{key}}",
+				"customButton": true,
+				"eventListener": true,
 				"sourceFutureField": "keep-source-extra"
 			},
 			{
@@ -190,21 +194,23 @@ func sampleAndroidBackupFiles() map[string][]byte {
 				"order": 1,
 				"enableRefresh": true,
 				"show": true,
-				"bookSort": -1
+				"bookSort": -1,
+				"onlyUpdateRead": true
 			}
 		]`),
 		"rssSources.json":           []byte(`[{"sourceName":"RSS源","sourceUrl":"http://127.0.0.1/rss"}]`),
 		"rssStar.json":              []byte(`[{"title":"收藏文章","link":"http://127.0.0.1/rss/1"}]`),
 		"sourceSub.json":            []byte(`[{"name":"规则订阅","url":"http://127.0.0.1/sub"}]`),
-		"txtTocRule.json":           []byte(`[{"id":1,"name":"自定义TXT","rule":"^第.+章"}]`),
+		"txtTocRule.json":           []byte(`[{"id":1,"name":"自定义TXT","rule":"^第.+章","replacement":"$0"}]`),
 		"httpTTS.json":              []byte(`[{"id":1,"name":"在线朗读","url":"http://127.0.0.1/tts"}]`),
 		"keyboardAssists.json":      []byte(`[{"type":0,"key":"@","value":"@"}]`),
-		"servers.json":              []byte(`[{"id":1,"name":"远程书","type":"WebDAV"}]`),
+		"servers.json":              []byte(`b64-ciphertext-opaque-payload==`),
 		"directLinkUploadRule.json": []byte(`{"url":"http://127.0.0.1/upload"}`),
 		"readConfig.json":           []byte(`[{"name":"羊皮纸","bgType":0,"textSize":18}]`),
 		"shareReadConfig.json":      []byte(`{"lineSpacingExtra":1.2}`),
 		"themeConfig.json":          []byte(`[{"themeName":"青竹","primaryColor":"#112233"}]`),
 		"coverRule.json":            []byte(`{"enable":true,"searchUrl":"http://127.0.0.1/cover"}`),
+		"videoConfig.xml":           []byte(`<?xml version='1.0' encoding='utf-8' ?><map><boolean name="demoVideoOpt" value="true" /></map>`),
 		"unknownFutureFile.json":    []byte(`{"hello":"future-legado"}`),
 		"config.xml": []byte(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -212,6 +218,15 @@ func sampleAndroidBackupFiles() map[string][]byte {
     <int name="chineseConverterType" value="1" />
     <string name="threadCount">6</string>
     <int name="preDownloadNum" value="3" />
+    <int name="clickActionTopLeft" value="2" />
+    <int name="clickActionTopCenter" value="2" />
+    <int name="clickActionTopRight" value="1" />
+    <int name="clickActionMiddleLeft" value="2" />
+    <int name="clickActionMiddleCenter" value="0" />
+    <int name="clickActionMiddleRight" value="1" />
+    <int name="clickActionBottomLeft" value="2" />
+    <int name="clickActionBottomCenter" value="1" />
+    <int name="clickActionBottomRight" value="1" />
     <boolean name="enableReadRecord" value="true" />
     <boolean name="syncBookProgress" value="true" />
     <boolean name="syncBookProgressPlus" value="true" />
@@ -283,6 +298,34 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 		t.Fatalf("expected 4 sources, got %d", len(srcs))
 	}
 
+	// Verify all other entities and config.xml settings restored (A1).
+	if rr, err := s.ReplaceRules(); err != nil || len(rr) != 1 {
+		t.Fatalf("expected 1 replace rule, got %d err=%v", len(rr), err)
+	}
+	if bms, err := s.Bookmarks(); err != nil || len(bms) != 1 {
+		t.Fatalf("expected 1 bookmark, got %d err=%v", len(bms), err)
+	}
+	if kws, err := s.Keywords(); err != nil || len(kws) != 1 {
+		t.Fatalf("expected 1 search keyword, got %d err=%v", len(kws), err)
+	}
+	if drs, err := s.DictRules(); err != nil || len(drs) != 1 {
+		t.Fatalf("expected 1 dict rule, got %d err=%v", len(drs), err)
+	}
+	for k, want := range map[string]string{
+		"enableReadRecord":     "true",
+		"syncBookProgress":     "true",
+		"syncBookProgressPlus": "true",
+		"onlyLatestBackup":     "false",
+		"autoCheckNewBackup":   "true",
+		"web_dav_url":          "http://127.0.0.1:8080/dav/",
+		"web_dav_account":      "alice",
+		"webDavDir":            "legado",
+	} {
+		if got, _, _ := s.Setting(k); got != want {
+			t.Errorf("setting %s = %q, want %q", k, got, want)
+		}
+	}
+
 	// Verify deviceId and webDavDeviceName are NOT overwritten.
 	if got, _, _ := s.Setting("deviceId"); got != "mygo-linux-1" {
 		t.Fatalf("deviceId was overwritten: %q", got)
@@ -302,7 +345,7 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 		"rssSources.json", "rssStar.json", "sourceSub.json", "txtTocRule.json",
 		"httpTTS.json", "keyboardAssists.json", "servers.json", "directLinkUploadRule.json",
 		"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json",
-		"unknownFutureFile.json",
+		"videoConfig.xml", "unknownFutureFile.json",
 	}
 	for _, name := range passthroughNames {
 		if !bytes.Equal(outEntries[name], files[name]) {
@@ -310,19 +353,46 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 		}
 	}
 
-	// Check unknown extra fields survive round-trip.
-	var booksOut []map[string]any
-	if err := json.Unmarshal(outEntries["bookshelf.json"], &booksOut); err != nil {
-		t.Fatalf("unmarshal bookshelf.json: %v", err)
+	// Check unknown extra fields survive round-trip across all entity types.
+	assertExtraField := func(fileName, key string, want any) {
+		t.Helper()
+		var items []map[string]any
+		if err := json.Unmarshal(outEntries[fileName], &items); err != nil {
+			t.Fatalf("unmarshal %s: %v", fileName, err)
+		}
+		for _, item := range items {
+			if item[key] == want {
+				return
+			}
+		}
+		t.Errorf("%s lost extra field %q=%v: %s", fileName, key, want, outEntries[fileName])
 	}
-	var foundBookExtra bool
-	for _, item := range booksOut {
-		if item["androidFutureField"] == "keep-book-extra" {
-			foundBookExtra = true
+	assertExtraField("bookshelf.json", "androidFutureField", "keep-book-extra")
+	assertExtraField("bookshelf.json", "chapterInVolumeIndex", float64(3))
+	assertExtraField("bookshelf.json", "durVolumeIndex", float64(1))
+	assertExtraField("bookSource.json", "sourceFutureField", "keep-source-extra")
+	assertExtraField("bookSource.json", "customButton", true)
+	assertExtraField("bookSource.json", "eventListener", true)
+	assertExtraField("replaceRule.json", "replaceFutureField", "keep-replace-extra")
+	assertExtraField("bookmark.json", "bookmarkFutureField", "keep-bookmark-extra")
+	assertExtraField("dictRule.json", "dictFutureField", "keep-dict-extra")
+	assertExtraField("bookGroup.json", "onlyUpdateRead", true)
+
+	// Verify audio/manga/download source types round-trip (A4).
+	var srcsOut []map[string]any
+	if err := json.Unmarshal(outEntries["bookSource.json"], &srcsOut); err != nil {
+		t.Fatalf("unmarshal bookSource.json: %v", err)
+	}
+	seenTypes := map[int]bool{}
+	for _, item := range srcsOut {
+		if v, ok := item["bookSourceType"].(float64); ok {
+			seenTypes[int(v)] = true
 		}
 	}
-	if !foundBookExtra {
-		t.Errorf("bookshelf.json lost unknown field: %s", outEntries["bookshelf.json"])
+	for _, wantType := range []int{0, 1, 2, 3} {
+		if !seenTypes[wantType] {
+			t.Errorf("bookSource.json missing bookSourceType=%d on rebuild", wantType)
+		}
 	}
 
 	// Check unknown config.xml key preserved and web_dav_password NOT exported.
@@ -441,23 +511,20 @@ func TestRestoreRollbackSnapshotRetentionAndProtectedData(t *testing.T) {
 	if err := s.SaveBook(origBook); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SaveChapters(origBook.URL, []*model.Chapter{
-		{BookURL: origBook.URL, URL: "ch1", Title: "第一章", Index: 0},
-	}); err != nil {
+	ch1 := &model.Chapter{BookURL: origBook.URL, URL: "ch1", Title: "第一章", Index: 0}
+	if err := s.ReplaceChapters(origBook.URL, []*model.Chapter{ch1}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SaveContent(origBook.URL, "ch1", "缓存正文"); err != nil {
+	if err := s.SaveContent(ch1, "缓存正文"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.AddReadTime("dev-local", "江南夜雨录", 9999999, 1700000010000); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SaveSources([]*model.BookSource{
-		{URL: "http://127.0.0.1:8080", Name: "本地源", Enabled: true},
-	}); err != nil {
+	if err := s.SaveSources(&model.BookSource{URL: "http://127.0.0.1:8080", Name: "本地源", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetSourceAllowBadCert("http://127.0.0.1:8080", true); err != nil {
+	if err := s.SetAllowBadCert("http://127.0.0.1:8080", true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -499,8 +566,8 @@ func TestRestoreRollbackSnapshotRetentionAndProtectedData(t *testing.T) {
 	if b == nil || b.Name != "原书" || b.DurChapterIndex != 5 {
 		t.Fatalf("book was modified despite rollback: %+v", b)
 	}
-	if body, ok := s.Content(origBook.URL, "ch1"); !ok || body != "缓存正文" {
-		t.Fatalf("chapter cache lost despite rollback: ok=%v body=%q", ok, body)
+	if body, ok, err := s.Content(ch1); err != nil || !ok || body != "缓存正文" {
+		t.Fatalf("chapter cache lost despite rollback: ok=%v body=%q err=%v", ok, body, err)
 	}
 
 	// 3. Successful restore keeps cached chapters for same URL, keeps allow_bad_cert, keeps webdav_password,
@@ -525,11 +592,27 @@ func TestRestoreRollbackSnapshotRetentionAndProtectedData(t *testing.T) {
 	if len(snaps) > 5 {
 		t.Fatalf("expected at most 5 rolling snapshots, got %d", len(snaps))
 	}
-	if body, ok := s.Content(origBook.URL, "ch1"); !ok || body != "缓存正文" {
-		t.Fatalf("same-URL upsert must not cascade-delete chapter cache: ok=%v body=%q", ok, body)
+	if body, ok, err := s.Content(ch1); err != nil || !ok || body != "缓存正文" {
+		t.Fatalf("same-URL upsert must not cascade-delete chapter cache: ok=%v body=%q err=%v", ok, body, err)
 	}
 	if got, _ := s.Book("content://local/demo.txt"); got != nil {
 		t.Fatalf("local book should have been ignored")
+	}
+	// Verify snapshot is independently parseable (B2).
+	if len(snaps) == 0 {
+		t.Fatal("expected at least 1 snapshot")
+	}
+	snapBytes, err := os.ReadFile(snaps[0].Path)
+	if err != nil {
+		t.Fatalf("read snapshot: %v", err)
+	}
+	if _, err := backup.Parse(snapBytes); err != nil {
+		t.Fatalf("snapshot is not a valid backup ZIP: %v", err)
+	}
+	// Verify allow_bad_cert was preserved on restore (B5).
+	srcAfter, err := s.Source("http://127.0.0.1:8080")
+	if err != nil || srcAfter == nil || !srcAfter.AllowBadCert {
+		t.Fatalf("allow_bad_cert must be preserved on restore: %+v err=%v", srcAfter, err)
 	}
 	if pw, ok := secrets.Secret("webdav_password"); !ok || pw != "keep-existing-secret" {
 		t.Fatalf("existing webdav_password must not be overwritten: %q %v", pw, ok)
@@ -552,5 +635,181 @@ func TestRestoreRollbackSnapshotRetentionAndProtectedData(t *testing.T) {
 	}
 	if rec < 9999999+3600000 {
 		t.Fatalf("expected local read time (9999999) + other device (3600000), got %d", rec)
+	}
+}
+
+func TestConfigXMLTypesAndOutOfRangePreservation(t *testing.T) {
+	s, _ := openTestStore(t)
+	// Supply int-typed Android keys as <string> on input, and out-of-range
+	// threadCount (32 > 16) and preDownloadNum (50 > 20).
+	xmlIn := []byte(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="themeMode">2</string>
+    <string name="chineseConverterType">1</string>
+    <string name="threadCount">32</string>
+    <string name="preDownloadNum">50</string>
+    <string name="clickActionTopLeft">2</string>
+    <string name="clickActionTopCenter">2</string>
+    <string name="clickActionTopRight">1</string>
+    <string name="clickActionMiddleLeft">2</string>
+    <string name="clickActionMiddleCenter">0</string>
+    <string name="clickActionMiddleRight">1</string>
+    <string name="clickActionBottomLeft">2</string>
+    <string name="clickActionBottomCenter">1</string>
+    <string name="clickActionBottomRight">1</string>
+</map>`)
+	parsed, err := backup.Parse(makeZip(t, map[string][]byte{"config.xml": xmlIn}))
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{
+		DeviceID:    "dev-1",
+		SnapshotDir: filepath.Join(t.TempDir(), "backups"),
+	}); err != nil {
+		t.Fatalf("Restore failed: %v", err)
+	}
+
+	outData, err := backup.Build(s, backup.BuildOptions{DeviceID: "dev-1"})
+	if err != nil {
+		t.Fatalf("Build failed: %v", err)
+	}
+	outXML := string(readZipEntries(t, outData)["config.xml"])
+
+	// themeMode MUST be written as <string>.
+	if !strings.Contains(outXML, `<string name="themeMode">2</string>`) {
+		t.Errorf("themeMode must be written as <string>, got:\n%s", outXML)
+	}
+	// Android getPrefInt keys MUST be written as <int>, and unmodified out-of-range
+	// threadCount / preDownloadNum MUST preserve original values (32, 50).
+	mustContain := []string{
+		`<int name="chineseConverterType" value="1"`,
+		`<int name="threadCount" value="32"`,
+		`<int name="preDownloadNum" value="50"`,
+		`<int name="clickActionTopLeft" value="2"`,
+		`<int name="clickActionTopCenter" value="2"`,
+		`<int name="clickActionTopRight" value="1"`,
+		`<int name="clickActionMiddleLeft" value="2"`,
+		`<int name="clickActionMiddleCenter" value="0"`,
+		`<int name="clickActionMiddleRight" value="1"`,
+		`<int name="clickActionBottomLeft" value="2"`,
+		`<int name="clickActionBottomCenter" value="1"`,
+		`<int name="clickActionBottomRight" value="1"`,
+	}
+	for _, want := range mustContain {
+		if !strings.Contains(outXML, want) {
+			t.Errorf("config.xml missing %s\nfull xml:\n%s", want, outXML)
+		}
+	}
+}
+
+func TestConfigXMLMissingKeysKeepDefaults(t *testing.T) {
+	s, _ := openTestStore(t)
+	// Pre-populate settings that are omitted from the incoming config.xml.
+	if err := s.SetSetting("enableReadRecord", "false"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSetting("syncBookProgress", "false"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSetting("webDavDir", "my-custom-dir"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Incoming config.xml omits enableReadRecord, syncBookProgress, and webDavDir.
+	xmlIn := []byte(`<?xml version='1.0' encoding='utf-8' ?><map><string name="web_dav_account">bob</string></map>`)
+	parsed, err := backup.Parse(makeZip(t, map[string][]byte{"config.xml": xmlIn}))
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{
+		DeviceID:    "dev-1",
+		SnapshotDir: filepath.Join(t.TempDir(), "backups"),
+	}); err != nil {
+		t.Fatalf("Restore failed: %v", err)
+	}
+
+	if got, _, _ := s.Setting("web_dav_account"); got != "bob" {
+		t.Fatalf("expected present key web_dav_account=bob, got %q", got)
+	}
+	for k, want := range map[string]string{
+		"enableReadRecord": "false",
+		"syncBookProgress": "false",
+		"webDavDir":        "my-custom-dir",
+	} {
+		if got, _, _ := s.Setting(k); got != want {
+			t.Errorf("omitted key %s was reset to %q, want %q", k, got, want)
+		}
+	}
+}
+
+func TestRestoreSameNameAuthorDifferentURL(t *testing.T) {
+	s, _ := openTestStore(t)
+	if err := s.SaveBook(&model.Book{
+		URL: "http://127.0.0.1:8080/old-book-url", Name: "同名之书", Author: "同作者",
+		Type: model.BookText, DurChapterIndex: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := backup.Parse(makeZip(t, map[string][]byte{
+		"bookshelf.json": []byte(`[{"bookUrl":"http://127.0.0.1:8080/new-book-url","name":"同名之书","author":"同作者","type":0,"durChapterIndex":7}]`),
+	}))
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{
+		DeviceID:    "dev-1",
+		SnapshotDir: filepath.Join(t.TempDir(), "backups"),
+	}); err != nil {
+		t.Fatalf("Restore must handle same (name,author) different URL without constraint error: %v", err)
+	}
+	got, err := s.Book("http://127.0.0.1:8080/new-book-url")
+	if err != nil || got == nil || got.DurChapterIndex != 7 {
+		t.Fatalf("expected new URL book with index 7, got %+v err=%v", got, err)
+	}
+}
+
+func TestRestoreIgnoreOptions(t *testing.T) {
+	s, _ := openTestStore(t)
+	files := sampleAndroidBackupFiles()
+	parsed, err := backup.Parse(makeZip(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{
+		DeviceID:    "dev-1",
+		SnapshotDir: filepath.Join(t.TempDir(), "backups"),
+		Ignore: backup.IgnoreOptions{
+			ReadingConfig: true,
+			ThemeMode:     true,
+			ThemeConfig:   true,
+			CoverConfig:   true,
+			ThreadCount:   true,
+			LocalBooks:    true,
+		},
+	}); err != nil {
+		t.Fatalf("Restore with ignore options failed: %v", err)
+	}
+
+	// Build back and confirm ignored passthrough files were not written.
+	outData, err := backup.Build(s, backup.BuildOptions{DeviceID: "dev-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := readZipEntries(t, outData)
+	for _, skipped := range []string{"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json"} {
+		if _, exists := entries[skipped]; exists {
+			t.Errorf("ignored %s should not have been restored", skipped)
+		}
+	}
+	if got, _ := s.Book("content://local/demo.txt"); got != nil {
+		t.Errorf("ignored local book should not have been restored")
+	}
+	outXML := string(entries["config.xml"])
+	if strings.Contains(outXML, `name="themeMode"`) {
+		t.Errorf("ignored themeMode should not have been restored: %s", outXML)
+	}
+	if strings.Contains(outXML, `name="threadCount"`) {
+		t.Errorf("ignored threadCount should not have been restored: %s", outXML)
 	}
 }
