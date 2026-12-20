@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -17,8 +14,6 @@ import (
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
-
-const maxReplaceImportBytes = 16 << 20
 
 func (a *App) openReplaceImport(text string) {
 	a.replace.closeDialogs()
@@ -80,11 +75,7 @@ func (a *App) parseReplaceImport() {
 
 	go func() {
 		defer cancel()
-		body := raw
-		var err error
-		if isReplaceImportURL(raw) {
-			body, err = fetchReplaceImport(ctx, raw)
-		}
+		body, err := resolveImportContent(ctx, raw, importKindReplaceRule)
 		var (
 			rules   []*model.ReplaceRule
 			skipped int
@@ -157,43 +148,6 @@ func (a *App) parseReplaceImport() {
 			}
 		})
 	}()
-}
-
-func isReplaceImportURL(s string) bool {
-	if strings.ContainsAny(s, "\r\n\t ") {
-		return false
-	}
-	u, err := url.ParseRequestURI(s)
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
-}
-
-func fetchReplaceImport(ctx context.Context, address string) (string, error) {
-	address = strings.TrimSuffix(address, "#requestWithoutUA")
-	if !isReplaceImportURL(address) {
-		return "", fmt.Errorf("网址格式无效")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Accept", "application/json, text/plain;q=0.9, */*;q=0.8")
-	req.Header.Set("User-Agent", "Legado")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("服务器返回 HTTP %d", resp.StatusCode)
-	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxReplaceImportBytes+1))
-	if err != nil {
-		return "", err
-	}
-	if len(b) > maxReplaceImportBytes {
-		return "", fmt.Errorf("导入内容超过 16 MB")
-	}
-	return string(b), nil
 }
 
 func (a *App) selectedReplaceImportRules() []*model.ReplaceRule {

@@ -19,6 +19,7 @@ import (
 	_ "legado-mygo/platform/cleartext"
 	"legado-mygo/platform/fonts"
 	platHost "legado-mygo/platform/host"
+	"legado-mygo/platform/qrscan"
 	"legado-mygo/platform/webfetch"
 )
 
@@ -104,7 +105,15 @@ func main() {
 				}
 				return "由系统凭据服务加密保管（不写入数据库）"
 			},
-			OpenURL: mygo.Shell.OpenExternal,
+			OpenURL:       mygo.Shell.OpenExternal,
+			CanScanCamera: qrscan.Supported(),
+			OpenQRScanner: func(onCode func(string)) (appui.QRScanner, error) {
+				s, err := qrscan.Open(win, onCode)
+				if err != nil {
+					return nil, err
+				}
+				return s, nil
+			},
 			OpenLoginPage: func(ctx context.Context, w *source.WebLogin, ev appui.LoginPageEvents) (appui.LoginPage, error) {
 				p, err := webfetch.OpenLogin(ctx, win, webfetch.LoginOptions{
 					SourceURL:    w.SourceURL,

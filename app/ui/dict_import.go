@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -19,8 +16,6 @@ import (
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
-
-const maxDictImportBytes = 16 << 20
 
 type dictImportItem struct {
 	rule     *model.DictRule
@@ -111,11 +106,7 @@ func (a *App) parseDictImport() {
 	st.importItems.Set(nil)
 	go func() {
 		defer cancel()
-		body := raw
-		var err error
-		if isDictImportURL(raw) {
-			body, err = fetchDictImport(ctx, raw)
-		}
+		body, err := resolveImportContent(ctx, raw, importKindDictRule)
 		var rules []*model.DictRule
 		var skipped int
 		if err == nil {
@@ -185,43 +176,6 @@ func (a *App) parseDictImport() {
 			}
 		})
 	}()
-}
-
-func isDictImportURL(s string) bool {
-	if strings.ContainsAny(s, "\r\n\t ") {
-		return false
-	}
-	u, err := url.ParseRequestURI(s)
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
-}
-
-func fetchDictImport(ctx context.Context, address string) (string, error) {
-	address = strings.TrimSuffix(address, "#requestWithoutUA")
-	if !isDictImportURL(address) {
-		return "", fmt.Errorf("网址格式无效")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Accept", "application/json, text/plain;q=0.9, */*;q=0.8")
-	req.Header.Set("User-Agent", "Legado")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("服务器返回 HTTP %d", resp.StatusCode)
-	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxDictImportBytes+1))
-	if err != nil {
-		return "", err
-	}
-	if len(b) > maxDictImportBytes {
-		return "", fmt.Errorf("导入内容超过 16 MB")
-	}
-	return string(b), nil
 }
 
 func dictRuleSame(a, b *model.DictRule) bool {

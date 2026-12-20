@@ -44,6 +44,7 @@ const (
 	ScreenDetail
 	ScreenReader
 	ScreenWebLogin
+	ScreenQRScan
 	ScreenReadRecords
 	ScreenSourceDebug
 	ScreenCache
@@ -75,6 +76,11 @@ type Config struct {
 	OpenBrowserPage func(context.Context, BrowserPageOptions, LoginPageEvents) (BrowserPage, error)
 	// OpenURL shows an address in the system's browser.
 	OpenURL func(url string) error
+	// CanScanCamera reports whether live QR scanning is available on this platform.
+	CanScanCamera bool
+	// OpenQRScanner opens a live camera preview and calls onCode for each QR code.
+	// It is called on the UI thread; nil turns live camera scanning off.
+	OpenQRScanner func(onCode func(text string)) (QRScanner, error)
 }
 
 // App holds all reactive UI state and coordinates background engine operations.
@@ -106,11 +112,11 @@ type App struct {
 	// Sources
 	sources       *myui.Signal[[]*model.BookSource]
 	sourceFilter  *myui.Signal[string]
-	pasteOpen     *myui.Signal[bool]
-	pasteText     *myui.Signal[string]
 	sourcesStatus *myui.Signal[string]
 	sourceManage  *sourceListState
 	sourceDebug   *sourceDebugState
+	sourceImport  *sourceImportState
+	qrScan        *qrScanState
 
 	// Search
 	searchQuery       *myui.Signal[string]
@@ -227,11 +233,11 @@ func New(cfg Config) *App {
 		shelfReveal:            myui.NewSignal(""),
 		sources:                myui.NewSignalFunc([]*model.BookSource(nil), nil),
 		sourceFilter:           myui.NewSignal(""),
-		pasteOpen:              myui.NewSignal(false),
-		pasteText:              myui.NewSignal(""),
 		sourcesStatus:          myui.NewSignal(""),
 		sourceManage:           newSourceListState(cfg.Store),
 		sourceDebug:            newSourceDebugState(),
+		sourceImport:           newSourceImportState(),
+		qrScan:                 newQRScanState(),
 		searchQuery:            myui.NewSignal(""),
 		searchResults:          myui.NewSignalFunc([]*model.SearchBook(nil), nil),
 		searchBusy:             myui.NewSignal(false),
@@ -370,6 +376,11 @@ func (a *App) SaveOnClose() {
 	}
 	if a.download != nil {
 		a.download.Close()
+	}
+	if a.qrScan != nil {
+		if session := a.qrScan.active(); session != nil {
+			session.close()
+		}
 	}
 }
 
@@ -567,6 +578,8 @@ func (a *App) View() {
 				a.detailView()
 			case ScreenWebLogin:
 				a.webLoginView()
+			case ScreenQRScan:
+				a.qrScanView()
 			case ScreenCache:
 				a.cache.screenView()
 			case ScreenReadRecords:

@@ -2,8 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"os"
-	"strings"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
@@ -55,52 +53,6 @@ func (a *App) ImportSourcesJSON(raw string) (imported, unsupported int, err erro
 	return imported, unsupported, err
 }
 
-func (a *App) pickSourceFiles() {
-	go func() {
-		paths, err := a.cfg.PickFiles("选择书源 JSON 文件", []string{"json", "txt"})
-		if err != nil {
-			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
-				a.Toast("无法打开文件选择器："+err.Error(), true)
-			}
-			return
-		}
-		if len(paths) == 0 {
-			return
-		}
-		var total, unsup int
-		var errs []string
-		for _, p := range paths {
-			b, rerr := os.ReadFile(p)
-			if rerr != nil {
-				errs = append(errs, rerr.Error())
-				continue
-			}
-			n, u, ierr := a.importSourcesToStore(string(b))
-			if ierr != nil {
-				errs = append(errs, ierr.Error())
-				continue
-			}
-			total += n
-			unsup += u
-		}
-		a.post(func() {
-			a.reloadSources()
-			if total > 0 {
-				msg := fmt.Sprintf("已导入 %d 个书源", total)
-				if unsup > 0 {
-					msg += fmt.Sprintf("（其中 %d 个为不支持类型，不参与搜索）", unsup)
-				}
-				a.sourcesStatus.Set(msg)
-				a.Toast(msg, false)
-			} else if len(errs) > 0 {
-				msg := "导入书源失败：" + errs[0]
-				a.sourcesStatus.Set(msg)
-				a.Toast(msg, true)
-			}
-		})
-	}()
-}
-
 func (a *App) sourcesView() {
 	narrow := narrowList()
 	filtered := myui.NewMemoFunc(a.filteredSources, nil)
@@ -149,12 +101,19 @@ func (a *App) sourcesView() {
 				return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(all))
 			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			myui.Spacer()
-			myui.Button("粘贴导入").OnClick(func() {
-				a.pasteText.Set("")
-				a.pasteOpen.Set(true)
+			myui.PrimaryButton("导入书源").Label("导入书源").OnClick(func() {
+				a.openSourceImport("")
 			})
-			myui.PrimaryButton("从文件导入").OnClick(func() {
+			myui.Button("从文件导入").Label("从文件导入书源").OnClick(func() {
 				a.pickSourceFiles()
+			})
+			myui.Button("二维码导入").Label(func() string {
+				if a.canScanCamera() {
+					return "扫描二维码导入书源"
+				}
+				return "从图片识别二维码导入书源"
+			}).OnClick(func() {
+				a.startSourceQRImport()
 			})
 		})
 
@@ -179,13 +138,14 @@ func (a *App) sourcesView() {
 			).Children(func() {
 				myui.Show(func() bool { return len(a.sources.Get()) == 0 }, func() {
 					myui.Text("还没有书源").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-					myui.Text("支持导入安卓 Legado 格式的 JSON 文件，或直接粘贴 JSON 文本。").Style(
+					myui.Text("支持导入安卓 Legado 格式的 JSON 文件、网址、JSON 文本或二维码。").Style(
 						s.FontSize(13),
 						s.TextColor(s.Palette.TextMuted),
 					)
-					myui.Row().Style(s.Gap(8)).Children(func() {
-						myui.PrimaryButton("从文件导入").OnClick(func() { a.pickSourceFiles() })
-						myui.Button("粘贴导入").OnClick(func() { a.pasteText.Set(""); a.pasteOpen.Set(true) })
+					myui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+						myui.PrimaryButton("导入书源").OnClick(func() { a.openSourceImport("") })
+						myui.Button("从文件导入").OnClick(func() { a.pickSourceFiles() })
+						myui.Button("二维码导入").OnClick(func() { a.startSourceQRImport() })
 					})
 				}, func() {
 					myui.Text("没有匹配的书源").Style(s.FontSize(16), s.FontWeight(s.Semibold))
@@ -204,38 +164,7 @@ func (a *App) sourcesView() {
 		})
 	})
 
-	// Paste JSON modal dialog
-	keyboardDialog(a.pasteOpen, func(panel myui.Element) {
-		panel.Label("粘贴导入书源").Style(s.Width(520), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("粘贴书源 JSON").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text("支持单个书源 JSON 对象或数组，未知字段将原样保留。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-		myui.TextArea(a.pasteText).
-			Placeholder(`[{"bookSourceName": "...", "bookSourceUrl": "..."}]`).
-			Lines(6, 12).
-			Label("书源 JSON 内容").
-			Style(s.Width(s.Fill))
-		myui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() {
-				a.pasteOpen.Set(false)
-			})
-			myui.PrimaryButton("确认导入").OnClick(func() {
-				raw := strings.TrimSpace(a.pasteText.Peek())
-				n, unsup, err := a.ImportSourcesJSON(raw)
-				if err != nil {
-					a.Toast(err.Error(), true)
-					return
-				}
-				msg := fmt.Sprintf("已导入 %d 个书源", n)
-				if unsup > 0 {
-					msg += fmt.Sprintf("（其中 %d 个为不支持类型）", unsup)
-				}
-				a.sourcesStatus.Set(msg)
-				a.pasteOpen.Set(false)
-				a.Toast(msg, false)
-			})
-		})
-	})
-
+	a.sourceImportDialog()
 	a.sourceManageDialogs()
 }
 

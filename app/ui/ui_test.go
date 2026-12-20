@@ -236,14 +236,27 @@ func TestSourceImportPasteFileAndToggle(t *testing.T) {
 	}
 
 	// 1. Paste JSON import (1 text source + 1 unsupported audio source)
-	if err := tt.Click("粘贴导入"); err != nil {
+	if err := tt.Click("导入书源"); err != nil {
 		t.Fatal(err)
 	}
-	app.pasteText.Set(makeTestSourceJSON("http://127.0.0.1:18888"))
+	app.sourceImport.text.Set(makeTestSourceJSON("http://127.0.0.1:18888"))
 	tt.Frame()
-	if err := tt.Click("确认导入"); err != nil {
+	if err := tt.Click("解析预览"); err != nil {
 		t.Fatal(err)
 	}
+	waitUntil(t, tt, 3*time.Second, "paste preview", func() bool {
+		return tt.HasText("新增 2 · 更新 0 · 已有 0 · 跳过无效 0")
+	})
+	if err := tt.Click("确认导入选中的书源"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 3*time.Second, "paste sources imported", func() bool {
+		if app.sourceImport.open.Peek() {
+			return false
+		}
+		searchable, err := db.SearchableSources()
+		return err == nil && len(searchable) == 1
+	})
 	if !tt.HasText("本地测试书源") || !tt.HasText("测试有声书源") || !tt.HasText("不支持：") {
 		t.Fatalf("expected both sources with unsupported badge: %q", tt.Texts())
 	}
@@ -267,12 +280,22 @@ func TestSourceImportPasteFileAndToggle(t *testing.T) {
 		t.Fatalf("expected source to be disabled in SQLite, got %+v", src)
 	}
 
-	// 3. File import via PickFiles
+	// 3. File import via PickFiles enters the preview before saving.
 	if err := tt.Click("从文件导入"); err != nil {
 		t.Fatal(err)
 	}
+	waitUntil(t, tt, 3*time.Second, "file preview", func() bool {
+		return tt.HasText("新增 1 · 更新 0 · 已有 0 · 跳过无效 0") && tt.HasText("文件导入源")
+	})
+	if err := tt.Click("确认导入选中的书源"); err != nil {
+		t.Fatal(err)
+	}
 	waitUntil(t, tt, 3*time.Second, "file source imported", func() bool {
-		return tt.HasText("文件导入源")
+		if app.sourceImport.open.Peek() {
+			return false
+		}
+		src, _ := db.Source("http://127.0.0.1:9999")
+		return src != nil && tt.HasText("文件导入源")
 	})
 
 	assertCleanTester(t, tt)
