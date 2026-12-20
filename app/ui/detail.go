@@ -279,6 +279,11 @@ func (a *App) detailView() {
 				if cur := a.detailBook.Peek(); cur != nil {
 					a.openReader(cur, a.detailChapters.Peek(), ch.Index, 0, a.detailInShelf.Peek())
 				}
+			}, b, func(bm *model.Bookmark) {
+				if cur := a.detailBook.Peek(); cur != nil {
+					a.openReader(cur, a.detailChapters.Peek(), bm.ChapterIndex, bm.ChapterPos, a.detailInShelf.Peek())
+					a.reader.jumpToBookmark(bm)
+				}
 			})
 		}, func() {
 			myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {

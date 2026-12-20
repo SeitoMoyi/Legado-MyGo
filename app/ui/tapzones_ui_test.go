@@ -111,6 +111,20 @@ func TestTapZoneActionsDispatch(t *testing.T) {
 	assertCleanTester(t, tt)
 }
 
+func TestTapZoneBookmarkActionOpensDialog(t *testing.T) {
+	app, tt := openDesktopReader(t)
+	actions := defaultClickActions()
+	actions[0] = clickActionBookmark
+	app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ClickActions = actions; return p })
+	settle(tt)
+	tt.ClickAt(tapPointForZone(0, 1040, 740))
+	waitUntil(t, tt, 2*time.Second, "bookmark dialog from tap zone", func() bool {
+		return tt.HasText("新建书签") && app.bookmarks.dialogOpen.Peek()
+	})
+	click(t, tt, "取消")
+	assertCleanTester(t, tt)
+}
+
 func TestTapZoneGridTapsAllNineRegionsInScrollMode(t *testing.T) {
 	app, tt := openScrollReader(t)
 	rs := app.reader
@@ -242,7 +256,7 @@ func TestTapZoneSafeAreaAndDialogs(t *testing.T) {
 		if err := tt.Click("点击区域:左上"); err != nil {
 			t.Fatal(err)
 		}
-		if tt.HasText("朗读") || tt.HasText("书签") {
+		if tt.HasText("朗读") || tt.HasText("搜索内容") || tt.HasText("同步") {
 			t.Fatalf("unsupported actions shown: %q", tt.Texts())
 		}
 		if err := tt.Click("操作:目录"); err != nil {

@@ -53,6 +53,13 @@ type readerState struct {
 	loadCancel context.CancelFunc
 	loadRun    uint64
 	content    *readerContentState
+
+	// Text selection in the reading surface.
+	sel *selectionState
+
+	// A bookmark whose quoted text should refine its place once the chapter
+	// text has been processed and laid out again.
+	pendingBookmark *model.Bookmark
 }
 
 func newReaderState(app *App) *readerState {
@@ -75,6 +82,7 @@ func newReaderState(app *App) *readerState {
 		layoutVer:   myui.NewSignal(0),
 		scrollState: myui.NewScrollState(),
 		content:     newReaderContentState(app),
+		sel:         newSelectionState(),
 	}
 }
 
@@ -129,6 +137,7 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.showTOC.Set(false)
 	rs.showConfig.Set(false)
 	rs.pendingEndOfChapter = false
+	rs.pendingBookmark = nil
 	a.screen.Set(ScreenReader)
 	a.readTime.enter(bookCopy.Name)
 	rs.loadChapter(idx, pos, false)
@@ -186,6 +195,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	}
 	rs.loadRun++
 	run := rs.loadRun
+	rs.clearSelection()
 	rs.chapterIdx.Set(idx)
 	rs.charPos.Set(pos)
 	rs.pageIdx.Set(0)
@@ -374,6 +384,12 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		rs.layoutVer.Update(func(v int) int { return v + 1 })
 		return
 	}
+	if bm := rs.pendingBookmark; bm != nil && rs.chapterIdx.Peek() == bm.ChapterIndex && rs.chapterBody.Peek() != "" {
+		rs.pendingBookmark = nil
+		pos := resolveBookmarkPos(rs.chapterBody.Peek(), bm.BookText, bm.ChapterPos)
+		rs.charPos.Set(pos)
+		rs.persistProgress()
+	}
 	if rs.pendingEndOfChapter && len(lay.Pages) > 0 {
 		rs.pendingEndOfChapter = false
 		last := len(lay.Pages) - 1
@@ -396,6 +412,10 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 
 func (rs *readerState) turnPage(delta int) {
 	rs.noteReaderInput()
+	if rs.sel.active.Peek() {
+		rs.clearSelection()
+		return
+	}
 	lay := rs.currentLayout()
 	if lay == nil || len(lay.Pages) == 0 {
 		return
@@ -467,6 +487,7 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 }
 
 func (rs *readerState) closeReader() {
+	rs.clearSelection()
 	if rs.loadCancel != nil {
 		rs.loadCancel()
 		rs.loadCancel = nil
@@ -564,6 +585,10 @@ func (a *App) readerView() {
 	})
 	myui.Shortcut(0, myui.KeyEscape, func() {
 		rs.noteReaderInput()
+		if rs.sel.active.Peek() {
+			rs.clearSelection()
+			return
+		}
 		if a.replace.closeDialogs() {
 			return
 		}
@@ -576,6 +601,18 @@ func (a *App) readerView() {
 			rs.showMenu.Set(false)
 		default:
 			rs.closeReader()
+		}
+	})
+	myui.Shortcut(0, myui.KeyBack, func() {
+		if rs.sel.active.Peek() {
+			rs.clearSelection()
+		}
+	})
+	myui.Shortcut(myui.Cmd, myui.KeyC, func() {
+		if rs.sel.active.Peek() {
+			if text := rs.selectionText(); text != "" {
+				a.cfg.Clipboard(text)
+			}
 		}
 	})
 	myui.Show(func() bool {
@@ -636,6 +673,9 @@ func (a *App) readerView() {
 				rs.showTOC.Set(false)
 				rs.showMenu.Set(false)
 				rs.loadChapter(ch.Index, 0, false)
+			}, rs.book.Peek(), func(bm *model.Bookmark) {
+				rs.showMenu.Set(false)
+				rs.jumpToBookmark(bm)
 			})
 		}, func() {
 			// Body surface
@@ -668,6 +708,12 @@ func (a *App) readerView() {
 			// Top & Bottom Menu Overlays
 			myui.Show(rs.showMenu, func() {
 				a.readerOverlaysView()
+			})
+
+			myui.Show(func() bool {
+				return rs.sel.active.Get() && !rs.showTOC.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
+			}, func() {
+				a.readerSelectionOverlay()
 			})
 		})
 	})
@@ -724,16 +770,26 @@ func (a *App) readerPagedSurface() {
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).OnPointer(func(e myui.PointerEvent) {
+		prefs := a.prefs.Peek()
+		viewH := c.Size().Peek().Height
 		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
 			rs.noteReaderInput()
 		}
 		switch e.Kind {
 		case myui.PointerPress:
 			downX, downY = e.X, e.Y
+			rs.selectionPointerDown(c, e, prefs, viewH)
+		case myui.PointerMove:
+			rs.selectionPointerMove(e, prefs, true)
+		case myui.PointerCancel:
+			rs.selectionPointerCancel()
 		case myui.PointerRelease:
 			if rs.showMenu.Peek() {
 				rs.showMenu.Set(false)
 				rs.showConfig.Set(false)
+				return
+			}
+			if rs.selectionPointerUp(prefs, viewH) {
 				return
 			}
 			if e.Button != 0 {
@@ -818,6 +874,8 @@ func (a *App) readerScrollSurface() {
 	})
 
 	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnPointer(func(e myui.PointerEvent) {
+		prefs := a.prefs.Peek()
+		viewH := c.Size().Peek().Height
 		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
 			rs.noteReaderInput()
 		}
@@ -826,16 +884,22 @@ func (a *App) readerScrollSurface() {
 			downX, downY = e.X, e.Y
 			downScrollY = rs.scrollState.Y()
 			dragged = false
+			rs.selectionPointerDown(c, e, prefs, viewH)
 		case myui.PointerMove:
 			if math.Hypot(float64(e.X-downX), float64(e.Y-downY)) >= 10 {
 				dragged = true
 			}
+			rs.selectionPointerMove(e, prefs, false)
 		case myui.PointerCancel:
 			dragged = true
+			rs.selectionPointerCancel()
 		case myui.PointerRelease:
 			if rs.showMenu.Peek() {
 				rs.showMenu.Set(false)
 				rs.showConfig.Set(false)
+				return
+			}
+			if rs.selectionPointerUp(prefs, viewH) {
 				return
 			}
 			if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
@@ -1035,11 +1099,17 @@ func (a *App) readerOverlaysView() {
 		})
 
 		// Primary action buttons
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 			myui.Button("目录").OnClick(func() {
 				rs.noteReaderInput()
 				rs.showTOC.Set(true)
-			}).Style(s.Grow(1))
+			}).Style(s.Grow(1), s.MinWidth(60))
+
+			myui.Button("书签").Label("添加书签").OnClick(func() {
+				rs.noteReaderInput()
+				rs.showMenu.Set(false)
+				a.openBookmarkEditorAt(rs.charPos.Peek(), "")
+			}).Style(s.Grow(1), s.MinWidth(60))
 
 			myui.Button(func() string {
 				if a.prefs.Get().ScrollMode {
@@ -1052,7 +1122,7 @@ func (a *App) readerOverlaysView() {
 					p.ScrollMode = !p.ScrollMode
 					return p
 				})
-			}).Style(s.Grow(1))
+			}).Style(s.Grow(1), s.MinWidth(88))
 
 			myui.Button(func() string {
 				if rs.showConfig.Get() {
@@ -1062,7 +1132,7 @@ func (a *App) readerOverlaysView() {
 			}).OnClick(func() {
 				rs.noteReaderInput()
 				rs.showConfig.Update(func(v bool) bool { return !v })
-			}).Style(s.Grow(1))
+			}).Style(s.Grow(1), s.MinWidth(72))
 		})
 	})
 }

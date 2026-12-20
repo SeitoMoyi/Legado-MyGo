@@ -39,6 +39,15 @@ type Line struct {
 	EndUTF16   int
 	ParaFirst  bool
 	ParaLast   bool
+
+	// Paragraph mapping for hit testing and selection. ParaRuneStart is the
+	// chapter rune offset of the paragraph's first rune (before any stripped
+	// leading spaces), LeadRunes how many of those were not shaped, and
+	// ParaRuneEnd the rune offset after the paragraph's last rune. Title lines
+	// have ParaRuneStart -1.
+	ParaRuneStart int
+	ParaRuneEnd   int
+	LeadRunes     int
 }
 
 // Page is one screenful of lines in paginated mode.
@@ -60,6 +69,10 @@ type ChapterLayout struct {
 	TotalHeight float32
 	TotalRunes  int
 	TotalUTF16  int
+
+	// u16AtRune maps a chapter rune index to its UTF-16 offset. It has one
+	// entry per rune plus the total, so u16AtRune[r] is the offset before rune r.
+	u16AtRune []int
 }
 
 // UTF16Len returns the number of UTF-16 code units in str.
@@ -124,12 +137,18 @@ func Layout(title, body string, c Config) *ChapterLayout {
 	body = strings.ReplaceAll(body, "\r\n", "\n")
 	body = strings.ReplaceAll(body, "\r", "\n")
 
+	bodyRunes := []rune(body)
+	u16AtRune := make([]int, len(bodyRunes)+1)
+	for i, r := range bodyRunes {
+		u16AtRune[i+1] = u16AtRune[i] + utf16.RuneLen(r)
+	}
 	out := &ChapterLayout{
 		Title:      strings.TrimSpace(title),
 		Body:       body,
 		Config:     c,
-		TotalRunes: len([]rune(body)),
-		TotalUTF16: UTF16Len(body),
+		TotalRunes: len(bodyRunes),
+		TotalUTF16: u16AtRune[len(bodyRunes)],
+		u16AtRune:  u16AtRune,
 	}
 
 	var curPage Page
@@ -171,12 +190,13 @@ func Layout(title, body string, c Config) *ChapterLayout {
 		for i := range tl.Lines {
 			l := &tl.Lines[i]
 			pushLine(Line{
-				Layout:    tl,
-				LineIndex: i,
-				Height:    l.Height,
-				IsTitle:   true,
-				ParaFirst: i == 0,
-				ParaLast:  i == len(tl.Lines)-1,
+				Layout:        tl,
+				LineIndex:     i,
+				Height:        l.Height,
+				IsTitle:       true,
+				ParaFirst:     i == 0,
+				ParaLast:      i == len(tl.Lines)-1,
+				ParaRuneStart: -1,
 			})
 		}
 		titleGap := c.FontSize * 0.9
@@ -230,15 +250,18 @@ func Layout(title, body string, c Config) *ChapterLayout {
 					sR = 0
 				}
 				pushLine(Line{
-					Layout:     layout,
-					LineIndex:  i,
-					Height:     l.Height,
-					StartRune:  runeOff + sR,
-					EndRune:    runeOff + eR,
-					StartUTF16: utf16Off + u16Prefix[sR],
-					EndUTF16:   utf16Off + u16Prefix[eR],
-					ParaFirst:  i == 0,
-					ParaLast:   i == len(layout.Lines)-1,
+					Layout:        layout,
+					LineIndex:     i,
+					Height:        l.Height,
+					StartRune:     runeOff + sR,
+					EndRune:       runeOff + eR,
+					StartUTF16:    utf16Off + u16Prefix[sR],
+					EndUTF16:      utf16Off + u16Prefix[eR],
+					ParaFirst:     i == 0,
+					ParaLast:      i == len(layout.Lines)-1,
+					ParaRuneStart: runeOff,
+					ParaRuneEnd:   runeOff + len(pRunes),
+					LeadRunes:     lead,
 				})
 			}
 			if pIdx < len(paras)-1 {

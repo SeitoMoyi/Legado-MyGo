@@ -169,6 +169,10 @@ type App struct {
 	fonts    *fontState
 	// Replacement rules and their management screen.
 	replace *replaceState
+	// Bookmarks and their dialogs/screens.
+	bookmarks *bookmarkState
+	// Dictionary rules and the dictionary dialog.
+	dictRules *dictState
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -243,6 +247,10 @@ func New(cfg Config) *App {
 	}
 	a.fonts.startOnLaunch()
 	a.replace = newReplaceState(a)
+	a.bookmarks = newBookmarkState()
+	a.dictRules = newDictState()
+	a.seedDictRulesOnce()
+	a.reloadDictRules()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -382,6 +390,11 @@ func (a *App) View() {
 				if c.Size().Get().Width < 720 {
 					bottom = 82
 				}
+				// Keep toasts above the reader's bottom menu so they do
+				// not cover its buttons.
+				if c.Size().Get().Width >= 720 && a.screen.Get() == ScreenReader && a.reader != nil && a.reader.showMenu.Get() {
+					bottom = max(bottom, 150)
+				}
 				return s.Bottom(bottom)
 			}),
 			s.Gap(8),
@@ -422,6 +435,8 @@ func (a *App) View() {
 	a.viewTapZoneDialog()
 	a.viewReaderFontDialogs()
 	a.replaceDialogs()
+	a.bookmarkDialogView()
+	a.dictDialogs()
 }
 
 func (a *App) mainShellView() {

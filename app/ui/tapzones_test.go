@@ -58,7 +58,7 @@ func TestReadingTapZoneUsesSafeArea(t *testing.T) {
 }
 
 func TestClickActionMenuOnlyOffersImplementedFeatures(t *testing.T) {
-	for _, disabled := range []string{"朗读", "书签", "搜索内容", "同步"} {
+	for _, disabled := range []string{"朗读", "搜索内容", "同步"} {
 		for _, def := range clickActionDefs {
 			if def.Label == disabled {
 				t.Fatalf("unsupported action %q is offered", disabled)
@@ -71,7 +71,10 @@ func TestClickActionMenuOnlyOffersImplementedFeatures(t *testing.T) {
 	if got := clickActionName(clickActionRefresh); got != "刷新本章" {
 		t.Fatalf("refresh action = %q", got)
 	}
-	if got := clickActionName(7); got != "不支持的操作" {
+	if got := clickActionName(clickActionBookmark); got != "添加书签" {
+		t.Fatalf("bookmark action name = %q", got)
+	}
+	if got := clickActionName(6); got != "不支持的操作" {
 		t.Fatalf("unknown action name = %q", got)
 	}
 }

@@ -14,6 +14,7 @@ const (
 	clickActionPrevPage    = 2
 	clickActionNextChapter = 3
 	clickActionPrevChapter = 4
+	clickActionBookmark    = 7 // Android ReadView.kt: add bookmark
 	clickActionReplace     = 9
 	clickActionChapterList = 10
 	clickActionRefresh     = 100 // not Android's, whose numbers go on from 13
@@ -33,6 +34,7 @@ var clickActionDefs = [...]clickActionDef{
 	{clickActionPrevPage, "上一页"},
 	{clickActionNextChapter, "下一章"},
 	{clickActionPrevChapter, "上一章"},
+	{clickActionBookmark, "添加书签"},
 	{clickActionChapterList, "目录"},
 	{clickActionReplace, "切换替换净化"},
 	{clickActionRefresh, "刷新本章"},
@@ -230,6 +232,8 @@ func (rs *readerState) runClickAction(action int, scrollViewH float32) {
 		rs.nextChapter()
 	case clickActionPrevChapter:
 		rs.prevChapter(false)
+	case clickActionBookmark:
+		rs.app.openBookmarkEditorAt(rs.charPos.Peek(), "")
 	case clickActionChapterList:
 		rs.showMenu.Set(false)
 		rs.showTOC.Set(true)

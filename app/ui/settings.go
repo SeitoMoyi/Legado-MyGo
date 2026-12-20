@@ -12,6 +12,14 @@ func (a *App) settingsView() {
 		a.replaceManageView()
 		return
 	}
+	if a.bookmarks.manageOpen.Get() {
+		a.allBookmarksView()
+		return
+	}
+	if a.dictRules.manageOpen.Get() {
+		a.dictRuleManageView()
+		return
+	}
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Header
 		myui.Row().Style(
@@ -67,6 +75,22 @@ func (a *App) settingsView() {
 					}).Style(s.FontSize(14))
 					myui.Button("替换净化").Label("打开替换净化管理").OnClick(func() {
 						a.openReplaceManage()
+					})
+				})
+				myui.Divider()
+				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(10)).Children(func() {
+					myui.Text("全部书签 · 跨书搜索与导出").Style(s.FontSize(14))
+					myui.Button("全部书签").Label("打开全部书签").OnClick(func() {
+						a.openAllBookmarks()
+					})
+				})
+				myui.Divider()
+				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(10)).Children(func() {
+					myui.Text(func() string {
+						return fmt.Sprintf("字典 · %d 条规则", len(a.dictRules.rules.Get()))
+					}).Style(s.FontSize(14))
+					myui.Button("字典规则").Label("打开字典规则管理").OnClick(func() {
+						a.openDictManage()
 					})
 				})
 			})

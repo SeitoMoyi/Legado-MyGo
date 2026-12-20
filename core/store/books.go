@@ -91,15 +91,30 @@ func saveBook(tx *sql.Tx, b *model.Book) error {
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
+	var oldName, oldAuthor string
+	err = tx.QueryRow("SELECT name, author FROM books WHERE url = ?", b.URL).Scan(&oldName, &oldAuthor)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
 	cols := bookArgs(b)
 	_, err = tx.Exec(upsert("books", "url", cols), values(cols)...)
-	return err
+	if err != nil {
+		return err
+	}
+	if oldName != "" || oldAuthor != "" {
+		return RenameBookmarks(tx, oldName, oldAuthor, b.Name, b.Author)
+	}
+	return nil
 }
 
 // SwitchBook puts b with its chapters in the place of the book at oldURL, all
 // or nothing. The text kept of the old book goes with it.
 func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapter) error {
 	return s.tx(func(tx *sql.Tx) error {
+		var oldName, oldAuthor string
+		if err := tx.QueryRow("SELECT name, author FROM books WHERE url = ?", oldURL).Scan(&oldName, &oldAuthor); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 		if b.URL != oldURL {
 			var n int
 			if err := tx.QueryRow("SELECT count(*) FROM books WHERE url = ?", b.URL).Scan(&n); err != nil {
@@ -115,6 +130,9 @@ func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapt
 		if err := saveBook(tx, b); err != nil {
 			return err
 		}
+		if err := RenameBookmarks(tx, oldName, oldAuthor, b.Name, b.Author); err != nil {
+			return err
+		}
 		return replaceChapters(tx, b.URL, chapters)
 	})
 }
@@ -123,6 +141,13 @@ func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapt
 // Its chapters and reading progress stay with it.
 func (s *Store) MoveLocalBook(oldURL, newURL, name, originName string) error {
 	return s.tx(func(tx *sql.Tx) error {
+		var oldName, oldAuthor string
+		if err := tx.QueryRow("SELECT name, author FROM books WHERE url = ?", oldURL).Scan(&oldName, &oldAuthor); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
 		var n int
 		err := tx.QueryRow(`SELECT count(*) FROM books WHERE url <> ?1 AND (url = ?2 OR
 			(name = ?3 AND author = (SELECT author FROM books WHERE url = ?1)))`, oldURL, newURL, name).Scan(&n)
@@ -134,7 +159,10 @@ func (s *Store) MoveLocalBook(oldURL, newURL, name, originName string) error {
 		}
 		_, err = tx.Exec("UPDATE books SET url = ?, name = ?, origin_name = ? WHERE url = ? AND origin = ?",
 			newURL, name, originName, oldURL, model.LocalOrigin)
-		return err
+		if err != nil {
+			return err
+		}
+		return RenameBookmarks(tx, oldName, oldAuthor, name, oldAuthor)
 	})
 }
 

@@ -73,6 +73,7 @@ func (cs *readerContentState) reprocess() {
 		return
 	}
 	old := rs.chapterBody.Peek()
+	rs.clearSelection()
 	rs.loading.Set(true)
 	rs.errMsg.Set("")
 	rs.chapterBody.Set("")
