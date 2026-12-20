@@ -362,7 +362,7 @@ func TestExploreDetailBackKeepsScrollAndExpandedSource(t *testing.T) {
 		t.Fatalf("result list did not scroll before opening detail: %v", before)
 	}
 	click(t, tt, "发现书籍:详情-1-11")
-	waitUntil(t, tt, 5*time.Second, "detail", func() bool { return app.screen.Peek() == ScreenDetail && tt.HasText("书籍详情") })
+	waitUntil(t, tt, 5*time.Second, "detail", func() bool { return app.screen.Peek() == ScreenDetail && tt.HasText("详情-1-11") })
 	click(t, tt, "返回")
 	waitUntil(t, tt, 5*time.Second, "results restored", func() bool {
 		return app.screen.Peek() == ScreenMain && app.explore.results.open.Peek() && tt.HasText("详情源 · 最新")

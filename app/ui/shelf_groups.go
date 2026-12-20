@@ -384,6 +384,10 @@ func (a *App) openBookGroupAssign() {
 	a.openBookGroupAssignFor(a.detailBook.Peek())
 }
 
+func (a *App) openBookGroupPicker(b *model.Book) {
+	a.openBookGroupAssignFor(b)
+}
+
 func (a *App) confirmBookGroupAssign() {
 	st := a.shelf
 	if st == nil {

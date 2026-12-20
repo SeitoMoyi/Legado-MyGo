@@ -442,7 +442,8 @@ func TestDetailCacheAfter50(t *testing.T) {
 	waitUntil(t, f.tt, 6*time.Second, "detail", func() bool {
 		return f.app.screen.Peek() == ScreenDetail && !f.app.detailBusy.Peek() && f.tt.HasText("共 4 章")
 	})
-	click(t, f.tt, "缓存这本书")
+	click(t, f.tt, "详情更多选项")
+	click(t, f.tt, "离线缓存")
 	waitUntil(t, f.tt, 3*time.Second, "choices", func() bool { return f.tt.HasText("后面 50 章") })
 	click(t, f.tt, "后面 50 章")
 	waitCacheState(t, f, f.book.URL, download.StatusDone)

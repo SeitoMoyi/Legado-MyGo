@@ -348,11 +348,10 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 
 	// Assign 书一 from Detail using the checklist dialog.
 	openBookAction(t, tt, "书一", "书籍详情")
-	waitUntil(t, tt, 3*time.Second, "detail shown", func() bool { return tt.HasText("设置书籍分组") })
-	if !tt.HasText("未分组") {
-		t.Fatalf("detail should show 未分组 before assignment: %q", tt.Texts())
-	}
-	click(t, tt, "设置书籍分组")
+	waitUntil(t, tt, 3*time.Second, "detail shown", func() bool { return tt.HasText("未分组") })
+	click(t, tt, "详情更多选项")
+	click(t, tt, "设置分组")
+	waitUntil(t, tt, 3*time.Second, "group dialog", func() bool { return tt.HasText("设置书籍分组") })
 	if tt.Checked("追更") {
 		t.Fatal("new group should start unchecked for this book")
 	}
@@ -458,8 +457,10 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 
 	// Quick-create a group from inside the assignment dialog; it stays checked.
 	openBookAction(t, tt, "书二", "书籍详情")
-	waitUntil(t, tt, 3*time.Second, "detail book2", func() bool { return tt.HasText("设置书籍分组") })
-	click(t, tt, "设置书籍分组")
+	waitUntil(t, tt, 3*time.Second, "detail book2", func() bool { return tt.HasText("书二") })
+	click(t, tt, "详情更多选项")
+	click(t, tt, "设置分组")
+	waitUntil(t, tt, 3*time.Second, "group dialog book2", func() bool { return tt.HasText("设置书籍分组") })
 	click(t, tt, "新建分组")
 	fill(t, tt, "分组名称", "精选")
 	click(t, tt, "保存")

@@ -81,6 +81,12 @@ func shelfBook(t *testing.T, app *App, db *store.Store, tt *myui.Tester, u strin
 
 var toc3 = []string{"第一章", "第二章", "第三章", "第四章"}
 
+func switchSourceFromDetail(t *testing.T, tt *myui.Tester) {
+	t.Helper()
+	click(t, tt, "详情更多选项")
+	click(t, tt, "整书换源")
+}
+
 func shelfState(t *testing.T, db *store.Store, u string) *model.Book {
 	t.Helper()
 	b, err := db.Book(u + "/b")
@@ -96,7 +102,7 @@ func TestSwitchSourceReplacesShelfBook(t *testing.T) {
 	b := (&site{toc: append([]string{"公告"}, toc3...)}).serve(t)
 	app, db, tt := startWith(t, siteSource(a.URL, "甲", true), siteSource(b.URL, "乙", true))
 	shelfBook(t, app, db, tt, a.URL)
-	click(t, tt, "换源")
+	switchSourceFromDetail(t, tt)
 	waitUntil(t, tt, 5*time.Second, "candidate", func() bool { return tt.HasText("使用") })
 	click(t, tt, "使用书源:乙")
 	waitUntil(t, tt, 5*time.Second, "switch", func() bool { return !app.sourceSwitchOpen.Peek() })
@@ -124,7 +130,7 @@ func TestSwitchSourceFailureKeepsBook(t *testing.T) {
 	b := (&site{author: "作者"}).serve(t) // no chapters
 	app, db, tt := startWith(t, siteSource(a.URL, "甲", true), siteSource(b.URL, "乙", true))
 	shelfBook(t, app, db, tt, a.URL)
-	click(t, tt, "换源")
+	switchSourceFromDetail(t, tt)
 	waitUntil(t, tt, 5*time.Second, "candidate", func() bool { return tt.HasText("使用") })
 	click(t, tt, "使用书源:乙")
 	waitUntil(t, tt, 5*time.Second, "failure", func() bool { return app.sourceSwitchErr.Peek() != "" })
@@ -146,14 +152,14 @@ func TestSwitchSourceDialogClosedWhileSearching(t *testing.T) {
 	}}).serve(t)
 	app, db, tt := startWith(t, siteSource(a.URL, "甲", true), siteSource(b.URL, "乙", true))
 	shelfBook(t, app, db, tt, a.URL)
-	click(t, tt, "换源")
+	switchSourceFromDetail(t, tt)
 	waitUntil(t, tt, 2*time.Second, "request", func() bool { return hits.Load() == 1 })
 	click(t, tt, "关闭")
 	settle(tt)
 	if app.sourceSwitchBusy.Peek() {
 		t.Error("still searching after the dialog closed")
 	}
-	click(t, tt, "换源")
+	switchSourceFromDetail(t, tt)
 	waitUntil(t, tt, 3*time.Second, "candidate", func() bool { return tt.HasText("使用") })
 	if n := len(app.sourceSwitchCandidates.Peek()); n != 1 {
 		t.Errorf("%d candidates", n)
@@ -165,7 +171,7 @@ func TestSwitchSourceTellsErrors(t *testing.T) {
 	b := (&site{search: func(w http.ResponseWriter, _ *http.Request) bool { w.WriteHeader(500); return true }}).serve(t)
 	app, db, tt := startWith(t, siteSource(a.URL, "甲", true), siteSource(b.URL, "乙", true))
 	shelfBook(t, app, db, tt, a.URL)
-	click(t, tt, "换源")
+	switchSourceFromDetail(t, tt)
 	waitUntil(t, tt, 5*time.Second, "end", func() bool { return !app.sourceSwitchBusy.Peek() })
 	if msg := app.sourceSwitchErr.Peek(); !strings.Contains(msg, "500") || !strings.Contains(msg, "乙") {
 		t.Errorf("message %q", msg)

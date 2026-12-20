@@ -580,6 +580,8 @@ func (a *App) View() {
 					}
 				} else if size.Width < 720 && a.screen.Get() == ScreenMain {
 					bottom = 72
+				} else if size.Width < 720 && a.screen.Get() == ScreenDetail {
+					bottom = 84
 				}
 				return s.Bottom(bottom)
 			}),

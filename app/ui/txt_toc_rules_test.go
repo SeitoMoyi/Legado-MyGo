@@ -453,7 +453,7 @@ func TestLocalTXTDetailTocRuleSelector(t *testing.T) {
 	waitUntil(t, tt, 3*time.Second, "detail loaded", func() bool {
 		return app.screen.Peek() == ScreenDetail && !app.detailBusy.Peek() && tt.HasText("详情测试")
 	})
-	click(t, tt, "查看目录 (1)")
+	click(t, tt, "查看完整目录 (1 章)")
 	waitUntil(t, tt, 2*time.Second, "detail toc", func() bool {
 		return app.detailShowTOC.Peek() && tt.HasText("选择TXT目录规则") && tt.HasText("切换长章分割")
 	})

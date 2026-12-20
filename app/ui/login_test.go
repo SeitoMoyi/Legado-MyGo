@@ -224,7 +224,8 @@ func TestWebLoginFromDetailThenRefreshChapter(t *testing.T) {
 	// Giving up changes nothing.
 	page = &fakeLoginPage{pages: 1, jar: "sid=GOOD"}
 	first := page
-	click(t, tt, "登录此书源")
+	click(t, tt, "详情更多选项")
+	click(t, tt, "登录书源")
 	waitUntil(t, tt, 3*time.Second, "page", func() bool { return tt.HasText(srv.URL) && app.web.Peek().page.Peek() != nil })
 	w := app.web.Peek()
 	app.webLoginBack(w)
@@ -242,7 +243,8 @@ func TestWebLoginFromDetailThenRefreshChapter(t *testing.T) {
 
 	page = &fakeLoginPage{}
 	second := page
-	click(t, tt, "登录此书源")
+	click(t, tt, "详情更多选项")
+	click(t, tt, "登录书源")
 	waitUntil(t, tt, 3*time.Second, "page", func() bool { return app.web.Peek().page.Peek() != nil })
 	click(t, tt, "完成登录")
 	waitUntil(t, tt, 3*time.Second, "a word on no cookies", has("还没有留下登录信息"))

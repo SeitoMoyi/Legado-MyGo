@@ -123,7 +123,7 @@ func TestCoversShowOnShelfSearchAndDetail(t *testing.T) {
 	click(t, tt, "搜索结果:封面书")
 	waitUntil(t, tt, 5*time.Second, "detail", func() bool { return tt.HasText("共 1 章") })
 	waitGreenCover(t, tt, "封面:封面书")
-	checkCoverGeometry(t, tt, "封面:封面书", "封面书")
+	checkCoverGeometry(t, tt, "封面:封面书", "详情标题:封面书")
 
 	click(t, tt, "加入书架")
 	waitUntil(t, tt, 3*time.Second, "added to shelf", func() bool { return tt.HasText("移出书架") })

@@ -41,7 +41,7 @@ func TestReplaceRulesTitlesChineseAndLiveEditInReader(t *testing.T) {
 	waitUntil(t, tt, 5*time.Second, "detail chapters", func() bool { return tt.HasText("共 4 章") })
 
 	// Detail TOC shows the processed display title, while the chapter itself stays raw.
-	click(t, tt, "查看目录 (4)")
+	click(t, tt, "查看完整目录 (4 章)")
 	waitUntil(t, tt, 5*time.Second, "detail display title", func() bool {
 		return tt.HasText("第一章 渡口（净化）夜雨")
 	})
