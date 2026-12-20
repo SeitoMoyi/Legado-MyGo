@@ -79,7 +79,7 @@ func (a *App) dictRuleRow(rule *model.DictRule) {
 			if !item.Enabled {
 				myui.Badge("已停用")
 			}
-			myui.Switch(enabled, "").Label("启用字典:" + item.Name)
+			kit.Switch(enabled, "").Label("启用字典:" + item.Name)
 			ruleRowMenu("字典操作:"+item.Name,
 				func() { a.openDictEditor(item, false) },
 				func(to string) { a.moveDictRule(item.Name, to) },

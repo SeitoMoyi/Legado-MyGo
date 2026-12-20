@@ -392,7 +392,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 				sourceMainInfo(item, unsup, loggedIn)
 				myui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					if unsup == "" {
-						myui.Switch(enabledSig, "启用").Label("启用书源").Tooltip("启用书源")
+						kit.Switch(enabledSig, "启用").Label("启用书源").Tooltip("启用书源")
 						// Watch also runs as the row is made, so compare with what is
 						// stored before saving.
 						saved := item.Enabled

@@ -932,22 +932,22 @@ func (st *backupState) screenView() {
 				s.Gap(10),
 			).Children(func() {
 				myui.Text("同步与选项").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-				myui.Switch(st.syncProgress, "同步阅读进度").OnChange(func() {
+				kit.Switch(st.syncProgress, "同步阅读进度").OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("syncBookProgress", strconv.FormatBool(st.syncProgress.Peek()))
 					}
 				})
-				myui.Switch(st.syncProgressPlus, "同步增强（双向询问）").OnChange(func() {
+				kit.Switch(st.syncProgressPlus, "同步增强（双向询问）").OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("syncBookProgressPlus", strconv.FormatBool(st.syncProgressPlus.Peek()))
 					}
 				})
-				myui.Switch(st.autoCheckNew, "启动检查新备份").OnChange(func() {
+				kit.Switch(st.autoCheckNew, "启动检查新备份").OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("autoCheckNewBackup", strconv.FormatBool(st.autoCheckNew.Peek()))
 					}
 				})
-				myui.Switch(st.onlyLatest, "本地仅保留最新文件名（backup.zip）").OnChange(func() {
+				kit.Switch(st.onlyLatest, "本地仅保留最新文件名（backup.zip）").OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("onlyLatestBackup", strconv.FormatBool(st.onlyLatest.Peek()))
 					}

@@ -223,7 +223,7 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			myui.Checkbox(check, "").Label("选择替换规则:" + label)
 			myui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
-			myui.Switch(enabled, "").Label("启用规则:" + label)
+			kit.Switch(enabled, "").Label("启用规则:" + label)
 			ruleRowMenu("规则操作:"+label,
 				func() { a.openReplaceEditor(item, false) },
 				func(to string) { a.moveReplaceRule(item.ID, to) },

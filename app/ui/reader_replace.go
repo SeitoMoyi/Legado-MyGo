@@ -444,7 +444,7 @@ func (a *App) readerContentControls() {
 	myui.Column().Style(s.Width(s.Fill), s.Gap(8), s.Padding(10, 0)).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			myui.Text("替换净化").Style(s.Width(72), s.FontSize(13))
-			myui.Switch(cs.useReplace, "本书使用替换净化")
+			kit.Switch(cs.useReplace, "本书使用替换净化")
 		})
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
@@ -656,7 +656,7 @@ func (a *App) readerPurifyTab() myui.Element {
 
 		row2 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center))
 		row2.Children(func() {
-			myui.Switch(cs.useReplace, "本书使用替换净化")
+			kit.Switch(cs.useReplace, "本书使用替换净化")
 			btn := myui.ButtonBase().Label("切换移除重复标题").OnClick(func() {
 				a.toggleReaderSameTitle()
 			}).Style(s.Dynamic(func() s.Attr {

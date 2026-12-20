@@ -97,7 +97,7 @@ func (a *App) txtTocRuleRow(rule *model.TxtTocRule) {
 			if !item.Enable {
 				myui.Badge("已停用")
 			}
-			myui.Switch(enabled, "").Label("启用TXT目录:" + item.Name)
+			kit.Switch(enabled, "").Label("启用TXT目录:" + item.Name)
 			ruleRowMenu("TXT目录操作:"+item.Name,
 				func() { a.openTxtTocEditor(item, false) },
 				func(to string) { a.moveTxtTocRule(item.ID, to) },

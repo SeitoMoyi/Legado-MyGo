@@ -314,7 +314,7 @@ func (a *App) readRecordsView() {
 				})
 
 				saved := state.enabled.Peek()
-				myui.Switch(state.enabled, "记录阅读时长")
+				kit.Switch(state.enabled, "记录阅读时长")
 				myui.Watch(func() bool { return state.enabled.Get() }, func(enabled, _ bool) {
 					if enabled == saved {
 						return

@@ -236,7 +236,10 @@ func WithMenu(el myui.Element, build func(m *myui.Menu), options ...myui.Popover
 		o.Open = myui.NewSignal(false)
 	}
 	open := o.Open
-	return el.PopoverMenuButton(touchMenu(build), o).OnClick(func() { open.Set(!open.Peek()) })
+	ctx := myui.Current()
+	el = el.PopoverMenuButton(touchMenu(build), o).OnClick(func() { open.Set(!open.Peek()) })
+	watchMenuGuard(ctx, open, &menuTrigger{el: el})
+	return el
 }
 
 // touchMenu gives the items of a menu room for a finger.

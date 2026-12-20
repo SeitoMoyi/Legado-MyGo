@@ -1,0 +1,100 @@
+package kit
+
+import (
+	s "github.com/egoist/mygo/style"
+	myui "github.com/egoist/mygo/ui"
+)
+
+// menuGuard keeps a press that dismisses a popover menu from reaching the
+// control under it. MyGo lets an outside press close such a menu and go on,
+// while a modal layer would swallow it; a transparent child at the end of
+// the root takes only the press that closed a menu.
+type menuGuard struct {
+	ctx     *myui.Context
+	el      myui.Element
+	tracked []*menuTrigger
+	hold    bool
+	cancel  func()
+}
+
+type menuTrigger struct {
+	el      myui.Element
+	guard   *menuGuard
+	counted bool
+}
+
+var activeMenuGuard *menuGuard
+
+func menuGuardFor(ctx *myui.Context) *menuGuard {
+	if g := activeMenuGuard; g != nil && g.ctx == ctx && g.el.Valid() {
+		return g
+	}
+	g := &menuGuard{ctx: ctx}
+	activeMenuGuard = g
+	ctx.Root().Children(func() {
+		g.el = myui.Box().Style(
+			s.Position(s.Absolute),
+			s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+			s.Width(s.Fill), s.Height(s.Fill),
+			s.ZIndex(1000),
+			s.Background(transparent),
+		).AccessHidden(true).OnClick(func() {}).HitTest(func(x, y float32, _ myui.Rect) bool {
+			return g.blocks()
+		})
+	})
+	return g
+}
+
+func (g *menuGuard) blocks() bool {
+	return g.hold && g.el.Valid()
+}
+
+func (g *menuGuard) drop(tr *menuTrigger) {
+	for i, t := range g.tracked {
+		if t == tr {
+			g.tracked = append(g.tracked[:i], g.tracked[i+1:]...)
+			return
+		}
+	}
+}
+
+// watchMenuGuard follows a menu's open signal and keeps the guard active
+// for the press that closes it.
+func watchMenuGuard(ctx *myui.Context, open *myui.Signal[bool], tr *menuTrigger) {
+	myui.Watch(func() bool { return open.Get() }, func(on, _ bool) {
+		if on {
+			g := menuGuardFor(ctx)
+			if !tr.counted {
+				tr.counted, tr.guard = true, g
+				g.tracked = append(g.tracked, tr)
+				if g.cancel != nil {
+					g.cancel()
+					g.cancel = nil
+				}
+				g.hold = false
+			}
+			return
+		}
+		if tr.counted {
+			tr.counted = false
+			tr.guard.drop(tr)
+			if len(tr.guard.tracked) == 0 {
+				g := tr.guard
+				g.hold = true
+				if g.cancel == nil {
+					g.cancel = g.ctx.After(0, func() {
+						g.hold = false
+						g.cancel = nil
+					})
+				}
+			}
+		}
+	})
+	myui.OnCleanup(func() {
+		if !tr.counted {
+			return
+		}
+		tr.counted = false
+		tr.guard.drop(tr)
+	})
+}

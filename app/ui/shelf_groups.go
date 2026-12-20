@@ -479,7 +479,7 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 			}
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Switch(showSig, "显示").Label("显示分组:" + item.GroupName).Disabled(all)
+			kit.Switch(showSig, "显示").Label("显示分组:" + item.GroupName).Disabled(all)
 			kit.PlainButton("上移").Label("上移分组:" + item.GroupName).Disabled(idx <= 0).OnClick(func() {
 				a.moveBookGroup(item.GroupID, -1)
 			}).Style(compact)
