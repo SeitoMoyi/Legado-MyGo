@@ -529,6 +529,8 @@ func TestExploreEmptyStateAndBottomNavigationAt360(t *testing.T) {
 		return tt.HasText("没有可用的发现书源") && tt.HasText("exploreUrl") && tt.HasText("管理书源")
 	})
 	click(t, tt, "管理书源")
-	waitUntil(t, tt, 3*time.Second, "source manager", func() bool { return tt.HasText("书源管理") })
+	waitUntil(t, tt, 3*time.Second, "source manager", func() bool {
+		return tt.HasText("书源更多选项") && tt.HasText("书源操作:停用发现源")
+	})
 	assertCleanTester(t, tt)
 }

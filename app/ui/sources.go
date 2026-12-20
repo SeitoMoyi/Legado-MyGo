@@ -2,10 +2,12 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
 )
 
@@ -54,7 +56,6 @@ func (a *App) ImportSourcesJSON(raw string) (imported, unsupported int, err erro
 }
 
 func (a *App) sourcesView() {
-	narrow := narrowList()
 	filtered := myui.NewMemoFunc(a.filteredSources, nil)
 	savedSort := a.sourceManage.sortBy.Peek() + "|" + fmt.Sprint(a.sourceManage.sortAsc.Peek())
 	myui.Watch(func() string {
@@ -75,19 +76,61 @@ func (a *App) sourcesView() {
 	myui.Watch(a.sourceManage.quick.Get, clearSelection)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		// Header bar
-		myui.Row().Style(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Wrap(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(12, 16),
-			s.Gap(8),
-		).Children(func() {
-			myui.Text("书源管理").Style(s.FontSize(18), s.FontWeight(s.Bold), s.SingleLine(true), s.NoShrink(true))
-			myui.Text(func() string {
+		a.sourcesHeader()
+		a.sourceSearchBar()
+		a.sourceSelectionBar()
+
+		myui.Show(func() bool { return strings.TrimSpace(a.sourcesStatus.Get()) != "" }, func() {
+			myui.Row().Style(
+				s.Width(s.Fill),
+				s.NoShrink(true),
+				s.Align(s.Center),
+				s.Gap(8),
+				s.Padding(2, 16, 6, 16),
+			).Children(func() {
+				myui.Text(a.sourcesStatus).Style(
+					s.Grow(1),
+					s.MinWidth(0),
+					s.FontSize(12),
+					s.TextColor(s.Palette.TextMuted),
+				)
+				smallIconButton(kit.X(), "关闭提示", func() {
+					a.sourcesStatus.Set("")
+				})
+			})
+		})
+
+		myui.Show(func() bool { return len(filtered.Get()) == 0 }, func() {
+			myui.Show(func() bool { return len(a.sources.Get()) == 0 }, func() {
+				kit.EmptyState(kit.Layers(), "还没有书源", "支持导入安卓 Legado 格式的 JSON 文件、网址、JSON 文本或二维码。", func() {
+					kit.Button("导入书源", kit.Primary, kit.MD, func() { a.openSourceImport("") })
+					kit.Button("从文件导入", kit.Outline, kit.MD, func() { a.pickSourceFiles() })
+					kit.Button("二维码导入", kit.Outline, kit.MD, func() { a.startSourceQRImport() })
+				})
+			}, func() {
+				kit.EmptyState(kit.Search(), "没有匹配的书源", "换一个关键词、筛选条件或分组试试。", func() {
+					kit.Button("清除筛选", kit.Outline, kit.MD, func() {
+						a.clearSourceSearchAndFilter()
+					})
+				})
+			})
+		}, func() {
+			myui.List(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource, row myui.ListRow) {
+				a.sourceRow(src, row)
+			}).TrackScroll(a.sourcesScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(6, 16, 12, 16))
+		})
+	})
+
+	a.sourceImportDialog()
+	a.sourceManageDialogs()
+}
+
+func (a *App) sourcesHeader() {
+	m := a.sourceManage
+	kit.PageHeader("", nil, func() {
+		myui.Row().Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0), s.NoShrink(true)).Children(func() {
+			myui.Text("书源").Style(s.FontSize(18), s.FontWeight(s.Semibold), s.SingleLine(true))
+			myui.Dynamic(func() {
 				all := a.sources.Get()
 				enabled := 0
 				for _, src := range all {
@@ -95,77 +138,149 @@ func (a *App) sourcesView() {
 						enabled++
 					}
 				}
-				if narrow() {
-					return fmt.Sprintf("%d/%d", enabled, len(all))
-				}
-				return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(all))
-			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			myui.Spacer()
-			myui.PrimaryButton("导入书源").Label("导入书源").OnClick(func() {
-				a.openSourceImport("")
-			})
-			myui.Button("从文件导入").Label("从文件导入书源").OnClick(func() {
-				a.pickSourceFiles()
-			})
-			myui.Button("二维码导入").Label(func() string {
-				if a.canScanCamera() {
-					return "扫描二维码导入书源"
-				}
-				return "从图片识别二维码导入书源"
-			}).OnClick(func() {
-				a.startSourceQRImport()
+				kit.Badge(fmt.Sprintf("%d/%d", enabled, len(all)), kit.Neutral)
 			})
 		})
-
-		sourceManagerControls(a)
-
-		// Status banner
-		myui.Show(func() bool { return a.sourcesStatus.Get() != "" }, func() {
-			myui.Row().Style(s.Width(s.Fill), s.Padding(4, 16, 8, 16)).Children(func() {
-				myui.Text(a.sourcesStatus).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			})
+	}, func() {
+		kit.AdaptiveButton(kit.Plus(), "导入", "导入书源", kit.Primary, func() {
+			a.openSourceImport("")
 		})
+		more := kit.IconButton(kit.MoreHorizontal(), "书源更多选项", kit.Ghost, nil)
+		more.PopoverMenuButton(func(menu *myui.Menu) {
+			menu.Item("从文件导入").OnClick(func() { a.pickSourceFiles() })
+			menu.Item("二维码导入").OnClick(func() { a.startSourceQRImport() })
+			menu.Separator()
+			menu.Item("排序与筛选").OnClick(func() { m.sortFilterOpen.Set(true) })
+			menu.Item("分组管理").OnClick(func() { a.openGroupManager() })
+			menu.Item("多选管理").Checked(m.selectMode.Peek()).OnClick(func() {
+				if m.selectMode.Peek() {
+					a.leaveSelectionMode()
+				} else {
+					a.enterSelectionMode()
+				}
+			})
+			menu.Separator()
+			menu.Item("导出全部书源").Disabled(len(a.sources.Peek()) == 0).OnClick(func() {
+				m.exportAllOpen.Set(true)
+			})
+		}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
+	})
+}
 
-		// Source list or empty state
-		myui.Show(func() bool { return len(filtered.Get()) == 0 }, func() {
-			myui.Column().Style(
-				s.Grow(1),
-				s.Width(s.Fill),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Padding(32),
-				s.Gap(10),
-			).Children(func() {
-				myui.Show(func() bool { return len(a.sources.Get()) == 0 }, func() {
-					myui.Text("还没有书源").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-					myui.Text("支持导入安卓 Legado 格式的 JSON 文件、网址、JSON 文本或二维码。").Style(
-						s.FontSize(13),
-						s.TextColor(s.Palette.TextMuted),
-					)
-					myui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
-						myui.PrimaryButton("导入书源").OnClick(func() { a.openSourceImport("") })
-						myui.Button("从文件导入").OnClick(func() { a.pickSourceFiles() })
-						myui.Button("二维码导入").OnClick(func() { a.startSourceQRImport() })
-					})
-				}, func() {
-					myui.Text("没有匹配的书源").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-					myui.Text("换一个关键词、筛选条件或分组试试。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-					myui.Button("清除筛选").OnClick(func() {
-						a.sourceFilter.Set("")
-						a.sourceManage.quick.Set("all")
-						a.sourceManage.selection.Clear()
-					})
+func (a *App) sourceSearchBar() {
+	m := a.sourceManage
+	myui.Row().Style(
+		s.Width(s.Fill),
+		s.NoShrink(true),
+		s.Wrap(true),
+		s.Align(s.Center),
+		s.Gap(8),
+		s.Padding(2, 16, 6, 16),
+	).Children(func() {
+		myui.Row().Style(
+			s.Grow(1),
+			s.MinWidth(150),
+			s.MaxWidth(480),
+			s.Align(s.Center),
+			s.Gap(4),
+		).Children(func() {
+			myui.TextInput(a.sourceFilter).
+				Placeholder("按名称、分组、网址或备注筛选书源").
+				Label("筛选书源").
+				Style(s.Grow(1), s.MinWidth(0))
+			myui.Show(func() bool { return a.sourceFilter.Get() != "" }, func() {
+				smallIconButton(kit.X(), "清除搜索", func() {
+					a.sourceFilter.Set("")
 				})
 			})
-		}, func() {
-			myui.List(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource, row myui.ListRow) {
-				a.sourceRow(src, narrow, row)
-			}).TrackScroll(a.sourcesScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(6, 16, 12, 16))
+		})
+		myui.Show(func() bool { return a.sourceFilterActive() }, func() {
+			myui.ButtonBase().Label("调整排序与筛选").OnClick(func() {
+				m.sortFilterOpen.Set(true)
+			}).Style(
+				s.MinHeight(32),
+				s.Padding(4, 10),
+				s.Gap(4),
+				s.Radius(999),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Background(transparentColor),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+			).Children(func() {
+				myui.Icon(kit.Filter()).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted))
+				myui.Text(func() string { return a.sourceFilterSummary() }).Style(
+					s.FontSize(12),
+					s.TextColor(s.Palette.TextMuted),
+					s.SingleLine(true),
+				)
+			})
 		})
 	})
+}
 
-	a.sourceImportDialog()
-	a.sourceManageDialogs()
+func (a *App) sourceSelectionBar() {
+	m := a.sourceManage
+	myui.Show(func() bool { return m.selectMode.Get() }, func() {
+		myui.Row().Style(
+			s.Width(s.Fill),
+			s.NoShrink(true),
+			s.Wrap(true),
+			s.Align(s.Center),
+			s.Gap(8),
+			s.Padding(2, 16, 8, 16),
+		).Children(func() {
+			myui.Text(func() string {
+				return fmt.Sprintf("已选 %d 项", a.selectedVisibleCount())
+			}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.SingleLine(true), s.NoShrink(true))
+			myui.Spacer()
+			kit.Button("全选", kit.Outline, kit.XS, func() { a.selectAllVisible() })
+			kit.Button("反选", kit.Outline, kit.XS, func() { a.invertVisibleSelection() })
+			batch := kit.Button("批量操作", kit.Outline, kit.XS, nil)
+			batch.PopoverMenuButton(func(menu *myui.Menu) {
+				empty := m.selection.PeekLen() == 0
+				disabled := m.busy.Peek() || empty
+				menu.Item("启用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(true) })
+				menu.Item("停用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(false) })
+				menu.Item("启用所选发现").Disabled(disabled).OnClick(func() { a.batchSetExplore(true) })
+				menu.Item("停用所选发现").Disabled(disabled).OnClick(func() { a.batchSetExplore(false) })
+				menu.Separator()
+				menu.Item("加入分组…").Disabled(disabled).OnClick(func() { a.openSelectionAddGroup() })
+				menu.Item("移出分组…").Disabled(disabled).OnClick(func() { a.openSelectionRemoveGroup() })
+				menu.Separator()
+				menu.Item("移到顶部").Disabled(disabled).OnClick(func() { a.batchMove(true) })
+				menu.Item("移到底部").Disabled(disabled).OnClick(func() { a.batchMove(false) })
+				menu.Separator()
+				menu.Item("导出到剪贴板").Disabled(disabled).OnClick(func() { a.copySelectedSources() })
+				menu.Item("导出到文件").Disabled(disabled).OnClick(func() { a.saveSelectedSources() })
+				menu.Separator()
+				menu.Item("删除所选…").Danger().Disabled(disabled).OnClick(func() { m.deleteOpen.Set(true) })
+			}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
+			kit.Button("完成", kit.Primary, kit.XS, func() { a.leaveSelectionMode() })
+		})
+	})
+}
+
+func smallIconButton(icon *myui.SVG, label string, onClick func()) myui.Element {
+	return myui.ButtonBase().Label(label).OnClick(onClick).Style(
+		s.Width(28),
+		s.Height(28),
+		s.MinWidth(28),
+		s.MinHeight(28),
+		s.Padding(0),
+		s.Background(transparentColor),
+		s.Radius(kit.RadiusSM),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	).Children(func() {
+		myui.Icon(icon).Style(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
+	})
 }
 
 // narrowList returns whether the main area is too narrow for a row to hold a
@@ -181,111 +296,139 @@ func narrowList() func() bool {
 	}
 }
 
-func (a *App) sourceRow(src *model.BookSource, narrow func() bool, row myui.ListRow) {
+func sourceMainInfo(item *model.BookSource, unsup string, loggedIn bool) myui.Element {
+	return myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+		myui.Row().Style(s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
+			myui.Text(item.Name).Style(
+				s.FontSize(15),
+				s.FontWeight(s.Semibold),
+				s.SingleLine(true),
+				s.MinWidth(0),
+			)
+			for _, group := range model.SplitSourceGroups(item.Group) {
+				kit.Badge(group, kit.Neutral)
+			}
+			if unsup != "" {
+				kit.Badge("不支持："+unsup, kit.Warning)
+			}
+			if item.AllowBadCert {
+				kit.Badge("已信任非可信证书", kit.Warning)
+			}
+			if loggedIn {
+				kit.Badge("已保存登录信息", kit.Success)
+			}
+			if unsup == "" && !item.EnabledExplore {
+				kit.Badge("发现已停用", kit.Neutral)
+			}
+		})
+		myui.Text(item.URL).Style(
+			s.FontSize(12),
+			s.TextColor(s.Palette.TextMuted),
+			s.SingleLine(true),
+			s.MinWidth(0),
+		)
+	})
+}
+
+func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 	item := src
 	unsup := item.Unsupported()
 	enabledSig := myui.NewSignal(item.Enabled)
-	exploreSig := myui.NewSignal(item.EnabledExplore)
 	loggedIn := a.cfg.Engine != nil && a.cfg.Engine.LoginSaved(item)
 	m := a.sourceManage
 
-	myui.Row().Style(
-		s.Width(s.Fill),
-		s.Padding(12, 14),
-		s.Margin(0, 0, 8, 0),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(10),
-		s.Gap(10),
-		s.Dynamic(func() s.Attr {
-			if m.selectMode.Get() && m.selection.Has(item.URL) {
-				return s.Of(s.Background(s.Palette.SurfacePressed))
-			}
-			return s.Of()
-		}),
-		s.Dynamic(func() s.Attr {
-			if narrow() { // the controls go below the name
-				return s.Of(s.Direction(s.Vertical), s.Align(s.Stretch))
-			}
-			return s.Of()
-		}),
-	).Children(func() {
-		myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-			myui.Show(func() bool { return m.selectMode.Get() }, func() {
-				checked := myui.NewSignal(m.selection.PeekHas(item.URL))
-				myui.Checkbox(checked, "选择").Label("选择书源:" + item.Name)
-				myui.Watch(checked.Get, func(on, _ bool) {
-					if !m.selectMode.Peek() || m.selection.PeekHas(item.URL) == on {
-						return
-					}
-					m.selection.Set(item.URL, on)
-				})
-				myui.Watch(func() bool { return m.selection.Has(item.URL) }, func(on, _ bool) {
-					if checked.Peek() != on {
-						checked.Set(on)
-					}
-				})
+	selectionIndicator := func() myui.Element {
+		return myui.Row().Style(
+			s.Width(22),
+			s.Height(22),
+			s.MinWidth(22),
+			s.Radius(999),
+			s.Align(s.Center),
+			s.Justify(s.Center),
+			s.Dynamic(func() s.Attr {
+				if m.selection.Has(item.URL) {
+					return s.Of(s.Background(s.Palette.Accent), s.BorderWidth(1), s.BorderColor(s.Palette.Accent))
+				}
+				return s.Of(s.Background(transparentColor), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+			}),
+		).Children(func() {
+			myui.Show(func() bool { return m.selection.Has(item.URL) }, func() {
+				myui.Icon(kit.Check()).Style(s.Width(14), s.Height(14), s.TextColor(s.Palette.AccentText))
 			})
-			myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
-				myui.Text(item.Name).Style(s.FontSize(15), s.FontWeight(s.Semibold))
-				if item.Group != "" {
-					myui.Badge(item.Group)
-				}
-				if unsup != "" {
-					myui.Badge("不支持：" + unsup)
-				}
-				if item.AllowBadCert {
-					myui.Badge("已信任非可信证书")
-				}
-				if loggedIn {
-					myui.Badge("已保存登录信息")
-				}
-				if unsup == "" && !item.EnabledExplore {
-					myui.Badge("发现已停用")
-				}
-			})
-			myui.Text(item.URL).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
+	}
 
-		myui.Show(func() bool { return !m.selectMode.Get() }, func() {
-			myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.End), s.MinWidth(0)).Children(func() {
-				if unsup == "" {
-					myui.Switch(enabledSig, "启用").Label("启用书源").Tooltip("启用书源")
-					// Watch also runs as the row is made, so compare with what is
-					// stored before saving.
-					saved := item.Enabled
-					myui.Watch(func() bool { return enabledSig.Get() }, func(on, _ bool) {
-						if on == saved || a.cfg.Store == nil {
-							return
-						}
-						if err := a.cfg.Store.SetSourceEnabled(item.URL, on); err != nil {
-							enabledSig.Set(saved)
-							a.Toast("保存书源状态失败："+err.Error(), true)
-							return
-						}
-						saved = on
-						a.reloadSources()
-					})
-					myui.Switch(exploreSig, "发现").Label("启用发现:" + item.Name).Tooltip("启用发现")
-					savedExplore := item.EnabledExplore
-					myui.Watch(func() bool { return exploreSig.Get() }, func(on, _ bool) {
-						if on == savedExplore || a.cfg.Store == nil {
-							return
-						}
-						if err := a.cfg.Store.SetSourceExploreEnabled(item.URL, on); err != nil {
-							exploreSig.Set(savedExplore)
-							a.Toast("保存发现状态失败："+err.Error(), true)
-							return
-						}
-						savedExplore = on
-						a.reloadSources()
-					})
+	myui.Show(func() bool { return m.selectMode.Get() }, func() {
+		card := kit.Card(false, func() {
+			myui.Row().Style(s.Width(s.Fill), s.Padding(12, 12), s.Gap(10), s.Align(s.Center)).Children(func() {
+				sourceMainInfo(item, unsup, loggedIn)
+				selectionIndicator()
+			})
+		})
+		card.Style(
+			s.Margin(0, 0, 8, 0),
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			s.Dynamic(func() s.Attr {
+				if m.selection.Has(item.URL) {
+					return s.Of(s.Background(s.Palette.Selection), s.BorderColor(s.Palette.Accent))
 				}
-				a.loginButtons(item, loggedIn)
-				myui.Show(func() bool { return unsup == "" || m.sortBy.Get() == "manual" }, func() {
-					myui.PopoverMenuButton("更多", func(menu *myui.Menu) {
+				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(s.Palette.Border))
+			}),
+		).Label("选择书源:" + item.Name).
+			Role(myui.RoleCheckBox).
+			Focusable().
+			Checked(func() bool { return m.selection.Has(item.URL) }).
+			OnClick(func() {
+				if m.selectMode.Peek() {
+					m.selection.Toggle(item.URL)
+				}
+			})
+	}, func() {
+		card := kit.Card(false, func() {
+			myui.Row().Style(s.Width(s.Fill), s.Padding(12, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
+				sourceMainInfo(item, unsup, loggedIn)
+				myui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					if unsup == "" {
+						myui.Switch(enabledSig, "启用").Label("启用书源").Tooltip("启用书源")
+						// Watch also runs as the row is made, so compare with what is
+						// stored before saving.
+						saved := item.Enabled
+						myui.Watch(func() bool { return enabledSig.Get() }, func(on, _ bool) {
+							if on == saved || a.cfg.Store == nil {
+								return
+							}
+							if err := a.cfg.Store.SetSourceEnabled(item.URL, on); err != nil {
+								enabledSig.Set(saved)
+								a.Toast("保存书源状态失败："+err.Error(), true)
+								return
+							}
+							saved = on
+							a.reloadSources()
+						})
+					}
+					more := kit.IconButton(kit.MoreHorizontal(), "书源操作:"+item.Name, kit.Ghost, nil)
+					more.PopoverMenuButton(func(menu *myui.Menu) {
+						disabled := m.busy.Peek()
+						hasItem := false
 						if unsup == "" {
+							hasItem = true
+							if item.EnabledExplore {
+								menu.Item("停用发现").Disabled(disabled).OnClick(func() {
+									a.setSourceExploreEnabled(item, false)
+								})
+							} else {
+								menu.Item("启用发现").Disabled(disabled).OnClick(func() {
+									a.setSourceExploreEnabled(item, true)
+								})
+							}
+							if canLogin(item) {
+								menu.Item("登录").OnClick(func() { a.startLogin(item, nil) })
+								if loggedIn {
+									menu.Item("退出登录").OnClick(func() { a.logout(item) })
+								}
+							}
 							menu.Item("调试").Disabled(a.sourceDebug.busy.Peek()).OnClick(func() {
 								a.openSourceDebug(item)
 							})
@@ -311,12 +454,12 @@ func (a *App) sourceRow(src *model.BookSource, narrow func() bool, row myui.List
 							})
 						}
 						if m.sortBy.Peek() == "manual" {
-							if unsup == "" {
+							if hasItem {
 								menu.Separator()
 							}
+							hasItem = true
 							pos := row.Index()
 							count := len(a.filteredSources())
-							disabled := m.busy.Peek()
 							menu.Item("上移").Disabled(disabled || pos == 0).OnClick(func() {
 								a.moveSourceInView(item.URL, -1, false, false)
 							})
@@ -330,19 +473,21 @@ func (a *App) sourceRow(src *model.BookSource, narrow func() bool, row myui.List
 								a.moveSourceInView(item.URL, 0, false, true)
 							})
 						}
-					}).Label("更多操作:" + item.Name)
-				})
-				myui.Button("删除").Label("删除书源:" + item.Name).Disabled(m.busy).OnClick(func() {
-					if a.cfg.Store != nil {
-						_ = a.cfg.Store.DeleteSource(item.URL)
-						if loggedIn {
-							go func() { _ = a.cfg.Engine.Logout(item) }()
+						if hasItem {
+							menu.Separator()
 						}
-						a.reloadSources()
-						a.Toast("已删除书源："+item.Name, false)
-					}
+						menu.Item("导出 JSON").OnClick(func() { a.exportSingleSource(item) })
+						menu.Item("删除书源").Danger().Disabled(disabled).OnClick(func() {
+							a.requestDeleteSource(item)
+						})
+					}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
 				})
 			})
 		})
+		card.Style(
+			s.Margin(0, 0, 8, 0),
+			s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		)
 	})
 }

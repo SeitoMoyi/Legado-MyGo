@@ -550,6 +550,7 @@ func TestSourceQRImageImportAndErrors(t *testing.T) {
 	click(t, tt, "导航:书源")
 
 	setPick(urlQR)
+	click(t, tt, "书源更多选项")
 	click(t, tt, "二维码导入")
 	waitUntil(t, tt, 4*time.Second, "QR URL preview", func() bool {
 		return tt.HasText("新增 1 · 更新 0 · 已有 0 · 跳过无效 0") && tt.HasText("二维码网址书源")

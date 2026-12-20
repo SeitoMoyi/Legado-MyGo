@@ -110,7 +110,7 @@ func TestFormLoginFromSources(t *testing.T) {
 			t.Fatalf("logged in before a login: %q", tt.Texts())
 		}
 
-		click(t, tt, "登录书源:会员站")
+		sourceMore(t, tt, "会员站", "登录")
 		waitUntil(t, tt, 3*time.Second, "form", has("登录 · 会员站"))
 		click(t, tt, "注册")
 		select {
@@ -145,7 +145,7 @@ func TestFormLoginFromSources(t *testing.T) {
 			t.Fatal("the form stayed open")
 		}
 
-		click(t, tt, "退出登录:会员站")
+		sourceMore(t, tt, "会员站", "退出登录")
 		waitUntil(t, tt, 3*time.Second, "log-out", func() bool { return !tt.HasText("已保存登录信息") })
 		assertCleanTester(t, tt)
 		tt.Close()
@@ -278,18 +278,23 @@ func TestWebLoginForced(t *testing.T) {
 	tt := myui.NewTester(app.View, 960, 700)
 	defer tt.Close()
 	click(t, tt, "导航:书源")
-	click(t, tt, "登录书源:会员站")
+	sourceMore(t, tt, "会员站", "登录")
 	waitUntil(t, tt, 3*time.Second, "page", func() bool { return app.web.Peek().page.Peek() != nil })
 	click(t, tt, "完成登录")
 	waitUntil(t, tt, 3*time.Second, "doubt", func() bool { return tt.HasText("仍然保存") })
 	click(t, tt, "仍然保存")
 	waitUntil(t, tt, 3*time.Second, "badge", func() bool { return tt.HasText("已保存登录信息") })
 
-	// Deleting the source drops its login too.
+	// Deleting the source needs confirmation and drops its login too.
 	src, _ := db.Source(srv.URL)
-	click(t, tt, "删除书源:会员站")
+	sourceMore(t, tt, "会员站", "删除书源")
+	waitUntil(t, tt, 3*time.Second, "delete confirmation", func() bool {
+		return tt.HasText("确定删除书源“会员站”")
+	})
+	click(t, tt, "确认删除")
 	waitUntil(t, tt, 3*time.Second, "log-out", func() bool {
-		return !app.cfg.Engine.LoginSaved(src) && app.cfg.Engine.Net.Cookies.Get(srv.URL) == ""
+		got, _ := db.Source(srv.URL)
+		return got == nil && !app.cfg.Engine.LoginSaved(src) && app.cfg.Engine.Net.Cookies.Get(srv.URL) == ""
 	})
 	assertCleanTester(t, tt)
 }
@@ -305,9 +310,11 @@ func TestLoginPageThatDoesNotOpen(t *testing.T) {
 	tt := myui.NewTester(app.View, 400, 700)
 	defer tt.Close()
 	click(t, tt, "底部:书源")
-	click(t, tt, "登录书源:会员站")
+	sourceMore(t, tt, "会员站", "登录")
 	waitUntil(t, tt, 3*time.Second, "the fault", func() bool { return tt.HasText("坏了") })
 	click(t, tt, "取消登录")
-	waitUntil(t, tt, 3*time.Second, "sources", func() bool { return tt.HasText("书源管理") })
+	waitUntil(t, tt, 3*time.Second, "sources", func() bool {
+		return tt.HasText("书源更多选项") && tt.HasText("书源操作:会员站")
+	})
 	assertCleanTester(t, tt)
 }

@@ -150,7 +150,7 @@ func TestScrollModeButtonsLeaveSpace(t *testing.T) {
 	}
 }
 
-// Names stay readable beside or above a source's controls at every width.
+// Source names and controls fit cleanly at every width with the compact header.
 func TestSourceRowFitsNarrowWindow(t *testing.T) {
 	app, _ := newTestApp(t, filepath.Join(t.TempDir(), "n.db"), nil)
 	if _, _, err := app.ImportSourcesJSON(makeTestSourceJSON("http://127.0.0.1:18765")); err != nil {
@@ -166,23 +166,47 @@ func TestSourceRowFitsNarrowWindow(t *testing.T) {
 	for _, w := range []float32{1000, 760, 720, 700, 560, 480, 411, 360, 1000} {
 		tt.Resize(w, 760)
 		settle(tt)
-		for _, text := range []string{"书源管理", "本地测试书源", "http://127.0.0.1:18765"} {
+		for _, text := range []string{"本地测试书源", "http://127.0.0.1:18765"} {
 			r, ok := tt.Find(text)
 			if !ok {
 				t.Fatalf("width %v: no %q", w, text)
 			}
 			if r.H > 30 {
-				t.Errorf("width %v: %q wraps, %v high", w, text, r.H)
+				t.Errorf("width %v: %q wraps, %v high", w, text, r)
 			}
 		}
-		name, _ := tt.Find("本地测试书源")
-		del, _ := tt.Find("删除书源:本地测试书源")
-		url, _ := tt.Find("http://127.0.0.1:18765")
-		if url.W < 130 || del.X+del.W > w {
-			t.Errorf("width %v: address %v wide, buttons end at %v", w, url.W, del.X+del.W)
+		overflow, ok := tt.Find("书源更多选项")
+		if !ok {
+			t.Fatalf("width %v: no header overflow", w)
 		}
-		if below := del.Y > name.Y+name.H; below != (w < 560 || w == 720 || w == 760) {
-			t.Errorf("width %v: controls below the name = %v", w, below)
+		search, ok := tt.Find("筛选书源")
+		if !ok {
+			t.Fatalf("width %v: no search input", w)
+		}
+		name, _ := tt.Find("本地测试书源")
+		url, _ := tt.Find("http://127.0.0.1:18765")
+		toggle, ok := tt.Find("启用书源")
+		if !ok {
+			t.Fatalf("width %v: no enable switch", w)
+		}
+		more, ok := tt.Find("书源操作:本地测试书源")
+		if !ok {
+			t.Fatalf("width %v: no source menu", w)
+		}
+		if overflow.X < 0 || overflow.X+overflow.W > w+0.5 || more.X+more.W > w+0.5 {
+			t.Errorf("width %v: header overflow %v or source menu %v outside window", w, overflow, more)
+		}
+		if url.W < 130 {
+			t.Errorf("width %v: address only %v wide", w, url.W)
+		}
+		if name.Y < search.Y+search.H || url.Y < search.Y+search.H {
+			t.Errorf("width %v: source row overlaps search bar", w)
+		}
+		if name.X+name.W > toggle.X+0.5 || url.X+url.W > toggle.X+0.5 {
+			t.Errorf("width %v: text overlaps controls: name=%v url=%v toggle=%v", w, name, url, toggle)
+		}
+		if toggle.X+toggle.W > more.X+0.5 {
+			t.Errorf("width %v: controls overlap: toggle=%v more=%v", w, toggle, more)
 		}
 	}
 	assertCleanTester(t, tt)

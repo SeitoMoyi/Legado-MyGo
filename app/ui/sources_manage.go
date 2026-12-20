@@ -14,6 +14,7 @@ import (
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/backup"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
@@ -34,15 +35,19 @@ type sourceListState struct {
 	selection  *myui.Set[string]
 	busy       *myui.Signal[bool]
 
-	groupsOpen   *myui.Signal[bool]
-	groupAction  *myui.Signal[string]
-	groupTarget  *myui.Signal[string]
-	groupInput   *myui.Signal[string]
-	groupErr     *myui.Signal[string]
-	addGroupOpen *myui.Signal[bool]
-	addGroupText *myui.Signal[string]
-	removeOpen   *myui.Signal[bool]
-	deleteOpen   *myui.Signal[bool]
+	groupsOpen         *myui.Signal[bool]
+	groupAction        *myui.Signal[string]
+	groupTarget        *myui.Signal[string]
+	groupInput         *myui.Signal[string]
+	groupErr           *myui.Signal[string]
+	addGroupOpen       *myui.Signal[bool]
+	addGroupText       *myui.Signal[string]
+	removeOpen         *myui.Signal[bool]
+	deleteOpen         *myui.Signal[bool]
+	sortFilterOpen     *myui.Signal[bool]
+	exportAllOpen      *myui.Signal[bool]
+	deleteSourceOpen   *myui.Signal[bool]
+	deleteSourceTarget *myui.Signal[*model.BookSource]
 }
 
 func loadSourceSort(db *store.Store) sourceSortPref {
@@ -61,21 +66,25 @@ func loadSourceSort(db *store.Store) sourceSortPref {
 func newSourceListState(db *store.Store) *sourceListState {
 	pref := loadSourceSort(db)
 	return &sourceListState{
-		sortBy:       myui.NewSignal(pref.By),
-		sortAsc:      myui.NewSignal(pref.Asc),
-		quick:        myui.NewSignal("all"),
-		selectMode:   myui.NewSignal(false),
-		selection:    myui.NewSet[string](),
-		busy:         myui.NewSignal(false),
-		groupsOpen:   myui.NewSignal(false),
-		groupAction:  myui.NewSignal(""),
-		groupTarget:  myui.NewSignal(""),
-		groupInput:   myui.NewSignal(""),
-		groupErr:     myui.NewSignal(""),
-		addGroupOpen: myui.NewSignal(false),
-		addGroupText: myui.NewSignal(""),
-		removeOpen:   myui.NewSignal(false),
-		deleteOpen:   myui.NewSignal(false),
+		sortBy:             myui.NewSignal(pref.By),
+		sortAsc:            myui.NewSignal(pref.Asc),
+		quick:              myui.NewSignal("all"),
+		selectMode:         myui.NewSignal(false),
+		selection:          myui.NewSet[string](),
+		busy:               myui.NewSignal(false),
+		groupsOpen:         myui.NewSignal(false),
+		groupAction:        myui.NewSignal(""),
+		groupTarget:        myui.NewSignal(""),
+		groupInput:         myui.NewSignal(""),
+		groupErr:           myui.NewSignal(""),
+		addGroupOpen:       myui.NewSignal(false),
+		addGroupText:       myui.NewSignal(""),
+		removeOpen:         myui.NewSignal(false),
+		deleteOpen:         myui.NewSignal(false),
+		sortFilterOpen:     myui.NewSignal(false),
+		exportAllOpen:      myui.NewSignal(false),
+		deleteSourceOpen:   myui.NewSignal(false),
+		deleteSourceTarget: myui.NewSignal[*model.BookSource](nil),
 	}
 }
 
@@ -632,65 +641,169 @@ func (a *App) sourceQuickOptions() []string {
 	return out
 }
 
-func sourceManagerControls(a *App) {
+func (a *App) sourceFilterActive() bool {
 	m := a.sourceManage
-	myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8), s.Padding(6, 16)).Children(func() {
-		myui.TextInput(a.sourceFilter).
-			Placeholder("按名称、分组、网址或备注筛选书源").
-			Label("筛选书源").
-			Style(s.Grow(1), s.MinWidth(180), s.MaxWidth(420))
-		myui.SelectNamed(m.quick, func() []string { return a.sourceQuickOptions() }, sourceQuickLabel).
-			Label("筛选条件").
-			Style(s.MinWidth(140))
-	})
-	myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8), s.Padding(0, 16, 8, 16)).Children(func() {
-		myui.SelectNamed(m.sortBy, []string{"manual", "weight", "name", "url", "update", "respond", "enabled"}, sourceSortLabel).
-			Label("排序字段").
-			Style(s.MinWidth(130))
-		myui.Button(func() string {
-			if m.sortAsc.Get() {
-				return "升序"
+	quick := m.quick.Get()
+	return (quick != "" && quick != "all") || m.sortBy.Get() != "manual" || !m.sortAsc.Get()
+}
+
+func (a *App) sourceFilterSummary() string {
+	m := a.sourceManage
+	var parts []string
+	if quick := m.quick.Get(); quick != "" && quick != "all" {
+		parts = append(parts, sourceQuickLabel(quick))
+	}
+	by := m.sortBy.Get()
+	asc := m.sortAsc.Get()
+	if by != "manual" || !asc {
+		dir := "升序"
+		if !asc {
+			dir = "降序"
+		}
+		parts = append(parts, sourceSortLabel(by)+" "+dir)
+	}
+	return strings.Join(parts, " · ")
+}
+
+func (a *App) resetSourceSortFilter() {
+	m := a.sourceManage
+	m.quick.Set("all")
+	m.sortBy.Set("manual")
+	m.sortAsc.Set(true)
+	m.selection.Clear()
+}
+
+func (a *App) clearSourceSearchAndFilter() {
+	a.sourceFilter.Set("")
+	a.sourceManage.quick.Set("all")
+	a.sourceManage.selection.Clear()
+}
+
+func (a *App) setSourceExploreEnabled(src *model.BookSource, on bool) {
+	if src == nil || a.cfg.Store == nil {
+		return
+	}
+	status := "已停用发现：" + src.Name
+	if on {
+		status = "已启用发现：" + src.Name
+	}
+	a.runSourceUpdate(status, func() error {
+		return a.cfg.Store.SetSourceExploreEnabled(src.URL, on)
+	}, nil)
+}
+
+func (a *App) exportSingleSource(src *model.BookSource) {
+	if src == nil {
+		return
+	}
+	raw := src.JSON()
+	if a.cfg.Clipboard != nil {
+		a.cfg.Clipboard(raw)
+	}
+	msg := "已复制书源 JSON：" + src.Name
+	a.sourcesStatus.Set(msg)
+	a.Toast(msg, false)
+}
+
+func (a *App) allSourcesSnapshot() []*model.BookSource {
+	all := a.sources.Peek()
+	out := make([]*model.BookSource, 0, len(all))
+	for _, src := range all {
+		if src != nil {
+			out = append(out, src)
+		}
+	}
+	return out
+}
+
+func (a *App) copyAllSources() {
+	list := a.allSourcesSnapshot()
+	if len(list) == 0 {
+		a.Toast("还没有可导出的书源", false)
+		return
+	}
+	raw := exportSourcesJSON(list)
+	if a.cfg.Clipboard != nil {
+		a.cfg.Clipboard(raw)
+	}
+	msg := fmt.Sprintf("已复制 %d 个书源的 JSON", len(list))
+	a.sourcesStatus.Set(msg)
+	a.Toast(msg, false)
+}
+
+func (a *App) saveAllSources() {
+	list := a.allSourcesSnapshot()
+	if len(list) == 0 {
+		a.Toast("还没有可导出的书源", false)
+		return
+	}
+	raw := exportSourcesJSON(list)
+	go func() {
+		path, err := a.cfg.SaveFile("bookSource.json", []byte(raw))
+		if err == nil && path == "" {
+			a.post(func() { a.sourcesStatus.Set("已取消导出") })
+			return
+		}
+		a.post(func() {
+			if err != nil {
+				msg := "导出书源失败：" + err.Error()
+				a.sourcesStatus.Set(msg)
+				a.Toast(msg, true)
+				return
 			}
-			return "降序"
-		}).Label("切换排序方向").OnClick(func() {
-			m.sortAsc.Set(!m.sortAsc.Peek())
+			msg := fmt.Sprintf("已导出 %d 个书源", len(list))
+			a.sourcesStatus.Set(msg)
+			a.Toast(msg, false)
 		})
-		myui.Button("分组管理").OnClick(func() { a.openGroupManager() })
-		myui.Show(func() bool { return !m.selectMode.Get() }, func() {
-			myui.Button("多选").OnClick(func() { a.enterSelectionMode() })
-		}, func() {
-			myui.Button("结束选择").OnClick(func() { a.leaveSelectionMode() })
-		})
+	}()
+}
+
+func (a *App) requestDeleteSource(src *model.BookSource) {
+	if src == nil || a.cfg.Store == nil {
+		return
+	}
+	m := a.sourceManage
+	if m.busy.Peek() {
+		return
+	}
+	m.deleteSourceTarget.Set(src)
+	m.deleteSourceOpen.Set(true)
+}
+
+func (a *App) confirmDeleteSource() {
+	m := a.sourceManage
+	src := m.deleteSourceTarget.Peek()
+	if src == nil || a.cfg.Store == nil || m.busy.Peek() {
+		return
+	}
+	loggedIn := a.cfg.Engine != nil && a.cfg.Engine.LoginSaved(src)
+	a.runSourceUpdate("已删除书源："+src.Name, func() error {
+		return a.cfg.Store.DeleteSources([]string{src.URL})
+	}, func() {
+		m.selection.Delete(src.URL)
+		if loggedIn {
+			go func() { _ = a.cfg.Engine.Logout(src) }()
+		}
 	})
-	myui.Show(func() bool { return m.selectMode.Get() }, func() {
-		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8), s.Padding(0, 16, 8, 16)).Children(func() {
-			myui.Text(func() string {
-				return fmt.Sprintf("已选 %d / %d", a.selectedVisibleCount(), len(a.filteredSources()))
-			}).Style(s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("全选当前列表").OnClick(func() { a.selectAllVisible() })
-			myui.Button("反选当前列表").OnClick(func() { a.invertVisibleSelection() })
-			myui.Button("清除选择").OnClick(func() { m.selection.Clear() })
-			myui.PopoverMenuButton("批量操作", func(menu *myui.Menu) {
-				empty := m.selection.PeekLen() == 0
-				disabled := m.busy.Peek() || empty
-				menu.Item("启用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(true) })
-				menu.Item("停用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(false) })
-				menu.Item("启用所选发现").Disabled(disabled).OnClick(func() { a.batchSetExplore(true) })
-				menu.Item("停用所选发现").Disabled(disabled).OnClick(func() { a.batchSetExplore(false) })
-				menu.Separator()
-				menu.Item("加入分组…").Disabled(disabled).OnClick(func() { a.openSelectionAddGroup() })
-				menu.Item("移出分组…").Disabled(disabled).OnClick(func() { a.openSelectionRemoveGroup() })
-				menu.Separator()
-				menu.Item("移到顶部").Disabled(disabled).OnClick(func() { a.batchMove(true) })
-				menu.Item("移到底部").Disabled(disabled).OnClick(func() { a.batchMove(false) })
-				menu.Separator()
-				menu.Item("导出到剪贴板").Disabled(disabled).OnClick(func() { a.copySelectedSources() })
-				menu.Item("导出到文件").Disabled(disabled).OnClick(func() { a.saveSelectedSources() })
-				menu.Separator()
-				menu.Item("删除所选…").Danger().Disabled(disabled).OnClick(func() { m.deleteOpen.Set(true) })
-			}).Label("批量操作")
-		})
-	})
+}
+
+func appendSourceGroupValue(raw, group string) string {
+	group = strings.TrimSpace(group)
+	if group == "" {
+		return raw
+	}
+	groups := model.SplitSourceGroups(raw)
+	found := false
+	for _, existing := range groups {
+		if existing == group {
+			found = true
+			break
+		}
+	}
+	if !found {
+		groups = append(groups, group)
+	}
+	return strings.Join(groups, ",")
 }
 
 func (a *App) sourceManageDialogs() {
@@ -718,7 +831,7 @@ func (a *App) sourceManageDialogs() {
 					myui.Button("重命名").Label("重命名分组:" + group).OnClick(func() { a.startGroupRename(group) })
 					myui.Button("删除").Label("删除分组:" + group).OnClick(func() { a.startGroupDelete(group) })
 				})
-			}).Style(s.Width(s.Fill), s.Height(340), s.MaxHeight(s.Percent(60)))
+			}).Style(s.Width(s.Fill), s.MaxHeight(340))
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
 				myui.Button("关闭").OnClick(func() { m.groupsOpen.Set(false) })
 			})
@@ -759,7 +872,9 @@ func (a *App) sourceManageDialogs() {
 			myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
 				for _, group := range existing {
 					g := group
-					myui.Button("使用:" + g).Label("使用已有分组:" + g).OnClick(func() { m.addGroupText.Set(g) })
+					myui.Button("使用:" + g).Label("使用已有分组:" + g).OnClick(func() {
+						m.addGroupText.Set(appendSourceGroupValue(m.addGroupText.Peek(), g))
+					})
 				}
 			})
 		}
@@ -781,6 +896,57 @@ func (a *App) sourceManageDialogs() {
 		}).Style(s.Width(s.Fill), s.MaxHeight(340))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
 			myui.Button("关闭").OnClick(func() { m.removeOpen.Set(false) })
+		})
+	})
+
+	keyboardDialog(m.sortFilterOpen, func(panel myui.Element) {
+		panel.Label("排序与筛选").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text("排序与筛选").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.SelectNamed(m.sortBy, []string{"manual", "weight", "name", "url", "update", "respond", "enabled"}, sourceSortLabel).
+			Label("排序字段").
+			Style(s.Width(s.Fill))
+		myui.Text("排序方向").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		kit.Segmented([]string{"升序", "降序"}, func() int {
+			if m.sortAsc.Get() {
+				return 0
+			}
+			return 1
+		}, func(i int) { m.sortAsc.Set(i == 0) })
+		myui.SelectNamed(m.quick, func() []string { return a.sourceQuickOptions() }, sourceQuickLabel).
+			Label("筛选条件").
+			Style(s.Width(s.Fill))
+		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+			kit.Button("重置", kit.Outline, kit.SM, func() { a.resetSourceSortFilter() })
+			kit.Button("关闭", kit.Primary, kit.SM, func() { m.sortFilterOpen.Set(false) })
+		})
+	})
+
+	keyboardDialog(m.exportAllOpen, func(panel myui.Element) {
+		panel.Label("导出全部书源").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text("导出全部书源").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(func() string {
+			return fmt.Sprintf("将导出全部 %d 个书源，包含未启用和当前筛选之外的书源。", len(a.sources.Get()))
+		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Justify(s.End), s.Gap(8)).Children(func() {
+			kit.Button("取消", kit.Outline, kit.SM, func() { m.exportAllOpen.Set(false) })
+			kit.Button("导出到剪贴板", kit.Outline, kit.SM, func() {
+				m.exportAllOpen.Set(false)
+				a.copyAllSources()
+			})
+			kit.Button("导出到文件", kit.Primary, kit.SM, func() {
+				m.exportAllOpen.Set(false)
+				a.saveAllSources()
+			})
+		})
+	})
+
+	myui.Dynamic(func() {
+		desc := "确定删除这个书源吗？此操作无法撤销。"
+		if src := m.deleteSourceTarget.Get(); src != nil {
+			desc = fmt.Sprintf("确定删除书源“%s”吗？此操作无法撤销。", src.Name)
+		}
+		kit.AlertDialog(m.deleteSourceOpen, "删除书源", desc, "确认删除", true, func() {
+			a.confirmDeleteSource()
 		})
 	})
 

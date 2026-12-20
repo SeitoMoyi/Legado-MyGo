@@ -63,9 +63,22 @@ func chooseOption(t *testing.T, tt *myui.Tester, selectLabel, option string) {
 
 func sourceMore(t *testing.T, tt *myui.Tester, name, action string) {
 	t.Helper()
-	click(t, tt, "更多操作:"+name)
+	click(t, tt, "书源操作:"+name)
 	click(t, tt, action)
 	tt.Frame()
+}
+
+func sourceOverflow(t *testing.T, tt *myui.Tester, action string) {
+	t.Helper()
+	click(t, tt, "书源更多选项")
+	click(t, tt, action)
+	tt.Frame()
+}
+
+func openSourceSortFilter(t *testing.T, tt *myui.Tester) {
+	t.Helper()
+	sourceOverflow(t, tt, "排序与筛选")
+	waitUntil(t, tt, 3*time.Second, "sort and filter dialog", func() bool { return tt.HasText("排序方向") })
 }
 
 func sourceBatch(t *testing.T, tt *myui.Tester, action string) {
@@ -155,13 +168,17 @@ func TestSourceSortPersistsAfterRestart(t *testing.T) {
 	app.reloadSources()
 	tt := myui.NewTester(app.View, 1000, 700)
 	click(t, tt, "导航:书源")
+	openSourceSortFilter(t, tt)
 	chooseOption(t, tt, "排序字段", "名称")
+	click(t, tt, "关闭")
 	waitUntil(t, tt, 3*time.Second, "name sort", func() bool {
 		a, _ := tt.Find("Alpha")
 		b, _ := tt.Find("Bravo")
 		return a.Y < b.Y
 	})
-	click(t, tt, "切换排序方向")
+	openSourceSortFilter(t, tt)
+	click(t, tt, "降序")
+	click(t, tt, "关闭")
 	waitUntil(t, tt, 3*time.Second, "descending sort", func() bool {
 		d, _ := tt.Find("Delta")
 		a, _ := tt.Find("Alpha")
@@ -257,7 +274,10 @@ func TestSourceFiltersGroupsAndExploreSwitch(t *testing.T) {
 		{"全部", []string{"Alpha", "Bravo", "Charlie", "Delta", "Echo"}, nil},
 	}
 	for _, tc := range checks {
+		openSourceSortFilter(t, tt)
 		chooseOption(t, tt, "筛选条件", tc.option)
+		click(t, tt, "关闭")
+		tt.Frame()
 		for _, name := range tc.want {
 			if !tt.HasText(name) {
 				t.Fatalf("%s: missing %s: %q", tc.option, name, tt.Texts())
@@ -275,21 +295,22 @@ func TestSourceFiltersGroupsAndExploreSwitch(t *testing.T) {
 	if !tt.HasText("Alpha") || tt.HasText("Bravo") {
 		t.Fatalf("comment filter failed: %q", tt.Texts())
 	}
-	tt.Focus("筛选书源")
-	tt.Key(myui.Cmd, myui.KeyA)
-	tt.Key(0, myui.KeyBackspace)
+	click(t, tt, "清除搜索")
 	tt.Frame()
+	if !tt.HasText("Alpha") || !tt.HasText("Bravo") {
+		t.Fatalf("clearing search did not restore rows: %q", tt.Texts())
+	}
 
-	click(t, tt, "启用发现:Charlie") // currently on
+	sourceMore(t, tt, "Charlie", "停用发现") // currently on
 	waitUntil(t, tt, 3*time.Second, "disable explore", func() bool {
-		return !mustSource(t, app, c.URL).EnabledExplore
+		return !app.sourceManage.busy.Peek() && !mustSource(t, app, c.URL).EnabledExplore && tt.HasText("已停用发现：Charlie")
 	})
-	click(t, tt, "启用发现:Charlie") // switch back on
+	sourceMore(t, tt, "Charlie", "启用发现") // switch back on
 	waitUntil(t, tt, 3*time.Second, "enable explore", func() bool {
-		return mustSource(t, app, c.URL).EnabledExplore
+		return !app.sourceManage.busy.Peek() && mustSource(t, app, c.URL).EnabledExplore && tt.HasText("已启用发现：Charlie")
 	})
 
-	click(t, tt, "分组管理")
+	sourceOverflow(t, tt, "分组管理")
 	waitUntil(t, tt, 3*time.Second, "group dialog", func() bool { return tt.HasText("重命名分组:武侠") })
 	click(t, tt, "重命名分组:武侠")
 	replaceText(t, tt, "新分组名称", "仙侠")
@@ -334,21 +355,19 @@ func TestSourceBatchSelectionHonorsFilterAndExport(t *testing.T) {
 	if tt.HasText("Gamma") || !tt.HasText("Alpha") || !tt.HasText("Beta") {
 		t.Fatalf("partial filter did not hide unselected sources: %q", tt.Texts())
 	}
-	click(t, tt, "多选")
-	click(t, tt, "全选当前列表")
-	if !tt.HasText("已选 2 / 2") {
-		t.Fatalf("selection count = %q", tt.Texts())
-	}
+	sourceOverflow(t, tt, "多选管理")
+	click(t, tt, "全选")
+	waitUntil(t, tt, 3*time.Second, "select all", func() bool { return tt.HasText("已选 2 项") })
 	if !tt.Checked("选择书源:Alpha") || !tt.Checked("选择书源:Beta") {
 		t.Fatal("select all did not check the visible rows")
 	}
-	click(t, tt, "反选当前列表")
-	waitUntil(t, tt, 3*time.Second, "invert to empty", func() bool { return tt.HasText("已选 0 / 2") })
+	click(t, tt, "反选")
+	waitUntil(t, tt, 3*time.Second, "invert to empty", func() bool { return tt.HasText("已选 0 项") })
 	if tt.Checked("选择书源:Alpha") || tt.Checked("选择书源:Beta") {
 		t.Fatal("invert left visible rows checked")
 	}
-	click(t, tt, "反选当前列表")
-	waitUntil(t, tt, 3*time.Second, "invert back", func() bool { return tt.HasText("已选 2 / 2") })
+	click(t, tt, "反选")
+	waitUntil(t, tt, 3*time.Second, "invert back", func() bool { return tt.HasText("已选 2 项") })
 
 	sourceBatch(t, tt, "停用所选")
 	waitUntil(t, tt, 3*time.Second, "batch disable", func() bool {
@@ -505,7 +524,9 @@ func TestSourceDebugRunStopAndError(t *testing.T) {
 		}
 		click(t, tt, "关闭")
 		click(t, tt, "返回")
-		waitUntil(t, tt, 3*time.Second, "back to sources", func() bool { return tt.HasText("书源管理") })
+		waitUntil(t, tt, 3*time.Second, "back to sources", func() bool {
+			return tt.HasText("书源更多选项") && tt.HasText("本地测试书源")
+		})
 		assertCleanTester(t, tt)
 	})
 
@@ -597,7 +618,7 @@ func TestSourcesLargeListIsVirtual(t *testing.T) {
 	tt.Frame()
 	rendered := 0
 	for _, text := range tt.Texts() {
-		if strings.HasPrefix(text, "书源") && !strings.Contains(text, "管理") {
+		if strings.HasPrefix(text, "书源") && len([]rune(text)) == 6 {
 			rendered++
 		}
 	}
@@ -615,5 +636,202 @@ func TestSourcesLargeListIsVirtual(t *testing.T) {
 	waitUntil(t, tt, 3*time.Second, "filter large list", func() bool {
 		return tt.HasText("书源1999") && !tt.HasText("书源0000")
 	})
+	assertCleanTester(t, tt)
+}
+
+func TestSourceDeleteRequiresConfirmation(t *testing.T) {
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "delete.db"), nil)
+	src := manageSource("https://delete.test", "待删书源", "武侠", 0)
+	if err := db.SaveSources(src); err != nil {
+		t.Fatal(err)
+	}
+	app.reloadSources()
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:书源")
+
+	sourceMore(t, tt, "待删书源", "删除书源")
+	waitUntil(t, tt, 3*time.Second, "delete confirmation", func() bool {
+		return tt.HasText("确定删除书源“待删书源”")
+	})
+	if got, _ := db.Source(src.URL); got == nil {
+		t.Fatal("source was deleted before the confirmation")
+	}
+	click(t, tt, "取消")
+	waitUntil(t, tt, 3*time.Second, "delete cancelled", func() bool {
+		return !tt.HasText("确定删除书源“待删书源”") && tt.HasText("书源操作:待删书源")
+	})
+	if got, _ := db.Source(src.URL); got == nil {
+		t.Fatal("cancel deleted the source")
+	}
+
+	sourceMore(t, tt, "待删书源", "删除书源")
+	waitUntil(t, tt, 3*time.Second, "delete confirmation again", func() bool {
+		return tt.HasText("确定删除书源“待删书源”")
+	})
+	click(t, tt, "确认删除")
+	waitUntil(t, tt, 3*time.Second, "source deleted", func() bool {
+		got, _ := db.Source(src.URL)
+		return !app.sourceManage.busy.Peek() && got == nil && !tt.HasText("书源操作:待删书源")
+	})
+	if !tt.HasText("已删除书源：待删书源") {
+		t.Fatalf("missing delete status: %q", tt.Texts())
+	}
+	click(t, tt, "关闭提示")
+	waitUntil(t, tt, 3*time.Second, "status dismissed", func() bool {
+		return !tt.HasText("已删除书源：待删书源")
+	})
+	assertCleanTester(t, tt)
+}
+
+func TestSourceCardTapTogglesSelection(t *testing.T) {
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "card-select.db"), nil)
+	alpha := manageSource("https://alpha.test", "Alpha", "武侠", 0)
+	beta := manageSource("https://beta.test", "Beta", "武侠", 1)
+	if err := db.SaveSources(alpha, beta); err != nil {
+		t.Fatal(err)
+	}
+	app.reloadSources()
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:书源")
+	sourceOverflow(t, tt, "多选管理")
+	waitUntil(t, tt, 3*time.Second, "selection bar", func() bool { return tt.HasText("已选 0 项") })
+
+	click(t, tt, "Alpha")
+	waitUntil(t, tt, 3*time.Second, "card click selects", func() bool {
+		return tt.Checked("选择书源:Alpha") && tt.HasText("已选 1 项")
+	})
+	if tt.Checked("选择书源:Beta") {
+		t.Fatal("tapping one card selected another")
+	}
+	click(t, tt, alpha.URL)
+	waitUntil(t, tt, 3*time.Second, "url tap deselects", func() bool {
+		return !tt.Checked("选择书源:Alpha") && tt.HasText("已选 0 项")
+	})
+	click(t, tt, "Alpha")
+	waitUntil(t, tt, 3*time.Second, "card click selects again", func() bool {
+		return tt.Checked("选择书源:Alpha") && tt.HasText("已选 1 项")
+	})
+	click(t, tt, "完成")
+	waitUntil(t, tt, 3*time.Second, "selection finished", func() bool {
+		return !tt.HasText("已选 1 项") && tt.HasText("启用书源")
+	})
+	assertCleanTester(t, tt)
+}
+
+func TestSourceAddGroupChipAppends(t *testing.T) {
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "add-group.db"), nil)
+	alpha := manageSource("https://alpha.test", "Alpha", "", 0)
+	beta := manageSource("https://beta.test", "Beta", "武侠", 1)
+	if err := db.SaveSources(alpha, beta); err != nil {
+		t.Fatal(err)
+	}
+	app.reloadSources()
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:书源")
+	sourceOverflow(t, tt, "多选管理")
+	click(t, tt, "Alpha")
+	waitUntil(t, tt, 3*time.Second, "alpha selected", func() bool { return tt.Checked("选择书源:Alpha") })
+	sourceBatch(t, tt, "加入分组…")
+	waitUntil(t, tt, 3*time.Second, "add group dialog", func() bool {
+		return tt.HasText("确认加入") && tt.HasText("使用已有分组:武侠")
+	})
+	fill(t, tt, "分组名称", "新组")
+	click(t, tt, "使用已有分组:武侠")
+	if got := app.sourceManage.addGroupText.Peek(); got != "新组,武侠" {
+		t.Fatalf("group input after chip = %q", got)
+	}
+	click(t, tt, "使用已有分组:武侠")
+	if got := app.sourceManage.addGroupText.Peek(); got != "新组,武侠" {
+		t.Fatalf("duplicate chip changed group input to %q", got)
+	}
+	click(t, tt, "确认加入")
+	waitUntil(t, tt, 3*time.Second, "groups appended", func() bool {
+		got := mustSource(t, app, alpha.URL)
+		return !app.sourceManage.busy.Peek() && got.HasSourceGroup("新组") && got.HasSourceGroup("武侠")
+	})
+	if got := mustSource(t, app, beta.URL); len(got.SourceGroups()) != 1 || !got.HasSourceGroup("武侠") {
+		t.Fatalf("unselected source groups changed: %v", got.SourceGroups())
+	}
+	assertCleanTester(t, tt)
+}
+
+func TestSourcesHeaderAndRowsFitNarrowAndWide(t *testing.T) {
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "layout.db"), nil)
+	src := manageSource("http://127.0.0.1:18765", "本地测试书源", "武侠,免费", 0)
+	if err := db.SaveSources(src); err != nil {
+		t.Fatal(err)
+	}
+	app.reloadSources()
+	tt := myui.NewTester(app.View, 900, 760)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:书源")
+
+	for _, width := range []float32{900, 360, 900} {
+		tt.Resize(width, 760)
+		settle(tt)
+		if !tt.HasText("1/1") {
+			t.Fatalf("width %v: source count badge missing: %q", width, tt.Texts())
+		}
+		if width == 900 && !tt.HasExactText("导入") {
+			t.Fatalf("width %v: adaptive import label not shown: %q", width, tt.Texts())
+		}
+		if width == 360 && tt.HasExactText("导入") {
+			t.Fatalf("width %v: adaptive import label crowds the header: %q", width, tt.Texts())
+		}
+		labels := []string{"书源更多选项", "筛选书源", "本地测试书源", "http://127.0.0.1:18765", "启用书源", "书源操作:本地测试书源"}
+		frames := make(map[string]myui.Rect, len(labels))
+		for _, label := range labels {
+			r, ok := tt.Find(label)
+			if !ok || r.W <= 0 || r.H <= 0 {
+				t.Fatalf("width %v: missing %q", width, label)
+			}
+			if r.X < -0.5 || r.X+r.W > width+0.5 {
+				t.Errorf("width %v: %q outside window: %v", width, label, r)
+			}
+			frames[label] = r
+		}
+		for _, label := range []string{"本地测试书源", "http://127.0.0.1:18765"} {
+			if frames[label].H > 30 {
+				t.Errorf("width %v: %q wraps: %v", width, label, frames[label])
+			}
+		}
+		more := frames["书源操作:本地测试书源"]
+		toggle := frames["启用书源"]
+		name := frames["本地测试书源"]
+		url := frames["http://127.0.0.1:18765"]
+		search := frames["筛选书源"]
+		overflow := frames["书源更多选项"]
+		if name.Y < search.Y+search.H || url.Y < search.Y+search.H {
+			t.Errorf("width %v: row overlaps search bar: name=%v url=%v search=%v", width, name, url, search)
+		}
+		if name.Y > overflow.Y+170 {
+			t.Errorf("width %v: header and search are not compact: overflow=%v name=%v", width, overflow, name)
+		}
+		if name.X+name.W > toggle.X+0.5 || url.X+url.W > toggle.X+0.5 {
+			t.Errorf("width %v: row text overlaps controls: name=%v url=%v toggle=%v", width, name, url, toggle)
+		}
+		if toggle.X+toggle.W > more.X+0.5 || more.X+more.W > width+0.5 {
+			t.Errorf("width %v: row controls overlap or overflow: toggle=%v more=%v", width, toggle, more)
+		}
+	}
+
+	tt.Resize(360, 760)
+	settle(tt)
+	openSourceSortFilter(t, tt)
+	chooseOption(t, tt, "排序字段", "名称")
+	click(t, tt, "关闭")
+	waitUntil(t, tt, 3*time.Second, "active filter chip", func() bool { return tt.HasText("名称 升序") })
+	chip, ok := tt.Find("调整排序与筛选")
+	if !ok || chip.X < -0.5 || chip.X+chip.W > 360.5 {
+		t.Fatalf("width 360: filter chip outside window: %v", chip)
+	}
+	click(t, tt, "调整排序与筛选")
+	waitUntil(t, tt, 3*time.Second, "chip opens sort dialog", func() bool { return tt.HasText("排序方向") })
+	click(t, tt, "重置")
+	click(t, tt, "关闭")
+	waitUntil(t, tt, 3*time.Second, "filter reset", func() bool { return !tt.HasText("调整排序与筛选") })
 	assertCleanTester(t, tt)
 }

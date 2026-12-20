@@ -198,7 +198,7 @@ func TestResponsiveLayoutSwitch(t *testing.T) {
 	if err := tt.Click("底部:书源"); err != nil {
 		t.Fatalf("mobile bottom nav click failed: %v", err)
 	}
-	if !tt.HasText("书源管理") {
+	if !tt.HasText("书源更多选项") || !tt.HasText("还没有书源") {
 		t.Fatalf("expected sources view after bottom tab tap: %q", tt.Texts())
 	}
 	if err := tt.Click("底部:设置"); err != nil {
@@ -281,6 +281,9 @@ func TestSourceImportPasteFileAndToggle(t *testing.T) {
 	}
 
 	// 3. File import via PickFiles enters the preview before saving.
+	if err := tt.Click("书源更多选项"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click("从文件导入"); err != nil {
 		t.Fatal(err)
 	}
