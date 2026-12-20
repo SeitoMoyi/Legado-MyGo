@@ -66,6 +66,9 @@ type Request struct {
 	ContentType string // goes before a Content-Type in Header
 	Proxy       string // "http://host:port@user@password"
 	Retry       int    // how often to ask again after a status that is not 2xx
+	// MaxBytes caps the body after unpacking when positive. Zero keeps the
+	// client's ordinary page limit.
+	MaxBytes int64
 	// UseCookies sends the stored cookies and saves the ones that come back.
 	UseCookies bool
 	// CookieDomain, when non-empty, confines CookieJar reads and writes (including
@@ -140,7 +143,7 @@ func (c *Client) call(ctx context.Context, q *Request, timeout time.Duration) (*
 	redirected := 0
 	for hop := 0; ; hop++ {
 		useJar := q.UseCookies && cookieDomainAllowed(q.CookieDomain, at.String())
-		res, err := c.once(ctx, tr, method, at, head, body, useJar)
+		res, err := c.once(ctx, tr, method, at, head, body, useJar, q.MaxBytes)
 		if err != nil {
 			return nil, explain(err, at, timeout)
 		}
@@ -216,7 +219,7 @@ func (c *Client) header(q *Request) http.Header {
 	return h
 }
 
-func (c *Client) once(ctx context.Context, tr *http.Transport, method string, at *address, head http.Header, body []byte, jar bool) (*Response, error) {
+func (c *Client) once(ctx context.Context, tr *http.Transport, method string, at *address, head http.Header, body []byte, jar bool, maxBytes int64) (*Response, error) {
 	h := head.Clone()
 	host := h.Get("Host")
 	h.Del("Host")
@@ -264,14 +267,18 @@ func (c *Client) once(ctx context.Context, tr *http.Transport, method string, at
 	if jar {
 		c.Cookies.receive(at, res.Header)
 	}
-	if out.Body, err = readBody(res, unpack); err != nil {
+	if out.Body, err = readBody(res, unpack, maxBytes); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func readBody(res *http.Response, unpack bool) ([]byte, error) {
-	raw, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
+func readBody(res *http.Response, unpack bool, maxBytes int64) ([]byte, error) {
+	limit := int64(maxBody)
+	if maxBytes > 0 && maxBytes < limit {
+		limit = maxBytes
+	}
+	raw, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
 	if err != nil {
 		return nil, err
 	}
@@ -288,14 +295,20 @@ func readBody(res *http.Response, unpack bool) ([]byte, error) {
 			}
 		}
 		if z != nil {
-			if raw, err = io.ReadAll(io.LimitReader(z, maxBody+1)); err != nil && len(raw) == 0 {
+			if raw, err = io.ReadAll(io.LimitReader(z, limit+1)); err != nil && len(raw) == 0 {
 				return nil, fmt.Errorf("解压网页失败：%w", err)
 			}
 			res.Header.Del("Content-Encoding")
 			res.Header.Del("Content-Length")
 		}
 	}
-	if len(raw) > maxBody {
+	if int64(len(raw)) > limit {
+		if limit < maxBody {
+			if limit < 1<<20 {
+				return nil, fmt.Errorf("响应超过 %d 字节", limit)
+			}
+			return nil, fmt.Errorf("响应超过 %d MB", limit>>20)
+		}
 		return nil, fmt.Errorf("网页超过 %d MB", maxBody>>20)
 	}
 	return raw, nil

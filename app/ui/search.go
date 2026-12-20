@@ -58,6 +58,9 @@ func (a *App) StartSearch(rawKey string) {
 	if a.cfg.Store == nil || a.cfg.Engine == nil {
 		return
 	}
+	if a.covers != nil {
+		a.covers.retryAll()
+	}
 	a.cancelSearch()
 	a.searchSources = nil
 	a.searchSeen = map[string]bool{}

@@ -314,6 +314,9 @@ func (a *App) detailView() {
 						myui.Button("换源").OnClick(func() { a.openSourceSwitch() })
 					})
 					myui.Button("刷新").Disabled(a.detailBusy).OnClick(func() {
+						if a.covers != nil {
+							a.covers.retryBook(a.detailBook.Peek())
+						}
 						a.loadDetailAsync(a.detailBook.Peek(), len(a.detailChapters.Peek()) > 0)
 					})
 				})
@@ -331,55 +334,62 @@ func (a *App) detailView() {
 						s.Radius(12),
 						s.Gap(8),
 					).Children(func() {
-						myui.Text(func() string {
-							if b := a.detailBook.Get(); b != nil {
-								return b.Name
-							}
-							return ""
-						}).Style(s.FontSize(22), s.FontWeight(s.Bold))
+						myui.Row().Style(s.Width(s.Fill), s.Gap(14), s.Align(s.Start), s.Reverse(true)).Children(func() {
+							myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(8)).Children(func() {
+								myui.Text(func() string {
+									if b := a.detailBook.Get(); b != nil {
+										return b.Name
+									}
+									return ""
+								}).Style(s.FontSize(22), s.FontWeight(s.Bold))
 
-						myui.Text(func() string {
-							b := a.detailBook.Get()
-							if b == nil {
-								return ""
-							}
-							var parts []string
-							if b.Author != "" {
-								parts = append(parts, "作者："+b.Author)
-							}
-							if b.OriginName != "" {
-								parts = append(parts, "来源："+b.OriginName)
-							}
-							if b.Kind != "" {
-								parts = append(parts, b.Kind)
-							}
-							if b.WordCount != "" {
-								parts = append(parts, b.WordCount)
-							}
-							return strings.Join(parts, " · ")
-						}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+								myui.Text(func() string {
+									b := a.detailBook.Get()
+									if b == nil {
+										return ""
+									}
+									var parts []string
+									if b.Author != "" {
+										parts = append(parts, "作者："+b.Author)
+									}
+									if b.OriginName != "" {
+										parts = append(parts, "来源："+b.OriginName)
+									}
+									if b.Kind != "" {
+										parts = append(parts, b.Kind)
+									}
+									if b.WordCount != "" {
+										parts = append(parts, b.WordCount)
+									}
+									return strings.Join(parts, " · ")
+								}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 
-						myui.Show(func() bool { return a.detailReadTime.Get() > 0 }, func() {
-							myui.Text(func() string {
-								return "已读 " + formatReadDuration(a.detailReadTime.Get())
-							}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+								myui.Show(func() bool { return a.detailReadTime.Get() > 0 }, func() {
+									myui.Text(func() string {
+										return "已读 " + formatReadDuration(a.detailReadTime.Get())
+									}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+								})
+
+								myui.Text(func() string {
+									chs := a.detailChapters.Get()
+									b := a.detailBook.Get()
+									if a.detailBusy.Get() && len(chs) == 0 {
+										return "正在加载详情与目录..."
+									}
+									if len(chs) > 0 {
+										latest := chs[len(chs)-1].Title
+										return fmt.Sprintf("共 %d 章 · 最新：%s", len(chs), latest)
+									}
+									if b != nil && b.LatestChapterTitle != "" {
+										return "最新：" + b.LatestChapterTitle
+									}
+									return "暂无目录信息"
+								}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+							})
+							a.dynamicCoverView(func() *model.Book {
+								return a.detailBook.Get()
+							}, detailCoverWidth, detailCoverHeight, coverDetailMaxSide)
 						})
-
-						myui.Text(func() string {
-							chs := a.detailChapters.Get()
-							b := a.detailBook.Get()
-							if a.detailBusy.Get() && len(chs) == 0 {
-								return "正在加载详情与目录..."
-							}
-							if len(chs) > 0 {
-								latest := chs[len(chs)-1].Title
-								return fmt.Sprintf("共 %d 章 · 最新：%s", len(chs), latest)
-							}
-							if b != nil && b.LatestChapterTitle != "" {
-								return "最新：" + b.LatestChapterTitle
-							}
-							return "暂无目录信息"
-						}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
 
 						// Error banner with retry / trust cert action
 						myui.Show(func() bool { return a.detailErr.Get() != "" }, func() {
@@ -395,6 +405,9 @@ func (a *App) detailView() {
 								myui.Text(a.detailErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 								myui.Row().Style(s.Gap(8)).Children(func() {
 									myui.Button("重试").OnClick(func() {
+										if a.covers != nil {
+											a.covers.retryBook(a.detailBook.Peek())
+										}
 										a.loadDetailAsync(a.detailBook.Peek(), len(a.detailChapters.Peek()) > 0)
 									})
 									myui.Show(a.detailCertErr, func() {

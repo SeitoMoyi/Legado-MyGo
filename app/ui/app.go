@@ -165,6 +165,7 @@ type App struct {
 
 	download *download.Manager
 	cache    *cacheUI
+	covers   *coverLoader
 	// Reading records
 	readRecords *readRecordState
 	readTime    *readTimeTracker
@@ -260,6 +261,7 @@ func New(cfg Config) *App {
 		},
 	})
 	a.cache = newCacheUI(a)
+	a.covers = newCoverLoader(a)
 	a.bookmarks = newBookmarkState()
 	a.dictRules = newDictState()
 	a.seedDictRulesOnce()

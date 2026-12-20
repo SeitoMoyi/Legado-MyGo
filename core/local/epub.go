@@ -34,6 +34,7 @@ type epubArchive struct {
 	manifest map[string]opfItem // id -> item
 	spine    []string           // ordered full zip paths
 	toc      []epubNavItem
+	cover    string // full zip path of the cover image, if any
 }
 
 type opfItem struct {
@@ -157,6 +158,10 @@ func (a *epubArchive) parsePackage() error {
 			Creators     []string `xml:"creator"`
 			Descriptions []string `xml:"description"`
 			Subjects     []string `xml:"subject"`
+			Metas        []struct {
+				Name    string `xml:"name,attr"`
+				Content string `xml:"content,attr"`
+			} `xml:"meta"`
 		} `xml:"metadata"`
 		Manifest struct {
 			Items []struct {
@@ -172,6 +177,12 @@ func (a *epubArchive) parsePackage() error {
 				IDRef string `xml:"idref,attr"`
 			} `xml:"itemref"`
 		} `xml:"spine"`
+		Guide struct {
+			References []struct {
+				Type string `xml:"type,attr"`
+				Href string `xml:"href,attr"`
+			} `xml:"reference"`
+		} `xml:"guide"`
 	}
 	if err := xml.Unmarshal(raw, &pkg); err != nil {
 		return fmt.Errorf("解析 EPUB OPF 失败：%w", err)
@@ -209,6 +220,54 @@ func (a *epubArchive) parsePackage() error {
 		}
 		if it.ID == pkg.Spine.Toc || strings.Contains(it.MediaType, "dtbncx") {
 			ncxPath = full
+		}
+	}
+
+	// EPUB 3 marks the cover with properties="cover-image". EPUB 2 commonly
+	// names it in metadata, and some older books only point to it from guide.
+	coverID, guideCover := "", ""
+	for _, meta := range pkg.Metadata.Metas {
+		if strings.EqualFold(meta.Name, "cover") {
+			coverID = strings.TrimSpace(meta.Content)
+		}
+	}
+	for _, ref := range pkg.Guide.References {
+		if strings.EqualFold(ref.Type, "cover") {
+			// It is often a page rather than the picture.
+			if at, _ := resolveZipPath(a.opfDir, ref.Href); imageName(at) {
+				guideCover = at
+			}
+		}
+	}
+	for _, it := range a.manifest {
+		for _, prop := range strings.Fields(it.Properties) {
+			if strings.EqualFold(prop, "cover-image") {
+				a.cover = it.Href
+				break
+			}
+		}
+		if a.cover != "" {
+			break
+		}
+	}
+	if a.cover == "" && coverID != "" {
+		if it, ok := a.manifest[coverID]; ok {
+			a.cover = it.Href
+		}
+	}
+	if a.cover == "" && guideCover != "" && a.files[guideCover] != nil {
+		a.cover = guideCover
+	}
+	if a.cover == "" {
+		// The shortest name wins: cover.jpg before back_cover.jpg.
+		for _, it := range a.manifest {
+			if !strings.HasPrefix(strings.ToLower(it.MediaType), "image/") ||
+				!strings.Contains(strings.ToLower(it.ID+" "+it.Href), "cover") {
+				continue
+			}
+			if a.cover == "" || len(it.Href) < len(a.cover) || len(it.Href) == len(a.cover) && it.Href < a.cover {
+				a.cover = it.Href
+			}
 		}
 	}
 
@@ -675,4 +734,13 @@ func nodeText(n *html.Node) string {
 	}
 	walk(n)
 	return b.String()
+}
+
+// imageName tells by its extension whether a file in the archive is a picture.
+func imageName(name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
+		return true
+	}
+	return false
 }
