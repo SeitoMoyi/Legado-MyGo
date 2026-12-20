@@ -73,15 +73,16 @@ func LookupReaderTheme(id string) ReaderTheme {
 
 // ReaderPrefs stores persisted reader typography, mode, and day/night choices.
 type ReaderPrefs struct {
-	FontSize   float32 `json:"fontSize"`
-	LineHeight float32 `json:"lineHeight"`
-	MarginX    float32 `json:"marginX"`
-	MarginY    float32 `json:"marginY"`
-	ParaGap    float32 `json:"paraGap"`
-	ScrollMode bool    `json:"scrollMode"`
-	ThemeID    string  `json:"themeId"`
-	LightTheme string  `json:"lightTheme"` // remembered non-night theme when toggling night off
-	DarkUI     bool    `json:"darkUi"`
+	FontSize         float32 `json:"fontSize"`
+	LineHeight       float32 `json:"lineHeight"`
+	MarginX          float32 `json:"marginX"`
+	MarginY          float32 `json:"marginY"`
+	ParaGap          float32 `json:"paraGap"`
+	ScrollMode       bool    `json:"scrollMode"`
+	ThemeID          string  `json:"themeId"`
+	LightTheme       string  `json:"lightTheme"` // remembered non-night theme when toggling night off
+	DarkUI           bool    `json:"darkUi"`
+	ChineseConverter int     `json:"chineseConverterType,omitempty"`
 }
 
 func DefaultPrefs() ReaderPrefs {
@@ -134,6 +135,9 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	}
 	if p.LightTheme == "" || p.LightTheme == "night" {
 		p.LightTheme = "paper"
+	}
+	if p.ChineseConverter < 0 || p.ChineseConverter > 2 {
+		p.ChineseConverter = 0
 	}
 	return p
 }

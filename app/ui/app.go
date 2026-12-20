@@ -54,6 +54,8 @@ type Config struct {
 	SplitDash   bool
 	FontFamily  func() string
 	SecretsNote func() string
+	// WriteClipboard puts exported JSON on the clipboard. Nil uses MyGo's.
+	WriteClipboard func(string) error
 	// OpenLoginPage shows a web page for logging in. It is not called on the
 	// UI thread, and nil turns web logins off.
 	OpenLoginPage func(context.Context, *source.WebLogin, LoginPageEvents) (LoginPage, error)
@@ -113,16 +115,19 @@ type App struct {
 	searchSlots       chan struct{}
 
 	// Book detail
-	detailBook     *myui.Signal[*model.Book]
-	detailChapters *myui.Signal[[]*model.Chapter]
-	detailInShelf  *myui.Signal[bool]
-	detailBusy     *myui.Signal[bool]
-	detailErr      *myui.Signal[string]
-	detailCertErr  *myui.Signal[bool]
-	detailShowTOC  *myui.Signal[bool]
-	detailSource   *myui.Signal[*model.BookSource]
-	detailCancel   context.CancelFunc
-	detailRun      uint64
+	detailBook        *myui.Signal[*model.Book]
+	detailChapters    *myui.Signal[[]*model.Chapter]
+	detailInShelf     *myui.Signal[bool]
+	detailBusy        *myui.Signal[bool]
+	detailErr         *myui.Signal[string]
+	detailCertErr     *myui.Signal[bool]
+	detailShowTOC     *myui.Signal[bool]
+	detailSource      *myui.Signal[*model.BookSource]
+	detailCancel      context.CancelFunc
+	detailRun         uint64
+	detailTitles      *myui.Signal[map[string]string]
+	detailTitleCancel context.CancelFunc
+	detailTitleRun    uint64
 
 	// Source switching
 	sourceSwitchOpen       *myui.Signal[bool]
@@ -139,6 +144,9 @@ type App struct {
 
 	// Reader
 	reader *readerState
+
+	// Replacement rules and their management screen.
+	replace *replaceState
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -148,6 +156,12 @@ func New(cfg Config) *App {
 	}
 	if cfg.FontFamily == nil {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
+	}
+	if cfg.WriteClipboard == nil {
+		cfg.WriteClipboard = func(text string) error {
+			mygo.Clipboard.WriteText(text)
+			return nil
+		}
 	}
 	a := &App{
 		cfg:                    cfg,
@@ -180,6 +194,7 @@ func New(cfg Config) *App {
 		detailCertErr:          myui.NewSignal(false),
 		detailShowTOC:          myui.NewSignal(false),
 		detailSource:           myui.NewSignalFunc[*model.BookSource](nil, nil),
+		detailTitles:           myui.NewSignalFunc(map[string]string(nil), nil),
 		sourceSwitchOpen:       myui.NewSignal(false),
 		sourceSwitchBusy:       myui.NewSignal(false),
 		sourceSwitchMoving:     myui.NewSignal(false),
@@ -189,9 +204,11 @@ func New(cfg Config) *App {
 		web:                    myui.NewSignal[*webLogin](nil),
 	}
 	a.reader = newReaderState(a)
+	a.replace = newReplaceState(a)
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
+	a.reloadReplaceRules()
 	return a
 }
 
@@ -356,6 +373,7 @@ func (a *App) View() {
 	})
 	a.loginDialog()
 	a.sourceSwitchDialog()
+	a.replaceDialogs()
 }
 
 func (a *App) mainShellView() {
@@ -563,6 +581,15 @@ func cloneBook(b *model.Book) *model.Book {
 	if b == nil {
 		return nil
 	}
+	var readConfig *model.ReadConfig
+	if b.ReadConfig != nil {
+		rc := *b.ReadConfig
+		if rc.UseReplaceRule != nil {
+			v := *rc.UseReplaceRule
+			rc.UseReplaceRule = &v
+		}
+		readConfig = &rc
+	}
 	cp := &model.Book{
 		URL:                b.URL,
 		TocURL:             b.TocURL,
@@ -592,7 +619,7 @@ func cloneBook(b *model.Book) *model.Book {
 		CanUpdate:          b.CanUpdate,
 		Order:              b.Order,
 		OriginOrder:        b.OriginOrder,
-		ReadConfig:         b.ReadConfig,
+		ReadConfig:         readConfig,
 		SyncTime:           b.SyncTime,
 		Extra:              b.Extra,
 		InfoHTML:           b.InfoHTML,

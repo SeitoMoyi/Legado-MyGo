@@ -59,6 +59,7 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 }
 
 func (a *App) cancelDetail() {
+	a.cancelDetailTitles()
 	if a.detailCancel != nil {
 		a.detailCancel()
 		a.detailCancel = nil
@@ -79,6 +80,9 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 	a.detailBusy.Set(true)
 	a.detailErr.Set("")
 	a.detailCertErr.Set(false)
+	if len(a.detailChapters.Peek()) > 0 {
+		a.refreshDetailTitles()
+	}
 
 	run := a.detailRun
 	post := func(fn func()) {
@@ -106,6 +110,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				}
 				a.detailBook.Set(bookSnap)
 				a.detailChapters.Set(chs)
+				a.refreshDetailTitles()
 				if a.detailInShelf.Peek() && a.cfg.Store != nil {
 					a.keepProgress(bookSnap)
 					_ = a.cfg.Store.SaveBook(bookSnap)
@@ -167,6 +172,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			}
 			a.detailBook.Set(bookSnap)
 			a.detailChapters.Set(chs)
+			a.refreshDetailTitles()
 			if a.detailInShelf.Peek() {
 				_ = a.cfg.Store.SaveBook(bookSnap)
 				_ = a.cfg.Store.ReplaceChapters(bookSnap.URL, chs)
@@ -264,7 +270,7 @@ func (a *App) detailView() {
 				curIdx = b.DurChapterIndex
 				title = b.Name + " · 目录"
 			}
-			a.tocPanelView(title, a.detailChapters, curIdx, func() {
+			a.tocPanelView(title, a.detailChapters, a.detailTitles, curIdx, func() {
 				a.detailShowTOC.Set(false)
 			}, func(ch *model.Chapter) {
 				a.detailShowTOC.Set(false)

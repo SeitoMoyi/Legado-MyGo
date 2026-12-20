@@ -50,6 +50,8 @@ type readerState struct {
 	pendingEndOfChapter bool
 
 	loadCancel context.CancelFunc
+	loadRun    uint64
+	content    *readerContentState
 }
 
 func newReaderState(app *App) *readerState {
@@ -71,6 +73,7 @@ func newReaderState(app *App) *readerState {
 		showConfig:  myui.NewSignal(false),
 		layoutVer:   myui.NewSignal(0),
 		scrollState: myui.NewScrollState(),
+		content:     newReaderContentState(app),
 	}
 }
 
@@ -120,12 +123,14 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.inShelf = inShelf
 	rs.book.Set(bookCopy)
 	rs.chapters.Set(chs)
+	rs.bindReaderBook(bookCopy)
 	rs.showMenu.Set(false)
 	rs.showTOC.Set(false)
 	rs.showConfig.Set(false)
 	rs.pendingEndOfChapter = false
 	a.screen.Set(ScreenReader)
 	rs.loadChapter(idx, pos, false)
+	rs.refreshReaderTitles()
 }
 
 func (rs *readerState) currentChapter() *model.Chapter {
@@ -140,6 +145,9 @@ func (rs *readerState) currentChapter() *model.Chapter {
 // chapterTitle is the title of the chapter being read. Bindings reading it
 // follow the chapter.
 func (rs *readerState) chapterTitle() string {
+	if title := rs.content.currentTitle.Get(); title != "" {
+		return title
+	}
 	chs, idx := rs.chapters.Get(), rs.chapterIdx.Get()
 	if idx < 0 || idx >= len(chs) || chs[idx] == nil {
 		return ""
@@ -172,6 +180,8 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		rs.loadCancel()
 		rs.loadCancel = nil
 	}
+	rs.loadRun++
+	run := rs.loadRun
 	rs.chapterIdx.Set(idx)
 	rs.charPos.Set(pos)
 	rs.pageIdx.Set(0)
@@ -185,6 +195,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	if book == nil || ch == nil {
 		return
 	}
+	rs.beginChapter(ch)
+	rs.loading.Set(true)
+	rs.chapterBody.Set("")
 
 	// Persist target chapter immediately when on shelf.
 	rs.persistProgress()
@@ -192,10 +205,8 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	// Fast-path: check offline SQLite cache first for online books!
 	if !fresh && !local.IsLocal(book) && rs.app.cfg.Store != nil {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
-			rs.loading.Set(false)
 			rs.fromCache.Set(true)
-			rs.chapterBody.Set(cached)
-			rs.textVersion.Update(func(v int) int { return v + 1 })
+			rs.receiveRaw(cached, book, ch)
 			rs.prefetchNext(book, chs, idx)
 			return
 		}
@@ -203,8 +214,6 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 	rs.loadCancel = cancel
-	rs.loading.Set(true)
-	rs.chapterBody.Set("")
 
 	bookSnap := cloneBook(book)
 	chSnap := cloneChapter(ch)
@@ -238,20 +247,19 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		}
 
 		rs.app.post(func() {
-			if rs.chapterIdx.Peek() != idx {
+			if run != rs.loadRun || rs.chapterIdx.Peek() != idx {
 				return
 			}
-			rs.loading.Set(false)
 			if err != nil {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
+				rs.loading.Set(false)
 				rs.certErr.Set(errors.Is(err, corenet.ErrCertificate))
 				rs.errMsg.Set(formatError(err))
 				return
 			}
-			rs.chapterBody.Set(body)
-			rs.textVersion.Update(func(v int) int { return v + 1 })
+			rs.receiveRaw(body, bookSnap, chSnap)
 			rs.prefetchNext(bookSnap, chs, idx)
 		})
 	}()
@@ -333,11 +341,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		return
 	}
 	body := rs.chapterBody.Peek()
-	ch := rs.currentChapter()
-	title := ""
-	if ch != nil {
-		title = ch.Title
-	}
+	title := rs.chapterTitlePeek()
 	// Reserve room for header (28) + footer (26) + margins.
 	contentW := max(viewW-2*prefs.MarginX, 80)
 	contentH := max(viewH-2*prefs.MarginY-54, 80)
@@ -456,6 +460,7 @@ func (rs *readerState) closeReader() {
 		rs.loadCancel()
 		rs.loadCancel = nil
 	}
+	rs.stopContentWork()
 	rs.persistProgress()
 	rs.app.reloadShelf()
 	rs.app.screen.Set(ScreenMain)
@@ -543,6 +548,9 @@ func (a *App) readerView() {
 		}
 	})
 	myui.Shortcut(0, myui.KeyEscape, func() {
+		if a.replace.closeDialogs() {
+			return
+		}
 		switch {
 		case rs.showTOC.Peek():
 			rs.showTOC.Set(false)
@@ -600,7 +608,7 @@ func (a *App) readerView() {
 			if b := rs.book.Peek(); b != nil {
 				title = b.Name + " · 目录"
 			}
-			a.tocPanelView(title, rs.chapters, rs.chapterIdx.Peek(), func() {
+			a.tocPanelView(title, rs.chapters, rs.content.titles, rs.chapterIdx.Peek(), func() {
 				rs.showTOC.Set(false)
 			}, func(ch *model.Chapter) {
 				rs.showTOC.Set(false)
@@ -746,8 +754,8 @@ func (a *App) readerPagedSurface() {
 		bodyTopY := r.Y + prefs.MarginY + 26
 
 		// Top subtle header (chapter title)
-		if ch := rs.currentChapter(); ch != nil {
-			hdr := p.ShapeText(ch.Title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
+		if title := rs.chapterTitlePeek(); title != "" {
+			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
 			p.Text(hdr, leftX, topHeaderY, rt.Muted)
 		}
 		if rs.fromCache.Peek() {
@@ -933,6 +941,8 @@ func (a *App) readerOverlaysView() {
 		// Settings sheet when toggled open
 		myui.Show(rs.showConfig, func() {
 			a.readerTypographyControls()
+			myui.Divider()
+			a.readerContentControls()
 			myui.Divider()
 		})
 
