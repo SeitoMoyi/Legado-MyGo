@@ -94,13 +94,17 @@ type App struct {
 	sourcesStatus *myui.Signal[string]
 
 	// Search
-	searchQuery   *myui.Signal[string]
-	searchResults *myui.Signal[[]*model.SearchBook]
-	searchBusy    *myui.Signal[bool]
-	searchStatus  *myui.Signal[string]
-	searchErrors  *myui.Signal[[]string]
-	keywords      *myui.Signal[[]string]
-	searchCancel  context.CancelFunc
+	searchQuery       *myui.Signal[string]
+	searchResults     *myui.Signal[[]*model.SearchBook]
+	searchBusy        *myui.Signal[bool]
+	searchStatus      *myui.Signal[string]
+	searchErrors      *myui.Signal[[]string]
+	keywords          *myui.Signal[[]string]
+	searchCancel      context.CancelFunc
+	searchCanLoadMore *myui.Signal[bool]
+	searchSources     []*searchSourceState
+	searchSeen        map[string]bool
+	searchGeneration  uint64
 
 	// Book detail
 	detailBook     *myui.Signal[*model.Book]
@@ -157,6 +161,7 @@ func New(cfg Config) *App {
 		searchStatus:           myui.NewSignal(""),
 		searchErrors:           myui.NewSignalFunc([]string(nil), nil),
 		keywords:               myui.NewSignalFunc([]string(nil), nil),
+		searchCanLoadMore:      myui.NewSignal(false),
 		detailBook:             myui.NewSignalFunc[*model.Book](nil, nil),
 		detailChapters:         myui.NewSignalFunc([]*model.Chapter(nil), nil),
 		detailInShelf:          myui.NewSignal(false),

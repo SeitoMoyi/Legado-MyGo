@@ -13,7 +13,7 @@ import (
 	"legado-mygo/internal/testserver"
 )
 
-func TestSearchAllPagesFetchesUntilEmptyPage(t *testing.T) {
+func TestSearchPagesReturnSeparatePages(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		page := r.URL.Query().Get("page")
 		items := map[string][]string{
@@ -48,16 +48,20 @@ func TestSearchAllPagesFetchesUntilEmptyPage(t *testing.T) {
 		},
 	}
 
-	got, err := searchAllPages(context.Background(), eng, src, "测试")
+	got, err := eng.Search(context.Background(), src, "测试", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 5 {
-		t.Fatalf("got %d results, want 5", len(got))
+	if len(got) != 2 {
+		t.Fatalf("page 1 got %d results, want 2", len(got))
 	}
-	for i, want := range []string{"一", "二", "三", "四", "五"} {
+	for i, want := range []string{"一", "二"} {
 		if got[i].Name != want {
 			t.Errorf("result[%d] = %q, want %q", i, got[i].Name, want)
 		}
+	}
+	got, err = eng.Search(context.Background(), src, "测试", 2)
+	if err != nil || len(got) != 2 || got[0].Name != "三" {
+		t.Fatalf("page 2 = %v, %v", got, err)
 	}
 }

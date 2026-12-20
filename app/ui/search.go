@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -11,7 +12,6 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
-	"legado-mygo/core/source"
 )
 
 func (a *App) reloadKeywords() {
@@ -27,7 +27,22 @@ func (a *App) reloadKeywords() {
 	}
 }
 
-// StartSearch searches across all enabled, supported sources without blocking the UI.
+// searchSourceState tracks one source's next page in the current search.
+type searchSourceState struct {
+	src      *model.BookSource
+	nextPage int
+	done     bool
+}
+
+type searchPageResult struct {
+	state *searchSourceState
+	page  int
+	found []*model.SearchBook
+	err   error
+}
+
+// StartSearch loads only the first page from every source. Later pages are
+// requested by loadMoreSearch so a broad query stays responsive.
 func (a *App) StartSearch(rawKey string) {
 	key := strings.TrimSpace(rawKey)
 	if key == "" {
@@ -58,99 +73,136 @@ func (a *App) StartSearch(rawKey string) {
 		}
 		a.searchResults.Set(nil)
 		a.searchErrors.Set(nil)
+		a.searchCanLoadMore.Set(false)
 		a.searchStatus.Set(msg)
 		return
 	}
 
 	_ = a.cfg.Store.AddKeyword(key)
 	a.reloadKeywords()
+	a.searchGeneration++
+	a.searchSources = make([]*searchSourceState, 0, len(searchable))
+	for _, src := range searchable {
+		a.searchSources = append(a.searchSources, &searchSourceState{src: src, nextPage: 1})
+	}
+	a.searchSeen = make(map[string]bool)
+	a.searchResults.Set(nil)
+	a.searchBusy.Set(true)
+	a.searchCanLoadMore.Set(true)
+	a.searchErrors.Set(nil)
+	a.searchStatus.Set(fmt.Sprintf("正在加载第 1 页（%d 个书源）...", len(searchable)))
+	a.runSearchPage(key, 1, unsupportedCount, a.searchGeneration)
+}
 
-	// A broad query can span many API pages. Keep enough time for the pages
-	// while still allowing the user to stop the search from the UI.
-	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+func (a *App) runSearchPage(key string, page int, unsupportedCount int, generation uint64) {
+	if a.cfg.Engine == nil || a.searchBusy.Peek() && page > 1 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	a.searchCancel = cancel
 	a.searchBusy.Set(true)
-	a.searchResults.Set(nil)
-	a.searchErrors.Set(nil)
-	a.searchStatus.Set(fmt.Sprintf("正在搜索 %d 个书源...", len(searchable)))
-
+	states := append([]*searchSourceState(nil), a.searchSources...)
 	go func() {
 		defer cancel()
-		var (
-			mu      sync.Mutex
-			results []*model.SearchBook
-			errs    []string
-			seen    = map[string]bool{}
-			doneCnt int
-		)
 		sem := make(chan struct{}, 4)
+		results := make(chan searchPageResult, len(states))
 		var wg sync.WaitGroup
-
-		for _, src := range searchable {
-			src := src
+		for _, state := range states {
+			if state.done {
+				continue
+			}
+			state := state
+			requested := state.nextPage
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
 				select {
 				case sem <- struct{}{}:
 				case <-ctx.Done():
+					results <- searchPageResult{state: state, page: requested, err: ctx.Err()}
 					return
 				}
 				defer func() { <-sem }()
-
-				found, err := searchAllPages(ctx, a.cfg.Engine, src, key)
-				mu.Lock()
-				doneCnt++
-				if err != nil {
-					if ctx.Err() == nil {
-						errs = append(errs, fmt.Sprintf("[%s] %s", src.Name, formatError(err)))
-					}
-				} else {
-					for _, item := range found {
-						if item == nil || item.URL == "" || seen[item.URL] {
-							continue
-						}
-						seen[item.URL] = true
-						results = append(results, item)
-					}
-				}
-				snapRes := append([]*model.SearchBook(nil), results...)
-				snapErr := append([]string(nil), errs...)
-				curDone := doneCnt
-				mu.Unlock()
-
-				a.post(func() {
-					a.searchResults.Set(snapRes)
-					a.searchErrors.Set(snapErr)
-					a.searchStatus.Set(fmt.Sprintf("搜索进度 %d/%d · 已找到 %d 本", curDone, len(searchable), len(snapRes)))
-				})
+				found, err := a.cfg.Engine.Search(ctx, state.src, key, requested)
+				results <- searchPageResult{state: state, page: requested, found: found, err: err}
 			}()
 		}
 		wg.Wait()
-
-		mu.Lock()
-		finalRes := append([]*model.SearchBook(nil), results...)
-		finalErrs := append([]string(nil), errs...)
-		mu.Unlock()
-
-		if len(finalRes) > 0 {
-			_ = a.cfg.Store.SaveSearchBooks(finalRes...)
+		close(results)
+		var pageResults []searchPageResult
+		for result := range results {
+			pageResults = append(pageResults, result)
 		}
-
 		a.post(func() {
+			if generation != a.searchGeneration {
+				return
+			}
+			var newErrors []string
+			for _, result := range pageResults {
+				if result.err != nil {
+					if !errors.Is(result.err, context.Canceled) && !errors.Is(result.err, context.DeadlineExceeded) {
+						newErrors = append(newErrors, fmt.Sprintf("[%s] %s", result.state.src.Name, formatError(result.err)))
+					}
+					result.state.done = true
+					continue
+				}
+				if len(result.found) == 0 {
+					result.state.done = true
+					continue
+				}
+				result.state.nextPage = result.page + 1
+				for _, item := range result.found {
+					if item == nil || item.URL == "" || a.searchSeen[item.URL] {
+						continue
+					}
+					a.searchSeen[item.URL] = true
+					a.searchResults.Set(append(a.searchResults.Peek(), item))
+				}
+			}
+			errs := append([]string(nil), a.searchErrors.Peek()...)
+			errs = append(errs, newErrors...)
+			a.searchErrors.Set(errs)
 			a.searchBusy.Set(false)
-			a.searchResults.Set(finalRes)
-			a.searchErrors.Set(finalErrs)
-			summary := fmt.Sprintf("搜索完成：共找到 %d 本", len(finalRes))
+			more := false
+			for _, state := range a.searchSources {
+				if !state.done {
+					more = true
+					break
+				}
+			}
+			a.searchCanLoadMore.Set(more)
+			count := len(a.searchResults.Peek())
+			status := fmt.Sprintf("已加载第 %d 页 · 共找到 %d 本", page, count)
+			if more {
+				status += " · 可继续加载"
+			}
 			if unsupportedCount > 0 {
-				summary += fmt.Sprintf("（已自动跳过 %d 个不支持书源）", unsupportedCount)
+				status += fmt.Sprintf("（已跳过 %d 个不支持书源）", unsupportedCount)
 			}
-			if len(finalErrs) > 0 {
-				summary += fmt.Sprintf(" · %d 个书源出错", len(finalErrs))
+			a.searchStatus.Set(status)
+			if count > 0 {
+				_ = a.cfg.Store.SaveSearchBooks(a.searchResults.Peek()...)
 			}
-			a.searchStatus.Set(summary)
 		})
 	}()
+}
+
+func (a *App) loadMoreSearch() {
+	if a.searchBusy.Peek() || !a.searchCanLoadMore.Peek() {
+		return
+	}
+	key := strings.TrimSpace(a.searchQuery.Peek())
+	if key == "" {
+		return
+	}
+	page := 1
+	for _, state := range a.searchSources {
+		if state.nextPage > page {
+			page = state.nextPage
+		}
+	}
+	a.searchStatus.Set(fmt.Sprintf("正在加载第 %d 页...", page))
+	a.runSearchPage(key, page, 0, a.searchGeneration)
 }
 
 func (a *App) stopSearch() {
@@ -160,57 +212,6 @@ func (a *App) stopSearch() {
 	}
 	a.searchBusy.Set(false)
 }
-
-const (
-	searchPageBatch = 4
-	searchMaxPages  = 200
-)
-
-// searchAllPages keeps asking a source until it returns an empty page. Pages
-// are fetched in small batches so broad searches do not take several minutes
-// when a source has hundreds of pages. The result order remains page order.
-func searchAllPages(ctx context.Context, eng *source.Engine, src *model.BookSource, key string) ([]*model.SearchBook, error) {
-	var all []*model.SearchBook
-	seen := make(map[string]bool)
-	for first := 1; first <= searchMaxPages; first += searchPageBatch {
-		count := searchPageBatch
-		if left := searchMaxPages - first + 1; left < count {
-			count = left
-		}
-		pages := make([][]*model.SearchBook, count)
-		errs := make([]error, count)
-		var wg sync.WaitGroup
-		for i := 0; i < count; i++ {
-			i := i
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				pages[i], errs[i] = eng.Search(ctx, src, key, first+i)
-			}()
-		}
-		wg.Wait()
-		for i := 0; i < count; i++ {
-			if errs[i] != nil {
-				if ctx.Err() != nil {
-					return all, ctx.Err()
-				}
-				return all, errs[i]
-			}
-			if len(pages[i]) == 0 {
-				return all, nil
-			}
-			for _, item := range pages[i] {
-				if item == nil || item.URL == "" || seen[item.URL] {
-					continue
-				}
-				seen[item.URL] = true
-				all = append(all, item)
-			}
-		}
-	}
-	return all, nil
-}
-
 func (a *App) searchView() {
 	var searchHeader myui.Element
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -312,9 +313,19 @@ func (a *App) searchView() {
 				})
 			})
 		}, func() {
-			myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
-				a.searchResultRow(sb)
-			}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
+				myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
+					a.searchResultRow(sb)
+				}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+				myui.Show(a.searchCanLoadMore, func() {
+					myui.PrimaryButton(func() string {
+						if a.searchBusy.Get() {
+							return "正在加载下一页…"
+						}
+						return "加载更多"
+					}).Disabled(a.searchBusy).OnClick(func() { a.loadMoreSearch() }).Style(s.Margin(12, 16), s.Width(s.Fill))
+				})
+			})
 		})
 	})
 }
