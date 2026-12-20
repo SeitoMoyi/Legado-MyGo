@@ -1,0 +1,342 @@
+package ui
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/core/backup"
+	"legado-mygo/core/model"
+)
+
+type progressSyncState struct {
+	app *App
+
+	confirmOpen   *myui.Signal[bool]
+	confirmTitle  *myui.Signal[string]
+	confirmBody   *myui.Signal[string]
+	confirmAction string // "jump" or "rollback"
+	confirmRemote backup.BookProgress
+	confirmRun    uint64
+
+	sessionRun uint64
+	cancelFn   context.CancelFunc
+}
+
+func newProgressSyncState(a *App) *progressSyncState {
+	return &progressSyncState{
+		app:          a,
+		confirmOpen:  myui.NewSignal(false),
+		confirmTitle: myui.NewSignal(""),
+		confirmBody:  myui.NewSignal(""),
+	}
+}
+
+func (ps *progressSyncState) enabled() bool {
+	if ps.app.backup == nil || !ps.app.backup.isWebDAVConfigured() {
+		return false
+	}
+	return readBoolSetting(ps.app.cfg.Store, "syncBookProgress", true)
+}
+
+func (ps *progressSyncState) plusEnabled() bool {
+	return readBoolSetting(ps.app.cfg.Store, "syncBookProgressPlus", false)
+}
+
+func (ps *progressSyncState) currentLocalProgress() (backup.BookProgress, *model.Book, int, bool) {
+	rs := ps.app.reader
+	if rs == nil || !rs.inShelf {
+		return backup.BookProgress{}, nil, 0, false
+	}
+	b := rs.book.Peek()
+	if b == nil {
+		return backup.BookProgress{}, nil, 0, false
+	}
+	chs := rs.chapters.Peek()
+	idx := rs.chapterIdx.Peek()
+	title := ""
+	if idx >= 0 && idx < len(chs) && chs[idx] != nil {
+		title = chs[idx].Title
+	}
+	return backup.BookProgress{
+		Name:            b.Name,
+		Author:          b.Author,
+		DurChapterIndex: idx,
+		DurChapterPos:   rs.charPos.Peek(),
+		DurChapterTime:  time.Now().UnixMilli(),
+		DurChapterTitle: title,
+	}, b, len(chs), true
+}
+
+func (ps *progressSyncState) cancelSession() {
+	if ps.cancelFn != nil {
+		ps.cancelFn()
+		ps.cancelFn = nil
+	}
+	ps.sessionRun++
+}
+
+func (ps *progressSyncState) syncOnOpen() {
+	if !ps.enabled() {
+		return
+	}
+	localP, _, total, ok := ps.currentLocalProgress()
+	if !ok {
+		return
+	}
+	client, err := ps.app.backup.clientFromStore()
+	if err != nil {
+		return
+	}
+	ps.cancelSession()
+	run := ps.sessionRun
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ps.cancelFn = cancel
+	plus := ps.plusEnabled()
+
+	go func() {
+		remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
+		if err != nil {
+			return
+		}
+		action := backup.DecideProgressSync(localP, remote, total, plus, false)
+		if action == backup.SyncUpload {
+			_ = client.UploadProgress(ctx, localP)
+			return
+		}
+		ps.app.post(func() {
+			if run != ps.sessionRun {
+				return
+			}
+			ps.applyAction(action, localP, remote, false)
+		})
+	}()
+}
+
+func (ps *progressSyncState) pushOnClose(timeout time.Duration) {
+	if !ps.enabled() {
+		return
+	}
+	localP, b, _, ok := ps.currentLocalProgress()
+	if !ok {
+		return
+	}
+	client, err := ps.app.backup.clientFromStore()
+	if err != nil {
+		return
+	}
+	plus := ps.plusEnabled()
+	bookURL := b.URL
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		defer cancel()
+		if plus {
+			remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
+			if err != nil {
+				return
+			}
+			if remote != nil && backup.CompareProgress(*remote, localP) >= 0 {
+				return
+			}
+		}
+		if err := client.UploadProgress(ctx, localP); err == nil {
+			_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+		}
+	}()
+}
+
+func (ps *progressSyncState) pullManual() {
+	if !ps.enabled() {
+		ps.app.Toast("尚未开启进度同步或未配置 WebDAV", false)
+		return
+	}
+	localP, _, total, ok := ps.currentLocalProgress()
+	if !ok {
+		ps.app.Toast("仅书架上的书籍支持同步进度", false)
+		return
+	}
+	client, err := ps.app.backup.clientFromStore()
+	if err != nil {
+		ps.app.Toast(err.Error(), true)
+		return
+	}
+	run := ps.sessionRun
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
+		ps.app.post(func() {
+			if run != ps.sessionRun {
+				return
+			}
+			if err != nil {
+				ps.app.Toast(err.Error(), true)
+				return
+			}
+			if remote == nil {
+				ps.app.Toast("云端暂无本书进度", false)
+				return
+			}
+			action := backup.DecideProgressSync(localP, remote, total, false, true)
+			ps.applyAction(action, localP, remote, true)
+		})
+	}()
+}
+
+func (ps *progressSyncState) pushManual() {
+	if !ps.enabled() {
+		ps.app.Toast("尚未开启进度同步或未配置 WebDAV", false)
+		return
+	}
+	localP, b, _, ok := ps.currentLocalProgress()
+	if !ok {
+		ps.app.Toast("仅书架上的书籍支持同步进度", false)
+		return
+	}
+	client, err := ps.app.backup.clientFromStore()
+	if err != nil {
+		ps.app.Toast(err.Error(), true)
+		return
+	}
+	bookURL := b.URL
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := client.UploadProgress(ctx, localP); err != nil {
+			ps.app.post(func() { ps.app.Toast(err.Error(), true) })
+			return
+		}
+		_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+		ps.app.post(func() { ps.app.Toast("进度上传成功", false) })
+	}()
+}
+
+func (ps *progressSyncState) applyAction(action backup.SyncAction, localP backup.BookProgress, remote *backup.BookProgress, manual bool) {
+	switch action {
+	case backup.SyncNone:
+		if manual {
+			ps.app.Toast("当前已是最新进度", false)
+		}
+	case backup.SyncOutOfBounds:
+		if manual {
+			ps.app.Toast("云端进度超出当前目录，请先更新目录后再同步", true)
+		}
+	case backup.SyncJump:
+		if remote != nil {
+			ps.jumpTo(*remote)
+			ps.app.Toast("已同步最新阅读进度", false)
+		}
+	case backup.SyncConfirmJump:
+		if remote != nil {
+			ps.confirmAction = "jump"
+			ps.confirmRemote = *remote
+			ps.confirmRun = ps.sessionRun
+			ps.confirmTitle.Set("发现云端新进度")
+			ps.confirmBody.Set(fmt.Sprintf("云端进度（%s）超过当前进度（%s），是否同步？",
+				remote.DurChapterTitle, localP.DurChapterTitle))
+			ps.confirmOpen.Set(true)
+		}
+	case backup.SyncConfirmRollback:
+		if remote != nil {
+			ps.confirmAction = "rollback"
+			ps.confirmRemote = *remote
+			ps.confirmRun = ps.sessionRun
+			ps.confirmTitle.Set("确认回退进度")
+			ps.confirmBody.Set(fmt.Sprintf("当前进度（%s）超过云端进度（%s），是否仍回退到云端进度？",
+				localP.DurChapterTitle, remote.DurChapterTitle))
+			ps.confirmOpen.Set(true)
+		}
+	}
+}
+
+func (ps *progressSyncState) jumpTo(p backup.BookProgress) {
+	rs := ps.app.reader
+	if rs == nil {
+		return
+	}
+	rs.loadChapter(p.DurChapterIndex, p.DurChapterPos, false)
+	if b := rs.book.Peek(); b != nil && ps.app.cfg.Store != nil {
+		_ = ps.app.cfg.Store.SaveProgressWithSync(b.URL, p.DurChapterIndex, p.DurChapterPos, p.DurChapterTitle, time.Now().UnixMilli())
+	}
+}
+
+// pullAllOnLaunch pulls newer remote progress files for shelf books in the background.
+func (ps *progressSyncState) pullAllOnLaunch() {
+	if !ps.enabled() || ps.app.cfg.Store == nil {
+		return
+	}
+	client, err := ps.app.backup.clientFromStore()
+	if err != nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		files, err := client.ListProgressFiles(ctx)
+		if err != nil || len(files) == 0 {
+			return
+		}
+		fileMap := make(map[string]backup.RemoteFile, len(files))
+		for _, f := range files {
+			fileMap[f.Name] = f
+		}
+		books, err := ps.app.cfg.Store.Books()
+		if err != nil {
+			return
+		}
+		updated := false
+		for _, b := range books {
+			fn := backup.ProgressFileName(b.Name, b.Author)
+			rf, ok := fileMap[fn]
+			if !ok {
+				continue
+			}
+			if rf.LastModify.UnixMilli() <= b.SyncTime {
+				continue
+			}
+			remote, err := client.DownloadProgressFile(ctx, fn)
+			if err != nil || remote == nil {
+				continue
+			}
+			localP := backup.BookProgress{
+				Name:            b.Name,
+				Author:          b.Author,
+				DurChapterIndex: b.DurChapterIndex,
+				DurChapterPos:   b.DurChapterPos,
+			}
+			if backup.CompareProgress(*remote, localP) > 0 {
+				if b.TotalChapterNum <= 0 || remote.DurChapterIndex < b.TotalChapterNum {
+					_ = ps.app.cfg.Store.SaveProgressWithSync(b.URL, remote.DurChapterIndex, remote.DurChapterPos, remote.DurChapterTitle, rf.LastModify.UnixMilli())
+					updated = true
+				}
+			}
+		}
+		if updated {
+			ps.app.post(ps.app.reloadShelf)
+		}
+	}()
+}
+
+func (ps *progressSyncState) dialog() {
+	keyboardDialog(ps.confirmOpen, func(panel myui.Element) {
+		panel.Style(s.Width(340), s.MaxWidth(480), s.Padding(16), s.Gap(10))
+		myui.Text(ps.confirmTitle).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		myui.Text(ps.confirmBody).Style(s.FontSize(13))
+		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+			myui.Button("取消").OnClick(func() {
+				ps.confirmOpen.Set(false)
+			})
+			myui.PrimaryButton("同步").OnClick(func() {
+				ps.confirmOpen.Set(false)
+				if ps.confirmRun != ps.sessionRun {
+					return
+				}
+				ps.jumpTo(ps.confirmRemote)
+				ps.app.Toast("已同步阅读进度", false)
+			})
+		})
+	})
+}

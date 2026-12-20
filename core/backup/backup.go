@@ -1,0 +1,1151 @@
+// Package backup implements Android Legado-compatible ZIP backup/restore,
+// passthrough preservation, config.xml mapping, BackupAES decryption, snapshots,
+// WebDAV transport, and reading progress synchronization.
+package backup
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"legado-mygo/core/host"
+	"legado-mygo/core/jre"
+	"legado-mygo/core/model"
+	"legado-mygo/core/store"
+)
+
+const (
+	// WebDAVPasswordSecretKey is the host.Secrets key holding the WebDAV password.
+	WebDAVPasswordSecretKey = "webdav_password"
+
+	maxTotalUncompressed = 128 * 1024 * 1024
+	maxSingleEntryBytes  = 32 * 1024 * 1024
+	defaultMaxSnapshots  = 5
+
+	// Setting keys used for preserving unmodified out-of-range Android values.
+	settingRawThreadCount    = "backup_raw_threadCount"
+	settingRawPreDownloadNum = "backup_raw_preDownloadNum"
+	settingReaderPrefs       = "reader_prefs_v1"
+)
+
+var clickActionKeys = [9]string{
+	"clickActionTopLeft",
+	"clickActionTopCenter",
+	"clickActionTopRight",
+	"clickActionMiddleLeft",
+	"clickActionMiddleCenter",
+	"clickActionMiddleRight",
+	"clickActionBottomLeft",
+	"clickActionBottomCenter",
+	"clickActionBottomRight",
+}
+
+// Known parsed entity files (stored in dedicated SQLite tables).
+var knownEntityFiles = map[string]bool{
+	"bookshelf.json":     true,
+	"bookSource.json":    true,
+	"replaceRule.json":   true,
+	"bookmark.json":      true,
+	"readRecord.json":    true,
+	"searchHistory.json": true,
+	"dictRule.json":      true,
+	"bookGroup.json":     true,
+	"config.xml":         true,
+}
+
+// IgnoreOptions controls which categories are skipped during Restore.
+type IgnoreOptions struct {
+	ReadingConfig bool `json:"readingConfig"`
+	ThemeMode     bool `json:"themeMode"`
+	ThemeConfig   bool `json:"themeConfig"`
+	CoverConfig   bool `json:"coverConfig"`
+	ThreadCount   bool `json:"threadCount"`
+	LocalBooks    bool `json:"localBooks"`
+}
+
+// Summary reports how many items a parsed backup contains.
+type Summary struct {
+	Books        int
+	Sources      int
+	ReplaceRules int
+	Bookmarks    int
+	ReadRecords  int
+	Keywords     int
+	DictRules    int
+	BookGroups   int
+	Passthrough  int
+	HasConfig    bool
+}
+
+// BookGroupRecord preserves unknown JSON fields of a bookGroup.json entry.
+type BookGroupRecord struct {
+	store.BookGroup
+	Raw map[string]any
+}
+
+// Backup is a validated, in-memory representation of a Legado backup ZIP.
+type Backup struct {
+	Books        []*model.Book
+	Sources      []*model.BookSource
+	ReplaceRules []*model.ReplaceRule
+	Bookmarks    []*model.Bookmark
+	ReadRecords  []store.ReadRecordRow
+	Keywords     []store.SearchKeyword
+	DictRules    []*model.DictRule
+	BookGroups   []BookGroupRecord
+	Config       *configMap
+	ConfigRaw    []byte
+	Passthrough  map[string][]byte
+}
+
+// Summary returns item counts for the confirmation preview dialog.
+func (b *Backup) Summary() Summary {
+	if b == nil {
+		return Summary{}
+	}
+	return Summary{
+		Books:        len(b.Books),
+		Sources:      len(b.Sources),
+		ReplaceRules: len(b.ReplaceRules),
+		Bookmarks:    len(b.Bookmarks),
+		ReadRecords:  len(b.ReadRecords),
+		Keywords:     len(b.Keywords),
+		DictRules:    len(b.DictRules),
+		BookGroups:   len(b.BookGroups),
+		Passthrough:  len(b.Passthrough),
+		HasConfig:    b.Config != nil,
+	}
+}
+
+// RestoreOptions configures Backup restoration.
+type RestoreOptions struct {
+	DeviceID        string
+	SnapshotDir     string
+	MaxSnapshots    int
+	Secrets         host.Secrets
+	AndroidPassword string
+	Ignore          IgnoreOptions
+	// BeforeCommit is an optional test hook run inside the restore transaction right before Commit.
+	BeforeCommit func() error
+}
+
+// BuildOptions configures Backup ZIP creation.
+type BuildOptions struct {
+	DeviceID string
+}
+
+// SnapshotInfo describes a local pre-restore snapshot file.
+type SnapshotInfo struct {
+	Name    string
+	Path    string
+	ModTime time.Time
+	Size    int64
+}
+
+func validateZipEntry(f *zip.File) error {
+	name := f.Name
+	if strings.HasPrefix(name, "/") || strings.HasPrefix(name, `\`) {
+		return errors.New("备份文件包含非法绝对路径")
+	}
+	if strings.Contains(name, "..") {
+		for _, part := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == '\\' }) {
+			if part == ".." {
+				return errors.New("备份文件包含非法路径穿越")
+			}
+		}
+	}
+	if f.Mode()&os.ModeSymlink != 0 {
+		return errors.New("备份文件包含非法符号链接")
+	}
+	if f.UncompressedSize64 > maxSingleEntryBytes {
+		return errors.New("备份文件包含超大条目，已拒绝读取")
+	}
+	return nil
+}
+
+// Parse reads and validates a Legado backup ZIP into memory without modifying the store.
+func Parse(data []byte) (*Backup, error) {
+	if len(data) == 0 {
+		return nil, errors.New("备份文件损坏或不是有效的 Legado 备份包")
+	}
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, errors.New("备份文件损坏或不是有效的 Legado 备份包")
+	}
+
+	b := &Backup{Passthrough: make(map[string][]byte)}
+	var totalRead int64
+	validEntries := 0
+
+	for _, f := range zr.File {
+		if err := validateZipEntry(f); err != nil {
+			return nil, err
+		}
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		// Only root-level files are valid Legado backup entries.
+		if strings.ContainsAny(f.Name, `/\`) {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return nil, errors.New("备份文件损坏或无法解压")
+		}
+		content, err := io.ReadAll(io.LimitReader(rc, maxSingleEntryBytes+1))
+		_ = rc.Close()
+		if err != nil {
+			return nil, errors.New("备份文件损坏或无法读取")
+		}
+		if len(content) > maxSingleEntryBytes {
+			return nil, errors.New("备份文件包含超大条目，已拒绝读取")
+		}
+		totalRead += int64(len(content))
+		if totalRead > maxTotalUncompressed {
+			return nil, errors.New("备份文件解压后超过 128 MB 上限，已拒绝读取")
+		}
+
+		name := f.Name
+		if knownEntityFiles[name] {
+			validEntries++
+			if err := parseKnownEntry(b, name, content); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		// Store standard passthrough files and any unknown root-level file verbatim.
+		if isRecognizedPassthrough(name) || strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".xml") {
+			validEntries++
+			b.Passthrough[name] = content
+		}
+	}
+
+	if validEntries == 0 {
+		return nil, errors.New("备份文件损坏或不是有效的 Legado 备份包")
+	}
+	return b, nil
+}
+
+func isRecognizedPassthrough(name string) bool {
+	switch name {
+	case "txtTocRule.json", "rssSources.json", "rssStar.json", "sourceSub.json",
+		"httpTTS.json", "keyboardAssists.json", "servers.json", "directLinkUploadRule.json",
+		"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json",
+		"videoConfig.xml":
+		return true
+	}
+	return false
+}
+
+func parseKnownEntry(b *Backup, name string, content []byte) error {
+	switch name {
+	case "bookshelf.json":
+		objs, err := parseJSONObjectArray(content, name)
+		if err != nil {
+			return err
+		}
+		for _, o := range objs {
+			bk, err := model.ParseBook(jre.JSON(o))
+			if err != nil {
+				return fmt.Errorf("bookshelf.json 解析失败：%w", err)
+			}
+			if bk.URL == "" {
+				continue
+			}
+			bk.Type = upgradeBookType(bk.Type, bk.Origin)
+			b.Books = append(b.Books, bk)
+		}
+	case "bookSource.json":
+		srcs, err := model.ParseSources(string(content))
+		if err != nil {
+			return fmt.Errorf("bookSource.json 解析失败：%w", err)
+		}
+		b.Sources = srcs
+	case "replaceRule.json":
+		rules, _, err := model.ParseReplaceRules(string(content))
+		if err != nil {
+			return fmt.Errorf("replaceRule.json 解析失败：%w", err)
+		}
+		b.ReplaceRules = rules
+	case "bookmark.json":
+		objs, err := parseJSONObjectArray(content, name)
+		if err != nil {
+			return err
+		}
+		for _, o := range objs {
+			bm := &model.Bookmark{}
+			bm.Extra = decodeBookmark(o, bm)
+			b.Bookmarks = append(b.Bookmarks, bm)
+		}
+	case "readRecord.json":
+		var rows []store.ReadRecordRow
+		if err := json.Unmarshal(content, &rows); err != nil {
+			return fmt.Errorf("readRecord.json 解析失败：%w", err)
+		}
+		b.ReadRecords = rows
+	case "searchHistory.json":
+		var kws []store.SearchKeyword
+		if err := json.Unmarshal(content, &kws); err != nil {
+			return fmt.Errorf("searchHistory.json 解析失败：%w", err)
+		}
+		b.Keywords = kws
+	case "dictRule.json":
+		rules, _, err := model.ParseDictRules(string(content))
+		if err != nil {
+			return fmt.Errorf("dictRule.json 解析失败：%w", err)
+		}
+		b.DictRules = rules
+	case "bookGroup.json":
+		var rawList []map[string]any
+		if err := json.Unmarshal(content, &rawList); err != nil {
+			return fmt.Errorf("bookGroup.json 解析失败：%w", err)
+		}
+		for _, m := range rawList {
+			data, _ := json.Marshal(m)
+			var g store.BookGroup
+			_ = json.Unmarshal(data, &g)
+			extras := make(map[string]any)
+			for k, v := range m {
+				switch k {
+				case "groupId", "groupName", "cover", "order", "enableRefresh", "show", "bookSort":
+				default:
+					extras[k] = v
+				}
+			}
+			if len(extras) > 0 {
+				if eb, err := json.Marshal(extras); err == nil {
+					g.Extra = string(eb)
+				}
+			}
+			b.BookGroups = append(b.BookGroups, BookGroupRecord{BookGroup: g, Raw: m})
+		}
+	case "config.xml":
+		cm, err := parseConfigXML(content)
+		if err != nil {
+			return err
+		}
+		b.Config = cm
+		b.ConfigRaw = content
+	}
+	return nil
+}
+
+func parseJSONObjectArray(content []byte, name string) ([]*jre.Object, error) {
+	v, err := jre.ParseJSON(strings.TrimPrefix(string(content), "\ufeff"))
+	if err != nil {
+		return nil, fmt.Errorf("%s 解析失败：%w", name, err)
+	}
+	arr, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("%s 格式无效：应为 JSON 数组", name)
+	}
+	out := make([]*jre.Object, 0, len(arr))
+	for _, item := range arr {
+		if o, ok := item.(*jre.Object); ok {
+			out = append(out, o)
+		}
+	}
+	return out, nil
+}
+
+func decodeBookmark(o *jre.Object, bm *model.Bookmark) *jre.Object {
+	extra := jre.NewObject()
+	for _, k := range o.Keys() {
+		v, _ := o.Get(k)
+		switch k {
+		case "time":
+			bm.Time = toInt64(v)
+		case "bookName":
+			bm.BookName = jre.ToString(v)
+		case "bookAuthor":
+			bm.BookAuthor = jre.ToString(v)
+		case "chapterIndex":
+			bm.ChapterIndex = int(toInt64(v))
+		case "chapterPos":
+			bm.ChapterPos = int(toInt64(v))
+		case "chapterName":
+			bm.ChapterName = jre.ToString(v)
+		case "bookText":
+			bm.BookText = jre.ToString(v)
+		case "content":
+			bm.Content = jre.ToString(v)
+		default:
+			extra.Set(k, v)
+		}
+	}
+	if len(extra.Keys()) == 0 {
+		return nil
+	}
+	return extra
+}
+
+func toInt64(v any) int64 {
+	switch x := v.(type) {
+	case int64:
+		return x
+	case int:
+		return int64(x)
+	case float64:
+		return int64(x)
+	case string:
+		n, _ := strconv.ParseInt(strings.TrimSpace(x), 10, 64)
+		return n
+	default:
+		return 0
+	}
+}
+
+// upgradeBookType upgrades Android legacy book types (type < 8) to the bitmask format.
+func upgradeBookType(t int, origin string) int {
+	if t >= 8 {
+		return t
+	}
+	out := model.BookText
+	if origin == model.LocalOrigin || t == 1 {
+		out |= model.BookLocal
+	}
+	return out
+}
+
+func isLocalBook(bk *model.Book) bool {
+	return bk.Origin == model.LocalOrigin || bk.Type&model.BookLocal != 0
+}
+
+// Restore writes a parsed Backup into s atomically after saving a local snapshot.
+func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
+	if s == nil || b == nil {
+		return "", errors.New("备份数据为空")
+	}
+	maxSnaps := opts.MaxSnapshots
+	if maxSnaps <= 0 {
+		maxSnaps = defaultMaxSnapshots
+	}
+
+	// Step 2: create pre-restore snapshot. Failure aborts restore before touching DB.
+	var snapPath string
+	if strings.TrimSpace(opts.SnapshotDir) != "" {
+		var err error
+		snapPath, err = CreateSnapshot(s, opts.SnapshotDir, opts.DeviceID, maxSnaps)
+		if err != nil {
+			return "", fmt.Errorf("创建恢复前本机快照失败：%w", err)
+		}
+	}
+
+	localDeviceID := strings.TrimSpace(opts.DeviceID)
+	if localDeviceID == "" {
+		localDeviceID, _, _ = s.Setting("deviceId")
+	}
+
+	// Step 3: single atomic SQLite transaction.
+	var importedWebDAVPass string
+	err := s.ApplyBackup(func(tx *store.BackupTx) error {
+		// Books
+		for _, bk := range b.Books {
+			if opts.Ignore.LocalBooks && isLocalBook(bk) {
+				continue
+			}
+			if err := tx.UpsertBook(bk); err != nil {
+				return fmt.Errorf("恢复书架失败：%w", err)
+			}
+		}
+		// Sources
+		for _, src := range b.Sources {
+			if err := tx.UpsertSource(src); err != nil {
+				return fmt.Errorf("恢复书源失败：%w", err)
+			}
+		}
+		// Replace rules
+		for _, rr := range b.ReplaceRules {
+			if err := tx.UpsertReplaceRule(rr); err != nil {
+				return fmt.Errorf("恢复替换规则失败：%w", err)
+			}
+		}
+		// Bookmarks
+		for _, bm := range b.Bookmarks {
+			if err := tx.UpsertBookmark(bm); err != nil {
+				return fmt.Errorf("恢复书签失败：%w", err)
+			}
+		}
+		// Read records
+		for _, rec := range b.ReadRecords {
+			if err := tx.UpsertReadRecord(rec, localDeviceID); err != nil {
+				return fmt.Errorf("恢复阅读记录失败：%w", err)
+			}
+		}
+		// Search history
+		for _, kw := range b.Keywords {
+			if err := tx.UpsertSearchKeyword(kw); err != nil {
+				return fmt.Errorf("恢复搜索历史失败：%w", err)
+			}
+		}
+		// Dict rules
+		for _, dr := range b.DictRules {
+			if err := tx.UpsertDictRule(dr); err != nil {
+				return fmt.Errorf("恢复字典规则失败：%w", err)
+			}
+		}
+		if len(b.DictRules) > 0 {
+			if err := tx.SetSetting("dict_rules_seeded_v1", "1"); err != nil {
+				return err
+			}
+		}
+		// Book groups
+		for _, bg := range b.BookGroups {
+			if err := tx.UpsertBookGroup(bg.BookGroup); err != nil {
+				return fmt.Errorf("恢复书籍分组失败：%w", err)
+			}
+		}
+		// Passthrough files
+		for name, data := range b.Passthrough {
+			if opts.Ignore.ReadingConfig && (name == "readConfig.json" || name == "shareReadConfig.json") {
+				continue
+			}
+			if opts.Ignore.ThemeConfig && name == "themeConfig.json" {
+				continue
+			}
+			if opts.Ignore.CoverConfig && name == "coverRule.json" {
+				continue
+			}
+			if err := tx.SetPassthrough(name, data); err != nil {
+				return fmt.Errorf("保存透传文件 %s 失败：%w", name, err)
+			}
+		}
+		// config.xml
+		if b.Config != nil {
+			var err error
+			importedWebDAVPass, err = applyConfigXML(tx, b.Config, opts)
+			if err != nil {
+				return fmt.Errorf("恢复配置失败：%w", err)
+			}
+		}
+		if err := tx.SetSetting("lastBackup", strconv.FormatInt(time.Now().UnixMilli(), 10)); err != nil {
+			return err
+		}
+		if opts.BeforeCommit != nil {
+			if err := opts.BeforeCommit(); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return snapPath, err
+	}
+
+	// Only import WebDAV password into host.Secrets if none is currently configured.
+	if importedWebDAVPass != "" && opts.Secrets != nil {
+		if existing, ok := opts.Secrets.Secret(WebDAVPasswordSecretKey); !ok || existing == "" {
+			_ = opts.Secrets.SetSecret(WebDAVPasswordSecretKey, importedWebDAVPass)
+		}
+	}
+	return snapPath, nil
+}
+
+func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions) (string, error) {
+	// Merge into existing passthrough config.xml if present so unrelated keys survive.
+	base := newConfigMap()
+	if raw, ok, err := tx.Passthrough("config.xml"); err == nil && ok && len(raw) > 0 {
+		if parsed, err := parseConfigXML(raw); err == nil {
+			base = parsed
+		}
+	}
+
+	// Never overwrite device identity / local-only keys.
+	neverKeys := map[string]bool{
+		"deviceId":           true,
+		"webDavDeviceName":   true,
+		"web_dav_password":   true,
+		"backupUri":          true,
+		"defaultBookTreeUri": true,
+		"defaultCover":       true,
+		"defaultCoverDark":   true,
+		"launcherIcon":       true,
+		"bitmapCacheSize":    true,
+		"webServiceWakeLock": true,
+		"readAloudWakeLock":  true,
+		"audioPlayWakeLock":  true,
+	}
+
+	for _, k := range incoming.order {
+		if neverKeys[k] {
+			continue
+		}
+		if opts.Ignore.ThemeMode && k == "themeMode" {
+			continue
+		}
+		if opts.Ignore.ThreadCount && k == "threadCount" {
+			continue
+		}
+		if opts.Ignore.ReadingConfig && (k == "mygo_reader_prefs" || isClickActionKey(k)) {
+			continue
+		}
+		if opts.Ignore.ThemeConfig && isThemeConfigKey(k) {
+			continue
+		}
+		if opts.Ignore.CoverConfig && isCoverConfigKey(k) {
+			continue
+		}
+		e, _ := incoming.get(k)
+		base.set(e)
+	}
+
+	// Persist merged config.xml without web_dav_password.
+	base.delete("web_dav_password")
+	mergedXML, err := marshalConfigXML(base)
+	if err != nil {
+		return "", err
+	}
+	if err := tx.SetPassthrough("config.xml", mergedXML); err != nil {
+		return "", err
+	}
+
+	// Apply mapped settings — only overwrite when key is actually present in incoming XML.
+	for _, k := range []string{"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup"} {
+		if val, ok := incoming.getBool(k); ok {
+			if err := tx.SetSetting(k, strconv.FormatBool(val)); err != nil {
+				return "", err
+			}
+		}
+	}
+	for _, k := range []string{"web_dav_url", "web_dav_account", "webDavDir"} {
+		if val, ok := incoming.getString(k); ok {
+			if err := tx.SetSetting(k, val); err != nil {
+				return "", err
+			}
+		}
+	}
+	if val, ok := incoming.getString("mygo_source_sort"); ok {
+		if err := tx.SetSetting("source_sort_v1", val); err != nil {
+			return "", err
+		}
+	}
+	if val, ok := incoming.getString("mygo_read_record_sort"); ok {
+		if err := tx.SetSetting("read_record_sort_v1", val); err != nil {
+			return "", err
+		}
+	}
+
+	// Update reader_prefs_v1 JSON if any mapped reader preference is present.
+	prefsRaw := make(map[string]any)
+	if existing, ok, _ := tx.Setting(settingReaderPrefs); ok && existing != "" {
+		_ = json.Unmarshal([]byte(existing), &prefsRaw)
+	}
+	prefsChanged := false
+
+	if !opts.Ignore.ReadingConfig {
+		if rawMygo, ok := incoming.getString("mygo_reader_prefs"); ok && rawMygo != "" {
+			var mp map[string]any
+			if err := json.Unmarshal([]byte(rawMygo), &mp); err == nil {
+				for k, v := range mp {
+					prefsRaw[k] = v
+				}
+				prefsChanged = true
+			}
+		}
+		if conv, ok := incoming.getInt("chineseConverterType"); ok {
+			prefsRaw["chineseConverterType"] = conv
+			prefsChanged = true
+		}
+		var actions [9]int
+		anyAction := false
+		if existingArr, ok := prefsRaw["clickActions"].([]any); ok && len(existingArr) == 9 {
+			for i := 0; i < 9; i++ {
+				if f, ok := existingArr[i].(float64); ok {
+					actions[i] = int(f)
+				}
+			}
+		}
+		for i, k := range clickActionKeys {
+			if v, ok := incoming.getInt(k); ok {
+				actions[i] = v
+				anyAction = true
+			}
+		}
+		if anyAction {
+			// Ensure at least one slot opens the menu (0).
+			hasMenu := false
+			for _, a := range actions {
+				if a == 0 {
+					hasMenu = true
+					break
+				}
+			}
+			if !hasMenu {
+				actions[4] = 0
+			}
+			prefsRaw["clickActions"] = actions
+			prefsChanged = true
+		}
+	}
+	if !opts.Ignore.ThemeMode {
+		if tm, ok := incoming.getString("themeMode"); ok {
+			if tm == "2" {
+				prefsRaw["darkUi"] = true
+				prefsChanged = true
+			} else if tm == "1" {
+				prefsRaw["darkUi"] = false
+				prefsChanged = true
+			}
+		}
+	}
+	if !opts.Ignore.ThreadCount {
+		if tc, ok := incoming.getInt("threadCount"); ok {
+			// Preserve raw value when out of local range [1,16].
+			if tc < 1 || tc > 16 {
+				_ = tx.SetSetting(settingRawThreadCount, strconv.Itoa(tc))
+			} else {
+				_ = tx.SetSetting(settingRawThreadCount, "")
+			}
+			clamped := tc
+			if clamped < 1 {
+				clamped = 1
+			}
+			if clamped > 16 {
+				clamped = 16
+			}
+			prefsRaw["threadCount"] = clamped
+			prefsChanged = true
+		}
+	}
+	if pd, ok := incoming.getInt("preDownloadNum"); ok {
+		// Preserve raw value when out of local range [0,20].
+		if pd < 0 || pd > 20 {
+			_ = tx.SetSetting(settingRawPreDownloadNum, strconv.Itoa(pd))
+		} else {
+			_ = tx.SetSetting(settingRawPreDownloadNum, "")
+		}
+		clamped := pd
+		if clamped < 0 {
+			clamped = 0
+		}
+		if clamped > 20 {
+			clamped = 20
+		}
+		prefsRaw["preDownloadNum"] = clamped
+		prefsChanged = true
+	}
+
+	if prefsChanged {
+		if pb, err := json.Marshal(prefsRaw); err == nil {
+			if err := tx.SetSetting(settingReaderPrefs, string(pb)); err != nil {
+				return "", err
+			}
+		}
+	}
+
+	// Decrypt web_dav_password only if present; caller checks whether local secret is already set.
+	if enc, ok := incoming.getString("web_dav_password"); ok && enc != "" {
+		if dec, err := DecryptBackupAES(enc, opts.AndroidPassword); err == nil && dec != "" {
+			return dec, nil
+		}
+		// Fallback: default empty Android key if caller provided a custom one.
+		if opts.AndroidPassword != "" {
+			if dec, err := DecryptBackupAES(enc, ""); err == nil && dec != "" {
+				return dec, nil
+			}
+		}
+	}
+	return "", nil
+}
+
+func isClickActionKey(k string) bool {
+	for _, ck := range clickActionKeys {
+		if k == ck {
+			return true
+		}
+	}
+	return false
+}
+
+func isThemeConfigKey(k string) bool {
+	return strings.HasPrefix(k, "colorPrimary") ||
+		strings.HasPrefix(k, "colorAccent") ||
+		strings.HasPrefix(k, "colorBackground") ||
+		strings.HasPrefix(k, "colorBottomBackground") ||
+		k == "bgImage" || k == "bgImageN"
+}
+
+func isCoverConfigKey(k string) bool {
+	return k == "useDefaultCover" || k == "loadCoverOnlyWifi" ||
+		k == "showBookName" || k == "showAuthor"
+}
+
+// Build serializes the store into a Legado-compatible backup ZIP.
+func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
+	if s == nil {
+		return nil, errors.New("数据库未打开")
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+
+	writeEntry := func(name string, data []byte) error {
+		w, err := zw.Create(name)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(data)
+		return err
+	}
+
+	// Books (omit if empty)
+	if books, err := s.Books(); err != nil {
+		return nil, err
+	} else if len(books) > 0 {
+		items := make([]any, 0, len(books))
+		for _, bk := range books {
+			o := jre.NewObject()
+			if parsed, err := jre.ParseJSON(bk.JSON()); err == nil {
+				if po, ok := parsed.(*jre.Object); ok {
+					o = po
+				}
+			}
+			items = append(items, o)
+		}
+		if err := writeEntry("bookshelf.json", []byte(jre.JSON(items))); err != nil {
+			return nil, err
+		}
+	}
+
+	// Book sources (omit if empty)
+	if srcs, err := s.Sources(); err != nil {
+		return nil, err
+	} else if len(srcs) > 0 {
+		items := make([]any, 0, len(srcs))
+		for _, src := range srcs {
+			if src != nil {
+				items = append(items, src.Object())
+			}
+		}
+		if err := writeEntry("bookSource.json", []byte(jre.JSON(items))); err != nil {
+			return nil, err
+		}
+	}
+
+	// Replace rules (omit if empty)
+	if rules, err := s.ReplaceRules(); err != nil {
+		return nil, err
+	} else if len(rules) > 0 {
+		if err := writeEntry("replaceRule.json", []byte(model.ReplaceRulesJSON(rules))); err != nil {
+			return nil, err
+		}
+	}
+
+	// Bookmarks (omit if empty)
+	if bms, err := s.Bookmarks(); err != nil {
+		return nil, err
+	} else if len(bms) > 0 {
+		if err := writeEntry("bookmark.json", []byte(model.BookmarksJSON(bms))); err != nil {
+			return nil, err
+		}
+	}
+
+	// Read records (omit if empty)
+	if recs, err := s.ReadRecordRows(); err != nil {
+		return nil, err
+	} else if len(recs) > 0 {
+		b, err := json.Marshal(recs)
+		if err != nil {
+			return nil, err
+		}
+		if err := writeEntry("readRecord.json", b); err != nil {
+			return nil, err
+		}
+	}
+
+	// Search history (omit if empty)
+	if kws, err := s.SearchKeywords(); err != nil {
+		return nil, err
+	} else if len(kws) > 0 {
+		b, err := json.Marshal(kws)
+		if err != nil {
+			return nil, err
+		}
+		if err := writeEntry("searchHistory.json", b); err != nil {
+			return nil, err
+		}
+	}
+
+	// Dict rules (omit if empty)
+	if drs, err := s.DictRules(); err != nil {
+		return nil, err
+	} else if len(drs) > 0 {
+		if err := writeEntry("dictRule.json", []byte(model.DictRulesJSON(drs))); err != nil {
+			return nil, err
+		}
+	}
+
+	// Book groups (omit if empty)
+	if groups, err := s.BookGroups(); err != nil {
+		return nil, err
+	} else if len(groups) > 0 {
+		items := make([]map[string]any, 0, len(groups))
+		for _, g := range groups {
+			m := map[string]any{
+				"groupId":       g.GroupID,
+				"groupName":     g.GroupName,
+				"order":         g.Order,
+				"enableRefresh": g.EnableRefresh,
+				"show":          g.Show,
+				"bookSort":      g.BookSort,
+			}
+			if g.Cover != "" {
+				m["cover"] = g.Cover
+			}
+			if g.Extra != "" {
+				var ext map[string]any
+				if err := json.Unmarshal([]byte(g.Extra), &ext); err == nil {
+					for k, v := range ext {
+						if _, exists := m[k]; !exists {
+							m[k] = v
+						}
+					}
+				}
+			}
+			items = append(items, m)
+		}
+		b, err := json.Marshal(items)
+		if err != nil {
+			return nil, err
+		}
+		if err := writeEntry("bookGroup.json", b); err != nil {
+			return nil, err
+		}
+	}
+
+	// Passthrough files (except config.xml, which is merged below).
+	passthrough, err := s.Passthroughs()
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(passthrough))
+	for name := range passthrough {
+		if name != "config.xml" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if err := writeEntry(name, passthrough[name]); err != nil {
+			return nil, err
+		}
+	}
+
+	// config.xml (always written, never includes web_dav_password).
+	settings, err := s.Settings()
+	if err != nil {
+		return nil, err
+	}
+	cm := newConfigMap()
+	if raw, ok := passthrough["config.xml"]; ok && len(raw) > 0 {
+		if parsed, err := parseConfigXML(raw); err == nil {
+			cm = parsed
+		}
+	}
+	writeConfigFromSettings(cm, settings)
+	cm.delete("web_dav_password")
+	cfgBytes, err := marshalConfigXML(cm)
+	if err != nil {
+		return nil, err
+	}
+	if err := writeEntry("config.xml", cfgBytes); err != nil {
+		return nil, err
+	}
+
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func writeConfigFromSettings(cm *configMap, settings map[string]string) {
+	// Boolean mapped settings (only write if present in settings).
+	for _, k := range []string{"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup"} {
+		if raw, ok := settings[k]; ok && raw != "" {
+			if b, err := strconv.ParseBool(strings.ToLower(strings.TrimSpace(raw))); err == nil {
+				cm.setBool(k, b)
+			}
+		}
+	}
+	for _, k := range []string{"web_dav_url", "web_dav_account", "webDavDir"} {
+		if raw, ok := settings[k]; ok && raw != "" {
+			cm.setString(k, raw)
+		}
+	}
+	if raw, ok := settings["source_sort_v1"]; ok && raw != "" {
+		cm.setString("mygo_source_sort", raw)
+	}
+	if raw, ok := settings["read_record_sort_v1"]; ok && raw != "" {
+		cm.setString("mygo_read_record_sort", raw)
+	}
+
+	// Reader prefs -> Android config.xml types (strictly <string> for themeMode, <int> for getPrefInt keys).
+	if rawPrefs, ok := settings[settingReaderPrefs]; ok && rawPrefs != "" {
+		var prefs map[string]any
+		if err := json.Unmarshal([]byte(rawPrefs), &prefs); err == nil {
+			if dark, ok := prefs["darkUi"].(bool); ok {
+				if dark {
+					cm.setString("themeMode", "2")
+				} else {
+					cm.setString("themeMode", "1")
+				}
+			}
+			if v, ok := prefs["chineseConverterType"].(float64); ok {
+				cm.setInt("chineseConverterType", int(v))
+			}
+			if v, ok := prefs["threadCount"].(float64); ok {
+				outTC := int(v)
+				// If user never modified an out-of-range backup value locally, write back raw value.
+				if rawTC := strings.TrimSpace(settings[settingRawThreadCount]); rawTC != "" {
+					if n, err := strconv.Atoi(rawTC); err == nil {
+						clamped := n
+						if clamped < 1 {
+							clamped = 1
+						}
+						if clamped > 16 {
+							clamped = 16
+						}
+						if outTC == clamped {
+							outTC = n
+						}
+					}
+				}
+				cm.setInt("threadCount", outTC)
+			}
+			if v, ok := prefs["preDownloadNum"].(float64); ok {
+				outPD := int(v)
+				if rawPD := strings.TrimSpace(settings[settingRawPreDownloadNum]); rawPD != "" {
+					if n, err := strconv.Atoi(rawPD); err == nil {
+						clamped := n
+						if clamped < 0 {
+							clamped = 0
+						}
+						if clamped > 20 {
+							clamped = 20
+						}
+						if outPD == clamped {
+							outPD = n
+						}
+					}
+				}
+				cm.setInt("preDownloadNum", outPD)
+			}
+			if arr, ok := prefs["clickActions"].([]any); ok && len(arr) == 9 {
+				for i, k := range clickActionKeys {
+					if f, ok := arr[i].(float64); ok {
+						cm.setInt(k, int(f))
+					}
+				}
+			}
+			cm.setString("mygo_reader_prefs", rawPrefs)
+		}
+	} else {
+		// Still ensure existing themeMode/int keys in base XML are emitted with Android's required tag types.
+		if e, ok := cm.get("themeMode"); ok {
+			cm.setString("themeMode", e.Value)
+		}
+		for _, k := range append([]string{"chineseConverterType", "threadCount", "preDownloadNum"}, clickActionKeys[:]...) {
+			if n, ok := cm.getInt(k); ok {
+				cm.setInt(k, n)
+			}
+		}
+	}
+}
+
+// CreateSnapshot saves an atomic local backup ZIP under dir and prunes old snapshots.
+func CreateSnapshot(s *store.Store, dir, deviceID string, maxKeep int) (string, error) {
+	if maxKeep <= 0 {
+		maxKeep = defaultMaxSnapshots
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	data, err := Build(s, BuildOptions{DeviceID: deviceID})
+	if err != nil {
+		return "", err
+	}
+	name := fmt.Sprintf("pre-restore-%s.zip", time.Now().Format("20060102-150405.000"))
+	finalPath := filepath.Join(dir, name)
+	tmpFile, err := os.CreateTemp(dir, ".pre-restore-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	tmpPath := tmpFile.Name()
+	if _, err := tmpFile.Write(data); err != nil {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	if err := tmpFile.Chmod(0o600); err != nil {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	if err := tmpFile.Sync(); err != nil {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	if err := os.Rename(tmpPath, finalPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	pruneSnapshots(dir, maxKeep)
+	return finalPath, nil
+}
+
+func pruneSnapshots(dir string, maxKeep int) {
+	snaps, err := ListSnapshots(dir)
+	if err != nil || len(snaps) <= maxKeep {
+		return
+	}
+	for _, old := range snaps[maxKeep:] {
+		_ = os.Remove(old.Path)
+	}
+}
+
+// ListSnapshots returns pre-restore snapshots under dir, newest first.
+func ListSnapshots(dir string) ([]SnapshotInfo, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out []SnapshotInfo
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasPrefix(e.Name(), "pre-restore-") || !strings.HasSuffix(e.Name(), ".zip") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, SnapshotInfo{
+			Name:    e.Name(),
+			Path:    filepath.Join(dir, e.Name()),
+			ModTime: info.ModTime(),
+			Size:    info.Size(),
+		})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].ModTime.Equal(out[j].ModTime) {
+			return out[i].ModTime.After(out[j].ModTime)
+		}
+		return out[i].Name > out[j].Name
+	})
+	return out, nil
+}

@@ -93,3 +93,11 @@
 - **默认封面与格式**：应用自行绘制带书名、作者的默认封面，日夜主题自动切换；支持 JPEG、PNG、GIF 首帧和 WebP，禁止超限图片，不执行书源的 `coverDecodeJs`（字节不是图片时显示默认封面）。换封面、封面搜索规则仍属二期功能。
 - **静默加载**：封面只加载当前列表可见行，同一地址共享一次下载，最多同时下载 4 张；离屏或关闭页面会取消等待中的请求。加载失败静默显示默认封面并一分钟内不再重试，刷新或之后重新显示时再试；与安卓一样不占书源的并发限速，不弹出错误提示、登录或人机验证。
 - **独立缓存**：内存解码缓存上限 32 MB，磁盘原图缓存位于 `CacheDir/covers`、上限 64 MB，按最少使用淘汰；封面占用不计入离线缓存页面的统计，但“清理全部缓存”会一并删除。
+
+## 9. WebDAV 备份恢复与阅读进度同步
+
+- **WebDAV 密码存储与导出**：密码存入 `host.Secrets`（键名 `webdav_password`），不写入 SQLite；备份写出 `config.xml` 时默认省略 `web_dav_password`；恢复安卓备份时仅在本机尚未配置密码且 `BackupAES` 解密成功时导入。认证返回 401 时不自动清空已保存密码。
+- **恢复安全保障与事务原子性**：从本地文件、WebDAV 或本机快照恢复前，均先解析并弹窗展示条数预览要求确认，再自动写入 `<UserDataDir>/backups/pre-restore-*.zip` 快照（滚动保留最多 5 份，快照失败即中止），最后在单个 SQLite `BEGIN IMMEDIATE` 事务中提交。
+- **书架合并策略**：同 `url` 使用 `ON CONFLICT(url) DO UPDATE` 避免级联删除已缓存章节与正文；同名同作者不同 `url` 时在事务内迁移并替换旧记录，避免唯一约束冲突。`config.xml` 对 `threadCount`、`preDownloadNum`、`chineseConverterType` 和 9 个点击区域键写出固定为 `<int>`，`themeMode` 固定为 `<string>`；未在本机修改的超范围 `threadCount` / `preDownloadNum` 原值在再次备份时原样写回。
+- **本地备份与透传**：本地备份使用系统保存对话框（`Dialog.SaveCopy`），与 WebDAV 备份分离；`readConfig.json`、`shareReadConfig.json`、`themeConfig.json`、`coverRule.json` 及未知单层文件（如 `videoConfig.xml`、`servers.json` 密文）原样存入 `backup_passthrough` 并在再次备份时字节级写回。不支持背景图上传/下载、远程书籍目录和旧版 2.x 独立目录导入。
+- **安全网络策略**：WebDAV 默认校验证书，跨主机重定向剥离 `Authorization` 请求头，不与书源共用 Cookie。

@@ -56,6 +56,10 @@ func (a *App) settingsView() {
 				})
 			})
 
+			if a.backup != nil {
+				a.backup.settingsCard()
+			}
+
 			// Content processing rules
 			myui.Column().Style(
 				s.Width(s.Fill),

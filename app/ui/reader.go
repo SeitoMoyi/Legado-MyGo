@@ -144,6 +144,9 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	a.readTime.enter(bookCopy.Name)
 	rs.loadChapter(idx, pos, false)
 	rs.refreshReaderTitles()
+	if a.progressSync != nil {
+		a.progressSync.syncOnOpen()
+	}
 }
 
 func (rs *readerState) currentChapter() *model.Chapter {
@@ -506,6 +509,10 @@ func (rs *readerState) closeReader() {
 	rs.cancelBackground()
 	rs.stopContentWork()
 	rs.persistProgress()
+	if rs.app.progressSync != nil {
+		rs.app.progressSync.pushOnClose(10 * time.Second)
+		rs.app.progressSync.cancelSession()
+	}
 	rs.app.readTime.leave()
 	rs.app.reloadShelf()
 	rs.app.screen.Set(ScreenMain)
@@ -1169,6 +1176,20 @@ func (a *App) readerOverlaysView() {
 						rs.showMenu.Set(false)
 						a.cache.openChoices(b.URL, b.Name, rs.chapterIdx.Peek(), len(chs))
 					}
+				}).Style(s.Grow(1))
+			})
+
+			myui.Show(func() bool {
+				b := rs.book.Get()
+				return rs.inShelf && b != nil && a.backup != nil && a.backup.isWebDAVConfigured()
+			}, func() {
+				myui.Button("拉取进度").OnClick(func() {
+					rs.noteReaderInput()
+					a.progressSync.pullManual()
+				}).Style(s.Grow(1))
+				myui.Button("上传进度").OnClick(func() {
+					rs.noteReaderInput()
+					a.progressSync.pushManual()
 				}).Style(s.Grow(1))
 			})
 		})

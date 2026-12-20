@@ -47,6 +47,7 @@ const (
 	ScreenReadRecords
 	ScreenSourceDebug
 	ScreenCache
+	ScreenBackup
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -178,6 +179,9 @@ type App struct {
 	bookmarks *bookmarkState
 	// Dictionary rules and the dictionary dialog.
 	dictRules *dictState
+	// Backup/restore and WebDAV reading progress sync.
+	backup       *backupState
+	progressSync *progressSyncState
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -270,6 +274,10 @@ func New(cfg Config) *App {
 	a.reloadSources()
 	a.reloadKeywords()
 	a.reloadReplaceRules()
+	a.backup = newBackupState(a)
+	a.progressSync = newProgressSyncState(a)
+	a.backup.checkNewBackupOnLaunch()
+	a.progressSync.pullAllOnLaunch()
 	return a
 }
 
@@ -303,6 +311,12 @@ func (a *App) SaveOnClose() {
 	if a.reader != nil {
 		a.reader.persistProgress()
 		a.reader.cancelBackground()
+	}
+	if a.progressSync != nil {
+		a.progressSync.pushOnClose(3 * time.Second)
+	}
+	if a.backup != nil {
+		go a.backup.autoDailyBackup(3 * time.Second)
 	}
 	if a.download != nil {
 		a.download.Close()
@@ -448,6 +462,8 @@ func (a *App) View() {
 				a.readRecordsView()
 			case ScreenSourceDebug:
 				a.sourceDebugView()
+			case ScreenBackup:
+				a.backup.screenView()
 			default:
 				a.mainShellView()
 			}
@@ -464,6 +480,12 @@ func (a *App) View() {
 	a.replaceDialogs()
 	a.bookmarkDialogView()
 	a.dictDialogs()
+	if a.backup != nil {
+		a.backup.dialogs()
+	}
+	if a.progressSync != nil {
+		a.progressSync.dialog()
+	}
 }
 
 func (a *App) mainShellView() {
