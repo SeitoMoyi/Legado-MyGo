@@ -111,7 +111,7 @@ func DefaultPrefs() ReaderPrefs {
 		MarginY:         20,
 		ParaGap:         10,
 		ScrollMode:      false,
-		ThemeID:         "paper",
+		ThemeID:         ThemeModeSystem,
 		LightTheme:      "paper",
 		ThemeMode:       ThemeModeSystem,
 		DarkUI:          false,
@@ -177,7 +177,7 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 		p.LetterSpacing = 4
 	}
 	if p.ThemeID == "" {
-		p.ThemeID = "paper"
+		p.ThemeID = ThemeModeSystem
 	}
 	if p.LightTheme == "" || p.LightTheme == "night" {
 		p.LightTheme = "paper"
@@ -237,25 +237,16 @@ func (p ReaderPrefs) lightReaderTheme() ReaderTheme {
 	return LookupReaderTheme("paper")
 }
 
-// EffectiveReaderTheme returns the reading palette for the current mode.
+// EffectiveReaderTheme returns the reading palette. An explicit reader theme
+// wins over the app appearance; system follows the OS day/night state.
 func (p ReaderPrefs) EffectiveReaderTheme(systemDark bool) ReaderTheme {
-	switch p.ThemeMode {
-	case ThemeModeDark:
-		if rt := LookupReaderTheme(p.ThemeID); rt.Dark {
-			return rt
-		}
-		return LookupReaderTheme("night")
-	case ThemeModeLight:
-		if p.ThemeID != "" && p.ThemeID != "night" {
-			return LookupReaderTheme(p.ThemeID)
-		}
-		return p.lightReaderTheme()
-	default:
-		if systemDark {
-			return LookupReaderTheme("night")
-		}
-		return p.lightReaderTheme()
+	if p.ThemeID != "" && p.ThemeID != ThemeModeSystem {
+		return LookupReaderTheme(p.ThemeID)
 	}
+	if systemDark {
+		return LookupReaderTheme("night")
+	}
+	return p.lightReaderTheme()
 }
 
 // UnmarshalJSON keeps fields written by newer versions while filling missing

@@ -61,8 +61,8 @@ func TestReaderPrefsClampRangesAndKeepArrayComparable(t *testing.T) {
 }
 
 func TestReaderPrefsThemeModeMigrationAndNormalization(t *testing.T) {
-	if def := DefaultPrefs(); def.ThemeMode != ThemeModeSystem {
-		t.Fatalf("default theme mode = %q, want %q", def.ThemeMode, ThemeModeSystem)
+	if def := DefaultPrefs(); def.ThemeMode != ThemeModeSystem || def.ThemeID != ThemeModeSystem {
+		t.Fatalf("default themes = mode %q id %q, want %q", def.ThemeMode, def.ThemeID, ThemeModeSystem)
 	}
 
 	var legacyDark ReaderPrefs
@@ -113,9 +113,9 @@ func TestReaderPrefsThemeModeMigrationAndNormalization(t *testing.T) {
 func TestReaderPrefsEffectiveTheme(t *testing.T) {
 	base := DefaultPrefs()
 	base.LightTheme = "green"
-	base.ThemeID = "paper"
+	base.ThemeID = ThemeModeSystem
 
-	// System mode follows the OS appearance and remembers the light palette.
+	// System reader palette follows the OS appearance and remembers the light palette.
 	base.ThemeMode = ThemeModeSystem
 	if base.EffectiveDark(false) || !base.EffectiveDark(true) {
 		t.Fatalf("system EffectiveDark(false)=%v EffectiveDark(true)=%v", base.EffectiveDark(false), base.EffectiveDark(true))
@@ -127,34 +127,62 @@ func TestReaderPrefsEffectiveTheme(t *testing.T) {
 		t.Fatalf("system dark reader theme = %+v, want night", rt)
 	}
 
-	// Explicit light ignores OS dark and falls back to the remembered light palette.
-	light := base
-	light.ThemeMode = ThemeModeLight
-	light.ThemeID = "day"
-	if light.EffectiveDark(true) {
-		t.Fatal("light mode reported dark")
+	// Explicit reader palettes win over the app theme mode.
+	darkPaper := base
+	darkPaper.ThemeMode = ThemeModeDark
+	darkPaper.ThemeID = "paper"
+	if !darkPaper.EffectiveDark(false) {
+		t.Fatal("dark app mode reported light")
 	}
-	if rt := light.EffectiveReaderTheme(true); rt.ID != "day" {
-		t.Fatalf("light reader theme = %+v, want day", rt)
-	}
-	light.ThemeID = "night"
-	if rt := light.EffectiveReaderTheme(true); rt.ID != "green" {
-		t.Fatalf("fixed light with night ThemeID = %+v, want remembered green", rt)
+	for _, systemDark := range []bool{false, true} {
+		if rt := darkPaper.EffectiveReaderTheme(systemDark); rt.ID != "paper" || rt.Dark {
+			t.Fatalf("dark app with paper reader theme (systemDark=%v) = %+v", systemDark, rt)
+		}
 	}
 
-	// Explicit dark forces night even when the OS is light.
-	dark := base
-	dark.ThemeMode = ThemeModeDark
-	dark.ThemeID = "paper"
-	if !dark.EffectiveDark(false) {
-		t.Fatal("dark mode reported light")
+	lightNight := base
+	lightNight.ThemeMode = ThemeModeLight
+	lightNight.ThemeID = "night"
+	if lightNight.EffectiveDark(true) {
+		t.Fatal("light app mode reported dark")
 	}
-	if rt := dark.EffectiveReaderTheme(false); rt.ID != "night" || !rt.Dark {
-		t.Fatalf("dark reader theme = %+v, want night", rt)
+	for _, systemDark := range []bool{false, true} {
+		if rt := lightNight.EffectiveReaderTheme(systemDark); rt.ID != "night" || !rt.Dark {
+			t.Fatalf("light app with night reader theme (systemDark=%v) = %+v", systemDark, rt)
+		}
 	}
-	dark.ThemeID = "night"
-	if rt := dark.EffectiveReaderTheme(false); rt.ID != "night" {
-		t.Fatalf("dark reader theme with night ThemeID = %+v, want night", rt)
+
+	lightDay := base
+	lightDay.ThemeMode = ThemeModeLight
+	lightDay.ThemeID = "day"
+	if rt := lightDay.EffectiveReaderTheme(true); rt.ID != "day" || rt.Dark {
+		t.Fatalf("explicit day reader theme = %+v, want day", rt)
+	}
+
+	// Follow-system reader palette ignores the app theme mode and uses the OS.
+	darkSystem := base
+	darkSystem.ThemeMode = ThemeModeDark
+	darkSystem.ThemeID = ThemeModeSystem
+	if rt := darkSystem.EffectiveReaderTheme(false); rt.ID != "green" || rt.Dark {
+		t.Fatalf("dark app follow-system reader in system light = %+v, want green", rt)
+	}
+	if rt := darkSystem.EffectiveReaderTheme(true); rt.ID != "night" || !rt.Dark {
+		t.Fatalf("dark app follow-system reader in system dark = %+v, want night", rt)
+	}
+
+	lightSystem := base
+	lightSystem.ThemeMode = ThemeModeLight
+	lightSystem.ThemeID = ThemeModeSystem
+	if rt := lightSystem.EffectiveReaderTheme(true); rt.ID != "night" || !rt.Dark {
+		t.Fatalf("light app follow-system reader in system dark = %+v, want night", rt)
+	}
+
+	// Empty ThemeID is normalized to follow-system.
+	empty := base
+	empty.ThemeMode = ThemeModeDark
+	empty.ThemeID = ""
+	if rt := empty.clamped().EffectiveReaderTheme(false); rt.ID != "green" || rt.Dark {
+		t.Fatalf("empty reader theme clamped = %+v, want follow-system green", rt)
 	}
 }
 

@@ -492,23 +492,13 @@ func (a *App) NotifySystemThemeChanged(dark bool) {
 	})
 }
 
+// applyThemeMode changes only the app UI appearance, never the reader palette.
 func applyThemeMode(p ReaderPrefs, mode string) ReaderPrefs {
-	if p.ThemeID != "" && p.ThemeID != "night" {
-		p.LightTheme = p.ThemeID
-	}
-	if p.LightTheme == "" || p.LightTheme == "night" {
-		p.LightTheme = "paper"
-	}
 	switch mode {
-	case ThemeModeDark:
-		p.ThemeMode = ThemeModeDark
-		p.ThemeID = "night"
-	case ThemeModeLight:
-		p.ThemeMode = ThemeModeLight
-		p.ThemeID = p.LightTheme
+	case ThemeModeDark, ThemeModeLight:
+		p.ThemeMode = mode
 	default:
 		p.ThemeMode = ThemeModeSystem
-		p.ThemeID = p.LightTheme
 	}
 	return p
 }
@@ -533,6 +523,21 @@ func (a *App) toggleDayNight() {
 			return applyThemeMode(p, ThemeModeLight)
 		}
 		return applyThemeMode(p, ThemeModeDark)
+	})
+}
+
+// toggleReaderTheme switches only the reading palette between night and the
+// remembered light theme, leaving the app appearance alone.
+func (a *App) toggleReaderTheme() {
+	a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+		rt := p.EffectiveReaderTheme(a.systemDark.Peek())
+		if rt.Dark {
+			p.ThemeID = p.lightReaderTheme().ID
+		} else {
+			p.LightTheme = rt.ID
+			p.ThemeID = "night"
+		}
+		return p
 	})
 }
 

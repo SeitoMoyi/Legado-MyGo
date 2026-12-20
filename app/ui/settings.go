@@ -295,7 +295,7 @@ func (a *App) settingsCard(title string, gap float32, children func()) myui.Elem
 func (a *App) settingsAppearanceView() {
 	a.settingsSubpage("外观与主题", func() {
 		a.settingsCard("应用外观 · 日夜模式", 12, func() {
-			myui.Text("选择整个应用的日间或夜间外观；跟随系统会随设备外观自动切换。").Style(
+			myui.Text("选择整个应用的日间或夜间外观；跟随系统会随设备外观自动切换。阅读配色请在阅读器或“默认阅读排版”中单独设置。").Style(
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 			)

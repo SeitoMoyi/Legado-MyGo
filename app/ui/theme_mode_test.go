@@ -105,8 +105,8 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 	tt := myui.NewTester(app.View, 1000, 700)
 	t.Cleanup(tt.Close)
 
-	if app.prefs.Peek().ThemeMode != ThemeModeSystem {
-		t.Fatalf("default theme mode = %q, want system", app.prefs.Peek().ThemeMode)
+	if app.prefs.Peek().ThemeMode != ThemeModeSystem || app.prefs.Peek().ThemeID != ThemeModeSystem {
+		t.Fatalf("default themes = mode %q id %q, want system", app.prefs.Peek().ThemeMode, app.prefs.Peek().ThemeID)
 	}
 	if got := plat.lastSource(); got != ThemeModeSystem {
 		t.Fatalf("initial platform source = %q, want system", got)
@@ -157,14 +157,17 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 		t.Fatalf("settings status after system light: %q", tt.Texts())
 	}
 
-	// Explicit day/night choices set the mode and leave follow-system.
+	// Explicit day/night choices set only the app mode and leave the reader palette.
 	clickSettingsLabel(t, tt, "主题模式:夜间")
 	waitUntil(t, tt, 2*time.Second, "explicit dark mode", func() bool {
 		theme := app.context().Theme()
 		p := app.prefs.Peek()
-		return p.ThemeMode == ThemeModeDark && p.ThemeID == "night" && p.DarkUI &&
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == ThemeModeSystem && p.DarkUI &&
 			theme != nil && theme.Dark && plat.lastSource() == ThemeModeDark
 	})
+	if rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek()); rt.ID != "paper" {
+		t.Fatalf("app dark left the reader palette at %+v, want follow-system paper", rt)
+	}
 	if !hasTextContaining(tt, "当前：固定夜间") {
 		t.Fatalf("settings status does not show fixed night: %q", tt.Texts())
 	}
@@ -173,18 +176,18 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "explicit light mode", func() bool {
 		theme := app.context().Theme()
 		p := app.prefs.Peek()
-		return p.ThemeMode == ThemeModeLight && p.ThemeID == "paper" && !p.DarkUI &&
+		return p.ThemeMode == ThemeModeLight && p.ThemeID == ThemeModeSystem && !p.DarkUI &&
 			theme != nil && !theme.Dark && plat.lastSource() == ThemeModeLight
 	})
 	plat.setSystemDark(app, true)
-	waitUntil(t, tt, 2*time.Second, "system change ignored while fixed light", func() bool {
+	waitUntil(t, tt, 2*time.Second, "system change ignored by fixed app light", func() bool {
 		theme := app.context().Theme()
 		p := app.prefs.Peek()
 		return app.systemDark.Peek() && p.ThemeMode == ThemeModeLight && !p.DarkUI &&
 			theme != nil && !theme.Dark
 	})
-	if rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek()); rt.ID == "night" || rt.Dark {
-		t.Fatalf("fixed light used dark reader theme %+v", rt)
+	if rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek()); rt.ID != "night" || !rt.Dark {
+		t.Fatalf("follow-system reader in system dark = %+v, want night", rt)
 	}
 
 	// Returning to follow-system applies the current OS dark state immediately.
@@ -192,7 +195,7 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "back to follow-system dark", func() bool {
 		theme := app.context().Theme()
 		p := app.prefs.Peek()
-		return p.ThemeMode == ThemeModeSystem && p.DarkUI && app.systemDark.Peek() &&
+		return p.ThemeMode == ThemeModeSystem && p.ThemeID == ThemeModeSystem && p.DarkUI && app.systemDark.Peek() &&
 			theme != nil && theme.Dark && plat.lastSource() == ThemeModeSystem
 	})
 
@@ -271,37 +274,48 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 		t.Fatalf("light reader background sampled R=%d, want light", r)
 	}
 
-	// Top-bar day/night button exits follow-system explicitly.
+	// Top-bar day/night button toggles only the reader palette.
 	tt.ClickAt(myui.Point{X: 500, Y: 370})
 	waitUntil(t, tt, 2*time.Second, "reader menu", func() bool { return app.reader.showMenu.Peek() })
 	click(t, tt, "日夜")
-	waitUntil(t, tt, 2*time.Second, "reader top toggle exits system", func() bool {
+	waitUntil(t, tt, 2*time.Second, "reader toggle leaves app appearance", func() bool {
 		theme := app.context().Theme()
 		p := app.prefs.Peek()
-		return p.ThemeMode == ThemeModeDark && p.ThemeID == "night" && p.DarkUI &&
-			theme != nil && theme.Dark && plat.lastSource() == ThemeModeDark
+		return p.ThemeMode == ThemeModeSystem && p.ThemeID == "night" && p.LightTheme == "paper" && !p.DarkUI &&
+			theme != nil && !theme.Dark && theme.Background == nightBG
 	})
 	if r := readerPixel(); r > 80 {
 		t.Fatalf("explicit night reader background sampled R=%d, want dark", r)
 	}
+	click(t, tt, "日夜")
+	waitUntil(t, tt, 2*time.Second, "reader toggle returns to light", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeSystem && p.ThemeID == "paper" && !p.DarkUI &&
+			theme != nil && !theme.Dark && theme.Background == paperBG
+	})
+	if r := readerPixel(); r < 180 {
+		t.Fatalf("toggled light reader background sampled R=%d, want light", r)
+	}
 
-	// Theme swatch in the reader appearance tab also exits follow-system.
+	// Theme swatch in the reader appearance tab changes only the reader palette.
 	click(t, tt, "排版")
 	click(t, tt, "外观")
 	waitUntil(t, tt, 2*time.Second, "reader appearance tab", func() bool {
 		return app.reader.showConfig.Peek() && tt.HasText("配色")
 	})
 	clickInReaderSettings(t, tt, "配色:护眼")
-	waitUntil(t, tt, 2*time.Second, "reader swatch exits system", func() bool {
+	waitUntil(t, tt, 2*time.Second, "reader swatch selects green", func() bool {
 		p := app.prefs.Peek()
-		return p.ThemeMode == ThemeModeLight && p.ThemeID == "green" && p.LightTheme == "green" && !p.DarkUI
+		return p.ThemeMode == ThemeModeSystem && p.ThemeID == "green" && p.LightTheme == "green" && !p.DarkUI
 	})
 	plat.setSystemDark(app, true)
-	waitUntil(t, tt, 2*time.Second, "swatch light overrides system dark", func() bool {
+	waitUntil(t, tt, 2*time.Second, "swatch green stays while system turns dark", func() bool {
 		theme := app.context().Theme()
 		rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek())
-		return app.systemDark.Peek() && app.prefs.Peek().ThemeMode == ThemeModeLight &&
-			theme != nil && !theme.Dark && rt.ID == "green"
+		return app.systemDark.Peek() && app.prefs.Peek().ThemeMode == ThemeModeSystem &&
+			app.prefs.Peek().ThemeID == "green" && app.prefs.Peek().DarkUI &&
+			theme != nil && theme.Dark && rt.ID == "green"
 	})
 
 	// Reader sheet's quick follow-system control re-enters system mode.
@@ -309,19 +323,208 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "reader follow-system control", func() bool {
 		theme := app.context().Theme()
 		rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek())
-		return app.prefs.Peek().ThemeMode == ThemeModeSystem && app.prefs.Peek().DarkUI &&
-			theme != nil && theme.Dark && rt.ID == "night" && plat.lastSource() == ThemeModeSystem
+		return app.prefs.Peek().ThemeMode == ThemeModeSystem && app.prefs.Peek().ThemeID == ThemeModeSystem &&
+			app.prefs.Peek().DarkUI && theme != nil && theme.Dark && rt.ID == "night" &&
+			plat.lastSource() == ThemeModeSystem
 	})
 	plat.setSystemDark(app, false)
 	waitUntil(t, tt, 2*time.Second, "reader follow-system light again", func() bool {
 		theme := app.context().Theme()
 		rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek())
-		return app.prefs.Peek().ThemeMode == ThemeModeSystem && !app.prefs.Peek().DarkUI &&
-			theme != nil && !theme.Dark && rt.ID == "green"
+		return app.prefs.Peek().ThemeMode == ThemeModeSystem && app.prefs.Peek().ThemeID == ThemeModeSystem &&
+			!app.prefs.Peek().DarkUI && theme != nil && !theme.Dark && rt.ID == "green"
 	})
 
-	if saved := loadPrefs(db); saved.ThemeMode != ThemeModeSystem || saved.LightTheme != "green" || saved.DarkUI {
+	if saved := loadPrefs(db); saved.ThemeMode != ThemeModeSystem || saved.ThemeID != ThemeModeSystem ||
+		saved.LightTheme != "green" || saved.DarkUI {
 		t.Fatalf("saved prefs after reader theme flow = %+v", saved)
+	}
+	assertCleanTester(t, tt)
+}
+
+func TestReaderPaletteDecoupledFromAppThemeMode(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "配色书.txt")
+	content := "第一章 开始\n第一段正文，夜雨初歇。\n\n第二章 继续\n第二段正文，晨光微熹。\n"
+	if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plat := &themePlatform{}
+	app, db := newThemeModeTestApp(t, dir, func(string, []string) ([]string, error) {
+		return []string{file}, nil
+	}, plat)
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+
+	// (d) Settings still switches the app UI across follow-system, light and dark.
+	click(t, tt, "导航:设置")
+	click(t, tt, "打开外观与主题")
+	waitUntil(t, tt, 2*time.Second, "appearance card", func() bool {
+		return tt.HasText("应用外观 · 日夜模式") && tt.HasText("主题模式:夜间")
+	})
+	clickSettingsLabel(t, tt, "主题模式:跟随系统")
+	waitUntil(t, tt, 2*time.Second, "app follow-system light", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeSystem && !p.DarkUI && theme != nil && !theme.Dark &&
+			plat.lastSource() == ThemeModeSystem
+	})
+	clickSettingsLabel(t, tt, "主题模式:日间")
+	waitUntil(t, tt, 2*time.Second, "app light", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeLight && !p.DarkUI && theme != nil && !theme.Dark &&
+			plat.lastSource() == ThemeModeLight
+	})
+	clickSettingsLabel(t, tt, "主题模式:夜间")
+	waitUntil(t, tt, 2*time.Second, "app dark", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == ThemeModeSystem && p.DarkUI &&
+			theme != nil && theme.Dark && plat.lastSource() == ThemeModeDark
+	})
+
+	// (a) Default typography swatch in app dark updates only the reader palette.
+	click(t, tt, "返回设置")
+	clickSettingsLabel(t, tt, "打开默认阅读排版")
+	waitUntil(t, tt, 2*time.Second, "typography page", func() bool {
+		return tt.HasText("阅读排版") && tt.HasText("配色:米纸")
+	})
+	clickSettingsLabel(t, tt, "配色:米纸")
+	waitUntil(t, tt, 2*time.Second, "typography paper in app dark", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == "paper" && p.LightTheme == "paper" &&
+			p.DarkUI && theme != nil && theme.Dark &&
+			p.EffectiveReaderTheme(app.systemDark.Peek()).ID == "paper"
+	})
+	click(t, tt, "返回设置")
+
+	// Open the book and select reader palettes while the app stays dark.
+	click(t, tt, "导航:书架")
+	click(t, tt, "导入本地")
+	waitUntil(t, tt, 3*time.Second, "book imported", func() bool { return tt.HasText("配色书") })
+	if err := tt.Click("打开书籍:配色书"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 3*time.Second, "reader laid out", func() bool {
+		return app.screen.Peek() == ScreenReader && app.reader.currentLayout() != nil && !app.reader.loading.Peek()
+	})
+	readerPixel := func() uint8 {
+		img := tt.Image()
+		return img.RGBAAt(900, 200).R
+	}
+	paperBG := LookupReaderTheme("paper").BG
+	greenBG := LookupReaderTheme("green").BG
+	nightBG := LookupReaderTheme("night").BG
+	waitUntil(t, tt, 2*time.Second, "reader paper in app dark", func() bool {
+		theme := app.context().Theme()
+		rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek())
+		return theme != nil && theme.Dark && theme.Background == paperBG && rt.ID == "paper"
+	})
+	if r := readerPixel(); r < 180 {
+		t.Fatalf("paper reader in app dark sampled R=%d, want light paper", r)
+	}
+	tt.ClickAt(myui.Point{X: 500, Y: 370})
+	waitUntil(t, tt, 2*time.Second, "reader menu", func() bool { return app.reader.showMenu.Peek() })
+	click(t, tt, "排版")
+	click(t, tt, "外观")
+	waitUntil(t, tt, 2*time.Second, "reader appearance tab", func() bool {
+		return app.reader.showConfig.Peek() && tt.HasText("配色")
+	})
+	clickInReaderSettings(t, tt, "配色:护眼")
+	waitUntil(t, tt, 2*time.Second, "reader green in app dark", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == "green" && p.LightTheme == "green" &&
+			p.DarkUI && theme != nil && theme.Dark && theme.Background == greenBG &&
+			p.EffectiveReaderTheme(app.systemDark.Peek()).ID == "green"
+	})
+	if r := readerPixel(); r < 180 {
+		t.Fatalf("green reader in app dark sampled R=%d, want light green", r)
+	}
+
+	// (c) Reader 日夜 toggles night and the light palette without touching app mode.
+	click(t, tt, "收起阅读设置")
+	settle(tt)
+	click(t, tt, "日夜")
+	waitUntil(t, tt, 2*time.Second, "reader night in app dark", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == "night" && p.LightTheme == "green" &&
+			p.DarkUI && theme != nil && theme.Dark && theme.Background == nightBG
+	})
+	if r := readerPixel(); r > 80 {
+		t.Fatalf("night reader in app dark sampled R=%d, want dark", r)
+	}
+	click(t, tt, "日夜")
+	waitUntil(t, tt, 2*time.Second, "reader back to green in app dark", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == "green" && p.LightTheme == "green" &&
+			p.DarkUI && theme != nil && theme.Dark && theme.Background == greenBG
+	})
+
+	// Reader follow-system only changes ThemeID, never the app mode.
+	click(t, tt, "排版")
+	click(t, tt, "外观")
+	waitUntil(t, tt, 2*time.Second, "reader appearance again", func() bool {
+		return app.reader.showConfig.Peek() && tt.HasText("配色")
+	})
+	clickInReaderSettings(t, tt, "配色:跟随系统")
+	waitUntil(t, tt, 2*time.Second, "reader follow-system keeps app dark", func() bool {
+		p := app.prefs.Peek()
+		rt := p.EffectiveReaderTheme(app.systemDark.Peek())
+		return p.ThemeMode == ThemeModeDark && p.ThemeID == ThemeModeSystem && p.DarkUI && rt.ID == "green"
+	})
+	click(t, tt, "收起阅读设置")
+	settle(tt)
+	if err := tt.Click("返回书架"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 2*time.Second, "left reader", func() bool { return app.screen.Peek() == ScreenMain })
+
+	// (b) In app light mode, reader night keeps the app UI light.
+	click(t, tt, "导航:设置")
+	click(t, tt, "打开外观与主题")
+	waitUntil(t, tt, 2*time.Second, "appearance card again", func() bool {
+		return tt.HasText("主题模式:夜间")
+	})
+	clickSettingsLabel(t, tt, "主题模式:日间")
+	waitUntil(t, tt, 2*time.Second, "app light again", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeLight && p.ThemeID == ThemeModeSystem && !p.DarkUI &&
+			theme != nil && !theme.Dark && plat.lastSource() == ThemeModeLight
+	})
+	click(t, tt, "导航:书架")
+	if err := tt.Click("打开书籍:配色书"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 3*time.Second, "reader reopened", func() bool {
+		return app.screen.Peek() == ScreenReader && app.reader.currentLayout() != nil && !app.reader.loading.Peek()
+	})
+	tt.ClickAt(myui.Point{X: 500, Y: 370})
+	waitUntil(t, tt, 2*time.Second, "reader menu reopened", func() bool { return app.reader.showMenu.Peek() })
+	click(t, tt, "排版")
+	click(t, tt, "外观")
+	waitUntil(t, tt, 2*time.Second, "reader appearance reopened", func() bool {
+		return app.reader.showConfig.Peek() && tt.HasText("配色")
+	})
+	clickInReaderSettings(t, tt, "配色:夜间")
+	waitUntil(t, tt, 2*time.Second, "reader night in app light", func() bool {
+		theme := app.context().Theme()
+		p := app.prefs.Peek()
+		return p.ThemeMode == ThemeModeLight && p.ThemeID == "night" && !p.DarkUI &&
+			theme != nil && !theme.Dark && theme.Background == nightBG &&
+			p.EffectiveReaderTheme(app.systemDark.Peek()).ID == "night"
+	})
+	if r := readerPixel(); r > 80 {
+		t.Fatalf("night reader in app light sampled R=%d, want dark", r)
+	}
+
+	if saved := loadPrefs(db); saved.ThemeMode != ThemeModeLight || saved.ThemeID != "night" || saved.DarkUI {
+		t.Fatalf("saved prefs after decoupled flows = %+v", saved)
 	}
 	assertCleanTester(t, tt)
 }

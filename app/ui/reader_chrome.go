@@ -322,13 +322,9 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 	return myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 		for _, theme := range ReaderThemes {
 			myui.ButtonBase().Label("配色:"+theme.Label).OnClick(func() {
-				a.clearRawThemeMode()
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 					p.ThemeID = theme.ID
-					if theme.Dark {
-						p.ThemeMode = ThemeModeDark
-					} else {
-						p.ThemeMode = ThemeModeLight
+					if !theme.Dark {
 						p.LightTheme = theme.ID
 					}
 					return p
@@ -345,9 +341,13 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 		}
 		if withSystem {
 			myui.ButtonBase().Label("配色:跟随系统").OnClick(func() {
-				a.setThemeMode(ThemeModeSystem)
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+					p.ThemeID = ThemeModeSystem
+					return p
+				})
 			}).Style(base, s.NoShrink(true), s.Dynamic(func() s.Attr {
-				if a.prefs.Get().ThemeMode == ThemeModeSystem {
+				mode := a.prefs.Get().ThemeID
+				if mode == "" || mode == ThemeModeSystem {
 					return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.BorderColor(s.Palette.Accent))
 				}
 				return s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.BorderColor(s.Transparent))
@@ -592,13 +592,13 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 				rs.showTOC.Set(true)
 			})
 			a.readerActionButton(func() *myui.SVG {
-				if a.prefs.Get().EffectiveDark(a.systemDark.Get()) {
+				if readerThemeGet(a).Dark {
 					return kit.Sun()
 				}
 				return kit.Moon()
 			}, "日夜", nil, func() {
 				rs.noteReaderInput()
-				a.toggleDayNight()
+				a.toggleReaderTheme()
 			})
 			a.readerActionButton(kit.Type, "排版", func() bool {
 				return rs.showConfig.Get() && rs.configTab.Get() == 0

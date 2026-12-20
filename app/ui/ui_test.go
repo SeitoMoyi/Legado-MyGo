@@ -412,8 +412,8 @@ func TestOnlineFlowSearchShelfReaderReflowOfflineAndRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt1.Frame()
-	if !app1.prefs.Peek().DarkUI || app1.prefs.Peek().ThemeID != "night" {
-		t.Fatalf("expected night theme, got %+v", app1.prefs.Peek())
+	if app1.prefs.Peek().DarkUI || app1.prefs.Peek().ThemeID != "night" || app1.prefs.Peek().ThemeMode != ThemeModeSystem {
+		t.Fatalf("expected night reader palette without dark app mode, got %+v", app1.prefs.Peek())
 	}
 	if err := tt1.Click("收起阅读设置"); err != nil {
 		t.Fatal(err)
@@ -453,7 +453,7 @@ func TestOnlineFlowSearchShelfReaderReflowOfflineAndRestart(t *testing.T) {
 
 	// --- Session 2: Reopen app against same DB while OFFLINE ---
 	app2, _ := newTestApp(t, dbPath, nil)
-	if !app2.prefs.Peek().DarkUI || app2.prefs.Peek().FontSize != 21 {
+	if app2.prefs.Peek().DarkUI || app2.prefs.Peek().ThemeID != "night" || app2.prefs.Peek().FontSize != 21 {
 		t.Fatalf("prefs did not persist across restart: %+v", app2.prefs.Peek())
 	}
 	tt2 := myui.NewTester(app2.View, 420, 760)
