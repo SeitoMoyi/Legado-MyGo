@@ -364,7 +364,7 @@ func TestOnlineFlowSearchShelfReaderReflowOfflineAndRestart(t *testing.T) {
 	// Open reader menu (center tap), open typography settings, increase font size, verify UTF-16 anchor preserved!
 	tt1.ClickAt(myui.Point{X: 210, Y: 380})
 	tt1.Frame()
-	if err := tt1.Click("排版设置"); err != nil {
+	if err := tt1.Click("排版"); err != nil {
 		t.Fatalf("open typography settings failed: %v", err)
 	}
 	if err := tt1.Click("增大字号"); err != nil {
@@ -389,14 +389,14 @@ func TestOnlineFlowSearchShelfReaderReflowOfflineAndRestart(t *testing.T) {
 	}
 
 	// Toggle continuous scroll mode and back to paged mode
-	if err := tt1.Click("连续滚动"); err != nil {
+	if err := tt1.Click("滚动"); err != nil {
 		t.Fatal(err)
 	}
 	tt1.Frame()
 	if !app1.prefs.Peek().ScrollMode {
 		t.Fatal("expected ScrollMode=true")
 	}
-	if err := tt1.Click("左右翻页"); err != nil {
+	if err := tt1.Click("翻页"); err != nil {
 		t.Fatal(err)
 	}
 	tt1.Frame()
@@ -405,12 +405,18 @@ func TestOnlineFlowSearchShelfReaderReflowOfflineAndRestart(t *testing.T) {
 	}
 
 	// Switch to night theme
+	if err := tt1.Click("外观"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt1.Click("配色:夜间"); err != nil {
 		t.Fatal(err)
 	}
 	tt1.Frame()
 	if !app1.prefs.Peek().DarkUI || app1.prefs.Peek().ThemeID != "night" {
 		t.Fatalf("expected night theme, got %+v", app1.prefs.Peek())
+	}
+	if err := tt1.Click("收起阅读设置"); err != nil {
+		t.Fatal(err)
 	}
 
 	// Open TOC panel from reader, toggle reverse order, jump to chapter 2, then back to chapter 1
@@ -647,7 +653,10 @@ func TestVisualRenderScreens(t *testing.T) {
 	// Open overlay menu + typography sheet + night mode
 	tt.ClickAt(myui.Point{X: 206, Y: 410})
 	tt.Frame()
-	if err := tt.Click("排版设置"); err != nil {
+	if err := tt.Click("排版"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("外观"); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.Click("配色:夜间"); err != nil {

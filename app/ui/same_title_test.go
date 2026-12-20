@@ -17,7 +17,7 @@ func openSameTitleSettings(t *testing.T, tt *myui.Tester) {
 	t.Helper()
 	tt.ClickAt(myui.Point{X: 220, Y: 400})
 	tt.Frame()
-	click(t, tt, "排版设置")
+	click(t, tt, "净化")
 	waitUntil(t, tt, 2*time.Second, "same title control", func() bool {
 		return tt.HasText("切换移除重复标题")
 	})

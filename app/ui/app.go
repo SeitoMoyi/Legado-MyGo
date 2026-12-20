@@ -160,20 +160,21 @@ type App struct {
 	explore           *exploreState
 
 	// Book detail
-	detailBook        *myui.Signal[*model.Book]
-	detailChapters    *myui.Signal[[]*model.Chapter]
-	detailInShelf     *myui.Signal[bool]
-	detailBusy        *myui.Signal[bool]
-	detailErr         *myui.Signal[string]
-	detailCertErr     *myui.Signal[bool]
-	detailShowTOC     *myui.Signal[bool]
-	detailSource      *myui.Signal[*model.BookSource]
-	detailReadTime    *myui.Signal[int64]
-	detailCancel      context.CancelFunc
-	detailRun         uint64
-	detailTitles      *myui.Signal[map[string]string]
-	detailTitleCancel context.CancelFunc
-	detailTitleRun    uint64
+	detailBook         *myui.Signal[*model.Book]
+	detailChapters     *myui.Signal[[]*model.Chapter]
+	detailInShelf      *myui.Signal[bool]
+	detailBusy         *myui.Signal[bool]
+	detailErr          *myui.Signal[string]
+	detailCertErr      *myui.Signal[bool]
+	detailShowTOC      *myui.Signal[bool]
+	detailOverflowOpen *myui.Signal[bool]
+	detailSource       *myui.Signal[*model.BookSource]
+	detailReadTime     *myui.Signal[int64]
+	detailCancel       context.CancelFunc
+	detailRun          uint64
+	detailTitles       *myui.Signal[map[string]string]
+	detailTitleCancel  context.CancelFunc
+	detailTitleRun     uint64
 
 	// Source switching
 	sourceSwitch           *sourceSwitchState
@@ -240,59 +241,60 @@ func New(cfg Config) *App {
 		initialPrefs.DarkUI = initialPrefs.EffectiveDark(systemDark)
 	}
 	a := &App{
-		cfg:               cfg,
-		tab:               myui.NewSignal(TabShelf),
-		screen:            myui.NewSignal(ScreenMain),
-		settingsPage:      myui.NewSignal(settingsHome),
-		shelfScroll:       myui.NewScrollState(),
-		searchScroll:      myui.NewScrollState(),
-		sourcesScroll:     myui.NewScrollState(),
-		settingsScroll:    myui.NewScrollState(),
-		settingsSubScroll: myui.NewScrollState(),
-		prefs:             myui.NewSignal(initialPrefs),
-		systemDark:        myui.NewSignal(systemDark),
-		fontVersion:       myui.NewSignal(0),
-		books:             myui.NewSignalFunc([]*model.Book(nil), nil),
-		bookGroups:        myui.NewSignalFunc([]*model.BookGroup(nil), nil),
-		shelfBusy:         myui.NewSignal(false),
-		shelfStatus:       myui.NewSignal(""),
-		shelfReveal:       myui.NewSignal(""),
-		sources:           myui.NewSignalFunc([]*model.BookSource(nil), nil),
-		sourceFilter:      myui.NewSignal(""),
-		sourcesStatus:     myui.NewSignal(""),
-		sourceManage:      newSourceListState(cfg.Store),
-		sourceDebug:       newSourceDebugState(),
-		sourceImport:      newSourceImportState(),
-		qrScan:            newQRScanState(),
-		searchQuery:       myui.NewSignal(""),
-		searchResults:     myui.NewSignalFunc([]*model.SearchBook(nil), nil),
-		searchBusy:        myui.NewSignal(false),
-		searchStatus:      myui.NewSignal(""),
-		searchErrors:      myui.NewSignalFunc([]string(nil), nil),
-		keywords:          myui.NewSignalFunc([]string(nil), nil),
-		searchCanLoadMore: myui.NewSignal(false),
-		searchFollows:     myui.NewSignal(false),
-		searchScope:       myui.NewSignal(""),
-		searchScopeDlg:    newSearchScopeState(),
-		searchAggregate:   myui.NewSignal(true),
-		searchErrorsOpen:  myui.NewSignal(false),
-		searchErrDismiss:  myui.NewSignal(false),
-		searchClearOpen:   myui.NewSignal(false),
-		searchPickOpen:    myui.NewSignal(false),
-		detailBook:        myui.NewSignalFunc[*model.Book](nil, nil),
-		detailChapters:    myui.NewSignalFunc([]*model.Chapter(nil), nil),
-		detailInShelf:     myui.NewSignal(false),
-		detailBusy:        myui.NewSignal(false),
-		detailErr:         myui.NewSignal(""),
-		detailCertErr:     myui.NewSignal(false),
-		detailShowTOC:     myui.NewSignal(false),
-		detailSource:      myui.NewSignalFunc[*model.BookSource](nil, nil),
-		detailReadTime:    myui.NewSignal(int64(0)),
-		detailTitles:      myui.NewSignalFunc(map[string]string(nil), nil),
-		explore:           newExploreState(),
-		login:             myui.NewSignal[*loginForm](nil),
-		web:               myui.NewSignal[*webLogin](nil),
-		readRecords:       newReadRecordState(cfg.Store),
+		cfg:                cfg,
+		tab:                myui.NewSignal(TabShelf),
+		screen:             myui.NewSignal(ScreenMain),
+		settingsPage:       myui.NewSignal(settingsHome),
+		shelfScroll:        myui.NewScrollState(),
+		searchScroll:       myui.NewScrollState(),
+		sourcesScroll:      myui.NewScrollState(),
+		settingsScroll:     myui.NewScrollState(),
+		settingsSubScroll:  myui.NewScrollState(),
+		prefs:              myui.NewSignal(initialPrefs),
+		systemDark:         myui.NewSignal(systemDark),
+		fontVersion:        myui.NewSignal(0),
+		books:              myui.NewSignalFunc([]*model.Book(nil), nil),
+		bookGroups:         myui.NewSignalFunc([]*model.BookGroup(nil), nil),
+		shelfBusy:          myui.NewSignal(false),
+		shelfStatus:        myui.NewSignal(""),
+		shelfReveal:        myui.NewSignal(""),
+		sources:            myui.NewSignalFunc([]*model.BookSource(nil), nil),
+		sourceFilter:       myui.NewSignal(""),
+		sourcesStatus:      myui.NewSignal(""),
+		sourceManage:       newSourceListState(cfg.Store),
+		sourceDebug:        newSourceDebugState(),
+		sourceImport:       newSourceImportState(),
+		qrScan:             newQRScanState(),
+		searchQuery:        myui.NewSignal(""),
+		searchResults:      myui.NewSignalFunc([]*model.SearchBook(nil), nil),
+		searchBusy:         myui.NewSignal(false),
+		searchStatus:       myui.NewSignal(""),
+		searchErrors:       myui.NewSignalFunc([]string(nil), nil),
+		keywords:           myui.NewSignalFunc([]string(nil), nil),
+		searchCanLoadMore:  myui.NewSignal(false),
+		searchFollows:      myui.NewSignal(false),
+		searchScope:        myui.NewSignal(""),
+		searchScopeDlg:     newSearchScopeState(),
+		searchAggregate:    myui.NewSignal(true),
+		searchErrorsOpen:   myui.NewSignal(false),
+		searchErrDismiss:   myui.NewSignal(false),
+		searchClearOpen:    myui.NewSignal(false),
+		searchPickOpen:     myui.NewSignal(false),
+		detailBook:         myui.NewSignalFunc[*model.Book](nil, nil),
+		detailChapters:     myui.NewSignalFunc([]*model.Chapter(nil), nil),
+		detailInShelf:      myui.NewSignal(false),
+		detailBusy:         myui.NewSignal(false),
+		detailErr:          myui.NewSignal(""),
+		detailCertErr:      myui.NewSignal(false),
+		detailShowTOC:      myui.NewSignal(false),
+		detailOverflowOpen: myui.NewSignal(false),
+		detailSource:       myui.NewSignalFunc[*model.BookSource](nil, nil),
+		detailReadTime:     myui.NewSignal(int64(0)),
+		detailTitles:       myui.NewSignalFunc(map[string]string(nil), nil),
+		explore:            newExploreState(),
+		login:              myui.NewSignal[*loginForm](nil),
+		web:                myui.NewSignal[*webLogin](nil),
+		readRecords:        newReadRecordState(cfg.Store),
 	}
 	a.sourceSwitch = newSourceSwitchState(a)
 	a.sourceSwitchOpen = a.sourceSwitch.open
@@ -574,7 +576,7 @@ func (a *App) View() {
 				bottom := float32(20)
 				if a.screen.Get() == ScreenReader && a.reader != nil {
 					if a.reader.showConfig.Get() {
-						bottom = max(bottom, size.Height*0.55+110)
+						bottom = max(bottom, min(size.Height*0.38, 320)+16)
 					} else if a.reader.showMenu.Get() {
 						bottom = max(bottom, 160)
 					}

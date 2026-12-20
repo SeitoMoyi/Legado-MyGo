@@ -722,3 +722,73 @@ func (a *App) fontChoiceButton(key, label, preview string) {
 		}),
 	)
 }
+
+// readerFontChips is the compact horizontal font picker in the reader appearance panel.
+func (a *App) readerFontChips() {
+	chipStyle := func(selected bool, family string) s.Attr {
+		base := s.Of(
+			s.MinHeight(30), s.Padding(4, 10), s.Radius(14), s.FontSize(12),
+			s.NoShrink(true), s.SingleLine(true),
+		)
+		if family != "" {
+			base = s.Of(base, s.Font(family))
+		}
+		if selected {
+			return s.Of(base, s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
+		}
+		return s.Of(base, s.Background(s.Palette.Background), s.TextColor(s.Palette.Text), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+	}
+	choice := func(key, label, family string) myui.Element {
+		return myui.Button(label).Label("选择字体:" + key).OnClick(func() {
+			a.chooseReaderFont(key)
+		}).Style(s.Dynamic(func() s.Attr {
+			return chipStyle(a.prefs.Get().FontChoice == key || (key == readerFontDefault && a.prefs.Get().FontChoice == ""), family)
+		}))
+	}
+	myui.ScrollView().Label("阅读字体列表").Style(
+		s.Width(s.Fill), s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.MaxHeight(36),
+	).Children(func() {
+		myui.Row().Style(s.Wrap(false), s.NoWrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
+			choice(readerFontDefault, "默认", a.cfg.FontFamily())
+			choice(readerFontSans, "系统黑体", "sans-serif")
+			choice(readerFontMono, "等宽", "monospace")
+			myui.Show(func() bool { return a.fonts != nil }, func() {
+				myui.For(a.fonts.list, func(f readerFont) string { return f.ID }, func(f readerFont) {
+					font := f
+					myui.Button(func() string {
+						if a.prefs.Get().FontChoice == font.Key() {
+							return font.Family + " ·"
+						}
+						return font.Family
+					}).Label("选择字体:" + font.Key()).OnClick(func() {
+						a.chooseReaderFont(font.Key())
+					}).Style(s.Dynamic(func() s.Attr {
+						return chipStyle(a.prefs.Get().FontChoice == font.Key(), font.Registered)
+					}))
+				})
+			})
+			myui.Button(func() string {
+				if a.fonts != nil && a.fonts.busy.Get() {
+					return "正在导入..."
+				}
+				return "导入字体"
+			}).Label("导入字体").Disabled(func() bool {
+				return a.fonts != nil && a.fonts.busy.Get()
+			}).OnClick(func() {
+				if a.fonts != nil {
+					a.fonts.pickAndImport()
+				}
+			}).Style(s.Of(chipStyle(false, ""), s.NoShrink(true)))
+			myui.Button("管理").Label("选择阅读字体").OnClick(func() {
+				if a.fonts != nil {
+					a.fonts.openDialog()
+				}
+			}).Style(s.Of(chipStyle(false, ""), s.NoShrink(true)))
+		})
+	})
+	myui.Show(func() bool { return a.fonts != nil && a.fonts.status.Get() != "" }, func() {
+		myui.Text(func() string { return a.fonts.status.Get() }).Style(
+			s.FontSize(11), s.TextColor(s.Palette.Danger), s.MaxLines(2),
+		)
+	})
+}

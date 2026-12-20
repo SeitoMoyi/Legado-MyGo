@@ -378,7 +378,7 @@ func (a *App) detailView() {
 				if a.cfg.Store != nil {
 					a.keepProgress(snap)
 				}
-			})
+			}, false)
 		}, func() {
 			myui.Column().Style(
 				s.Width(s.Fill),

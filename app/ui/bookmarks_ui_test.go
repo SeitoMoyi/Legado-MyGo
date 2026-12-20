@@ -17,6 +17,7 @@ func TestBookmarkFromReaderMenuAndSelection(t *testing.T) {
 	// Reader menu at the current position.
 	tt.ClickAt(tapPointForZone(clickZoneCenter, 1040, 740))
 	settle(tt)
+	click(t, tt, "阅读更多选项")
 	click(t, tt, "添加书签")
 	waitUntil(t, tt, 2*time.Second, "new bookmark dialog", func() bool { return tt.HasText("新建书签") })
 	setReplaceField(t, tt, "书签备注", "菜单书签")
@@ -71,6 +72,7 @@ func TestTocBookmarkTabJumpsAfterRulesMoveText(t *testing.T) {
 
 	tt.ClickAt(tapPointForZone(clickZoneCenter, 412, 820))
 	settle(tt)
+	click(t, tt, "阅读更多选项")
 	click(t, tt, "添加书签")
 	waitUntil(t, tt, 2*time.Second, "bookmark dialog", func() bool { return tt.HasText("新建书签") })
 	setReplaceField(t, tt, "书签备注", "位置书签")
@@ -112,8 +114,10 @@ func TestTocBookmarkTabJumpsAfterRulesMoveText(t *testing.T) {
 	tt.ClickAt(tapPointForZone(clickZoneCenter, 412, 820))
 	settle(tt)
 	click(t, tt, "目录")
-	waitUntil(t, tt, 2*time.Second, "toc open", func() bool { return tt.HasText("切换到书签") })
-	click(t, tt, "切换到书签")
+	waitUntil(t, tt, 2*time.Second, "toc open", func() bool {
+		return app.reader.showTOC.Peek() && tt.HasText("书签") && tt.HasText("搜索章节名")
+	})
+	click(t, tt, "书签")
 	waitUntil(t, tt, 3*time.Second, "bookmark listed", func() bool { return tt.HasText("位置书签") })
 	// Search inside the book's bookmarks.
 	setReplaceField(t, tt, "搜索本书书签", "位置")
@@ -147,8 +151,10 @@ func TestTocBookmarkEditAndDelete(t *testing.T) {
 	}
 	settle(tt)
 	click(t, tt, "目录")
-	waitUntil(t, tt, 2*time.Second, "toc", func() bool { return tt.HasText("切换到书签") })
-	click(t, tt, "切换到书签")
+	waitUntil(t, tt, 2*time.Second, "toc", func() bool {
+		return app.reader.showTOC.Peek() && tt.HasText("书签") && tt.HasText("搜索章节名")
+	})
+	click(t, tt, "书签")
 	waitUntil(t, tt, 3*time.Second, "bookmarks shown", func() bool { return tt.HasText("旧备注") && tt.HasText("另一条") })
 
 	setReplaceField(t, tt, "搜索本书书签", "雾气")

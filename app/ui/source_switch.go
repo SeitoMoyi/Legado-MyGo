@@ -512,9 +512,7 @@ func (a *App) sourceSwitchDialog() {
 		case sourceSwitchChapter:
 			heading = "单章换源"
 		case sourceSwitchBook:
-			if st.fromReader || st.fromShelf {
-				heading = "整书换源"
-			}
+			heading = "整书换源"
 		}
 		title := heading
 		if b := st.book; b != nil {

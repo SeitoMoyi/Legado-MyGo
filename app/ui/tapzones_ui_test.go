@@ -243,12 +243,14 @@ func TestTapZoneSafeAreaAndDialogs(t *testing.T) {
 		tt.Resize(360, 760)
 		settle(tt)
 		tt.ClickAt(myui.Point{X: 180, Y: 380})
-		if err := tt.Click("排版设置"); err != nil {
+		if err := tt.Click("排版"); err != nil {
 			t.Fatal(err)
 		}
-		tt.SendScroll(myui.Point{X: 180, Y: 430}, myui.ScrollEvent{DY: 360, Precise: true})
+		if err := tt.Click("外观"); err != nil {
+			t.Fatal(err)
+		}
 		settle(tt)
-		if err := tt.Click("调整点击区域"); err != nil {
+		if err := tt.Click("自定义点击区域"); err != nil {
 			t.Fatal(err)
 		}
 		assertTapZoneGrid(t, tt, 360)
@@ -266,7 +268,7 @@ func TestTapZoneSafeAreaAndDialogs(t *testing.T) {
 			t.Fatalf("top-left action = %d, want %d", got, clickActionChapterList)
 		}
 
-		if err := tt.Click("点击区域:中间"); err != nil {
+		if err := tt.Click("点击区域:正中"); err != nil {
 			t.Fatal(err)
 		}
 		if err := tt.Click("操作:无"); err != nil {

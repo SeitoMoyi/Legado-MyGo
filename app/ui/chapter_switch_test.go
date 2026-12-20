@@ -139,6 +139,7 @@ func openReaderMenu(t *testing.T, app *App, tt *myui.Tester) {
 func openChapterSwitchDialog(t *testing.T, app *App, tt *myui.Tester) {
 	t.Helper()
 	openReaderMenu(t, app, tt)
+	click(t, tt, "阅读更多选项")
 	click(t, tt, "单章换源")
 	waitUntil(t, tt, 3*time.Second, "chapter switch dialog", func() bool {
 		return app.sourceSwitchOpen.Peek() && !app.reader.showMenu.Peek() &&
@@ -351,22 +352,15 @@ func TestReaderBookSwitchUpdatesOriginAndReloadsMatchedChapter(t *testing.T) {
 	a, b := orig.serve(t), cand.serve(t)
 	app, db, tt := startSwitchApp(t, siteSource(a.URL, "甲", true), siteSource(b.URL, "乙", true))
 	book := saveSwitchBook(t, db, a.URL, orig.toc, 2)
+	app.reloadShelf()
 	app.openDetail(book, true)
 	waitUntil(t, tt, 5*time.Second, "detail chapters", func() bool {
 		return app.screen.Peek() == ScreenDetail && !app.detailBusy.Peek() &&
 			len(app.detailChapters.Peek()) == len(orig.toc)
 	})
-	click(t, tt, "继续阅读")
-	waitUntil(t, tt, 5*time.Second, "reader from detail", func() bool {
-		rs := app.reader
-		return app.screen.Peek() == ScreenReader && rs.open && rs.inShelf &&
-			!rs.loading.Peek() && rs.chapterIdx.Peek() == 2 &&
-			strings.Contains(rs.chapterBody.Peek(), "原站第三章原文")
-	})
-	rs := app.reader
 	oldURL := book.URL
 
-	openReaderMenu(t, app, tt)
+	click(t, tt, "详情更多选项")
 	click(t, tt, "整书换源")
 	waitUntil(t, tt, 3*time.Second, "book switch dialog", func() bool {
 		return app.sourceSwitchOpen.Peek() && app.sourceSwitch.mode == sourceSwitchBook &&
@@ -374,11 +368,11 @@ func TestReaderBookSwitchUpdatesOriginAndReloadsMatchedChapter(t *testing.T) {
 	})
 	waitSourceCandidate(t, app, tt, "乙")
 	click(t, tt, "使用书源:乙")
-	waitUntil(t, tt, 5*time.Second, "book switched from reader", func() bool {
-		cur := rs.book.Peek()
-		return !app.sourceSwitchOpen.Peek() && app.screen.Peek() == ScreenReader && rs.open &&
-			cur != nil && cur.URL == b.URL+"/b" && rs.chapterIdx.Peek() == 3 &&
-			!rs.loading.Peek() && strings.Contains(rs.chapterBody.Peek(), "乙站第三章正文")
+	waitUntil(t, tt, 5*time.Second, "book switched from detail", func() bool {
+		cur := app.detailBook.Peek()
+		return !app.sourceSwitchOpen.Peek() && app.screen.Peek() == ScreenDetail &&
+			cur != nil && cur.URL == b.URL+"/b" && cur.DurChapterIndex == 3 &&
+			len(app.detailChapters.Peek()) == len(cand.toc) && app.detailInShelf.Peek()
 	})
 	if old, err := db.Book(oldURL); err != nil || old != nil {
 		t.Fatalf("old book still stored: %+v, %v", old, err)
@@ -401,18 +395,23 @@ func TestReaderBookSwitchUpdatesOriginAndReloadsMatchedChapter(t *testing.T) {
 			t.Errorf("new chapter %d = %+v", i, ch)
 		}
 	}
-	if rs.chapterTitlePeek() != "第三章" || !rs.inShelf {
-		t.Errorf("reader state: title=%q inShelf=%v", rs.chapterTitlePeek(), rs.inShelf)
-	}
 	if app.detailBook.Peek() == nil || app.detailBook.Peek().URL != nb.URL ||
 		app.detailBook.Peek().Origin != b.URL || len(app.detailChapters.Peek()) != len(cand.toc) ||
 		!app.detailInShelf.Peek() {
-		t.Errorf("detail behind reader not refreshed: book=%+v chapters=%d inShelf=%v",
+		t.Errorf("detail not refreshed: book=%+v chapters=%d inShelf=%v",
 			app.detailBook.Peek(), len(app.detailChapters.Peek()), app.detailInShelf.Peek())
 	}
 	if books := app.books.Peek(); len(books) != 1 || books[0].URL != nb.URL {
 		t.Errorf("shelf books = %+v", books)
 	}
+	click(t, tt, "继续阅读")
+	waitUntil(t, tt, 5*time.Second, "reader loads switched book", func() bool {
+		rs := app.reader
+		return app.screen.Peek() == ScreenReader && rs.open && rs.inShelf &&
+			!rs.loading.Peek() && rs.chapterIdx.Peek() == 3 &&
+			rs.chapterTitlePeek() == "第三章" &&
+			strings.Contains(rs.chapterBody.Peek(), "乙站第三章正文")
+	})
 	waitUntil(t, tt, 2*time.Second, "book switch toast", func() bool {
 		return tt.HasText("已切换到「乙」")
 	})
@@ -755,13 +754,13 @@ func TestReaderSourceSwitchControlsFitNarrowScreenAndCancelKeepsPosition(t *test
 
 	checkMenu := func(width, height float32) {
 		openReaderMenuAt(t, app, tt, myui.Point{X: width / 2, Y: height / 2})
-		for _, label := range []string{"刷新本章", "目录", "单章换源", "整书换源", "排版设置"} {
+		for _, label := range []string{"返回书架", "刷新本章", "阅读更多选项", "上一章", "下一章", "目录", "日夜", "排版", "净化"} {
 			if !tt.HasText(label) {
-				t.Fatalf("%.0fx%.0f menu missing %q: %q", width, height, label, tt.Texts())
+				t.Fatalf("%.0fx%.0f reader chrome missing %q: %q", width, height, label, tt.Texts())
 			}
 			r, ok := tt.Find(label)
 			if !ok {
-				t.Fatalf("%.0fx%.0f menu cannot find %q", width, height, label)
+				t.Fatalf("%.0fx%.0f reader chrome cannot find %q", width, height, label)
 			}
 			if r.W <= 0 || r.H <= 0 || r.X < -1 || r.X+r.W > width+1 || r.Y < -1 || r.Y+r.H > height+1 {
 				t.Errorf("%.0fx%.0f %q box %+v is outside the screen", width, height, label, r)
@@ -771,10 +770,31 @@ func TestReaderSourceSwitchControlsFitNarrowScreenAndCancelKeepsPosition(t *test
 				t.Errorf("%.0fx%.0f %q center %+v is unreachable", width, height, label, c)
 			}
 		}
-		r1, _ := tt.Find("单章换源")
-		r2, _ := tt.Find("整书换源")
-		if inter := r1.Intersect(r2); !inter.Empty() {
-			t.Errorf("%.0fx%.0f switch buttons overlap: %+v and %+v", width, height, r1, r2)
+		click(t, tt, "阅读更多选项")
+		waitUntil(t, tt, 2*time.Second, "reader overflow", func() bool { return tt.HasText("单章换源") })
+		if tt.HasText("整书换源") || tt.HasText("离线缓存") || tt.HasText("缓存这本书") {
+			t.Errorf("%.0fx%.0f reader overflow still shows moved actions: %q", width, height, tt.Texts())
+		}
+		var rects []myui.Rect
+		for _, label := range []string{"单章换源", "添加书签", "书籍详情"} {
+			if !tt.HasText(label) {
+				t.Fatalf("%.0fx%.0f overflow missing %q: %q", width, height, label, tt.Texts())
+			}
+			r, ok := tt.Find(label)
+			if !ok {
+				t.Fatalf("%.0fx%.0f overflow cannot find %q", width, height, label)
+			}
+			if r.W <= 0 || r.H <= 0 || r.X < -1 || r.X+r.W > width+1 || r.Y < -1 || r.Y+r.H > height+1 {
+				t.Errorf("%.0fx%.0f %q box %+v is outside the screen", width, height, label, r)
+			}
+			rects = append(rects, r)
+		}
+		for i := range rects {
+			for j := i + 1; j < len(rects); j++ {
+				if inter := rects[i].Intersect(rects[j]); !inter.Empty() {
+					t.Errorf("%.0fx%.0f overflow items overlap: %+v and %+v", width, height, rects[i], rects[j])
+				}
+			}
 		}
 	}
 
@@ -828,10 +848,12 @@ func TestReaderSourceSwitchHiddenForLocalBook(t *testing.T) {
 			!app.reader.loading.Peek() && app.reader.chapterBody.Peek() != ""
 	})
 	openReaderMenu(t, app, tt)
-	if tt.HasText("单章换源") || tt.HasText("整书换源") {
-		t.Fatalf("local reader shows source switch controls: %q", tt.Texts())
+	click(t, tt, "阅读更多选项")
+	settle(tt)
+	if tt.HasText("单章换源") || tt.HasText("整书换源") || tt.HasText("离线缓存") {
+		t.Fatalf("local reader shows source switch or cache controls: %q", tt.Texts())
 	}
-	if !tt.HasText("目录") || !tt.HasText("排版设置") {
+	if !tt.HasText("目录") || !tt.HasText("排版") || !tt.HasText("净化") || !tt.HasText("日夜") {
 		t.Fatalf("local reader lost normal controls: %q", tt.Texts())
 	}
 	app.openReaderChapterSourceSwitch()

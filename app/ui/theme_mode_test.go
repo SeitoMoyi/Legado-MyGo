@@ -274,7 +274,7 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 	// Top-bar day/night button exits follow-system explicitly.
 	tt.ClickAt(myui.Point{X: 500, Y: 370})
 	waitUntil(t, tt, 2*time.Second, "reader menu", func() bool { return app.reader.showMenu.Peek() })
-	click(t, tt, "阅读器日夜切换")
+	click(t, tt, "日夜")
 	waitUntil(t, tt, 2*time.Second, "reader top toggle exits system", func() bool {
 		theme := app.context().Theme()
 		p := app.prefs.Peek()
@@ -285,9 +285,10 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 		t.Fatalf("explicit night reader background sampled R=%d, want dark", r)
 	}
 
-	// Theme swatch in the reader typography sheet also exits follow-system.
-	click(t, tt, "排版设置")
-	waitUntil(t, tt, 2*time.Second, "reader typography sheet", func() bool {
+	// Theme swatch in the reader appearance tab also exits follow-system.
+	click(t, tt, "排版")
+	click(t, tt, "外观")
+	waitUntil(t, tt, 2*time.Second, "reader appearance tab", func() bool {
 		return app.reader.showConfig.Peek() && tt.HasText("配色")
 	})
 	clickInReaderSettings(t, tt, "配色:护眼")

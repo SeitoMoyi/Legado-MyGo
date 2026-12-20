@@ -10,6 +10,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/typeset"
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
 )
 
@@ -403,6 +404,93 @@ func (a *App) openBookmarkOnShelf(bm *model.Bookmark) {
 	}()
 }
 
+func (a *App) deleteBookmarkByTime(t int64) {
+	if a.bookmarks == nil {
+		return
+	}
+	if a.cfg.Store == nil {
+		a.Toast("删除书签失败：数据库未初始化", true)
+		return
+	}
+	go func() {
+		err := a.cfg.Store.DeleteBookmark(t)
+		a.post(func() {
+			if err != nil {
+				a.Toast("删除书签失败："+err.Error(), true)
+				return
+			}
+			a.refreshBookmarks()
+			a.Toast("已删除书签", false)
+		})
+	}()
+}
+
+func (a *App) bookmarkActionButton(icon *myui.SVG, label string, danger bool, onClick func()) myui.Element {
+	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
+		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40),
+		s.Padding(0), s.Radius(8), s.Background(s.Transparent),
+		s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
+		s.Dynamic(func() s.Attr {
+			color := s.Palette.Text
+			if danger {
+				color = s.Palette.Danger
+			}
+			return s.Of(
+				s.TextColor(color),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			)
+		}),
+	)
+	el.Children(func() {
+		myui.Icon(icon).Style(s.Width(16), s.Height(16), s.Dynamic(func() s.Attr {
+			if danger {
+				return s.TextColor(s.Palette.Danger)
+			}
+			return s.TextColor(s.Palette.Text)
+		}))
+	})
+	return el
+}
+
+func (a *App) bookmarkRowView(item *model.Bookmark, onJump func()) myui.Element {
+	row := myui.Row().Style(
+		s.Width(s.Fill), s.Padding(4, 6), s.Gap(2),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
+	).Children(func() {
+		jump := myui.Column().Style(
+			s.Grow(1), s.MinWidth(0), s.Padding(6, 6), s.Gap(4), s.Radius(6),
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(s.Palette.SurfaceHover)),
+		).OnClick(func() {
+			if onJump != nil {
+				onJump()
+			}
+		})
+		jump.Children(func() {
+			myui.Text(item.ChapterName).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.SingleLine(true))
+			if strings.TrimSpace(item.BookText) != "" {
+				myui.Text(strings.TrimSpace(item.BookText)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2), s.Width(s.Fill))
+			}
+			if strings.TrimSpace(item.Content) != "" {
+				myui.Text(item.Content).Style(s.FontSize(12), s.TextColor(s.Palette.Text), s.Width(s.Fill))
+			}
+			myui.Text(func() string {
+				return time.UnixMilli(item.Time).Format("2006-01-02 15:04")
+			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+		})
+		myui.Row().Style(s.NoShrink(true), s.Gap(2), s.Align(s.Center)).Children(func() {
+			a.bookmarkActionButton(kit.Edit(), "编辑书签:"+item.ChapterName, false, func() {
+				a.showBookmarkDialog(item, false)
+			})
+			a.bookmarkActionButton(kit.Trash2(), "删除书签:"+item.ChapterName, true, func() {
+				a.deleteBookmarkByTime(item.Time)
+			})
+		})
+	})
+	return row
+}
+
 // tocBookmarksView is the 书签 tab of the TOC panel.
 func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 	if book == nil {
@@ -464,26 +552,7 @@ func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 			return fmt.Sprintf("%d", bm.Time)
 		}, func(bm *model.Bookmark, _ myui.ListRow) {
 			item := bm
-			myui.Column().Style(
-				s.Width(s.Fill), s.Padding(10, 12), s.Gap(4),
-				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
-			).Children(func() {
-				myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-					myui.Text(item.ChapterName).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
-					myui.Button("编辑").Label("编辑书签:"+item.ChapterName).Style(s.FontSize(11), s.Padding(4, 8)).OnClick(func() {
-						a.showBookmarkDialog(item, false)
-					})
-				})
-				if strings.TrimSpace(item.BookText) != "" {
-					myui.Text(strings.TrimSpace(item.BookText)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2), s.Width(s.Fill))
-				}
-				if strings.TrimSpace(item.Content) != "" {
-					myui.Text(item.Content).Style(s.FontSize(12), s.TextColor(s.Palette.Text), s.Width(s.Fill))
-				}
-				myui.Text(func() string {
-					return time.UnixMilli(item.Time).Format("2006-01-02 15:04")
-				}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-			}).OnClick(func() {
+			a.bookmarkRowView(item, func() {
 				if onJump != nil {
 					onJump(item)
 				}
@@ -568,23 +637,7 @@ func (a *App) allBookmarksView() {
 					return
 				}
 				item := e.bookmark
-				myui.Column().Style(
-					s.Width(s.Fill), s.Padding(10, 12), s.Gap(4),
-					s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-						myui.Text(item.ChapterName).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
-						myui.Button("编辑").Label("编辑书签:"+item.ChapterName).Style(s.FontSize(11), s.Padding(4, 8)).OnClick(func() {
-							a.showBookmarkDialog(item, false)
-						})
-					})
-					if strings.TrimSpace(item.BookText) != "" {
-						myui.Text(strings.TrimSpace(item.BookText)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2), s.Width(s.Fill))
-					}
-					if strings.TrimSpace(item.Content) != "" {
-						myui.Text(item.Content).Style(s.FontSize(12), s.Width(s.Fill))
-					}
-				}).OnClick(func() {
+				a.bookmarkRowView(item, func() {
 					a.openBookmarkOnShelf(item)
 				})
 			}).Style(s.Grow(1), s.Width(s.Fill))

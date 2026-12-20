@@ -294,17 +294,29 @@ func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 	_ = app.cfg.Store.SetSetting("webDavDir", "legado")
 	_ = app.cfg.Engine.Host.Secrets.SetSecret("webdav_password", "s3cr3t")
 
+	openProgressMenu := func() {
+		t.Helper()
+		if !app.reader.showMenu.Peek() {
+			tt.ClickAt(tapPointForZone(clickZoneCenter, 1040, 740))
+			waitUntil(t, tt, 2*time.Second, "reader menu", func() bool { return app.reader.showMenu.Peek() })
+		}
+		click(t, tt, "阅读更多选项")
+		waitUntil(t, tt, 2*time.Second, "reader overflow", func() bool {
+			return tt.HasText("上传当前进度") && tt.HasText("拉取云端进度")
+		})
+	}
+
 	// Open reader menu and push current progress.
-	tt.ClickAt(tapPointForZone(clickZoneCenter, 1040, 740))
-	settle(tt)
-	click(t, tt, "上传进度")
+	openProgressMenu()
+	click(t, tt, "上传当前进度")
 	waitUntil(t, tt, 3*time.Second, "progress uploaded", func() bool {
 		return len(dav.ListFiles()) > 0
 	})
 
 	// Server error (500) must not crash or block reader.
 	dav.SetForceStatus(500)
-	click(t, tt, "拉取进度")
+	openProgressMenu()
+	click(t, tt, "拉取云端进度")
 	settle(tt)
 	dav.SetForceStatus(0)
 
@@ -318,7 +330,8 @@ func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 		"durChapterTitle": "不存在的章节",
 	})
 	dav.SetFile("/dav/legado/bookProgress/"+book.Name+"_"+book.Author+".json", oobJSON, time.Now())
-	click(t, tt, "拉取进度")
+	openProgressMenu()
+	click(t, tt, "拉取云端进度")
 	waitUntil(t, tt, 3*time.Second, "out of bounds notice", func() bool {
 		for _, txt := range tt.Texts() {
 			if strings.Contains(txt, "超出当前目录") {
@@ -338,7 +351,8 @@ func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 		"durChapterTitle": "第二章 远行",
 	})
 	dav.SetFile("/dav/legado/bookProgress/"+book.Name+"_"+book.Author+".json", remoteJSON, time.Now())
-	click(t, tt, "拉取进度")
+	openProgressMenu()
+	click(t, tt, "拉取云端进度")
 	waitUntil(t, tt, 3*time.Second, "jumped to chapter 1", func() bool {
 		return app.reader.chapterIdx.Peek() == 1
 	})

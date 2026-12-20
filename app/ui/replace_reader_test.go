@@ -76,7 +76,6 @@ func TestReplaceRulesTitlesChineseAndLiveEditInReader(t *testing.T) {
 		return tt.HasText("第一章 渡口（净化）夜雨")
 	})
 	tt.Key(0, myui.KeyEscape)
-	tt.Key(0, myui.KeyEscape)
 	settle(tt)
 
 	// Move to a later page, then ensure reprocessing keeps us near the same place.
@@ -87,13 +86,14 @@ func TestReplaceRulesTitlesChineseAndLiveEditInReader(t *testing.T) {
 
 	tt.ClickAt(myui.Point{X: 220, Y: 400})
 	tt.Frame()
-	click(t, tt, "排版设置")
+	click(t, tt, "净化")
 	waitUntil(t, tt, 2*time.Second, "content controls", func() bool {
-		return tt.HasText("本书使用替换净化") && tt.HasText("生效规则（2）")
+		return tt.HasText("本书使用替换净化") && tt.HasText("查看生效规则 (2)") &&
+			tt.HasText("原样") && tt.HasText("繁→简") && tt.HasText("简→繁")
 	})
 
 	// Traditional conversion is global and applies before title rules.
-	clickInReaderSettings(t, tt, "简繁转换:简转繁")
+	click(t, tt, "简→繁")
 	waitUntil(t, tt, 5*time.Second, "traditional conversion", func() bool {
 		body := app.reader.chapterBody.Peek()
 		return app.prefs.Peek().ChineseConverter == 2 && !app.reader.loading.Peek() &&
@@ -104,7 +104,11 @@ func TestReplaceRulesTitlesChineseAndLiveEditInReader(t *testing.T) {
 	}
 
 	// Editing an effective rule while the chapter is open re-processes it from raw cache.
-	clickInReaderSettings(t, tt, "编辑生效规则:清理雨落")
+	click(t, tt, "查看生效规则 (2)")
+	waitUntil(t, tt, 2*time.Second, "effective rule dialog", func() bool {
+		return tt.HasText("生效替换规则") && tt.HasText("本章共 2 条生效规则")
+	})
+	click(t, tt, "编辑生效规则:清理雨落")
 	waitUntil(t, tt, 2*time.Second, "effective rule editor", func() bool { return tt.HasText("编辑替换规则") })
 	setReplaceField(t, tt, "替换为", "新雨")
 	click(t, tt, "保存替换规则")
@@ -299,11 +303,11 @@ func TestReplaceControlsFitNarrowScreen(t *testing.T) {
 	})
 	tt.ClickAt(myui.Point{X: 180, Y: 380})
 	tt.Frame()
-	click(t, tt, "排版设置")
+	click(t, tt, "净化")
 	waitUntil(t, tt, 2*time.Second, "narrow content settings", func() bool {
-		return tt.HasText("本书使用替换净化") && tt.HasText("简繁转换:简转繁")
+		return tt.HasText("本书使用替换净化") && tt.HasText("简→繁")
 	})
-	clickInReaderSettings(t, tt, "简繁转换:简转繁")
+	click(t, tt, "简→繁")
 	waitUntil(t, tt, 3*time.Second, "narrow converter works", func() bool {
 		return app.prefs.Peek().ChineseConverter == 2 && !app.reader.loading.Peek() &&
 			strings.Contains(app.reader.chapterBody.Peek(), "燈籠")

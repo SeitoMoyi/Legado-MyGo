@@ -402,19 +402,19 @@ func TestReaderCacheRangeAndTOCUpdatesLive(t *testing.T) {
 	}
 	f.app.reloadShelf()
 	f.tt.Frame()
-	click(t, f.tt, "打开书籍:缓存测试书")
-	waitUntil(t, f.tt, 5*time.Second, "reader chapter", func() bool {
-		return f.app.screen.Peek() == ScreenReader && !f.app.reader.loading.Peek()
-	})
-	f.tt.ClickAt(myui.Point{X: 210, Y: 380})
-	waitUntil(t, f.tt, 3*time.Second, "reader menu", func() bool { return f.app.reader.showMenu.Peek() })
+	click(t, f.tt, "书籍操作:缓存测试书")
+	waitUntil(t, f.tt, 3*time.Second, "shelf book menu", func() bool { return f.tt.HasText("离线缓存") })
 	click(t, f.tt, "离线缓存")
 	waitUntil(t, f.tt, 3*time.Second, "choices", func() bool { return f.tt.HasText("后面 50 章") && f.tt.HasText("指定范围") })
 	click(t, f.tt, "指定范围")
 	replaceField(t, f.tt, "输入起始章", "2")
 	replaceField(t, f.tt, "输入结束章", "3")
 	click(t, f.tt, "开始缓存")
-	// Open the TOC before the delayed requests finish, then watch badges appear.
+	// Open the reader and TOC before the delayed requests finish, then watch badges appear.
+	click(t, f.tt, "打开书籍:缓存测试书")
+	waitUntil(t, f.tt, 5*time.Second, "reader chapter", func() bool {
+		return f.app.screen.Peek() == ScreenReader && !f.app.reader.loading.Peek()
+	})
 	f.tt.ClickAt(myui.Point{X: 210, Y: 380})
 	waitUntil(t, f.tt, 3*time.Second, "reader menu again", func() bool { return f.app.reader.showMenu.Peek() })
 	click(t, f.tt, "目录")

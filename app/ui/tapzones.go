@@ -41,9 +41,9 @@ var clickActionDefs = [...]clickActionDef{
 }
 
 var clickZoneNames = [clickZoneCount]string{
-	"左上", "上中", "右上",
-	"左中", "中间", "右中",
-	"左下", "下中", "右下",
+	"左上", "中上", "右上",
+	"左中", "正中", "右中",
+	"左下", "中下", "右下",
 }
 
 type tapZoneState struct {
@@ -133,17 +133,28 @@ func (a *App) tapZoneGridView() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 			for col := 0; col < 3; col++ {
 				zone := row*3 + col
-				myui.Button(func() string {
-					return clickActionName(a.prefs.Get().ClickActions[zone])
-				}).Label("点击区域:"+clickZoneName(zone)).OnClick(func() {
+				cell := myui.ButtonBase().Label("点击区域:"+clickZoneName(zone)).OnClick(func() {
 					a.tapZones.editing.Set(zone)
 				}).Style(
 					s.Grow(1),
 					s.Basis(s.Percent(30)),
 					s.MinWidth(0),
-					s.MinHeight(54),
-					s.SingleLine(true),
+					s.MinHeight(58),
+					s.Padding(4, 4),
+					s.Justify(s.Center),
+					s.Align(s.Center),
+					s.Gap(2),
 				)
+				cell.Children(func() {
+					myui.Text(clickZoneName(zone)).Style(
+						s.FontSize(10), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.TextAlign(s.Center),
+					)
+					myui.Text(func() string {
+						return clickActionName(a.prefs.Get().ClickActions[zone])
+					}).Style(
+						s.FontSize(12), s.TextAlign(s.Center), s.MaxLines(2), s.LineHeight(1.15),
+					)
+				})
 			}
 		})
 	}
@@ -162,22 +173,33 @@ func (a *App) tapZoneGridView() {
 }
 
 func (a *App) tapZoneActionListView() {
-	zone := a.tapZones.editing.Get()
+	zone := a.tapZones.editing.Peek()
+	c := myui.Current()
 	myui.Text("选择操作").Style(s.FontSize(16), s.FontWeight(s.Semibold))
 	myui.Text("点击区域："+clickZoneName(zone)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-	myui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-		for _, def := range clickActionDefs {
-			def := def
-			myui.Button(def.Label).Label("操作:"+def.Label).OnClick(func() {
-				a.setClickAction(zone, def.Value)
-				a.tapZones.editing.Set(-1)
-			}).Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
-				if a.prefs.Get().ClickActions[zone] == def.Value {
-					return selectedButtonStyle()
-				}
-				return s.Of()
-			}))
+	myui.ScrollView().Label("点击区域操作列表").Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
+		maxH := float32(360)
+		if c != nil {
+			if vh := c.Size().Get().Height; vh > 0 {
+				maxH = max(min(vh-230, 400), 160)
+			}
 		}
+		return s.Of(s.MaxHeight(maxH))
+	})).Children(func() {
+		myui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+			for _, def := range clickActionDefs {
+				def := def
+				myui.Button(def.Label).Label("操作:"+def.Label).OnClick(func() {
+					a.setClickAction(zone, def.Value)
+					a.tapZones.editing.Set(-1)
+				}).Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
+					if a.prefs.Get().ClickActions[zone] == def.Value {
+						return s.Of(selectedButtonStyle(), s.Width(s.Fill))
+					}
+					return s.Of(s.Width(s.Fill))
+				}))
+			}
+		})
 	})
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
 		myui.Button("返回").Label("返回点击区域").OnClick(func() {

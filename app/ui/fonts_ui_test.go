@@ -59,11 +59,15 @@ func openFontDialogUI(t *testing.T, app *App, tt *myui.Tester) {
 		settle(tt)
 	}
 	if !app.reader.showConfig.Peek() {
-		if err := tt.Click("排版设置"); err != nil {
-			t.Fatalf("open typography sheet: %v", err)
+		if err := tt.Click("排版"); err != nil {
+			t.Fatalf("open compact settings: %v", err)
 		}
 		settle(tt)
 	}
+	if err := tt.Click("外观"); err != nil {
+		t.Fatalf("open appearance tab: %v", err)
+	}
+	settle(tt)
 	for range 8 {
 		r, ok := tt.Find("选择阅读字体")
 		if ok && r.Y >= 0 && r.Y+r.H <= 1100 {
@@ -134,6 +138,9 @@ func TestReaderFontControlsApplyAndReachLayout(t *testing.T) {
 		t.Fatalf("built-in font choices missing: %q", tt.Texts())
 	}
 	if err := tt.Click("关闭字体设置"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("排版"); err != nil {
 		t.Fatal(err)
 	}
 

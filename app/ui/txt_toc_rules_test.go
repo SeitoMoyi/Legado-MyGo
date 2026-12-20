@@ -328,16 +328,28 @@ func TestLocalTXTTocRuleSelectorSplitLongAndProgress(t *testing.T) {
 	waitUntil(t, tt, 4*time.Second, "reader opened", func() bool {
 		return app.reader.open && !app.reader.loading.Peek() && app.reader.chapterIdx.Peek() == len(initialChs)-1
 	})
+	openTxtMenu := func() {
+		t.Helper()
+		if _, ok := tt.Find("选择目录规则"); !ok {
+			if err := tt.Click("TXT目录选项"); err != nil {
+				t.Fatalf("open TXT TOC options: %v", err)
+			}
+		}
+		waitUntil(t, tt, 2*time.Second, "TXT TOC options", func() bool {
+			return tt.HasText("选择目录规则") && tt.HasText("切换长章分割")
+		})
+	}
 	// Open the reader TOC from the menu.
 	tt.ClickAt(myui.Point{X: 520, Y: 370})
 	settle(tt)
 	click(t, tt, "目录")
 	waitUntil(t, tt, 3*time.Second, "txt toc controls", func() bool {
-		return app.reader.showTOC.Peek() && tt.HasText("选择TXT目录规则") && tt.HasText("切换长章分割") && tt.HasText("当前：默认分章规则（按字数）")
+		return app.reader.showTOC.Peek() && tt.HasText("当前：默认分章规则（按字数）")
 	})
+	openTxtMenu()
 
 	// Choose the custom rule.
-	click(t, tt, "选择TXT目录规则")
+	click(t, tt, "选择目录规则")
 	waitUntil(t, tt, 2*time.Second, "picker open", func() bool {
 		return tt.HasText("默认分章规则（按字数）") && tt.HasText("方括弧规则") && tt.HasText("永不匹配")
 	})
@@ -360,6 +372,7 @@ func TestLocalTXTTocRuleSelectorSplitLongAndProgress(t *testing.T) {
 		return foundSplit && app.reader.book.Peek().TocURL == `^【.+】$` && len(app.reader.chapters.Peek()) == len(chs) && tt.HasText("当前：方括弧规则")
 	})
 	// Turn long-chapter splitting off: 【乙】 becomes one chapter and progress clamps.
+	openTxtMenu()
 	click(t, tt, "切换长章分割")
 	waitUntil(t, tt, 5*time.Second, "split long off applied", func() bool {
 		b, err := db.Book(bookURL)
@@ -378,7 +391,8 @@ func TestLocalTXTTocRuleSelectorSplitLongAndProgress(t *testing.T) {
 
 	// Choosing a rule with no matches reports an error without crashing and
 	// keeps the TOC open so the user can fix the rule.
-	click(t, tt, "选择TXT目录规则")
+	openTxtMenu()
+	click(t, tt, "选择目录规则")
 	waitUntil(t, tt, 2*time.Second, "picker open again", func() bool { return tt.HasText("永不匹配") })
 	click(t, tt, "选择目录规则:永不匹配")
 	waitUntil(t, tt, 5*time.Second, "zero chapter state", func() bool {
@@ -388,7 +402,8 @@ func TestLocalTXTTocRuleSelectorSplitLongAndProgress(t *testing.T) {
 			app.reader.errMsg.Peek() != "" && app.reader.showTOC.Peek()
 	})
 	// Recover by choosing the default size-chunk rule.
-	click(t, tt, "选择TXT目录规则")
+	openTxtMenu()
+	click(t, tt, "选择目录规则")
 	waitUntil(t, tt, 2*time.Second, "picker for default", func() bool { return tt.HasText("默认分章规则（按字数）") })
 	click(t, tt, "选择目录规则:默认分章规则（按字数）")
 	waitUntil(t, tt, 5*time.Second, "default rule restored", func() bool {
@@ -413,7 +428,8 @@ func TestLocalTXTTocRuleSelectorSplitLongAndProgress(t *testing.T) {
 	}
 	click(t, tt, "目录")
 	waitUntil(t, tt, 2*time.Second, "toc reopened", func() bool { return app.reader.showTOC.Peek() })
-	click(t, tt, "选择TXT目录规则")
+	openTxtMenu()
+	click(t, tt, "选择目录规则")
 	waitUntil(t, tt, 2*time.Second, "picker for manage", func() bool { return tt.HasText("管理TXT目录规则") })
 	click(t, tt, "管理TXT目录规则")
 	waitUntil(t, tt, 3*time.Second, "manage from toc", func() bool {
@@ -455,9 +471,15 @@ func TestLocalTXTDetailTocRuleSelector(t *testing.T) {
 	})
 	click(t, tt, "查看完整目录 (1 章)")
 	waitUntil(t, tt, 2*time.Second, "detail toc", func() bool {
-		return app.detailShowTOC.Peek() && tt.HasText("选择TXT目录规则") && tt.HasText("切换长章分割")
+		return app.detailShowTOC.Peek() && tt.HasText("当前：默认分章规则（按字数）")
 	})
-	click(t, tt, "选择TXT目录规则")
+	if err := tt.Click("TXT目录选项"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 2*time.Second, "detail TXT options", func() bool {
+		return tt.HasText("选择目录规则") && tt.HasText("切换长章分割")
+	})
+	click(t, tt, "选择目录规则")
 	waitUntil(t, tt, 2*time.Second, "detail picker", func() bool { return tt.HasText("选择目录规则:详情方括弧") })
 	click(t, tt, "选择目录规则:详情方括弧")
 	waitUntil(t, tt, 5*time.Second, "detail rule applied", func() bool {
@@ -467,6 +489,10 @@ func TestLocalTXTDetailTocRuleSelector(t *testing.T) {
 			tt.HasText("共 3 章") && tt.HasText("当前：详情方括弧")
 	})
 	// Toggle split long from the detail TOC too.
+	if err := tt.Click("TXT目录选项"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 2*time.Second, "detail TXT options again", func() bool { return tt.HasText("切换长章分割") })
 	click(t, tt, "切换长章分割")
 	waitUntil(t, tt, 5*time.Second, "detail split flag saved", func() bool {
 		b, _ := db.Book(book.URL)

@@ -10,6 +10,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/content"
 	"legado-mygo/core/model"
@@ -620,4 +622,125 @@ func (rs *readerState) chapterTitlePeek() string {
 		return ch.Title
 	}
 	return ""
+}
+
+func (a *App) readerPurifyTab() myui.Element {
+	rs := a.reader
+	cs := rs.content
+	saved := cs.useReplace.Peek()
+	myui.Watch(func() bool { return cs.useReplace.Get() }, func(on, _ bool) {
+		if on == saved {
+			return
+		}
+		saved = on
+		a.applyReaderUseReplace(on)
+	})
+
+	col := myui.Column().Style(s.Width(s.Fill), s.Gap(8))
+	col.Children(func() {
+		seg := myui.Box().Style(s.Width(s.Fill))
+		seg.Children(func() {
+			kit.Segmented([]string{"原样", "繁→简", "简→繁"}, func() int {
+				return a.prefs.Get().ChineseConverter
+			}, func(i int) {
+				if a.prefs.Peek().ChineseConverter == i {
+					return
+				}
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+					p.ChineseConverter = i
+					return p
+				})
+				a.readerContentSettingsChanged()
+			}).Style(s.Width(s.Fill))
+		})
+
+		row2 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center))
+		row2.Children(func() {
+			myui.Switch(cs.useReplace, "本书使用替换净化")
+			btn := myui.ButtonBase().Label("切换移除重复标题").OnClick(func() {
+				a.toggleReaderSameTitle()
+			}).Style(s.Dynamic(func() s.Attr {
+				rt := readerThemeGet(a)
+				return s.Of(
+					readerPanelButtonStyle(rt, false),
+					s.Padding(4, 9), s.MinHeight(30), s.FontSize(12),
+				)
+			}))
+			btn.Children(func() {
+				myui.Text(func() string {
+					if rs.sameTitleDisabled.Get() {
+						return "移除重复标题：已保留"
+					}
+					if rs.sameTitleRemoved.Get() {
+						return "移除重复标题：已移除"
+					}
+					return "移除重复标题：未找到"
+				}).Style(s.FontSize(12), s.SingleLine(true))
+			})
+		})
+
+		row3 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
+		row3.Children(func() {
+			effectiveLabel := func() string {
+				return fmt.Sprintf("查看生效规则 (%d)", len(cs.effective.Get()))
+			}
+			viewBtn := myui.ButtonBase().Label(effectiveLabel).OnClick(func() {
+				rs.effectiveOpen.Set(true)
+			}).Style(s.Dynamic(func() s.Attr {
+				rt := readerThemeGet(a)
+				return s.Of(
+					readerPanelButtonStyle(rt, false),
+					s.Grow(1), s.MinWidth(0), s.MinHeight(32),
+				)
+			}))
+			viewBtn.Children(func() {
+				myui.Text(effectiveLabel).Style(s.FontSize(12), s.SingleLine(true))
+			})
+			manage := myui.ButtonBase().Label("管理替换规则").OnClick(func() {
+				rs.noteReaderInput()
+				a.openReplaceManage()
+			}).Style(s.Dynamic(func() s.Attr {
+				rt := readerThemeGet(a)
+				return s.Of(
+					readerPanelButtonStyle(rt, false),
+					s.Grow(1), s.MinWidth(0), s.MinHeight(32),
+				)
+			}))
+			manage.Children(func() {
+				myui.Text("管理替换规则").Style(s.FontSize(12), s.SingleLine(true))
+			})
+		})
+	})
+	return col
+}
+
+func (a *App) readerEffectiveRulesDialog() {
+	rs := a.reader
+	cs := rs.content
+	keyboardDialog(rs.effectiveOpen, func(panel myui.Element) {
+		panel.Label("生效替换规则").Style(s.Width(520), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(82)), s.Gap(10))
+		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+			myui.Text("生效替换规则").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
+			myui.Show(func() bool { return a.prefs.Get().ChineseConverter != content.ChineseOff }, func() {
+				myui.Badge("简繁转换已生效")
+			})
+			myui.Button("关闭").Label("关闭生效规则").OnClick(func() { rs.effectiveOpen.Set(false) })
+		})
+		myui.Text(func() string {
+			return fmt.Sprintf("本章共 %d 条生效规则", len(cs.effective.Get()))
+		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		myui.Show(func() bool { return len(cs.effective.Get()) == 0 }, func() {
+			myui.Text("本章没有生效的替换规则").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		}, func() {
+			myui.List(cs.effective, func(rule *model.ReplaceRule) string {
+				return fmt.Sprintf("%d:%s:%s:%s", rule.ID, rule.Name, rule.Pattern, rule.Replacement)
+			}, func(rule *model.ReplaceRule, _ myui.ListRow) {
+				label := replaceRuleLabel(rule)
+				myui.Button(label).Label("编辑生效规则:"+label).OnClick(func() {
+					rs.effectiveOpen.Set(false)
+					a.openReplaceEditor(rule, false)
+				}).Style(s.Width(s.Fill), s.Justify(s.Start))
+			}).Style(s.Width(s.Fill), s.MaxHeight(340))
+		})
+	})
 }

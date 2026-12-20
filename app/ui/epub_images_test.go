@@ -169,12 +169,18 @@ func TestEPUBIllustrationsFlow(t *testing.T) {
 	waitUntil(t, tt, 3*time.Second, "reader menu opens", func() bool {
 		return rs.showMenu.Peek()
 	})
-	if err := tt.Click("切至滚动"); err != nil {
+	if err := tt.Click("排版"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("滚动"); err != nil {
 		t.Fatal(err)
 	}
 	waitUntil(t, tt, 3*time.Second, "scroll mode enabled", func() bool {
 		return app.prefs.Peek().ScrollMode
 	})
+	if err := tt.Click("收起阅读设置"); err != nil {
+		t.Fatal(err)
+	}
 	tt.Key(0, myui.KeyEscape)
 	waitUntil(t, tt, 3*time.Second, "reader menu closes", func() bool {
 		return !rs.showMenu.Peek()
@@ -210,7 +216,7 @@ func TestEPUBIllustrationsFlow(t *testing.T) {
 	waitUntil(t, tt, 3*time.Second, "reader menu reopens", func() bool {
 		return rs.showMenu.Peek()
 	})
-	if err := tt.Click("排版设置"); err != nil {
+	if err := tt.Click("排版"); err != nil {
 		t.Fatal(err)
 	}
 	waitUntil(t, tt, 3*time.Second, "typography sheet opens", func() bool {

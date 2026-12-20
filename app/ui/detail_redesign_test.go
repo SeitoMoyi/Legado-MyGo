@@ -208,7 +208,7 @@ func TestDetailMobileHeaderStickyCTAAndOverflow(t *testing.T) {
 	}
 	click(t, tt, "查看完整目录 (4 章)")
 	waitUntil(t, tt, 3*time.Second, "full TOC panel", func() bool {
-		return app.detailShowTOC.Peek() && tt.HasText("江南夜雨录 · 目录") && tt.HasText("第一章 渡口夜雨")
+		return app.detailShowTOC.Peek() && tt.HasText("目录面板") && tt.HasText("第一章 渡口夜雨")
 	})
 	tt.Key(0, myui.KeyEscape)
 	waitUntil(t, tt, 3*time.Second, "back to detail", func() bool {

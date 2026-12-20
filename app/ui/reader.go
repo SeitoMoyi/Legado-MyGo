@@ -35,13 +35,16 @@ type readerState struct {
 	charPos *myui.Signal[int]
 	pageIdx *myui.Signal[int]
 
-	loading    *myui.Signal[bool]
-	errMsg     *myui.Signal[string]
-	certErr    *myui.Signal[bool]
-	fromCache  *myui.Signal[bool]
-	showMenu   *myui.Signal[bool]
-	showTOC    *myui.Signal[bool]
-	showConfig *myui.Signal[bool]
+	loading       *myui.Signal[bool]
+	errMsg        *myui.Signal[string]
+	certErr       *myui.Signal[bool]
+	fromCache     *myui.Signal[bool]
+	showMenu      *myui.Signal[bool]
+	showTOC       *myui.Signal[bool]
+	showConfig    *myui.Signal[bool]
+	configTab     *myui.Signal[int]
+	overflowOpen  *myui.Signal[bool]
+	effectiveOpen *myui.Signal[bool]
 
 	// Computed layout for current viewport & prefs.
 	layoutMu    sync.RWMutex
@@ -77,27 +80,30 @@ type readerState struct {
 
 func newReaderState(app *App) *readerState {
 	return &readerState{
-		app:         app,
-		book:        myui.NewSignalFunc[*model.Book](nil, nil),
-		chapters:    myui.NewSignalFunc([]*model.Chapter(nil), nil),
-		chapterIdx:  myui.NewSignal(0),
-		chapterBody: myui.NewSignal(""),
-		textVersion: myui.NewSignal(0),
-		charPos:     myui.NewSignal(0),
-		pageIdx:     myui.NewSignal(0),
-		loading:     myui.NewSignal(false),
-		errMsg:      myui.NewSignal(""),
-		certErr:     myui.NewSignal(false),
-		fromCache:   myui.NewSignal(false),
-		showMenu:    myui.NewSignal(false),
-		showTOC:     myui.NewSignal(false),
-		showConfig:  myui.NewSignal(false),
-		layoutVer:   myui.NewSignal(0),
-		scrollState: myui.NewScrollState(),
-		content:     newReaderContentState(app),
-		sel:         newSelectionState(),
-		images:      newReaderImageCache(app),
-		preview:     myui.NewSignal(readerImagePreview{}),
+		app:           app,
+		book:          myui.NewSignalFunc[*model.Book](nil, nil),
+		chapters:      myui.NewSignalFunc([]*model.Chapter(nil), nil),
+		chapterIdx:    myui.NewSignal(0),
+		chapterBody:   myui.NewSignal(""),
+		textVersion:   myui.NewSignal(0),
+		charPos:       myui.NewSignal(0),
+		pageIdx:       myui.NewSignal(0),
+		loading:       myui.NewSignal(false),
+		errMsg:        myui.NewSignal(""),
+		certErr:       myui.NewSignal(false),
+		fromCache:     myui.NewSignal(false),
+		showMenu:      myui.NewSignal(false),
+		showTOC:       myui.NewSignal(false),
+		showConfig:    myui.NewSignal(false),
+		configTab:     myui.NewSignal(0),
+		overflowOpen:  myui.NewSignal(false),
+		effectiveOpen: myui.NewSignal(false),
+		layoutVer:     myui.NewSignal(0),
+		scrollState:   myui.NewScrollState(),
+		content:       newReaderContentState(app),
+		sel:           newSelectionState(),
+		images:        newReaderImageCache(app),
+		preview:       myui.NewSignal(readerImagePreview{}),
 
 		sameTitleRemoved:  myui.NewSignal(false),
 		sameTitleDisabled: myui.NewSignal(false),
@@ -156,6 +162,9 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.showMenu.Set(false)
 	rs.showTOC.Set(false)
 	rs.showConfig.Set(false)
+	rs.configTab.Set(0)
+	rs.overflowOpen.Set(false)
+	rs.effectiveOpen.Set(false)
 	rs.images.Reset()
 	rs.preview.Set(readerImagePreview{})
 	rs.pendingEndOfChapter = false
@@ -605,6 +614,9 @@ func (rs *readerState) closeReader() {
 		rs.app.progressSync.pushOnClose(10 * time.Second)
 		rs.app.progressSync.cancelSession()
 	}
+	rs.overflowOpen.Set(false)
+	rs.effectiveOpen.Set(false)
+	rs.showConfig.Set(false)
 	// The book stays in rs.book; from here on its progress is the database's.
 	rs.open = false
 	rs.app.backup.dailyBackup(180 * time.Second)
@@ -719,6 +731,10 @@ func (a *App) readerView() {
 		switch {
 		case rs.showTOC.Peek():
 			rs.showTOC.Set(false)
+		case rs.overflowOpen.Peek():
+			rs.overflowOpen.Set(false)
+		case rs.effectiveOpen.Peek():
+			rs.effectiveOpen.Set(false)
 		case rs.showConfig.Peek():
 			rs.showConfig.Set(false)
 		case rs.showMenu.Peek():
@@ -781,77 +797,104 @@ func (a *App) readerView() {
 			return s.Of(s.Background(rt.BG), s.TextColor(rt.FG))
 		}),
 	).Children(func() {
-		// Main reading surface (either TOC, Error, Loading, Continuous Scroll, or Paged Canvas)
-		myui.Show(rs.showTOC, func() {
-			title := "目录"
-			if b := rs.book.Peek(); b != nil {
-				title = b.Name + " · 目录"
-			}
-			a.tocPanelView(title, rs.chapters, rs.content.titles, func() int {
-				return rs.chapterIdx.Get()
-			}, func() {
-				rs.noteReaderInput()
-				rs.showTOC.Set(false)
-			}, func(ch *model.Chapter) {
-				rs.showTOC.Set(false)
-				rs.showMenu.Set(false)
-				rs.loadChapter(ch.Index, 0, false)
-			}, rs.book, func(bm *model.Bookmark) {
-				rs.showMenu.Set(false)
-				rs.jumpToBookmark(bm)
-			}, func(book *model.Book, chs []*model.Chapter) {
-				rs.applyTXTTocReparsed(book, chs)
-			}, func(snap *model.Book) {
-				rs.persistProgress()
-				if cur := rs.book.Peek(); cur != nil {
-					snap.DurChapterIndex = cur.DurChapterIndex
-					snap.DurChapterPos = cur.DurChapterPos
-					snap.DurChapterTitle = cur.DurChapterTitle
-				}
-			})
+		// Reading body stays mounted behind the TOC overlay.
+		myui.Show(func() bool { return rs.errMsg.Get() != "" }, func() {
+			a.readerErrorView()
 		}, func() {
-			// Body surface
-			myui.Show(func() bool { return rs.errMsg.Get() != "" }, func() {
-				a.readerErrorView()
+			myui.Show(rs.loading, func() {
+				myui.Column().Label("正文加载中").OnClick(func() {
+					rs.noteReaderInput()
+					rs.showMenu.Update(func(v bool) bool { return !v })
+				}).Style(
+					s.Width(s.Fill),
+					s.Height(s.Fill),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.Gap(10),
+				).Children(func() {
+					myui.Spinner().Label("正在加载")
+					myui.Text("正在加载章节...").Style(s.FontSize(16))
+					myui.Text(rs.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				})
 			}, func() {
-				myui.Show(rs.loading, func() {
-					myui.Column().Label("正文加载中").OnClick(func() {
-						rs.noteReaderInput()
-						rs.showMenu.Update(func(v bool) bool { return !v })
-					}).Style(
-						s.Width(s.Fill),
-						s.Height(s.Fill),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-						s.Gap(10),
-					).Children(func() {
-						myui.Text("正在加载章节...").Style(s.FontSize(16))
-						myui.Text(rs.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-					})
+				myui.Show(func() bool { return a.prefs.Get().ScrollMode }, func() {
+					a.readerScrollSurface()
 				}, func() {
-					myui.Show(func() bool { return a.prefs.Get().ScrollMode }, func() {
-						a.readerScrollSurface()
-					}, func() {
-						a.readerPagedSurface()
-					})
+					a.readerPagedSurface()
 				})
 			})
+		})
 
-			// Top & Bottom Menu Overlays
-			myui.Show(rs.showMenu, func() {
-				a.readerOverlaysView()
-			})
+		// Top & Bottom Menu Overlays
+		myui.Show(func() bool { return rs.showMenu.Get() && !rs.showTOC.Get() }, func() {
+			a.readerOverlaysView()
+		})
+		a.readerEffectiveRulesDialog()
 
-			myui.Show(func() bool {
-				return rs.sel.active.Get() && !rs.showTOC.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
-			}, func() {
-				a.readerSelectionOverlay()
-			})
+		myui.Show(func() bool {
+			return rs.sel.active.Get() && !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
+		}, func() {
+			a.readerSelectionOverlay()
+		})
 
-			myui.Show(func() bool {
-				return rs.preview.Get().Open
-			}, func() {
-				a.readerImagePreviewView()
+		myui.Show(func() bool {
+			return rs.preview.Get().Open
+		}, func() {
+			a.readerImagePreviewView()
+		})
+
+		myui.Show(rs.showTOC, func() {
+			overlay := myui.Box().Style(
+				s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Left(0), s.Right(0), s.ZIndex(20),
+				s.Width(s.Fill), s.Height(s.Fill),
+			)
+			overlay.Children(func() {
+				buildTOC := func(drawer bool) {
+					title := "目录"
+					if b := rs.book.Peek(); b != nil {
+						title = b.Name + " · 目录"
+					}
+					closeTOC := func() {
+						rs.noteReaderInput()
+						rs.showTOC.Set(false)
+					}
+					a.tocPanelView(title, rs.chapters, rs.content.titles, func() int {
+						return rs.chapterIdx.Get()
+					}, closeTOC, func(ch *model.Chapter) {
+						rs.showTOC.Set(false)
+						rs.showMenu.Set(false)
+						rs.loadChapter(ch.Index, 0, false)
+					}, rs.book, func(bm *model.Bookmark) {
+						rs.showMenu.Set(false)
+						rs.jumpToBookmark(bm)
+					}, func(book *model.Book, chs []*model.Chapter) {
+						rs.applyTXTTocReparsed(book, chs)
+					}, func(snap *model.Book) {
+						rs.persistProgress()
+						if cur := rs.book.Peek(); cur != nil {
+							snap.DurChapterIndex = cur.DurChapterIndex
+							snap.DurChapterPos = cur.DurChapterPos
+							snap.DurChapterTitle = cur.DurChapterTitle
+						}
+					}, drawer)
+				}
+				myui.Dynamic(func() {
+					if sz := c.Size().Get(); sz.Width >= 720 {
+						myui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+							buildTOC(true)
+							myui.Box().Label("点击空白关闭目录").OnClick(func() {
+								rs.noteReaderInput()
+								rs.showTOC.Set(false)
+							}).Style(
+								s.Grow(1), s.MinWidth(0), s.Height(s.Fill),
+								s.Background(s.RGBA(0, 0, 0, 0.42)),
+								s.Cursor(s.CursorPointer),
+							)
+						})
+						return
+					}
+					buildTOC(false)
+				})
 			})
 		})
 	})
@@ -920,6 +963,7 @@ func (a *App) readerPagedSurface() {
 			downX, downY = e.X, e.Y
 			if rs.showMenu.Peek() {
 				// The press only closes the menu.
+				rs.overflowOpen.Set(false)
 				rs.selectionPointerCancel()
 				return
 			}
@@ -932,6 +976,7 @@ func (a *App) readerPagedSurface() {
 			if rs.showMenu.Peek() {
 				rs.showMenu.Set(false)
 				rs.showConfig.Set(false)
+				rs.overflowOpen.Set(false)
 				return
 			}
 			if rs.selectionPointerUp(prefs, viewH) {
@@ -1032,152 +1077,197 @@ func (a *App) readerScrollSurface() {
 		scrollCanvas.Repaint()
 	})
 
-	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnPointer(func(e myui.PointerEvent) {
-		prefs := a.prefs.Peek()
-		viewH := c.Size().Peek().Height
-		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
-			rs.noteReaderInput()
-		}
-		switch e.Kind {
-		case myui.PointerPress:
-			downX, downY = e.X, e.Y
-			downScrollY = rs.scrollState.Y()
-			dragged = false
-			if rs.showMenu.Peek() {
-				// The press only closes the menu.
-				rs.selectionPointerCancel()
-				return
+	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnPointer(func(e myui.PointerEvent) {
+			prefs := a.prefs.Peek()
+			viewH := c.Size().Peek().Height
+			if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
+				rs.noteReaderInput()
 			}
-			rs.selectionPointerDown(c, e, prefs, viewH)
-		case myui.PointerMove:
-			if math.Hypot(float64(e.X-downX), float64(e.Y-downY)) >= 10 {
-				dragged = true
-			}
-			rs.selectionPointerMove(e, prefs, false)
-		case myui.PointerCancel:
-			dragged = true
-			rs.selectionPointerCancel()
-		case myui.PointerRelease:
-			if rs.showMenu.Peek() {
-				rs.showMenu.Set(false)
-				rs.showConfig.Set(false)
-				return
-			}
-			if rs.selectionPointerUp(prefs, viewH) {
-				return
-			}
-			if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
-				return
-			}
-			if img := rs.imageAtViewPoint(e.X, e.Y, prefs); img != nil {
-				rs.openImagePreview(img)
-				return
-			}
-			size := c.Size().Peek()
-			ins := c.SafeArea().Peek()
-			if zone := readingTapZone(e, size, ins); zone >= 0 {
-				rs.runClickAction(a.prefs.Peek().ClickActions[zone], max(size.Height-ins.Top-ins.Bottom, 0))
-			}
-		}
-		// Without an axis the surface would follow a finger going down too,
-		// and the text would never scroll by touch.
-	}).DragAxis(s.Horizontal).Style(
-		s.Width(s.Fill),
-		s.Height(s.Fill),
-	).Children(func() {
-		myui.Column().Style(
-			s.Width(s.Fill),
-			s.Dynamic(func() s.Attr {
-				prefs := a.prefs.Get()
-				return s.Padding(prefs.MarginY, prefs.MarginX, prefs.MarginY+24, prefs.MarginX)
-			}),
-			s.Gap(scrollHeaderGap),
-		).Children(func() {
-			// Chapter header bar in scroll mode
-			myui.Row().Style(s.Width(s.Fill), s.Height(scrollHeaderHeight), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-				myui.Text(rs.chapterTitle).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
-					return s.TextColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).Muted)
-				}))
-				// The buttons in the text take no focus: it would scroll to
-				// them, losing the reader's place, and then take Space.
-				myui.Button("菜单").OnClick(func() {
-					rs.noteReaderInput()
-					rs.showMenu.Update(func(v bool) bool { return !v })
-				}).TabStop(false).KeepFocus().Style(s.Padding(4, 10), s.FontSize(12))
-			})
-
-			// Custom-drawn virtualized scroll text block
-			myui.Box().Ref(&scrollCanvas).Label("滚动内容区").Style(
-				s.Width(s.Fill),
-				s.Dynamic(func() s.Attr {
-					rs.layoutVer.Get()
-					h := float32(200)
-					if lay := rs.currentLayout(); lay != nil && lay.TotalHeight > h {
-						h = lay.TotalHeight
-					}
-					return s.Height(h)
-				}),
-			).Draw(func(p *myui.Painter, r myui.Rect) {
-				prefs := a.prefs.Peek()
-				rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
-				lay := rs.currentLayout()
-				if lay == nil {
+			switch e.Kind {
+			case myui.PointerPress:
+				downX, downY = e.X, e.Y
+				downScrollY = rs.scrollState.Y()
+				dragged = false
+				if rs.showMenu.Peek() {
+					// The press only closes the menu.
+					rs.overflowOpen.Set(false)
+					rs.selectionPointerCancel()
 					return
 				}
-				// Paint only lines near the visible scroll window for high performance.
-				scrollY := rs.scrollState.Y()
-				viewH := c.Size().Peek().Height
-				if viewH <= 0 {
-					viewH = 900
+				rs.selectionPointerDown(c, e, prefs, viewH)
+			case myui.PointerMove:
+				if math.Hypot(float64(e.X-downX), float64(e.Y-downY)) >= 10 {
+					dragged = true
 				}
-				visTop := scrollY - 200
-				visBot := scrollY + viewH + 200
+				rs.selectionPointerMove(e, prefs, false)
+			case myui.PointerCancel:
+				dragged = true
+				rs.selectionPointerCancel()
+			case myui.PointerRelease:
+				if rs.showMenu.Peek() {
+					rs.showMenu.Set(false)
+					rs.showConfig.Set(false)
+					rs.overflowOpen.Set(false)
+					return
+				}
+				if rs.selectionPointerUp(prefs, viewH) {
+					return
+				}
+				if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
+					return
+				}
+				if img := rs.imageAtViewPoint(e.X, e.Y, prefs); img != nil {
+					rs.openImagePreview(img)
+					return
+				}
+				size := c.Size().Peek()
+				ins := c.SafeArea().Peek()
+				if zone := readingTapZone(e, size, ins); zone >= 0 {
+					rs.runClickAction(a.prefs.Peek().ClickActions[zone], max(size.Height-ins.Top-ins.Bottom, 0))
+				}
+			}
+			// Without an axis the surface would follow a finger going down too,
+			// and the text would never scroll by touch.
+		}).DragAxis(s.Horizontal).Style(
+			s.Width(s.Fill),
+			s.Grow(1),
+			s.MinWidth(0),
+			s.MinHeight(0),
+		).Children(func() {
+			myui.Column().Style(
+				s.Width(s.Fill),
+				s.Dynamic(func() s.Attr {
+					prefs := a.prefs.Get()
+					return s.Padding(prefs.MarginY, prefs.MarginX, prefs.MarginY+24, prefs.MarginX)
+				}),
+				s.Gap(scrollHeaderGap),
+			).Children(func() {
+				// Chapter header bar in scroll mode
+				myui.Row().Style(s.Width(s.Fill), s.Height(scrollHeaderHeight), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
+					myui.Text(rs.chapterTitle).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
+						return s.TextColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).Muted)
+					}))
+					// The buttons in the text take no focus: it would scroll to
+					// them, losing the reader's place, and then take Space.
+					myui.Button("菜单").OnClick(func() {
+						rs.noteReaderInput()
+						rs.showMenu.Update(func(v bool) bool { return !v })
+					}).TabStop(false).KeepFocus().Style(s.Padding(4, 10), s.FontSize(12))
+				})
 
-				for _, l := range lay.ScrollLines {
-					if l.Y+l.Height < visTop {
-						continue
+				// Custom-drawn virtualized scroll text block
+				myui.Box().Ref(&scrollCanvas).Label("滚动内容区").Style(
+					s.Width(s.Fill),
+					s.Dynamic(func() s.Attr {
+						rs.layoutVer.Get()
+						h := float32(200)
+						if lay := rs.currentLayout(); lay != nil && lay.TotalHeight > h {
+							h = lay.TotalHeight
+						}
+						return s.Height(h)
+					}),
+				).Draw(func(p *myui.Painter, r myui.Rect) {
+					prefs := a.prefs.Peek()
+					rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
+					lay := rs.currentLayout()
+					if lay == nil {
+						return
 					}
-					if l.Y > visBot {
-						break
+					// Paint only lines near the visible scroll window for high performance.
+					scrollY := rs.scrollState.Y()
+					viewH := c.Size().Peek().Height
+					if viewH <= 0 {
+						viewH = 900
 					}
-					if l.IsImage {
-						rect := myui.Rect{X: r.X + l.ImageX, Y: r.Y + l.Y, W: l.ImageW, H: l.ImageH}
-						rs.drawImageLine(p, l, rect, rt)
-						continue
+					visTop := scrollY - 200
+					visBot := scrollY + viewH + 200
+
+					for _, l := range lay.ScrollLines {
+						if l.Y+l.Height < visTop {
+							continue
+						}
+						if l.Y > visBot {
+							break
+						}
+						if l.IsImage {
+							rect := myui.Rect{X: r.X + l.ImageX, Y: r.Y + l.Y, W: l.ImageW, H: l.ImageH}
+							rs.drawImageLine(p, l, rect, rt)
+							continue
+						}
+						if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
+							continue
+						}
+						ln := l.Layout.Lines[l.LineIndex]
+						y := r.Y + l.Y
+						p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
+							p.Text(l.Layout, r.X, y-ln.Y, rt.FG)
+						})
 					}
-					if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
-						continue
-					}
-					ln := l.Layout.Lines[l.LineIndex]
-					y := r.Y + l.Y
-					p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
-						p.Text(l.Layout, r.X, y-ln.Y, rt.FG)
-					})
-				}
+				})
+
+				// Chapter navigation buttons at bottom of continuous scroll
+				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(12), s.Padding(12, 0)).Children(func() {
+					myui.Button("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
+						rs.prevChapter(false)
+					}).TabStop(false).KeepFocus().Style(s.Grow(1))
+					myui.PrimaryButton("下一章").Disabled(func() bool {
+						return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
+					}).OnClick(func() {
+						rs.nextChapter()
+					}).TabStop(false).KeepFocus().Style(s.Grow(1))
+				})
 			})
-
-			// Chapter navigation buttons at bottom of continuous scroll
-			myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(12), s.Padding(12, 0)).Children(func() {
-				myui.Button("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
-					rs.prevChapter(false)
-				}).TabStop(false).KeepFocus().Style(s.Grow(1))
-				myui.PrimaryButton("下一章").Disabled(func() bool {
-					return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
-				}).OnClick(func() {
-					rs.nextChapter()
-				}).TabStop(false).KeepFocus().Style(s.Grow(1))
+			myui.Show(rs.sel.capture, func() {
+				a.selectionDragLayer()
 			})
 		})
-		myui.Show(rs.sel.capture, func() {
-			a.selectionDragLayer()
+		// Lightweight fixed progress footer while scrolling continuously.
+		footer := myui.Row().Label("滚动进度").Style(
+			s.Width(s.Fill), s.NoShrink(true), s.Padding(3, 14), s.Gap(8), s.Align(s.Center),
+			s.BorderWidth(1, 0, 0, 0),
+			s.Dynamic(func() s.Attr {
+				rt := a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get())
+				return s.Of(
+					s.Background(rt.BarBG),
+					s.BorderColor(rt.Muted.Alpha(0.22)),
+				)
+			}),
+		)
+		footer.Children(func() {
+			myui.Text(rs.chapterTitle).Style(
+				s.FontSize(11), s.Grow(1), s.MinWidth(0), s.SingleLine(true),
+				s.Dynamic(func() s.Attr {
+					return s.TextColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).Muted)
+				}),
+			)
+			myui.Text(func() string {
+				maxY := float64(rs.scrollState.MaxY())
+				if maxY <= 0 {
+					return "0%"
+				}
+				pct := float64(rs.scrollState.Y()) / maxY * 100
+				if pct < 0 {
+					pct = 0
+				}
+				if pct > 100 {
+					pct = 100
+				}
+				return fmt.Sprintf("%d%%", int(math.Round(pct)))
+			}).Label("滚动进度百分比").Style(
+				s.FontSize(11), s.NoShrink(true),
+				s.Dynamic(func() s.Attr {
+					return s.TextColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).Muted)
+				}),
+			)
 		})
 	})
 }
 
 func (a *App) readerOverlaysView() {
-	c := myui.Current()
 	rs := a.reader
 	sliderVal := myui.NewSignal(float64(rs.chapterIdx.Peek()))
+	dragging := myui.NewSignal(false)
 
 	myui.Watch(func() int { return rs.chapterIdx.Get() }, func(idx, _ int) {
 		sliderVal.Set(float64(idx))
@@ -1188,177 +1278,14 @@ func (a *App) readerOverlaysView() {
 		}
 	})
 
-	// Top overlay bar
-	myui.Row().Style(
-		s.Position(s.Absolute),
-		s.Top(0),
-		s.Left(0),
-		s.Right(0),
-		s.ZIndex(10),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(s.Palette.Border),
-		s.Padding(10, 14),
-		s.Gap(10),
-	).Children(func() {
-		myui.Button("返回").Label("退出阅读").OnClick(func() {
-			rs.closeReader()
-		})
-		myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-			myui.Text(func() string {
-				if b := rs.book.Get(); b != nil {
-					return b.Name
-				}
-				return ""
-			}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
-			myui.Text(rs.chapterTitle).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-		})
-		if !local.IsLocal(rs.book.Peek()) {
-			myui.Button("刷新").Label("刷新本章").Disabled(rs.loading).OnClick(func() {
-				rs.refreshChapter()
-			})
-		}
-		myui.Button(func() string {
-			if a.prefs.Get().EffectiveDark(a.systemDark.Get()) {
-				return "日间"
-			}
-			return "夜间"
-		}).Label("阅读器日夜切换").OnClick(func() {
-			rs.noteReaderInput()
-			a.toggleDayNight()
-		})
+	a.readerTopBar()
+	myui.Show(rs.overflowOpen, func() {
+		a.readerOverflowMenu()
 	})
-
-	// Bottom overlay bar (+ optional typography settings sheet)
-	myui.Column().Style(
-		s.Position(s.Absolute),
-		s.Bottom(0),
-		s.Left(0),
-		s.Right(0),
-		s.ZIndex(10),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1, 0, 0, 0),
-		s.BorderColor(s.Palette.Border),
-		s.Padding(12, 16),
-		s.Gap(10),
-	).Children(func() {
-		// Settings sheet when toggled open
-		myui.Show(rs.showConfig, func() {
-			myui.ScrollView().Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
-				h := c.Size().Get().Height * 0.55
-				if h < 220 {
-					h = 220
-				}
-				return s.MaxHeight(h)
-			})).Children(func() {
-				a.readerTypographyControls(true)
-				myui.Divider()
-				a.readerContentControls()
-				myui.Divider()
-			})
-		})
-
-		// Chapter progress bar
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Button("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
-				rs.prevChapter(false)
-			})
-			maxIdx := float64(max(len(rs.chapters.Peek())-1, 1))
-			myui.StepSlider(sliderVal, 0, maxIdx, 1).Label("章节进度").Style(s.Grow(1))
-			myui.Button("跳转").OnClick(func() {
-				rs.noteReaderInput()
-				target := int(math.Round(sliderVal.Peek()))
-				if target != rs.chapterIdx.Peek() {
-					rs.loadChapter(target, 0, false)
-				}
-			})
-			myui.Button("下一章").Disabled(func() bool {
-				return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
-			}).OnClick(func() {
-				rs.nextChapter()
-			})
-		})
-
-		// Primary action buttons
-		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			myui.Button("目录").OnClick(func() {
-				rs.noteReaderInput()
-				rs.showTOC.Set(true)
-			}).Style(s.Grow(1), s.MinWidth(60))
-
-			myui.Show(func() bool {
-				b := rs.book.Get()
-				return b != nil && !local.IsLocal(b)
-			}, func() {
-				myui.Button("单章换源").Label("单章换源").OnClick(func() {
-					rs.noteReaderInput()
-					rs.showMenu.Set(false)
-					a.openReaderChapterSourceSwitch()
-				}).Style(s.Grow(1), s.MinWidth(84))
-				myui.Button("整书换源").Label("整书换源").OnClick(func() {
-					rs.noteReaderInput()
-					rs.showMenu.Set(false)
-					a.openReaderBookSourceSwitch()
-				}).Style(s.Grow(1), s.MinWidth(84))
-			})
-
-			myui.Button("书签").Label("添加书签").OnClick(func() {
-				rs.noteReaderInput()
-				rs.showMenu.Set(false)
-				a.openBookmarkEditorAt(rs.charPos.Peek(), "")
-			}).Style(s.Grow(1), s.MinWidth(60))
-
-			myui.Button(func() string {
-				if a.prefs.Get().ScrollMode {
-					return "切至翻页"
-				}
-				return "切至滚动"
-			}).Label("切换阅读模式").OnClick(func() {
-				rs.noteReaderInput()
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.ScrollMode = !p.ScrollMode
-					return p
-				})
-			}).Style(s.Grow(1), s.MinWidth(88))
-
-			myui.Button(func() string {
-				if rs.showConfig.Get() {
-					return "收起排版"
-				}
-				return "排版设置"
-			}).OnClick(func() {
-				rs.noteReaderInput()
-				rs.showConfig.Update(func(v bool) bool { return !v })
-			}).Style(s.Grow(1), s.MinWidth(72))
-
-			myui.Show(func() bool {
-				b := rs.book.Get()
-				return rs.inShelf && b != nil && !local.IsLocal(b) && len(rs.chapters.Get()) > 0
-			}, func() {
-				myui.Button("离线缓存").Label("缓存这本书").OnClick(func() {
-					b := rs.book.Peek()
-					chs := rs.chapters.Peek()
-					if b != nil && len(chs) > 0 {
-						rs.showMenu.Set(false)
-						a.cache.openChoices(b.URL, b.Name, rs.chapterIdx.Peek(), len(chs))
-					}
-				}).Style(s.Grow(1))
-			})
-
-			myui.Show(func() bool {
-				b := rs.book.Get()
-				return rs.inShelf && b != nil && a.backup != nil && a.backup.isWebDAVConfigured()
-			}, func() {
-				myui.Button("拉取进度").OnClick(func() {
-					rs.noteReaderInput()
-					a.progressSync.pullManual()
-				}).Style(s.Grow(1))
-				myui.Button("上传进度").OnClick(func() {
-					rs.noteReaderInput()
-					a.progressSync.pushManual()
-				}).Style(s.Grow(1))
-			})
-		})
+	myui.Show(rs.showConfig, func() {
+		a.readerCompactSettings()
+	}, func() {
+		a.readerBottomBar(sliderVal, dragging)
 	})
 }
 
