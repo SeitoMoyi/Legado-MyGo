@@ -1,8 +1,30 @@
-# Legado MyGo
+<p align="center">
+  <img src="assets/icon.png" alt="Legado MyGo" width="128" height="128">
+</p>
 
-A novel reader for Android and Linux, written in Go with the [MyGo](https://github.com/egoist/mygo) UI framework. It is a rewrite of the Android app [Legado](https://github.com/CCSSNE/legado) and uses the same book-source rules and backup files. The app's interface is in Simplified Chinese.
+<h1 align="center">Legado MyGo</h1>
 
-**Status:** version 0.1.0, not released. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Milestone 2 is currently paused while focusing on real book source testing and fixes. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
+<p align="center">
+  <b>English</b> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img alt="Android" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-amd64-FCC624?logo=linux&logoColor=black">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-amd64-0078D4?logo=windows&logoColor=white">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-universal-000000?logo=apple&logoColor=white">
+  <img alt="Go" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue"></a>
+  <a href="https://github.com/SeitoMoyi/Legado-MyGo/actions/workflows/build.yml"><img alt="Build" src="https://github.com/SeitoMoyi/Legado-MyGo/actions/workflows/build.yml/badge.svg"></a>
+</p>
+
+A novel reader written in Go with the [MyGo](https://github.com/egoist/mygo) UI framework. It is a rewrite of the Android app [Legado](https://github.com/CCSSNE/legado) and uses the same book-source rules and backup files. The interface is in Simplified Chinese or English.
+
+**Status:** version 0.1.0. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. iOS is not supported yet. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
+
+## Download
+
+Packages for Android, Linux, Windows and macOS are on the [Releases](https://github.com/SeitoMoyi/Legado-MyGo/releases) page.
 
 ## What it does
 
@@ -34,7 +56,7 @@ mygo build -platform android/amd64 -o dist .   # emulator
 
 ## Automatic builds
 
-`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. Not yet verified on GitHub. The macOS app is unsigned and the Android APK uses a fresh debug key, so it cannot update over the one on your phone. iOS is not built: it needs an Apple signing certificate and an untested iOS port of the web-page plugin.
+`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The macOS app is unsigned and the Android APK uses a fresh debug key, so it cannot update over the one on your phone. iOS is not built: it needs an Apple signing certificate and an untested iOS port of the web-page plugin.
 
 ## Run and test
 
