@@ -161,6 +161,9 @@ type App struct {
 	// Reading records
 	readRecords *readRecordState
 	readTime    *readTimeTracker
+	// Reader overlays for tap regions and reading fonts.
+	tapZones *tapZoneState
+	fonts    *fontState
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -225,11 +228,14 @@ func New(cfg Config) *App {
 	if cfg.Engine != nil {
 		cfg.Engine.SetDebug(a.sourceDebug.dispatch)
 	}
+	a.tapZones = newTapZoneState()
+	a.fonts = newFontState(a)
 	a.reader = newReaderState(a)
 	a.verify = newVerifyManager(a)
 	if a.cfg.Engine != nil {
 		a.cfg.Engine.Host.Browser = a.verify
 	}
+	a.fonts.startOnLaunch()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -405,6 +411,8 @@ func (a *App) View() {
 	a.loginDialog()
 	a.sourceSwitchDialog()
 	a.verifyDialog()
+	a.viewTapZoneDialog()
+	a.viewReaderFontDialogs()
 }
 
 func (a *App) mainShellView() {

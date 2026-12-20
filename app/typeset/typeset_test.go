@@ -206,3 +206,47 @@ func TestLeadingSpacesDoNotAddToIndent(t *testing.T) {
 		}
 	}
 }
+
+func TestBodyWeightLetterSpacingAndChosenFontKeepCoverage(t *testing.T) {
+	body := strings.Repeat("雨落青石，渡口见——别带旁人；灯火明灭。", 20)
+	base := Config{
+		Width:       280,
+		Height:      420,
+		FontSize:    19,
+		LineHeight:  1.7,
+		ParaGap:     10,
+		IndentChars: 2,
+		Font:        "monospace",
+		SplitDash:   true,
+	}
+	plain := Layout("第一章 夜雨", body, base)
+	styledCfg := base
+	styledCfg.Bold = true
+	styledCfg.LetterSpacing = 1.6
+	styled := Layout("第一章 夜雨", body, styledCfg)
+
+	if len(styled.ScrollLines) <= len(plain.ScrollLines) {
+		t.Fatalf("letter spacing did not affect layout: %d lines vs %d", len(styled.ScrollLines), len(plain.ScrollLines))
+	}
+	if styled.TotalUTF16 != plain.TotalUTF16 || styled.TotalUTF16 != UTF16Len(body) {
+		t.Fatalf("chosen font changed text coverage: %d vs %d (%d)", styled.TotalUTF16, plain.TotalUTF16, UTF16Len(body))
+	}
+	got, want := "", ""
+	for _, line := range styled.ScrollLines {
+		if !line.IsTitle {
+			got += string([]rune(body)[line.StartRune:line.EndRune])
+		}
+	}
+	want = strings.ReplaceAll(body, "\n", "")
+	if strings.Join(strings.Fields(got), "") != strings.Join(strings.Fields(want), "") {
+		t.Fatal("chosen font layout lost or reordered text")
+	}
+	spans := BuildSpans("渡口见——别带旁人。", true)
+	var joined strings.Builder
+	for _, span := range spans {
+		joined.WriteString(span.Text)
+	}
+	if joined.String() != "渡口见——别带旁人。" {
+		t.Fatalf("dash workaround changed text: %q", joined.String())
+	}
+}

@@ -22,6 +22,28 @@ func (a *App) settingsView() {
 		})
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
+			// Reading records card
+			myui.Column().Style(
+				s.Width(s.Fill),
+				s.MaxWidth(720),
+				s.Margin(0, s.AutoMargin),
+				s.Padding(16),
+				s.Background(s.Palette.Surface),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Radius(12),
+				s.Gap(10),
+			).Children(func() {
+				myui.Text("阅读记录").Style(s.FontSize(16), s.FontWeight(s.Semibold))
+				myui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+					myui.Text("查看各本书的阅读时长与最近阅读日期").Style(
+						s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+					myui.Button("查看阅读记录").Label("打开阅读记录").OnClick(func() {
+						a.openReadRecords()
+					})
+				})
+			})
+
 			// Appearance & Reading Defaults card
 			myui.Column().Style(
 				s.Width(s.Fill),
@@ -48,28 +70,6 @@ func (a *App) settingsView() {
 				})
 				myui.Divider()
 				a.readerTypographyControls()
-			})
-
-			// Reading records card
-			myui.Column().Style(
-				s.Width(s.Fill),
-				s.MaxWidth(720),
-				s.Margin(0, s.AutoMargin),
-				s.Padding(16),
-				s.Background(s.Palette.Surface),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Radius(12),
-				s.Gap(10),
-			).Children(func() {
-				myui.Text("阅读记录").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-				myui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-					myui.Text("查看各本书的阅读时长与最近阅读日期").Style(
-						s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-					myui.Button("查看阅读记录").Label("打开阅读记录").OnClick(func() {
-						a.openReadRecords()
-					})
-				})
 			})
 
 			// Storage & Diagnostics card

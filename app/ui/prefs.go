@@ -73,28 +73,37 @@ func LookupReaderTheme(id string) ReaderTheme {
 
 // ReaderPrefs stores persisted reader typography, mode, and day/night choices.
 type ReaderPrefs struct {
-	FontSize   float32 `json:"fontSize"`
-	LineHeight float32 `json:"lineHeight"`
-	MarginX    float32 `json:"marginX"`
-	MarginY    float32 `json:"marginY"`
-	ParaGap    float32 `json:"paraGap"`
-	ScrollMode bool    `json:"scrollMode"`
-	ThemeID    string  `json:"themeId"`
-	LightTheme string  `json:"lightTheme"` // remembered non-night theme when toggling night off
-	DarkUI     bool    `json:"darkUi"`
+	FontSize      float32 `json:"fontSize"`
+	LineHeight    float32 `json:"lineHeight"`
+	MarginX       float32 `json:"marginX"`
+	MarginY       float32 `json:"marginY"`
+	ParaGap       float32 `json:"paraGap"`
+	ScrollMode    bool    `json:"scrollMode"`
+	ThemeID       string  `json:"themeId"`
+	LightTheme    string  `json:"lightTheme"` // remembered non-night theme when toggling night off
+	DarkUI        bool    `json:"darkUi"`
+	ClickActions  [9]int  `json:"clickActions"`
+	FontChoice    string  `json:"fontChoice"`
+	FontBold      bool    `json:"fontBold"`
+	LetterSpacing float32 `json:"letterSpacing"`
+	extra         string  // unknown fields kept for forward compatibility
 }
 
 func DefaultPrefs() ReaderPrefs {
 	return ReaderPrefs{
-		FontSize:   19,
-		LineHeight: 1.7,
-		MarginX:    24,
-		MarginY:    20,
-		ParaGap:    10,
-		ScrollMode: false,
-		ThemeID:    "paper",
-		LightTheme: "paper",
-		DarkUI:     false,
+		FontSize:      19,
+		LineHeight:    1.7,
+		MarginX:       24,
+		MarginY:       20,
+		ParaGap:       10,
+		ScrollMode:    false,
+		ThemeID:       "paper",
+		LightTheme:    "paper",
+		DarkUI:        false,
+		ClickActions:  defaultClickActions(),
+		FontChoice:    readerFontDefault,
+		FontBold:      false,
+		LetterSpacing: 0,
 	}
 }
 
@@ -129,13 +138,81 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	if p.ParaGap > 24 {
 		p.ParaGap = 24
 	}
+	if p.LetterSpacing < -1 {
+		p.LetterSpacing = -1
+	}
+	if p.LetterSpacing > 4 {
+		p.LetterSpacing = 4
+	}
 	if p.ThemeID == "" {
 		p.ThemeID = "paper"
 	}
 	if p.LightTheme == "" || p.LightTheme == "night" {
 		p.LightTheme = "paper"
 	}
+	if p.FontChoice == "" {
+		p.FontChoice = readerFontDefault
+	}
+	p.ClickActions, _ = normalizeClickActions(p.ClickActions)
 	return p
+}
+
+// UnmarshalJSON keeps fields written by newer versions while filling missing
+// fields from DefaultPrefs, so old and forward-compatible pref files both work.
+func (p *ReaderPrefs) UnmarshalJSON(data []byte) error {
+	type plain ReaderPrefs
+	next := DefaultPrefs()
+	if err := json.Unmarshal(data, (*plain)(&next)); err != nil {
+		return err
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	knownJSON, err := json.Marshal(plain(next))
+	if err != nil {
+		return err
+	}
+	var known map[string]json.RawMessage
+	if err := json.Unmarshal(knownJSON, &known); err != nil {
+		return err
+	}
+	for key := range known {
+		delete(raw, key)
+	}
+	if len(raw) > 0 {
+		extraJSON, err := json.Marshal(raw)
+		if err != nil {
+			return err
+		}
+		next.extra = string(extraJSON)
+	}
+	*p = next
+	return nil
+}
+
+// MarshalJSON writes unknown fields back alongside the fields this version knows.
+func (p ReaderPrefs) MarshalJSON() ([]byte, error) {
+	type plain ReaderPrefs
+	knownJSON, err := json.Marshal(plain(p))
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]json.RawMessage
+	if err := json.Unmarshal(knownJSON, &out); err != nil {
+		return nil, err
+	}
+	if p.extra != "" {
+		var extra map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(p.extra), &extra); err == nil {
+			for key, value := range extra {
+				if _, exists := out[key]; !exists {
+					out[key] = value
+				}
+			}
+		}
+	}
+	return json.Marshal(out)
 }
 
 func loadPrefs(db *store.Store) ReaderPrefs {
