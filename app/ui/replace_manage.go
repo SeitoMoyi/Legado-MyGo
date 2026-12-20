@@ -14,7 +14,6 @@ import (
 func (a *App) replaceManageView() {
 	myui.Shortcut(0, myui.KeyEscape, func() { a.closeReplaceManage() })
 	myui.Shortcut(0, myui.KeyBack, func() { a.closeReplaceManage() })
-	narrow := narrowList()
 	filtered := myui.NewMemoFunc(func() []*model.ReplaceRule {
 		rules := a.replace.rules.Get()
 		query := strings.ToLower(strings.TrimSpace(a.replace.search.Get()))
@@ -157,7 +156,7 @@ func (a *App) replaceManageView() {
 				myui.List(filtered, func(rule *model.ReplaceRule) string {
 					return fmt.Sprintf("%d", rule.ID)
 				}, func(rule *model.ReplaceRule, _ myui.ListRow) {
-					a.replaceRuleRow(rule, narrow)
+					a.replaceRuleRow(rule)
 				}).Style(s.Grow(1), s.Width(s.Fill))
 			})
 		})
@@ -194,7 +193,7 @@ func (a *App) setReplaceVisibleSelection(rules []*model.ReplaceRule, on bool) {
 	a.replace.updateSelectedCount()
 }
 
-func (a *App) replaceRuleRow(rule *model.ReplaceRule, narrow func() bool) {
+func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 	item := rule
 	label := replaceRuleLabel(item)
 	enabled := myui.NewSignal(item.IsEnabled)
@@ -262,25 +261,17 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule, narrow func() bool) {
 			myui.Text(scope).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		}
 
+		ruleButton := s.Of(s.Padding(5, 10), s.FontSize(12))
 		myui.Row().Style(
 			s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center),
-			s.Dynamic(func() s.Attr {
-				if narrow() {
-					return s.Of(s.Direction(s.Vertical), s.Align(s.Stretch))
-				}
-				return s.Of()
-			}),
 		).Children(func() {
-			myui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				myui.Switch(enabled, "启用规则:"+label)
-				myui.Text("启用").Style(s.FontSize(12))
-			})
-			myui.Button("置顶").Label("置顶规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "top") })
-			myui.Button("上移").Label("上移规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "up") })
-			myui.Button("下移").Label("下移规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "down") })
-			myui.Button("置底").Label("置底规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "bottom") })
-			myui.Button("编辑").Label("编辑规则:" + label).OnClick(func() { a.openReplaceEditor(item, false) })
-			myui.Button("删除").Label("删除规则:" + label).OnClick(func() { a.replace.openDelete([]int64{item.ID}) })
+			myui.Switch(enabled, "启用").Label("启用规则:" + label)
+			myui.Button("置顶").Label("置顶规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "top") }).Style(ruleButton)
+			myui.Button("上移").Label("上移规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "up") }).Style(ruleButton)
+			myui.Button("下移").Label("下移规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "down") }).Style(ruleButton)
+			myui.Button("置底").Label("置底规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "bottom") }).Style(ruleButton)
+			myui.Button("编辑").Label("编辑规则:" + label).OnClick(func() { a.openReplaceEditor(item, false) }).Style(ruleButton)
+			myui.Button("删除").Label("删除规则:" + label).OnClick(func() { a.replace.openDelete([]int64{item.ID}) }).Style(ruleButton)
 		})
 	})
 }

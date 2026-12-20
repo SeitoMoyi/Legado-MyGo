@@ -91,20 +91,18 @@ func (a *App) dictRuleRow(rule *model.DictRule) {
 		if item.ShowRule != "" {
 			myui.Text("显示规则："+item.ShowRule).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill))
 		}
+		ruleButton := s.Of(s.Padding(5, 10), s.FontSize(12))
 		myui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				myui.Switch(enabled, "启用字典:"+item.Name)
-				myui.Text("启用").Style(s.FontSize(12))
-			})
-			myui.Button("置顶").Label("置顶字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "top") })
-			myui.Button("上移").Label("上移字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "up") })
-			myui.Button("下移").Label("下移字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "down") })
-			myui.Button("置底").Label("置底字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "bottom") })
-			myui.Button("编辑").Label("编辑字典:" + item.Name).OnClick(func() { a.openDictEditor(item, false) })
+			myui.Switch(enabled, "启用").Label("启用字典:" + item.Name)
+			myui.Button("置顶").Label("置顶字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "top") }).Style(ruleButton)
+			myui.Button("上移").Label("上移字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "up") }).Style(ruleButton)
+			myui.Button("下移").Label("下移字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "down") }).Style(ruleButton)
+			myui.Button("置底").Label("置底字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "bottom") }).Style(ruleButton)
+			myui.Button("编辑").Label("编辑字典:" + item.Name).OnClick(func() { a.openDictEditor(item, false) }).Style(ruleButton)
 			myui.Button("删除").Label("删除字典:" + item.Name).OnClick(func() {
 				a.dictRules.deleteName.Set(item.Name)
 				a.dictRules.deleteOpen.Set(true)
-			})
+			}).Style(ruleButton)
 		})
 	})
 }

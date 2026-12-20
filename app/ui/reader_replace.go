@@ -384,11 +384,10 @@ func (a *App) readerContentControls() {
 		a.applyReaderUseReplace(on)
 	})
 
-	myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+	myui.Column().Style(s.Width(s.Fill), s.Gap(8), s.Padding(10, 0)).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			myui.Text("替换净化").Style(s.Width(72), s.FontSize(13))
 			myui.Switch(cs.useReplace, "本书使用替换净化")
-			myui.Text("本书").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {

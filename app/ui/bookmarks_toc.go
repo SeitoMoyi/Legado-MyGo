@@ -16,12 +16,14 @@ func (a *App) tocBookmarksPanel(
 	onClose func(),
 	onBookmarkJump func(*model.Bookmark),
 ) {
+	safe := myui.Current().SafeArea()
 	myui.Column().Style(
 		s.Position(s.Absolute),
 		s.Top(0),
 		s.Left(0),
 		s.Right(0),
-		s.Bottom(0),
+		// The chapter list below goes on under the navigation bar.
+		s.Dynamic(func() s.Attr { return s.Bottom(-safe.Get().Bottom) }),
 		s.ZIndex(2),
 		s.Background(s.Palette.Background),
 	).Children(func() {
