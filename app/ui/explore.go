@@ -300,6 +300,11 @@ func (a *App) exploreKindsFlow(src *model.BookSource, kinds []source.ExploreKind
 						width -= 2 // leave room for the gap between wrapped controls
 					}
 					attrs = append(attrs, s.Width(s.Percent(max(width, float32(5)))))
+					if pct < 0.3 {
+						// Narrow cells, as in a source's grid of tags, need
+						// the room for their text.
+						attrs = append(attrs, s.Padding(6, 2), s.FontSize(12))
+					}
 				}
 			}
 			if strings.TrimSpace(kind.URL) == "" {

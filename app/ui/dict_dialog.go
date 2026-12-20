@@ -19,17 +19,21 @@ func (a *App) dictDialogView() {
 			st.dialogLoading.Set(false)
 		}
 	})
-	myui.Dialog(st.dialogOpen, func(panel myui.Element) {
+	keyboardDialog(st.dialogOpen, func(panel myui.Element) {
 		panel.Label("字典").Style(
 			s.Width(640), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10),
 		)
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Wrap(true)).Children(func() {
 			myui.Text("字典").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
-			myui.TextInput(st.word).Placeholder("输入要查询的字词").Label("查询词").Style(s.Grow(1), s.MinWidth(180))
+			// It takes the focus on opening: the word field would bring up a
+			// phone's keyboard over the results.
+			myui.Button("关闭").OnClick(func() { a.closeDictDialog() }).AutoFocus(myui.FocusOptions{NoRing: true})
+		})
+		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+			myui.TextInput(st.word).Placeholder("输入要查询的字词").Label("查询词").Style(s.Grow(1), s.MinWidth(0))
 			myui.PrimaryButton("查询").Label("查询词条").OnClick(func() {
 				a.loadDictTab(st.dialogTab.Peek())
 			})
-			myui.Button("关闭").OnClick(func() { a.closeDictDialog() })
 		})
 
 		myui.Show(func() bool { return st.dialogBusy.Get() }, func() {

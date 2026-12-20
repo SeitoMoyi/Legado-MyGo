@@ -127,7 +127,7 @@ func (a *App) availableReplaceRuleID(id int64) int64 {
 }
 
 func (a *App) replaceEditorDialog() {
-	myui.Dialog(a.replace.formOpen, func(panel myui.Element) {
+	keyboardDialog(a.replace.formOpen, func(panel myui.Element) {
 		f := a.replace.form
 		if f == nil {
 			return
@@ -175,7 +175,7 @@ func (a *App) replaceEditorDialog() {
 }
 
 func (a *App) replaceDeleteDialog() {
-	myui.Dialog(a.replace.deleteOpen, func(panel myui.Element) {
+	keyboardDialog(a.replace.deleteOpen, func(panel myui.Element) {
 		panel.Label("确认删除替换规则").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("删除替换规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(a.replaceDeleteSummary).Style(s.FontSize(14))
@@ -207,7 +207,7 @@ func (a *App) replaceDeleteSummary() string {
 }
 
 func (a *App) replaceGroupDialog() {
-	myui.Dialog(a.replace.groupOpen, func(panel myui.Element) {
+	keyboardDialog(a.replace.groupOpen, func(panel myui.Element) {
 		panel.Label("设置替换规则分组").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("设置分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextInput(a.replace.groupText).Placeholder("留空可清除分组").Label("替换规则分组").Style(s.Width(s.Fill))

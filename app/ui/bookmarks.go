@@ -209,7 +209,7 @@ func (a *App) bookmarkDialogView() {
 	if st == nil {
 		return
 	}
-	myui.Dialog(st.dialogOpen, func(panel myui.Element) {
+	keyboardDialog(st.dialogOpen, func(panel myui.Element) {
 		heading := "编辑书签"
 		if st.isNew {
 			heading = "新建书签"

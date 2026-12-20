@@ -509,7 +509,7 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 }
 
 func (c *cacheUI) dialogs() {
-	myui.Dialog(c.choiceOpen, func(panel myui.Element) {
+	keyboardDialog(c.choiceOpen, func(panel myui.Element) {
 		panel.Label("选择缓存范围").Style(s.Width(440), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("离线缓存 · "+c.choiceName.Peek()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
@@ -523,7 +523,7 @@ func (c *cacheUI) dialogs() {
 			myui.Button("取消").OnClick(func() { c.choiceOpen.Set(false) })
 		})
 	})
-	myui.Dialog(c.rangeOpen, func(panel myui.Element) {
+	keyboardDialog(c.rangeOpen, func(panel myui.Element) {
 		panel.Label("缓存指定章节").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("缓存指定范围 · "+c.choiceName.Peek()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(fmt.Sprintf("章节编号为 1–%d，首尾都包含。", c.choiceTotal.Peek())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
@@ -545,7 +545,7 @@ func (c *cacheUI) dialogs() {
 			myui.PrimaryButton("开始缓存").OnClick(c.submitRange)
 		})
 	})
-	myui.Dialog(c.confirmOpen, func(panel myui.Element) {
+	keyboardDialog(c.confirmOpen, func(panel myui.Element) {
 		panel.Label("确认清理缓存").Style(s.Width(440), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		if c.confirmAll.Peek() {
 			myui.Text("清理全部离线缓存？").Style(s.FontSize(17), s.FontWeight(s.Bold))

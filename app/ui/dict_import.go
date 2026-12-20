@@ -288,7 +288,7 @@ func (a *App) dictImportDialog() {
 	if st == nil {
 		return
 	}
-	myui.Dialog(st.importOpen, func(panel myui.Element) {
+	keyboardDialog(st.importOpen, func(panel myui.Element) {
 		panel.Label("导入字典规则").Style(s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 		myui.Text("导入字典规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextArea(st.importText).Placeholder("粘贴 JSON 对象/数组，或输入 http(s) 网址").Lines(4, 8).Label("字典规则 JSON 或网址").Style(s.Width(s.Fill))

@@ -205,7 +205,7 @@ func (a *App) sourcesView() {
 	})
 
 	// Paste JSON modal dialog
-	myui.Dialog(a.pasteOpen, func(panel myui.Element) {
+	keyboardDialog(a.pasteOpen, func(panel myui.Element) {
 		panel.Label("粘贴导入书源").Style(s.Width(520), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("粘贴书源 JSON").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text("支持单个书源 JSON 对象或数组，未知字段将原样保留。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))

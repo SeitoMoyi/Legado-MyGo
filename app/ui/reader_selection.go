@@ -32,6 +32,9 @@ type selectionState struct {
 	start    *myui.Signal[int]
 	end      *myui.Signal[int]
 	dragging *myui.Signal[bool]
+	// capture shows the layer that takes a finger's drag from the scroll
+	// view while it selects (selectionDragLayer).
+	capture *myui.Signal[bool]
 
 	pressing        bool
 	longPressed     bool
@@ -43,6 +46,11 @@ type selectionState struct {
 	dragMode        int
 	wordStart       int
 	wordEnd         int
+	// originX and originY are where the reading surface is in the window.
+	originX, originY float32
+	// handOver is the drag a canceled press was making, for the drag layer
+	// to go on with.
+	handOver int
 }
 
 func newSelectionState() *selectionState {
@@ -51,6 +59,7 @@ func newSelectionState() *selectionState {
 		start:    myui.NewSignal(0),
 		end:      myui.NewSignal(0),
 		dragging: myui.NewSignal(false),
+		capture:  myui.NewSignal(false),
 	}
 }
 
@@ -66,6 +75,8 @@ func (rs *readerState) clearSelection() {
 	sel.swipeCandidate = false
 	sel.insideSelection = false
 	sel.dragMode = selDragNone
+	sel.handOver = selDragNone
+	sel.capture.Set(false)
 	sel.dragging.Set(false)
 	sel.active.Set(false)
 	sel.start.Set(0)
@@ -222,6 +233,7 @@ func (rs *readerState) selectionPointerDown(c *myui.Context, e myui.PointerEvent
 	sel.insideSelection = false
 	sel.dragMode = selDragNone
 	sel.pressX, sel.pressY = e.X, e.Y
+	sel.originX, sel.originY = e.Window.X-e.X, e.Window.Y-e.Y
 	p := myui.Point{X: e.X, Y: e.Y}
 	if sel.active.Peek() {
 		rects := rs.selectionViewRects(prefs, viewH)
@@ -229,11 +241,13 @@ func (rs *readerState) selectionPointerDown(c *myui.Context, e myui.PointerEvent
 			if nearPoint(p, start, selHandleRadius) {
 				sel.dragMode = selDragStart
 				sel.dragging.Set(true)
+				sel.capture.Set(true)
 				return
 			}
 			if nearPoint(p, end, selHandleRadius) {
 				sel.dragMode = selDragEnd
 				sel.dragging.Set(true)
+				sel.capture.Set(true)
 				return
 			}
 		}
@@ -250,6 +264,7 @@ func (rs *readerState) selectionPointerDown(c *myui.Context, e myui.PointerEvent
 		}
 		sel.longPressed = true
 		sel.dragging.Set(true)
+		sel.capture.Set(true)
 	})
 }
 
@@ -337,6 +352,7 @@ func (rs *readerState) selectionPointerUp(prefs ReaderPrefs, viewH float32) bool
 	}
 	sel.cancelPressTimer()
 	sel.pressing = false
+	sel.capture.Set(false)
 	handled := sel.dragMode != selDragNone || sel.longPressed
 	if handled {
 		sel.dragMode = selDragNone
@@ -361,6 +377,20 @@ func (rs *readerState) selectionPointerCancel() {
 		return
 	}
 	sel.cancelPressTimer()
+	if sel.capture.Peek() {
+		// Either the drag layer takes the finger now, in this same event, or
+		// the system took it away and the layer has to go.
+		sel.handOver = sel.dragMode
+		if sel.longPressed && sel.handOver == selDragNone {
+			sel.handOver = selDragExtend
+		}
+		rs.app.post(func() {
+			if sel.handOver != selDragNone || !sel.pressing {
+				sel.handOver = selDragNone
+				sel.capture.Set(false)
+			}
+		})
+	}
 	sel.pressing = false
 	sel.longPressed = false
 	sel.moved = false
@@ -369,6 +399,43 @@ func (rs *readerState) selectionPointerCancel() {
 	if sel.active.Peek() {
 		sel.dragging.Set(false)
 	}
+}
+
+// selectionDragLayer lies over the text while a finger selects in scroll
+// mode. The scroll view takes a finger that goes down, so this layer, which
+// follows a finger both ways, takes it instead: the finger's press moves from
+// the surface (PointerCancel there) to the layer (PointerPress here).
+func (a *App) selectionDragLayer() {
+	c := myui.Current()
+	rs := a.reader
+	sel := rs.sel
+	myui.Box().Label("选字拖动层").OnPointer(func(e myui.PointerEvent) {
+		prefs := a.prefs.Peek()
+		switch e.Kind {
+		case myui.PointerPress:
+			if sel.handOver == selDragNone {
+				return
+			}
+			sel.dragMode, sel.handOver = sel.handOver, selDragNone
+			sel.pressing, sel.longPressed, sel.moved = true, true, true
+			sel.dragging.Set(true)
+		case myui.PointerMove:
+			e.X, e.Y = e.Window.X-sel.originX, e.Window.Y-sel.originY
+			rs.selectionPointerMove(e, prefs, false)
+		case myui.PointerRelease:
+			rs.selectionPointerUp(prefs, c.Size().Peek().Height)
+		case myui.PointerCancel:
+			rs.selectionPointerCancel()
+		}
+	}).Draggable(nil, myui.DraggableOptions{Bounds: &myui.Rect{}}).Style(
+		s.Position(s.Absolute),
+		s.Left(0),
+		s.Right(0),
+		s.ZIndex(5),
+		s.Dynamic(func() s.Attr {
+			return s.Of(s.Top(rs.scrollState.Y()), s.Height(c.Size().Get().Height))
+		}),
+	)
 }
 
 // selectionMenuPos places the floating menu near the selection but inside

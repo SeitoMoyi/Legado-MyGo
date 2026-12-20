@@ -501,7 +501,7 @@ func (a *App) sourceDebugView() {
 
 func (a *App) sourceDebugPageDialog() {
 	d := a.sourceDebug
-	myui.Dialog(d.pageOpen, func(panel myui.Element) {
+	keyboardDialog(d.pageOpen, func(panel myui.Element) {
 		panel.Label("网页源码").Style(s.Width(840), s.MaxWidth(s.Percent(94)), s.Height(s.Percent(88)), s.Gap(10))
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
 			myui.Text(func() string { return "网页源码 · " + d.pageTitle.Get() }).Style(s.FontSize(16), s.FontWeight(s.Bold))

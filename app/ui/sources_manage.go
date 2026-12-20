@@ -690,7 +690,7 @@ func sourceManagerControls(a *App) {
 func (a *App) sourceManageDialogs() {
 	m := a.sourceManage
 	groups := myui.NewMemoFunc(func() []string { return sortedSourceGroups(a.sources.Get()) }, nil)
-	myui.Dialog(m.groupsOpen, func(panel myui.Element) {
+	keyboardDialog(m.groupsOpen, func(panel myui.Element) {
 		panel.Label("分组管理").Style(s.Width(560), s.MaxWidth(s.Percent(92)), s.MaxHeight(s.Percent(88)), s.Gap(12))
 		myui.Text("分组管理").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Show(func() bool { return m.groupAction.Get() == "" }, func() {
@@ -741,7 +741,7 @@ func (a *App) sourceManageDialogs() {
 		})
 	})
 
-	myui.Dialog(m.addGroupOpen, func(panel myui.Element) {
+	keyboardDialog(m.addGroupOpen, func(panel myui.Element) {
 		panel.Label("加入分组").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("加入分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextInput(m.addGroupText).
@@ -763,7 +763,7 @@ func (a *App) sourceManageDialogs() {
 		})
 	})
 
-	myui.Dialog(m.removeOpen, func(panel myui.Element) {
+	keyboardDialog(m.removeOpen, func(panel myui.Element) {
 		panel.Label("移出分组").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("移出分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text("选择要从所选书源中移除的分组。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
@@ -778,7 +778,7 @@ func (a *App) sourceManageDialogs() {
 		})
 	})
 
-	myui.Dialog(m.deleteOpen, func(panel myui.Element) {
+	keyboardDialog(m.deleteOpen, func(panel myui.Element) {
 		panel.Label("删除所选书源").Style(s.Width(480), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("删除所选书源").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {

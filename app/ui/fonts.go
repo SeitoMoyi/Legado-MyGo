@@ -631,7 +631,7 @@ func (a *App) viewReaderFontDialogs() {
 }
 
 func (a *App) readerFontDialogView() {
-	myui.Dialog(a.fonts.dialog, func(panel myui.Element) {
+	keyboardDialog(a.fonts.dialog, func(panel myui.Element) {
 		panel.Label("阅读字体").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("阅读字体").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {

@@ -198,7 +198,7 @@ func (a *App) sourceSwitchDialog() {
 			a.cancelSourceSwitch()
 		}
 	})
-	myui.Dialog(a.sourceSwitchOpen, func(panel myui.Element) {
+	keyboardDialog(a.sourceSwitchOpen, func(panel myui.Element) {
 		panel.Label("换源").Style(s.Width(520), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		title := "换源"
 		if b := a.detailBook.Peek(); b != nil {

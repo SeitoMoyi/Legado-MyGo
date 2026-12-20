@@ -391,7 +391,7 @@ func (a *App) readRecordsView() {
 			myui.PrimaryButton("确认删除").Label("确认删除阅读记录").OnClick(func() { a.deleteReadRecord(bookName) })
 		})
 	})
-	myui.Dialog(state.clearPrompt, func(panel myui.Element) {
+	keyboardDialog(state.clearPrompt, func(panel myui.Element) {
 		panel.Label("清空全部阅读记录").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("清空全部记录").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text("确定清空所有设备的全部阅读记录吗？此操作无法撤销。").Style(s.FontSize(14))

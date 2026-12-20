@@ -787,6 +787,11 @@ func (a *App) readerPagedSurface() {
 		switch e.Kind {
 		case myui.PointerPress:
 			downX, downY = e.X, e.Y
+			if rs.showMenu.Peek() {
+				// The press only closes the menu.
+				rs.selectionPointerCancel()
+				return
+			}
 			rs.selectionPointerDown(c, e, prefs, viewH)
 		case myui.PointerMove:
 			rs.selectionPointerMove(e, prefs, true)
@@ -893,6 +898,11 @@ func (a *App) readerScrollSurface() {
 			downX, downY = e.X, e.Y
 			downScrollY = rs.scrollState.Y()
 			dragged = false
+			if rs.showMenu.Peek() {
+				// The press only closes the menu.
+				rs.selectionPointerCancel()
+				return
+			}
 			rs.selectionPointerDown(c, e, prefs, viewH)
 		case myui.PointerMove:
 			if math.Hypot(float64(e.X-downX), float64(e.Y-downY)) >= 10 {
@@ -920,7 +930,9 @@ func (a *App) readerScrollSurface() {
 				rs.runClickAction(a.prefs.Peek().ClickActions[zone], max(size.Height-ins.Top-ins.Bottom, 0))
 			}
 		}
-	}).Style(
+		// Without an axis the surface would follow a finger going down too,
+		// and the text would never scroll by touch.
+	}).DragAxis(s.Horizontal).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).Children(func() {
@@ -998,6 +1010,9 @@ func (a *App) readerScrollSurface() {
 					rs.nextChapter()
 				}).TabStop(false).KeepFocus().Style(s.Grow(1))
 			})
+		})
+		myui.Show(rs.sel.capture, func() {
+			a.selectionDragLayer()
 		})
 	})
 }

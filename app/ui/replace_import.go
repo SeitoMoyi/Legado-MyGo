@@ -238,7 +238,7 @@ func (a *App) confirmReplaceImport() {
 }
 
 func (a *App) replaceImportDialog() {
-	myui.Dialog(a.replace.importOpen, func(panel myui.Element) {
+	keyboardDialog(a.replace.importOpen, func(panel myui.Element) {
 		panel.Label("导入替换规则").Style(
 			s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10),
 		)

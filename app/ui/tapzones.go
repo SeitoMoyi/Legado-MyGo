@@ -116,7 +116,7 @@ func (a *App) openTapZoneDialog() {
 }
 
 func (a *App) viewTapZoneDialog() {
-	myui.Dialog(a.tapZones.dialog, func(panel myui.Element) {
+	keyboardDialog(a.tapZones.dialog, func(panel myui.Element) {
 		panel.Label("点击区域设置").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("点击区域设置").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Show(

@@ -114,7 +114,7 @@ func (a *App) dictDialogs() {
 	if st == nil {
 		return
 	}
-	myui.Dialog(st.formOpen, func(panel myui.Element) {
+	keyboardDialog(st.formOpen, func(panel myui.Element) {
 		f := st.form
 		if f == nil {
 			return
@@ -148,7 +148,7 @@ func (a *App) dictDialogs() {
 		})
 	})
 
-	myui.Dialog(st.deleteOpen, func(panel myui.Element) {
+	keyboardDialog(st.deleteOpen, func(panel myui.Element) {
 		panel.Label("删除字典规则").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text("删除字典规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
