@@ -47,6 +47,7 @@ type backupState struct {
 	ignoreCover  *myui.Signal[bool]
 	ignoreThread *myui.Signal[bool]
 	ignoreLocal  *myui.Signal[bool]
+	ignoreLayout *myui.Signal[bool]
 
 	// Status & progress
 	status   *myui.Signal[string]
@@ -99,6 +100,7 @@ func newBackupState(a *App) *backupState {
 		ignoreCover:      myui.NewSignal(false),
 		ignoreThread:     myui.NewSignal(false),
 		ignoreLocal:      myui.NewSignal(false),
+		ignoreLayout:     myui.NewSignal(false),
 		status:           myui.NewSignal(""),
 		statusOK:         myui.NewSignal(false),
 		busy:             myui.NewSignal(false),
@@ -180,6 +182,7 @@ func (st *backupState) loadFromStore() {
 			st.ignoreCover.Set(ig.CoverConfig)
 			st.ignoreThread.Set(ig.ThreadCount)
 			st.ignoreLocal.Set(ig.LocalBooks)
+			st.ignoreLayout.Set(ig.BookshelfLayout)
 		}
 	}
 	st.refreshConfigured()
@@ -254,12 +257,13 @@ func (st *backupState) clientFromForm() (*backup.WebDAVClient, error) {
 
 func (st *backupState) ignoreOptions() backup.IgnoreOptions {
 	return backup.IgnoreOptions{
-		ReadingConfig: st.ignoreRead.Peek(),
-		ThemeMode:     st.ignoreMode.Peek(),
-		ThemeConfig:   st.ignoreTheme.Peek(),
-		CoverConfig:   st.ignoreCover.Peek(),
-		ThreadCount:   st.ignoreThread.Peek(),
-		LocalBooks:    st.ignoreLocal.Peek(),
+		ReadingConfig:   st.ignoreRead.Peek(),
+		ThemeMode:       st.ignoreMode.Peek(),
+		ThemeConfig:     st.ignoreTheme.Peek(),
+		CoverConfig:     st.ignoreCover.Peek(),
+		ThreadCount:     st.ignoreThread.Peek(),
+		LocalBooks:      st.ignoreLocal.Peek(),
+		BookshelfLayout: st.ignoreLayout.Peek(),
 	}
 }
 
@@ -671,6 +675,10 @@ func (st *backupState) confirmRestore() {
 func (st *backupState) reloadAfterRestore() {
 	a := st.app
 	a.applyPrefs(loadPrefs(a.cfg.Store), false)
+	if a.cfg.Store != nil {
+		_ = a.cfg.Store.EnsureDefaultBookGroups()
+	}
+	a.reloadBookGroups()
 	a.reloadShelf()
 	sort := loadSourceSort(a.cfg.Store)
 	a.sourceManage.sortBy.Set(sort.By)
@@ -1035,6 +1043,7 @@ func (st *backupState) dialogs() {
 		myui.Checkbox(st.ignoreCover, "忽略封面配置")
 		myui.Checkbox(st.ignoreThread, "忽略下载线程数")
 		myui.Checkbox(st.ignoreLocal, "忽略本地书籍")
+		myui.Checkbox(st.ignoreLayout, "忽略书架布局")
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 			myui.PrimaryButton("确定").OnClick(func() {
 				st.saveIgnoreOptions()
@@ -1126,6 +1135,9 @@ func (st *backupState) activeIgnoreLabel() string {
 	}
 	if st.ignoreLocal.Get() {
 		names = append(names, "本地书籍")
+	}
+	if st.ignoreLayout.Get() {
+		names = append(names, "书架布局")
 	}
 	if len(names) == 0 {
 		return "无"

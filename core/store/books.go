@@ -93,8 +93,16 @@ func saveBook(tx *sql.Tx, b *model.Book) error {
 	}
 	var oldName, oldAuthor string
 	err = tx.QueryRow("SELECT name, author FROM books WHERE url = ?", b.URL).Scan(&oldName, &oldAuthor)
+	exists := err == nil
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
+	}
+	if !exists && b.Order == 0 {
+		var minOrder int
+		if err := tx.QueryRow("SELECT COALESCE(MIN(sort), 0) FROM books").Scan(&minOrder); err != nil {
+			return err
+		}
+		b.Order = minOrder - 1
 	}
 	cols := bookArgs(b)
 	_, err = tx.Exec(upsert("books", "url", cols), values(cols)...)

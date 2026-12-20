@@ -157,3 +157,44 @@ func TestReaderPrefsEffectiveTheme(t *testing.T) {
 		t.Fatalf("dark reader theme with night ThemeID = %+v, want night", rt)
 	}
 }
+
+func TestReaderPrefsBookshelfDefaultsClampAndActiveGroup(t *testing.T) {
+	def := DefaultPrefs()
+	if def.BookshelfLayout != 0 || def.BookshelfSort != 0 || def.ActiveBookGroup != -1 {
+		t.Fatalf("bookshelf defaults = layout %d sort %d active %d", def.BookshelfLayout, def.BookshelfSort, def.ActiveBookGroup)
+	}
+	var old ReaderPrefs
+	if err := json.Unmarshal([]byte(`{"fontSize":20,"futureShelf":{"x":1}}`), &old); err != nil {
+		t.Fatal(err)
+	}
+	if old.BookshelfLayout != 0 || old.BookshelfSort != 0 || old.ActiveBookGroup != -1 {
+		t.Fatalf("legacy prefs bookshelf defaults = %+v", old)
+	}
+	p := DefaultPrefs()
+	p.BookshelfLayout = 99
+	p.BookshelfSort = -4
+	p.ActiveBookGroup = 0
+	p = p.clamped()
+	if p.BookshelfLayout != 4 || p.BookshelfSort != 0 || p.ActiveBookGroup != -1 {
+		t.Fatalf("clamped bookshelf prefs = %+v", p)
+	}
+	p = DefaultPrefs()
+	p.BookshelfLayout = -2
+	p.BookshelfSort = 12
+	p.ActiveBookGroup = 8
+	p = p.clamped()
+	if p.BookshelfLayout != 0 || p.BookshelfSort != 5 || p.ActiveBookGroup != 8 {
+		t.Fatalf("clamped bookshelf prefs = %+v", p)
+	}
+	out, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(out, &raw); err != nil {
+		t.Fatal(err)
+	}
+	if raw["activeBookGroupId"] != 8.0 || raw["bookshelfSort"] != 5.0 {
+		t.Fatalf("bookshelf prefs JSON = %s", out)
+	}
+}

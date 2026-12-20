@@ -105,6 +105,8 @@ type App struct {
 
 	// Bookshelf
 	books       *myui.Signal[[]*model.Book]
+	bookGroups  *myui.Signal[[]*model.BookGroup]
+	shelf       *shelfUIState
 	shelfBusy   *myui.Signal[bool]
 	shelfStatus *myui.Signal[string]
 	shelfReveal *myui.Signal[string]
@@ -227,6 +229,7 @@ func New(cfg Config) *App {
 		systemDark:        myui.NewSignal(systemDark),
 		fontVersion:       myui.NewSignal(0),
 		books:             myui.NewSignalFunc([]*model.Book(nil), nil),
+		bookGroups:        myui.NewSignalFunc([]*model.BookGroup(nil), nil),
 		shelfBusy:         myui.NewSignal(false),
 		shelfStatus:       myui.NewSignal(""),
 		shelfReveal:       myui.NewSignal(""),
@@ -278,6 +281,7 @@ func New(cfg Config) *App {
 			a.prefs.Set(initialPrefs)
 		}
 	}
+	a.shelf = newShelfState()
 	a.readTime = newReadTimeTracker(cfg.Store, a.readRecords.enabled.Peek(), a.readDeviceID, a.readTimeError)
 	if cfg.Engine != nil {
 		cfg.Engine.SetDebug(a.sourceDebug.dispatch)
@@ -305,6 +309,10 @@ func New(cfg Config) *App {
 	a.dictRules = newDictState()
 	a.seedDictRulesOnce()
 	a.reloadDictRules()
+	if a.cfg.Store != nil {
+		_ = a.cfg.Store.EnsureDefaultBookGroups()
+	}
+	a.reloadBookGroups()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -605,6 +613,7 @@ func (a *App) View() {
 	a.replaceDialogs()
 	a.bookmarkDialogView()
 	a.dictDialogs()
+	a.shelfDialogs()
 	if a.backup != nil {
 		a.backup.dialogs()
 	}

@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 
+	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
 
@@ -96,27 +97,33 @@ type ReaderPrefs struct {
 	ChineseConverter int     `json:"chineseConverterType"`
 	ThreadCount      int     `json:"threadCount"`
 	PreDownloadNum   int     `json:"preDownloadNum"`
+	BookshelfLayout  int     `json:"bookshelfLayout"`
+	BookshelfSort    int     `json:"bookshelfSort"`
+	ActiveBookGroup  int64   `json:"activeBookGroupId"`
 	extra            string  // unknown fields kept for forward compatibility
 }
 
 func DefaultPrefs() ReaderPrefs {
 	return ReaderPrefs{
-		FontSize:       19,
-		LineHeight:     1.7,
-		MarginX:        24,
-		MarginY:        20,
-		ParaGap:        10,
-		ScrollMode:     false,
-		ThemeID:        "paper",
-		LightTheme:     "paper",
-		ThemeMode:      ThemeModeSystem,
-		DarkUI:         false,
-		ClickActions:   defaultClickActions(),
-		FontChoice:     readerFontDefault,
-		FontBold:       false,
-		LetterSpacing:  0,
-		ThreadCount:    8,
-		PreDownloadNum: 1,
+		FontSize:        19,
+		LineHeight:      1.7,
+		MarginX:         24,
+		MarginY:         20,
+		ParaGap:         10,
+		ScrollMode:      false,
+		ThemeID:         "paper",
+		LightTheme:      "paper",
+		ThemeMode:       ThemeModeSystem,
+		DarkUI:          false,
+		ClickActions:    defaultClickActions(),
+		FontChoice:      readerFontDefault,
+		FontBold:        false,
+		LetterSpacing:   0,
+		ThreadCount:     8,
+		PreDownloadNum:  1,
+		BookshelfLayout: model.BookshelfLayoutList,
+		BookshelfSort:   model.BookshelfSortReadTime,
+		ActiveBookGroup: model.BookGroupAll,
 	}
 }
 
@@ -192,6 +199,21 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	p.ClickActions, _ = normalizeClickActions(p.ClickActions)
 	if p.ChineseConverter < 0 || p.ChineseConverter > 2 {
 		p.ChineseConverter = 0
+	}
+	if p.BookshelfLayout < model.BookshelfLayoutList {
+		p.BookshelfLayout = model.BookshelfLayoutList
+	}
+	if p.BookshelfLayout > model.BookshelfLayout6 {
+		p.BookshelfLayout = model.BookshelfLayout6
+	}
+	if p.BookshelfSort < model.BookshelfSortReadTime {
+		p.BookshelfSort = model.BookshelfSortReadTime
+	}
+	if p.BookshelfSort > model.BookshelfSortAuthor {
+		p.BookshelfSort = model.BookshelfSortAuthor
+	}
+	if p.ActiveBookGroup == 0 {
+		p.ActiveBookGroup = model.BookGroupAll
 	}
 	return p
 }

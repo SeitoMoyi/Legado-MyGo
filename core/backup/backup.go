@@ -69,12 +69,13 @@ var knownEntityFiles = map[string]bool{
 
 // IgnoreOptions controls which categories are skipped during Restore.
 type IgnoreOptions struct {
-	ReadingConfig bool `json:"readingConfig"`
-	ThemeMode     bool `json:"themeMode"`
-	ThemeConfig   bool `json:"themeConfig"`
-	CoverConfig   bool `json:"coverConfig"`
-	ThreadCount   bool `json:"threadCount"`
-	LocalBooks    bool `json:"localBooks"`
+	ReadingConfig   bool `json:"readingConfig"`
+	ThemeMode       bool `json:"themeMode"`
+	ThemeConfig     bool `json:"themeConfig"`
+	CoverConfig     bool `json:"coverConfig"`
+	ThreadCount     bool `json:"threadCount"`
+	LocalBooks      bool `json:"localBooks"`
+	BookshelfLayout bool `json:"bookshelfLayout"`
 }
 
 // Summary reports how many items a parsed backup contains.
@@ -93,7 +94,7 @@ type Summary struct {
 
 // BookGroupRecord preserves unknown JSON fields of a bookGroup.json entry.
 type BookGroupRecord struct {
-	store.BookGroup
+	model.BookGroup
 	Raw map[string]any
 }
 
@@ -323,22 +324,9 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 			if err != nil {
 				return fmt.Errorf("bookGroup.json 第 %d 条序列化失败：%w", i+1, err)
 			}
-			var g store.BookGroup
+			var g model.BookGroup
 			if err := json.Unmarshal(data, &g); err != nil {
 				return fmt.Errorf("bookGroup.json 第 %d 条解析失败：%w", i+1, err)
-			}
-			extras := make(map[string]any)
-			for k, v := range m {
-				switch k {
-				case "groupId", "groupName", "cover", "order", "enableRefresh", "show", "bookSort":
-				default:
-					extras[k] = v
-				}
-			}
-			if len(extras) > 0 {
-				if eb, err := json.Marshal(extras); err == nil {
-					g.Extra = string(eb)
-				}
 			}
 			b.BookGroups = append(b.BookGroups, BookGroupRecord{BookGroup: g, Raw: m})
 		}
@@ -522,7 +510,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 		}
 		// Book groups
 		for _, bg := range b.BookGroups {
-			if err := tx.UpsertBookGroup(bg.BookGroup); err != nil {
+			if err := tx.UpsertBookGroup(&bg.BookGroup); err != nil {
 				return fmt.Errorf("恢复书籍分组失败：%w", err)
 			}
 		}
@@ -647,6 +635,9 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		if opts.Ignore.CoverConfig && isCoverConfigKey(k) {
 			continue
 		}
+		if opts.Ignore.BookshelfLayout && (k == "bookshelfLayout" || k == "bookshelfSort") {
+			continue
+		}
 		e, _ := incoming.get(k)
 		base.set(e)
 	}
@@ -723,6 +714,10 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 				}
 				if opts.Ignore.ThreadCount {
 					delete(mp, "threadCount")
+				}
+				if opts.Ignore.BookshelfLayout {
+					delete(mp, "bookshelfLayout")
+					delete(mp, "bookshelfSort")
 				}
 				for k, v := range mp {
 					prefsRaw[k] = v
@@ -815,6 +810,29 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		}
 		prefsRaw["preDownloadNum"] = clamped
 		prefsChanged = true
+	}
+
+	if !opts.Ignore.BookshelfLayout {
+		if layout, ok := incoming.getInt("bookshelfLayout"); ok {
+			if layout < 0 {
+				layout = 0
+			}
+			if layout > 4 {
+				layout = 4
+			}
+			prefsRaw["bookshelfLayout"] = layout
+			prefsChanged = true
+		}
+		if sortMode, ok := incoming.getInt("bookshelfSort"); ok {
+			if sortMode < 0 {
+				sortMode = 0
+			}
+			if sortMode > 5 {
+				sortMode = 5
+			}
+			prefsRaw["bookshelfSort"] = sortMode
+			prefsChanged = true
+		}
 	}
 
 	if prefsChanged {
@@ -1152,6 +1170,26 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 				}
 				cm.setInt("threadCount", outTC)
 			}
+			if v, ok := prefs["bookshelfLayout"].(float64); ok {
+				layout := int(v)
+				if layout < 0 {
+					layout = 0
+				}
+				if layout > 4 {
+					layout = 4
+				}
+				cm.setInt("bookshelfLayout", layout)
+			}
+			if v, ok := prefs["bookshelfSort"].(float64); ok {
+				sortMode := int(v)
+				if sortMode < 0 {
+					sortMode = 0
+				}
+				if sortMode > 5 {
+					sortMode = 5
+				}
+				cm.setInt("bookshelfSort", sortMode)
+			}
 			if v, ok := prefs["preDownloadNum"].(float64); ok {
 				outPD := int(v)
 				if rawPD := strings.TrimSpace(settings[settingRawPreDownloadNum]); rawPD != "" {
@@ -1184,7 +1222,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 		if e, ok := cm.get("themeMode"); ok {
 			cm.setString("themeMode", e.Value)
 		}
-		for _, k := range append([]string{"chineseConverterType", "threadCount", "preDownloadNum"}, clickActionKeys[:]...) {
+		for _, k := range append([]string{"chineseConverterType", "threadCount", "preDownloadNum", "bookshelfLayout", "bookshelfSort"}, clickActionKeys[:]...) {
 			if n, ok := cm.getInt(k); ok {
 				cm.setInt(k, n)
 			}

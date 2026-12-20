@@ -1193,3 +1193,148 @@ func TestIgnoreThemeModePreservesLocalModeOnOwnBackup(t *testing.T) {
 		t.Errorf("ignored incoming dark theme leaked into export:\n%s", outXML)
 	}
 }
+
+func TestBookshelfLayoutSortRestoreClampAndExport(t *testing.T) {
+	files := sampleAndroidBackupFiles()
+	files["config.xml"] = []byte(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="bookshelfLayout" value="2" />
+    <int name="bookshelfSort" value="5" />
+</map>`)
+	parsed, err := backup.Parse(makeZip(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _ := openTestStore(t)
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "d"}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ := s.Setting("reader_prefs_v1")
+	var prefs map[string]any
+	if err := json.Unmarshal([]byte(raw), &prefs); err != nil {
+		t.Fatalf("reader prefs invalid: %v (%s)", err, raw)
+	}
+	if prefs["bookshelfLayout"] != 2.0 || prefs["bookshelfSort"] != 5.0 {
+		t.Fatalf("restored layout/sort = %v/%v, want 2/5 (%s)", prefs["bookshelfLayout"], prefs["bookshelfSort"], raw)
+	}
+
+	data, err := backup.Build(s, backup.BuildOptions{DeviceID: "d"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	xml := string(readZipEntries(t, data)["config.xml"])
+	if !strings.Contains(xml, `<int name="bookshelfLayout" value="2" />`) ||
+		!strings.Contains(xml, `<int name="bookshelfSort" value="5" />`) {
+		t.Fatalf("layout/sort not exported as ints:\n%s", xml)
+	}
+
+	// Out-of-range values are clamped to 0..4 and 0..5.
+	files["config.xml"] = []byte(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="bookshelfLayout" value="99" />
+    <int name="bookshelfSort" value="-3" />
+</map>`)
+	parsed, err = backup.Parse(makeZip(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s2, _ := openTestStore(t)
+	if _, err := backup.Restore(s2, parsed, backup.RestoreOptions{DeviceID: "d"}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ = s2.Setting("reader_prefs_v1")
+	prefs = nil
+	if err := json.Unmarshal([]byte(raw), &prefs); err != nil {
+		t.Fatal(err)
+	}
+	if prefs["bookshelfLayout"] != 4.0 || prefs["bookshelfSort"] != 0.0 {
+		t.Fatalf("clamped layout/sort = %v/%v, want 4/0 (%s)", prefs["bookshelfLayout"], prefs["bookshelfSort"], raw)
+	}
+}
+
+func TestIgnoreBookshelfLayoutPreservesLocalPrefsAndConfig(t *testing.T) {
+	from, _ := openTestStore(t)
+	if err := from.SetSetting("reader_prefs_v1",
+		`{"bookshelfLayout":4,"bookshelfSort":5,"fontSize":30}`); err != nil {
+		t.Fatal(err)
+	}
+	data, err := backup.Build(from, backup.BuildOptions{DeviceID: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := backup.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	to, _ := openTestStore(t)
+	if err := to.SetSetting("reader_prefs_v1", `{"bookshelfLayout":1,"bookshelfSort":3,"fontSize":18}`); err != nil {
+		t.Fatal(err)
+	}
+	// Also give the incoming Android config.xml layout keys.
+	xmlIn := `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="bookshelfLayout" value="4" />
+    <int name="bookshelfSort" value="5" />
+</map>`
+	parsedConfig, err := backup.Parse(makeZip(t, sampleAndroidBackupFiles()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = parsedConfig
+	// Rebuild with modified config.xml entry via sample files to test config skip too.
+	files := sampleAndroidBackupFiles()
+	files["config.xml"] = []byte(xmlIn)
+	parsedAndroid, err := backup.Parse(makeZip(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(to, parsedAndroid, backup.RestoreOptions{
+		DeviceID: "b", Ignore: backup.IgnoreOptions{BookshelfLayout: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ := to.Setting("reader_prefs_v1")
+	var got map[string]any
+	if err := json.Unmarshal([]byte(raw), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["bookshelfLayout"] != 1.0 || got["bookshelfSort"] != 3.0 {
+		t.Fatalf("ignored Android config overwrote layout/sort: %s", raw)
+	}
+	if got["fontSize"] != 18.0 {
+		t.Fatalf("unrelated prefs overwritten by config-only restore: %s", raw)
+	}
+
+	// Own app backup with mygo_reader_prefs also respects the ignore option.
+	if _, err := backup.Restore(to, parsed, backup.RestoreOptions{
+		DeviceID: "b", Ignore: backup.IgnoreOptions{BookshelfLayout: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ = to.Setting("reader_prefs_v1")
+	got = nil
+	if err := json.Unmarshal([]byte(raw), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["bookshelfLayout"] != 1.0 || got["bookshelfSort"] != 3.0 {
+		t.Fatalf("ignored own backup overwrote layout/sort: %s", raw)
+	}
+	if got["fontSize"] != 30.0 {
+		t.Fatalf("fontSize not restored from own backup: %s", raw)
+	}
+
+	outData, err := backup.Build(to, backup.BuildOptions{DeviceID: "b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outXML := string(readZipEntries(t, outData)["config.xml"])
+	if !strings.Contains(outXML, `<int name="bookshelfLayout" value="1" />`) ||
+		!strings.Contains(outXML, `<int name="bookshelfSort" value="3" />`) {
+		t.Fatalf("local layout/sort not exported after ignore:\n%s", outXML)
+	}
+	if strings.Contains(outXML, `<int name="bookshelfLayout" value="4" />`) ||
+		strings.Contains(outXML, `<int name="bookshelfSort" value="5" />`) {
+		t.Fatalf("ignored incoming layout/sort leaked into export:\n%s", outXML)
+	}
+}

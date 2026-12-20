@@ -362,6 +362,28 @@ func (a *App) detailView() {
 									return strings.Join(parts, " · ")
 								}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 
+								myui.Dynamic(func() {
+									b := a.detailBook.Get()
+									if b == nil || !a.detailInShelf.Get() {
+										return
+									}
+									var assigned []*model.BookGroup
+									for _, g := range a.bookGroups.Get() {
+										if g != nil && g.GroupID > 0 && b.Group&g.GroupID != 0 {
+											assigned = append(assigned, g)
+										}
+									}
+									myui.Row().Style(s.Wrap(true), s.Gap(5), s.Align(s.Center)).Children(func() {
+										myui.Text("分组：").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+										if len(assigned) == 0 {
+											myui.Text("未分组").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+											return
+										}
+										for _, g := range assigned {
+											myui.Badge(g.GroupName)
+										}
+									})
+								})
 								myui.Show(func() bool { return a.detailReadTime.Get() > 0 }, func() {
 									myui.Text(func() string {
 										return "已读 " + formatReadDuration(a.detailReadTime.Get())
@@ -441,6 +463,12 @@ func (a *App) detailView() {
 								return "加入书架"
 							}).OnClick(func() {
 								a.toggleDetailShelf()
+							})
+
+							myui.Show(a.detailInShelf, func() {
+								myui.Button("分组").Label("设置书籍分组").OnClick(func() {
+									a.openBookGroupAssign()
+								})
 							})
 
 							myui.Button(func() string {

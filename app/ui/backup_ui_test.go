@@ -344,3 +344,71 @@ func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 	})
 	assertCleanTester(t, tt)
 }
+
+func TestBackupIgnoreLayoutUIAndRestoreReloadsGroups(t *testing.T) {
+	zipPath := makeBackupZipFile(t, t.TempDir(), "android-groups.zip", map[string][]byte{
+		"bookshelf.json": []byte(`[{"bookUrl":"http://127.0.0.1:9003/b1","name":"分组恢复书","author":"作者","type":8,"group":1}]`),
+		"bookGroup.json": []byte(`[{"groupId":1,"groupName":"常看","order":1,"enableRefresh":true,"show":true,"bookSort":-1,"onlyUpdateRead":true}]`),
+		"config.xml": []byte(`<map>
+			<int name="bookshelfLayout" value="1" />
+			<int name="bookshelfSort" value="2" />
+		</map>`),
+	})
+	app, db, _, _ := newBackupTestApp(t, func(_ string, _ []string) ([]string, error) {
+		return []string{zipPath}, nil
+	})
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+
+	click(t, tt, "导航:设置")
+	click(t, tt, "打开备份与恢复")
+	tt.Scroll(myui.Point{X: 500, Y: 400}, 0, 700)
+	settle(tt)
+	click(t, tt, "恢复忽略项")
+	waitUntil(t, tt, 2*time.Second, "ignore dialog", func() bool {
+		return tt.HasText("忽略书架布局")
+	})
+	if tt.Checked("忽略书架布局") {
+		t.Fatal("ignore bookshelf layout should default off")
+	}
+	click(t, tt, "忽略书架布局")
+	if !tt.Checked("忽略书架布局") {
+		t.Fatal("ignore bookshelf layout did not toggle on")
+	}
+	click(t, tt, "确定")
+	waitUntil(t, tt, 2*time.Second, "ignore saved", func() bool {
+		raw, ok, _ := db.Setting(backupIgnoreSettingKey)
+		return ok && strings.Contains(raw, `"bookshelfLayout":true`)
+	})
+	if !app.backup.ignoreOptions().BookshelfLayout {
+		t.Fatal("ignoreOptions did not reflect bookshelf layout checkbox")
+	}
+
+	click(t, tt, "从本地文件恢复")
+	waitUntil(t, tt, 3*time.Second, "restore confirm", func() bool { return tt.HasText("确认恢复") })
+	if !tt.HasText("书架布局") {
+		t.Fatalf("confirm dialog ignore summary missing 书架布局: %q", tt.Texts())
+	}
+	click(t, tt, "确认恢复")
+	waitUntil(t, tt, 3*time.Second, "restored", func() bool {
+		if b, _ := db.Book("http://127.0.0.1:9003/b1"); b == nil {
+			return false
+		}
+		groups, _ := db.BookGroups()
+		return findBookGroup(groups, 1) != nil
+	})
+	waitUntil(t, tt, 3*time.Second, "reload groups", func() bool {
+		return findBookGroup(app.bookGroups.Peek(), 1) != nil
+	})
+	if p := app.prefs.Peek(); p.BookshelfLayout != 0 || p.BookshelfSort != 0 {
+		t.Fatalf("ignored backup changed layout/sort: layout=%d sort=%d", p.BookshelfLayout, p.BookshelfSort)
+	}
+	// The restored custom group shows as a shelf tab after navigating back.
+	click(t, tt, "返回")
+	click(t, tt, "导航:书架")
+	tt.Frame()
+	if !tt.HasText("常看") {
+		t.Fatalf("restored group tab missing: %q", tt.Texts())
+	}
+	assertCleanTester(t, tt)
+}

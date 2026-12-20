@@ -22,18 +22,6 @@ type ReadRecordRow struct {
 	LastRead int64  `json:"lastRead"`
 }
 
-// BookGroup is one row of book_groups for backup/restore.
-type BookGroup struct {
-	GroupID       int64  `json:"groupId"`
-	GroupName     string `json:"groupName"`
-	Cover         string `json:"cover,omitempty"`
-	Order         int    `json:"order"`
-	EnableRefresh bool   `json:"enableRefresh"`
-	Show          bool   `json:"show"`
-	BookSort      int    `json:"bookSort"`
-	Extra         string `json:"-"`
-}
-
 // Settings returns all persisted key/value settings.
 func (s *Store) Settings() (map[string]string, error) {
 	rows, err := s.db.Query("SELECT key, value FROM settings")
@@ -75,16 +63,6 @@ func (s *Store) ReadRecordRows() ([]ReadRecordRow, error) {
 			var row ReadRecordRow
 			err := r.Scan(&row.DeviceID, &row.BookName, &row.ReadTime, &row.LastRead)
 			return row, err
-		})
-}
-
-// BookGroups lists every book group for backup.
-func (s *Store) BookGroups() ([]BookGroup, error) {
-	return query(s.db, "SELECT id, name, cover, sort, enable_refresh, show, book_sort, extra FROM book_groups ORDER BY sort, id",
-		func(r *sql.Rows) (BookGroup, error) {
-			var g BookGroup
-			err := r.Scan(&g.GroupID, &g.GroupName, &g.Cover, &g.Order, &g.EnableRefresh, &g.Show, &g.BookSort, &g.Extra)
-			return g, err
 		})
 }
 
@@ -316,7 +294,7 @@ func (b *BackupTx) UpsertSearchKeyword(kw SearchKeyword) error {
 }
 
 // UpsertBookGroup writes a book group by primary key.
-func (b *BackupTx) UpsertBookGroup(g BookGroup) error {
+func (b *BackupTx) UpsertBookGroup(g *model.BookGroup) error {
 	_, err := b.tx.Exec(`INSERT INTO book_groups (id, name, cover, sort, enable_refresh, show, book_sort, extra)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
