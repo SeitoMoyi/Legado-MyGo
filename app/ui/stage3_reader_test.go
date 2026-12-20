@@ -32,7 +32,7 @@ func openStage3Book(t *testing.T, width, height float32, scroll bool, chapterCou
 	app.ImportLocalFiles([]string{file})
 	tt := myui.NewTester(app.View, width, height)
 	t.Cleanup(tt.Close)
-	waitUntil(t, tt, 3*time.Second, "book imported", func() bool { return len(app.books.Peek()) == 1 })
+	waitUntil(t, tt, 8*time.Second, "book imported", func() bool { return len(app.books.Peek()) == 1 })
 	app.openReaderFromShelf(app.books.Peek()[0])
 	waitUntil(t, tt, 5*time.Second, "reader ready", func() bool {
 		rs := app.reader

@@ -2,6 +2,7 @@ package kit
 
 import (
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
@@ -171,6 +172,13 @@ func TestMenuInteractionsStillWork(t *testing.T) {
 	}
 	if adjacentClicks != 1 {
 		t.Fatalf("click after Escape did not fire adjacent button, clicks = %d", adjacentClicks)
+	}
+	// Once no menu is open, the clickable guard must be removed so it does not
+	// cover embedded native views (such as Android WebView login pages).
+	tt.Advance(time.Millisecond)
+	tt.Frame()
+	if activeMenuGuard != nil && activeMenuGuard.el.Valid() {
+		t.Fatalf("clickable menu guard remained mounted after close")
 	}
 
 	// Keyboard opens and chooses an item.

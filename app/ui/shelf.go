@@ -493,7 +493,7 @@ func (a *App) shelfView() {
 				}),
 			)
 			refreshBtn.Children(func() {
-				myui.Show(func() bool { return a.shelfBusy.Get() }, func() {
+				myui.Show(func() bool { return a.shelfRefreshBusy.Get() }, func() {
 					myui.Spinner().Label("正在刷新目录").Style(s.Width(18), s.Height(18))
 				}, func() {
 					myui.Icon(kit.RefreshCw()).Style(s.Width(18), s.Height(18))

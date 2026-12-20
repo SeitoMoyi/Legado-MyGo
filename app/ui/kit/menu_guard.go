@@ -26,12 +26,22 @@ type menuTrigger struct {
 var activeMenuGuard *menuGuard
 
 func menuGuardFor(ctx *myui.Context) *menuGuard {
-	if g := activeMenuGuard; g != nil && g.ctx == ctx && g.el.Valid() {
+	if g := activeMenuGuard; g != nil && g.ctx == ctx {
 		return g
 	}
 	g := &menuGuard{ctx: ctx}
 	activeMenuGuard = g
-	ctx.Root().Children(func() {
+	return g
+}
+
+func (g *menuGuard) mount() {
+	if g.el.Valid() {
+		return
+	}
+	// Mount the clickable guard only while a menu is open or dismissing so it
+	// never adds a full-screen Cover over embedded native views (such as
+	// Android WebView login pages).
+	g.ctx.Root().Children(func() {
 		g.el = myui.Box().Style(
 			s.Position(s.Absolute),
 			s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
@@ -41,12 +51,16 @@ func menuGuardFor(ctx *myui.Context) *menuGuard {
 		).AccessHidden(true).OnClick(func() {
 			g.clearHold()
 		}).Draw(func(*myui.Painter, myui.Rect) {
-			g.clearHold()
+			g.hold = false
+			if len(g.tracked) == 0 && g.el.Valid() && g.cancel == nil {
+				g.cancel = g.ctx.After(0, func() {
+					g.clearHold()
+				})
+			}
 		}).HitTest(func(x, y float32, _ myui.Rect) bool {
 			return g.blocks()
 		})
 	})
-	return g
 }
 
 func (g *menuGuard) clearHold() {
@@ -54,6 +68,9 @@ func (g *menuGuard) clearHold() {
 	if g.cancel != nil {
 		g.cancel()
 		g.cancel = nil
+	}
+	if len(g.tracked) == 0 && g.el.Valid() {
+		g.el.Remove()
 	}
 }
 
@@ -84,6 +101,7 @@ func watchMenuGuard(ctx *myui.Context, open *myui.Signal[bool], tr *menuTrigger)
 					g.cancel = nil
 				}
 				g.hold = false
+				g.mount()
 			}
 			return
 		}
@@ -98,8 +116,7 @@ func watchMenuGuard(ctx *myui.Context, open *myui.Signal[bool], tr *menuTrigger)
 				}
 				if g.cancel == nil {
 					g.cancel = g.ctx.After(0, func() {
-						g.hold = false
-						g.cancel = nil
+						g.clearHold()
 					})
 				}
 			}
@@ -111,5 +128,8 @@ func watchMenuGuard(ctx *myui.Context, open *myui.Signal[bool], tr *menuTrigger)
 		}
 		tr.counted = false
 		tr.guard.drop(tr)
+		if len(tr.guard.tracked) == 0 && !tr.guard.hold && tr.guard.el.Valid() {
+			tr.guard.el.Remove()
+		}
 	})
 }
