@@ -157,6 +157,13 @@ func (c *cacheUI) refresh(sizes bool) {
 			if err != nil {
 				errs = append(errs, "统计缓存文件失败："+err.Error())
 			}
+			if c.app.covers != nil {
+				coverSize, coverErr := c.app.covers.diskSize()
+				if coverErr != nil {
+					errs = append(errs, "统计封面缓存大小失败："+coverErr.Error())
+				}
+				fileSize = max(fileSize-coverSize, 0)
+			}
 			size = dbSize + fileSize
 		}
 		states := c.app.download.States()
@@ -306,13 +313,17 @@ func (c *cacheUI) confirmClear() {
 		var err error
 		if all {
 			err = c.app.download.ClearAll()
+			var coverErr error
+			if c.app.covers != nil {
+				coverErr = c.app.covers.Clear()
+			}
 			protected := []string{c.app.cfg.DBPath, c.app.cfg.UserDataDir}
 			cacheDir := ""
 			if c.app.cfg.Engine != nil {
 				cacheDir = c.app.cfg.Engine.CacheDir
 			}
 			_, fileErr := download.ClearCacheDir(cacheDir, protected...)
-			err = errors.Join(err, fileErr)
+			err = errors.Join(err, coverErr, fileErr)
 		} else {
 			err = c.app.download.ClearBook(url)
 		}

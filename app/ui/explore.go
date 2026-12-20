@@ -432,6 +432,9 @@ func (a *App) openExploreKind(src *model.BookSource, kind source.ExploreKind) {
 	if src == nil || strings.TrimSpace(kind.URL) == "" {
 		return
 	}
+	if a.covers != nil {
+		a.covers.retryAll()
+	}
 	r := a.explore.results
 	a.cancelExploreResults()
 	r.src = src
@@ -466,6 +469,9 @@ func (a *App) retryExploreResults() {
 	r := a.explore.results
 	if r.err.Peek() == "" {
 		return
+	}
+	if a.covers != nil {
+		a.covers.retryAll()
 	}
 	r.err.Set("")
 	a.loadMoreExploreResults()

@@ -350,6 +350,28 @@ func TestClearAllCachePreservesAppDataAndReaderStillLoads(t *testing.T) {
 	assertCleanTester(t, f.tt)
 }
 
+func TestOfflineCacheTotalExcludesCovers(t *testing.T) {
+	f := newCacheFixture(t, 4, nil)
+	coverDir := filepath.Join(f.cacheDir, "covers")
+	if err := os.MkdirAll(coverDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(coverDir, "cover.img"), make([]byte, 4096), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.cacheDir, "scripts.dat"), make([]byte, 1024), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	click(t, f.tt, "打开离线缓存管理")
+	waitUntil(t, f.tt, 5*time.Second, "cache size refresh", func() bool {
+		return f.app.screen.Peek() == ScreenCache && !f.app.cache.loading.Peek()
+	})
+	if got := f.app.cache.totalSize.Peek(); got != 1024 {
+		t.Fatalf("offline cache total = %d, want 1024 without the 4096-byte cover", got)
+	}
+	assertCleanTester(t, f.tt)
+}
+
 func TestReaderCacheRangeAndTOCUpdatesLive(t *testing.T) {
 	gate := make(chan struct{})
 	var gateClosed atomic.Bool
