@@ -200,3 +200,17 @@ func TestWebDAVCrossHostRedirectStripsAuth(t *testing.T) {
 		t.Fatalf("cross-host redirect leaked Authorization header: %q", seenAuth)
 	}
 }
+
+func TestUploadProgressMakesMissingFolder(t *testing.T) {
+	srv := testserver.StartWebDAV("alice", "secret")
+	defer srv.Close()
+	srv.SetDir("/dav")
+	c := newTestDAVClient(t, srv.URL+"/dav/", "alice", "secret", "legado", 5*time.Second)
+	if err := c.UploadProgress(context.Background(), backup.BookProgress{Name: "书", Author: "甲", DurChapterIndex: 3}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.DownloadProgress(context.Background(), "书", "甲")
+	if err != nil || got == nil || got.DurChapterIndex != 3 {
+		t.Fatalf("progress = %+v, %v", got, err)
+	}
+}

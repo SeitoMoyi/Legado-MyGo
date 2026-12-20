@@ -550,24 +550,37 @@ func (c *WebDAVClient) UploadProgress(ctx context.Context, p BookProgress) error
 	if err != nil {
 		return err
 	}
-	fileName := ProgressFileName(p.Name, p.Author)
-	req, err := c.newRequest(ctx, http.MethodPut, c.progressFileURL(fileName), bytes.NewReader(data))
+	code, err := c.putProgress(ctx, ProgressFileName(p.Name, p.Author), data)
+	// The folder may be gone, or never made when the settings were restored.
+	if err == nil && (code == http.StatusConflict || code == http.StatusNotFound) {
+		if err := c.EnsureDirs(ctx); err != nil {
+			return err
+		}
+		code, err = c.putProgress(ctx, ProgressFileName(p.Name, p.Author), data)
+	}
 	if err != nil {
 		return err
+	}
+	if code >= 200 && code < 300 {
+		return nil
+	}
+	return statusError(code)
+}
+
+func (c *WebDAVClient) putProgress(ctx context.Context, fileName string, data []byte) (int, error) {
+	req, err := c.newRequest(ctx, http.MethodPut, c.progressFileURL(fileName), bytes.NewReader(data))
+	if err != nil {
+		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
 	req.ContentLength = int64(len(data))
-
 	resp, err := c.do(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	_ = resp.Body.Close()
-	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		return nil
-	}
-	return statusError(resp.StatusCode)
+	return resp.StatusCode, nil
 }
 
 // DownloadProgress fetches a book's remote progress. Returns (nil, nil) if not found.
