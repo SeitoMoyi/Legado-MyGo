@@ -12,6 +12,7 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Linux" src="https://img.shields.io/badge/Linux-amd64-FCC624?logo=linux&logoColor=black">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-amd64-0078D4?logo=windows&logoColor=white">
+  <img alt="iOS" src="https://img.shields.io/badge/iOS-experimental-lightgrey?logo=apple&logoColor=white">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-universal-000000?logo=apple&logoColor=white">
   <img alt="Go" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue"></a>
@@ -20,7 +21,7 @@
 
 用 Go 和 [MyGo](https://github.com/egoist/mygo) 界面框架写的小说阅读器，是安卓应用 [Legado（阅读）](https://github.com/CCSSNE/legado) 的重写版，书源规则和备份文件与安卓版通用。界面支持简体中文和 English。
 
-**状态：** 版本 0.1.0。一期 21 项功能和界面与交互重设计已完成，并在 Linux 桌面、Android 16 模拟器和一台真实安卓（arm64）手机上验证过。Windows 和 macOS 的安装包由 CI 构建，作者尚未实际运行。暂不支持 iOS。二期暂停，目前重点是真实书源测试和修复。已完成、未测试和推迟的内容见 [docs/progress.md](docs/progress.md)。
+**状态：** 版本 0.1.0。一期 21 项功能和界面与交互重设计已完成，并在 Linux 桌面、Android 16 模拟器和一台真实安卓（arm64）手机上验证过。Windows 和 macOS 的安装包由 CI 构建，作者尚未实际运行。CI 还会实验性地构建一个未签名的 iOS `.ipa`，没有测试过，网页相关功能多半不能用。二期暂停，目前重点是真实书源测试和修复。已完成、未测试和推迟的内容见 [docs/progress.md](docs/progress.md)。
 
 ## 下载
 
@@ -56,7 +57,7 @@ mygo build -platform android/amd64 -o dist .   # 模拟器
 
 ## 自动构建
 
-`.github/workflows/build.yml` 在每次推送到 `main` 时先测试，再构建 Linux、Windows、macOS（universal）和 Android arm64；推送 `v*` 标签时，会把安装包发布到 GitHub Release。macOS 应用未签名，安卓 APK 用的是临时调试密钥，所以不能覆盖安装到已有的版本上。暂不构建 iOS：它需要 Apple 签名证书，网页抓取插件也还没有 iOS 实现。
+`.github/workflows/build.yml` 在每次推送到 `main` 时先测试，再构建 Linux、Windows、macOS（universal）和 Android arm64；推送 `v*` 标签时，会把安装包发布到 GitHub Release。macOS 应用未签名，安卓 APK 用的是临时调试密钥，所以不能覆盖安装到已有的版本上。iOS 的 `.ipa` 未签名，需要用侧载工具重新签名，而且没有测试过：网页抓取插件还没有 iOS 实现，网页登录和部分书源多半会失败。
 
 ## 运行与测试
 

@@ -12,6 +12,7 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Linux" src="https://img.shields.io/badge/Linux-amd64-FCC624?logo=linux&logoColor=black">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-amd64-0078D4?logo=windows&logoColor=white">
+  <img alt="iOS" src="https://img.shields.io/badge/iOS-experimental-lightgrey?logo=apple&logoColor=white">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-universal-000000?logo=apple&logoColor=white">
   <img alt="Go" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue"></a>
@@ -20,7 +21,7 @@
 
 A novel reader written in Go with the [MyGo](https://github.com/egoist/mygo) UI framework. It is a rewrite of the Android app [Legado](https://github.com/CCSSNE/legado) and uses the same book-source rules and backup files. The interface is in Simplified Chinese or English.
 
-**Status:** version 0.1.0. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. iOS is not supported yet. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
+**Status:** version 0.1.0. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
 
 ## Download
 
@@ -56,7 +57,7 @@ mygo build -platform android/amd64 -o dist .   # emulator
 
 ## Automatic builds
 
-`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The macOS app is unsigned and the Android APK uses a fresh debug key, so it cannot update over the one on your phone. iOS is not built: it needs an Apple signing certificate and an untested iOS port of the web-page plugin.
+`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The macOS app is unsigned and the Android APK uses a fresh debug key, so it cannot update over the one on your phone. The iOS `.ipa` is unsigned, so it must be re-signed by a sideloading tool, and it is untested: the web-page plugin has no iOS version, so web login and some sources probably fail.
 
 ## Run and test
 
