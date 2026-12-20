@@ -255,7 +255,7 @@ func (a *App) openReadRecord(bookName string) {
 			}
 			a.closeReadRecords()
 			a.tab.Set(TabSearch)
-			a.explore.searchScope.Set(nil)
+			a.applySearchScope("", false)
 			a.searchQuery.Set(bookName)
 			a.StartSearch(bookName)
 		})

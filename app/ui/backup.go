@@ -677,6 +677,7 @@ func (st *backupState) reloadAfterRestore() {
 	a.sourceManage.sortAsc.Set(sort.Asc)
 	a.reloadSources()
 	a.reloadKeywords()
+	a.reloadSearchScope()
 	a.reloadReplaceRules()
 	a.reloadDictRules()
 	if a.readRecords != nil {

@@ -577,7 +577,7 @@ func (a *App) readerSelectionMenuView() {
 			}
 			rs.closeReader()
 			a.tab.Set(TabSearch)
-			a.explore.searchScope.Set(nil)
+			a.applySearchScope("", false)
 			a.searchQuery.Set(text)
 			a.StartSearch(text)
 		})

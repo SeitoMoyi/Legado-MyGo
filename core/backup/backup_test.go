@@ -742,6 +742,94 @@ func TestConfigXMLMissingKeysKeepDefaults(t *testing.T) {
 	}
 }
 
+func TestSearchScopeBackupRoundTrip(t *testing.T) {
+	cases := []struct {
+		name        string
+		scope       string
+		searchGroup string
+	}{
+		{"all", "", ""},
+		{"single group", "玄幻", "玄幻"},
+		{"multi group", "玄幻,都市", ""},
+		{"single source", "某源::https://example.com", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src, _ := openTestStore(t)
+			if err := src.SetSetting(model.SearchScopeSetting, c.scope); err != nil {
+				t.Fatal(err)
+			}
+			data, err := backup.Build(src, backup.BuildOptions{DeviceID: "dev-1"})
+			if err != nil {
+				t.Fatalf("Build failed: %v", err)
+			}
+			xmlOut := string(readZipEntries(t, data)["config.xml"])
+			if want := `<string name="searchScope">` + c.scope + `</string>`; !strings.Contains(xmlOut, want) {
+				t.Errorf("config.xml missing %s:\n%s", want, xmlOut)
+			}
+			if want := `<string name="searchGroup">` + c.searchGroup + `</string>`; !strings.Contains(xmlOut, want) {
+				t.Errorf("config.xml missing %s:\n%s", want, xmlOut)
+			}
+
+			parsed, err := backup.Parse(data)
+			if err != nil {
+				t.Fatalf("Parse failed: %v", err)
+			}
+			dst, _ := openTestStore(t)
+			if _, err := backup.Restore(dst, parsed, backup.RestoreOptions{DeviceID: "dev-1"}); err != nil {
+				t.Fatalf("Restore failed: %v", err)
+			}
+			if got, _, _ := dst.Setting(model.SearchScopeSetting); got != c.scope {
+				t.Fatalf("restored searchScope = %q, want %q", got, c.scope)
+			}
+		})
+	}
+}
+
+func TestConfigXMLSearchScopeRestoreAndMissingPreserved(t *testing.T) {
+	s, _ := openTestStore(t)
+	if err := s.SetSetting(model.SearchScopeSetting, "旧分组"); err != nil {
+		t.Fatal(err)
+	}
+	xmlIn := []byte(`<?xml version='1.0' encoding='utf-8' ?><map><string name="searchScope">新分组,另一组</string><string name="searchGroup"></string></map>`)
+	parsed, err := backup.Parse(makeZip(t, map[string][]byte{"config.xml": xmlIn}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "dev-1"}); err != nil {
+		t.Fatalf("Restore failed: %v", err)
+	}
+	if got, _, _ := s.Setting(model.SearchScopeSetting); got != "新分组,另一组" {
+		t.Fatalf("restored searchScope = %q", got)
+	}
+
+	// A config.xml without searchScope keeps the existing choice.
+	xmlMissing := []byte(`<?xml version='1.0' encoding='utf-8' ?><map><string name="web_dav_account">bob</string></map>`)
+	parsed, err = backup.Parse(makeZip(t, map[string][]byte{"config.xml": xmlMissing}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "dev-1"}); err != nil {
+		t.Fatalf("Restore failed: %v", err)
+	}
+	if got, _, _ := s.Setting(model.SearchScopeSetting); got != "新分组,另一组" {
+		t.Fatalf("omitted searchScope reset to %q", got)
+	}
+
+	// An explicit empty value means all sources and clears the old choice.
+	xmlEmpty := []byte(`<?xml version='1.0' encoding='utf-8' ?><map><string name="searchScope"></string></map>`)
+	parsed, err = backup.Parse(makeZip(t, map[string][]byte{"config.xml": xmlEmpty}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "dev-1"}); err != nil {
+		t.Fatalf("Restore failed: %v", err)
+	}
+	if got, _, _ := s.Setting(model.SearchScopeSetting); got != "" {
+		t.Fatalf("explicit empty searchScope restored to %q", got)
+	}
+}
+
 func TestRestoreSameNameAuthorDifferentURL(t *testing.T) {
 	s, _ := openTestStore(t)
 	if err := s.SaveBook(&model.Book{

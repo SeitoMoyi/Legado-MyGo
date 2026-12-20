@@ -122,6 +122,8 @@ type App struct {
 	searchCancel      context.CancelFunc
 	searchCanLoadMore *myui.Signal[bool]
 	searchFollows     *myui.Signal[bool] // there is more to load without asking the user
+	searchScope       *myui.Signal[string]
+	searchScopeDlg    *searchScopeState
 	searchSources     []*searchSourceState
 	searchSeen        map[string]bool
 	searchKey         string          // what the results are for, whatever the box says now
@@ -238,6 +240,8 @@ func New(cfg Config) *App {
 		keywords:               myui.NewSignalFunc([]string(nil), nil),
 		searchCanLoadMore:      myui.NewSignal(false),
 		searchFollows:          myui.NewSignal(false),
+		searchScope:            myui.NewSignal(""),
+		searchScopeDlg:         newSearchScopeState(),
 		detailBook:             myui.NewSignalFunc[*model.Book](nil, nil),
 		detailChapters:         myui.NewSignalFunc([]*model.Chapter(nil), nil),
 		detailInShelf:          myui.NewSignal(false),
@@ -298,6 +302,7 @@ func New(cfg Config) *App {
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
+	a.reloadSearchScope()
 	a.reloadReplaceRules()
 	a.backup = newBackupState(a)
 	a.progressSync = newProgressSyncState(a)
@@ -577,6 +582,7 @@ func (a *App) View() {
 	})
 	a.loginDialog()
 	a.sourceSwitchDialog()
+	a.searchScopeDialogView()
 	if a.cache != nil {
 		a.cache.dialogs()
 	}

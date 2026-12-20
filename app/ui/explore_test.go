@@ -486,7 +486,7 @@ func TestExploreSourceMenuReorderLoginAndScopedSearch(t *testing.T) {
 	click(t, tt, "书源菜单:乙源")
 	waitUntil(t, tt, 2*time.Second, "search item", func() bool { return tt.HasText("仅搜此书源") })
 	click(t, tt, "仅搜此书源")
-	waitUntil(t, tt, 3*time.Second, "scoped search", func() bool { return tt.HasText("仅搜索：乙源") })
+	waitUntil(t, tt, 3*time.Second, "scoped search", func() bool { return tt.HasText("范围：仅搜索 乙源") })
 	if err := tt.Focus("搜索关键词"); err != nil {
 		t.Fatal(err)
 	}
@@ -500,7 +500,7 @@ func TestExploreSourceMenuReorderLoginAndScopedSearch(t *testing.T) {
 		t.Fatal("scoped search asked another source")
 	}
 	click(t, tt, "搜索全部书源")
-	waitUntil(t, tt, 2*time.Second, "scope cleared", func() bool { return !tt.HasText("仅搜索：乙源") })
+	waitUntil(t, tt, 2*time.Second, "scope cleared", func() bool { return !tt.HasText("范围：仅搜索 乙源") && tt.HasText("范围：全部书源") })
 	assertCleanTester(t, tt)
 }
 

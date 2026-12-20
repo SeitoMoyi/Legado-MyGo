@@ -27,7 +27,6 @@ type exploreState struct {
 	sourceScroll *myui.ScrollState
 	kindRun      uint64
 	results      *exploreResultsState
-	searchScope  *myui.Signal[*model.BookSource]
 }
 
 type exploreKindsEntry struct {
@@ -69,7 +68,6 @@ func newExploreState() *exploreState {
 			err:     myui.NewSignal(""),
 			scroll:  myui.NewScrollState(),
 		},
-		searchScope: myui.NewSignalFunc[*model.BookSource](nil, nil),
 	}
 }
 
@@ -424,7 +422,10 @@ func (a *App) openExploreSearch(src *model.BookSource) {
 	a.searchResults.Set(nil)
 	a.searchErrors.Set(nil)
 	a.searchStatus.Set("")
-	a.explore.searchScope.Set(src)
+	a.searchCanLoadMore.Set(false)
+	a.searchFollows.Set(false)
+	a.searchKey = ""
+	a.applySearchScope(string(model.SourceSearchScope(src)), false)
 	a.tab.Set(TabSearch)
 }
 

@@ -69,29 +69,29 @@ func (a *App) StartSearch(rawKey string) {
 	a.searchErrors.Set(nil)
 	a.searchCanLoadMore.Set(false)
 	a.searchFollows.Set(false)
-
-	allSources, _ := a.cfg.Store.Sources()
-	var searchable []*model.BookSource
+	a.searchKey = key
 	a.searchSkipped = 0
 
-	if scope := a.explore.searchScope.Peek(); scope != nil {
-		src, err := a.cfg.Store.Source(scope.URL)
-		if err != nil {
-			a.searchStatus.Set("读取搜索范围失败：" + err.Error())
-			return
+	scope := model.ParseSearchScope(a.searchScope.Peek())
+	allSearchable, err := a.cfg.Store.SearchableSources()
+	if err != nil {
+		a.searchStatus.Set("读取书源失败：" + err.Error())
+		return
+	}
+	res := model.ResolveSearchScope(scope, allSearchable)
+	if res.Changed {
+		a.searchScope.Set(string(res.Scope))
+		if err := a.cfg.Store.SetSetting(model.SearchScopeSetting, string(res.Scope)); err != nil {
+			a.Toast("保存搜索范围失败："+formatError(err), true)
 		}
-		if src == nil || !src.Enabled || src.Unsupported() != "" || strings.TrimSpace(src.SearchURL) == "" {
-			a.searchStatus.Set("当前搜索范围的已选书源不可用，请改为搜索全部书源")
-			return
-		}
-		searchable = []*model.BookSource{src}
-	} else {
-		var err error
-		searchable, err = a.cfg.Store.SearchableSources()
-		if err != nil {
-			a.searchStatus.Set("读取书源失败：" + err.Error())
-			return
-		}
+	}
+	if res.MissingSource {
+		a.searchStatus.Set("当前搜索范围的已选书源不可用，请改为搜索全部书源")
+		return
+	}
+	searchable := res.Sources
+	if res.Scope.IsAll() {
+		allSources, _ := a.cfg.Store.Sources()
 		for _, src := range allSources {
 			if src.Unsupported() != "" {
 				a.searchSkipped++
@@ -109,7 +109,6 @@ func (a *App) StartSearch(rawKey string) {
 
 	_ = a.cfg.Store.AddKeyword(key)
 	a.reloadKeywords()
-	a.searchKey = key
 	for _, src := range searchable {
 		a.searchSources = append(a.searchSources, &searchSourceState{src: src, nextPage: 1, seen: map[string]bool{}})
 	}
@@ -298,23 +297,30 @@ func (a *App) searchView() {
 			})
 		})
 
-		// Per-source scope set from the explore menu.
-		myui.Dynamic(func() {
-			scope := a.explore.searchScope.Get()
-			if scope == nil {
-				return
-			}
-			myui.Row().Style(
-				s.Width(s.Fill),
-				s.NoShrink(true),
-				s.Background(s.Palette.Surface),
-				s.BorderWidth(0, 0, 1, 0),
-				s.BorderColor(s.Palette.Border),
-				s.Padding(6, 16),
-				s.Gap(8),
-			).Children(func() {
-				myui.Text("仅搜索："+scope.Name).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
-				myui.Button("搜索全部书源").OnClick(func() { a.explore.searchScope.Set(nil) }).Style(s.Padding(4, 10), s.FontSize(12))
+		// Search scope bar
+		myui.Row().Style(
+			s.Width(s.Fill),
+			s.NoShrink(true),
+			s.Background(s.Palette.Surface),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(s.Palette.Border),
+			s.Padding(6, 16),
+			s.Gap(6),
+			s.Wrap(true),
+			s.Align(s.Center),
+		).Children(func() {
+			myui.Text(func() string {
+				return "范围：" + model.ParseSearchScope(a.searchScope.Get()).Description()
+			}).Style(s.Grow(1), s.MinWidth(120), s.FontSize(12), s.TextColor(s.Palette.Accent))
+			myui.Button("搜索范围").Label("选择搜索范围").OnClick(func() {
+				a.openSearchScopeDialog()
+			}).Style(s.Padding(4, 10), s.FontSize(12))
+			myui.Show(func() bool {
+				return !model.ParseSearchScope(a.searchScope.Get()).IsAll()
+			}, func() {
+				myui.Button("全部").Label("搜索全部书源").OnClick(func() {
+					a.applySearchScope("", true)
+				}).Style(s.Padding(4, 10), s.FontSize(12))
 			})
 		})
 
@@ -382,9 +388,19 @@ func (a *App) searchView() {
 				s.Padding(32),
 				s.Gap(10),
 			).Children(func() {
-				myui.Text("输入关键词搜索书源").Style(s.FontSize(15), s.TextColor(s.Palette.TextMuted))
-				myui.Button("前往书源管理").OnClick(func() {
-					a.tab.Set(TabSources)
+				myui.Show(func() bool {
+					scope := model.ParseSearchScope(a.searchScope.Get())
+					return !scope.IsAll() && a.searchKey != ""
+				}, func() {
+					myui.Text("当前搜索范围内没有找到书籍").Style(s.FontSize(15), s.TextColor(s.Palette.TextMuted))
+					myui.PrimaryButton("在全部书源中搜索").OnClick(func() {
+						a.applySearchScope("", true)
+					})
+				}, func() {
+					myui.Text("输入关键词搜索书源").Style(s.FontSize(15), s.TextColor(s.Palette.TextMuted))
+					myui.Button("前往书源管理").OnClick(func() {
+						a.tab.Set(TabSources)
+					})
 				})
 			})
 		}, func() {

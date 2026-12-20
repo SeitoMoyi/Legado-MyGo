@@ -579,6 +579,7 @@ var mappedSettings = []string{
 	"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup",
 	"web_dav_url", "web_dav_account", "webDavDir",
 	SettingSourceSort, SettingReadRecordSort,
+	model.SearchScopeSetting,
 	settingReaderPrefs, settingRawThreadCount, settingRawPreDownloadNum, settingRawThemeMode,
 }
 
@@ -682,6 +683,11 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 	}
 	if val, ok := incoming.getString("mygo_read_record_sort"); ok {
 		if err := tx.SetSetting(SettingReadRecordSort, val); err != nil {
+			return "", err
+		}
+	}
+	if val, ok := incoming.getString(model.SearchScopeSetting); ok {
+		if err := tx.SetSetting(model.SearchScopeSetting, val); err != nil {
 			return "", err
 		}
 	}
@@ -1090,6 +1096,9 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 	if raw, ok := settings[SettingReadRecordSort]; ok && raw != "" {
 		cm.setString("mygo_read_record_sort", raw)
 	}
+	scope := model.ParseSearchScope(settings[model.SearchScopeSetting])
+	cm.setString(model.SearchScopeSetting, string(scope))
+	cm.setString("searchGroup", scope.SingleGroup())
 
 	// Reader prefs -> Android config.xml types (strictly <string> for themeMode, <int> for getPrefInt keys).
 	if rawPrefs, ok := settings[settingReaderPrefs]; ok && rawPrefs != "" {
