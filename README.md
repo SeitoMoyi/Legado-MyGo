@@ -32,6 +32,10 @@ mygo build -platform android/arm64 -o dist .   # phones, Android 10 or later
 mygo build -platform android/amd64 -o dist .   # emulator
 ```
 
+## Automatic builds
+
+`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. Not yet verified on GitHub. The macOS app is unsigned and the Android APK uses a fresh debug key, so it cannot update over the one on your phone. iOS is not built: it needs an Apple signing certificate and an untested iOS port of the web-page plugin.
+
 ## Run and test
 
 ```sh
