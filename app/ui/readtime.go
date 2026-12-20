@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 const (
@@ -71,7 +72,7 @@ func (a *App) readTimeError(err error) {
 	if err == nil {
 		return
 	}
-	a.Toast("保存阅读时长失败："+err.Error(), true)
+	a.Toast(locales.ReadtimeSaveFailed(err.Error()), true)
 }
 
 // SetWindowFocused lets the platform report whether this app's window has
@@ -171,7 +172,7 @@ func (t *readTimeTracker) write(job readSaveJob) error {
 	}
 	id := strings.TrimSpace(t.deviceID())
 	if id == "" {
-		return errors.New("无法读取设备标识")
+		return errors.New(locales.ReadtimeDeviceIDMissing())
 	}
 	return t.store.AddReadTime(id, job.book, milliseconds, job.at)
 }
@@ -410,7 +411,7 @@ func (a *App) loadDetailReadTime(bookName string) {
 				return
 			}
 			if err != nil {
-				a.Toast("读取阅读时长失败："+err.Error(), true)
+				a.Toast(locales.ReadtimeLoadFailed(err.Error()), true)
 				return
 			}
 			a.detailReadTime.Set(total)
@@ -427,25 +428,21 @@ func formatReadDuration(milliseconds int64) string {
 	hours := milliseconds % (1000 * 60 * 60 * 24) / (1000 * 60 * 60)
 	minutes := milliseconds % (1000 * 60 * 60) / (1000 * 60)
 	seconds := milliseconds % (1000 * 60) / 1000
-	var b strings.Builder
+	var parts []string
 	if days > 0 {
-		b.WriteString(strconv.FormatInt(days, 10))
-		b.WriteString("天")
+		parts = append(parts, locales.ReadtimeDays(int(days)))
 	}
 	if hours > 0 {
-		b.WriteString(strconv.FormatInt(hours, 10))
-		b.WriteString("小时")
+		parts = append(parts, locales.ReadtimeHours(int(hours)))
 	}
 	if minutes > 0 {
-		b.WriteString(strconv.FormatInt(minutes, 10))
-		b.WriteString("分钟")
+		parts = append(parts, locales.ReadtimeMinutes(int(minutes)))
 	}
 	if seconds > 0 {
-		b.WriteString(strconv.FormatInt(seconds, 10))
-		b.WriteString("秒")
+		parts = append(parts, locales.ReadtimeSeconds(int(seconds)))
 	}
-	if b.Len() == 0 {
-		return "0秒"
+	if len(parts) == 0 {
+		return locales.ReadtimeZero()
 	}
-	return b.String()
+	return strings.Join(parts, locales.ReadtimeSeparator())
 }

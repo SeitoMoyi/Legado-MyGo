@@ -15,6 +15,7 @@ import (
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/content"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 type readerContentState struct {
@@ -71,7 +72,7 @@ func (rs *readerState) sameTitleDisabledFor(book *model.Book, ch *model.Chapter)
 	if rs.inShelf && rs.app.cfg.Store != nil {
 		disabled, err := rs.app.cfg.Store.SameTitleDisabled(book.URL, chapterTitleKey(ch))
 		if err != nil {
-			rs.app.Toast("读取重复标题设置失败："+err.Error(), true)
+			rs.app.Toast(locales.ReaderSameTitleReadFailed(err.Error()), true)
 			return false
 		}
 		return disabled
@@ -89,13 +90,13 @@ func (a *App) toggleReaderSameTitle() {
 	removed := rs.sameTitleRemoved.Peek()
 	disabled := rs.sameTitleDisabled.Peek()
 	if !removed && !disabled {
-		a.Toast("未找到可移除的重复标题", false)
+		a.Toast(locales.ReaderSameTitleNotFoundToast(), false)
 		return
 	}
 	next := !disabled
 	if rs.inShelf && a.cfg.Store != nil {
 		if err := a.cfg.Store.SetSameTitleDisabled(book.URL, chapterTitleKey(ch), next); err != nil {
-			a.Toast("保存重复标题设置失败："+err.Error(), true)
+			a.Toast(locales.ReaderSameTitleSaveFailed(err.Error()), true)
 			return
 		}
 	} else {
@@ -181,11 +182,11 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 			var err error
 			rules.Content, err = rs.app.cfg.Store.EnabledReplaceRulesForContent(book.Name, book.Origin)
 			if err != nil {
-				rs.app.Toast("读取正文替换规则失败："+err.Error(), true)
+				rs.app.Toast(locales.ReaderContentReplaceReadFailed(err.Error()), true)
 			}
 			rules.Title, err = rs.app.cfg.Store.EnabledReplaceRulesForTitle(book.Name, book.Origin)
 			if err != nil {
-				rs.app.Toast("读取标题替换规则失败："+err.Error(), true)
+				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(err.Error()), true)
 			}
 		}
 		res, err := content.Process(ctx, raw, book, ch, rules, opts)
@@ -201,7 +202,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 		if err != nil {
 			rs.loading.Set(false)
 			if !errors.Is(err, context.Canceled) {
-				rs.errMsg.Set("正文处理失败：" + formatError(err))
+				rs.errMsg.Set(locales.ReaderContentProcessFailed(formatError(err)))
 			}
 			return
 		}
@@ -301,7 +302,7 @@ func (rs *readerState) refreshReaderTitles() {
 			var err error
 			rules, err = rs.app.cfg.Store.EnabledReplaceRulesForTitle(bookSnap.Name, bookSnap.Origin)
 			if err != nil {
-				rs.app.Toast("读取标题替换规则失败："+err.Error(), true)
+				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(err.Error()), true)
 			}
 		}
 		opts := content.Options{
@@ -379,7 +380,7 @@ func (a *App) refreshDetailTitles() {
 			var err error
 			rules, err = a.cfg.Store.EnabledReplaceRulesForTitle(book.Name, book.Origin)
 			if err != nil {
-				a.Toast("读取标题替换规则失败："+err.Error(), true)
+				a.Toast(locales.ReaderTitleReplaceReadFailed(err.Error()), true)
 			}
 		}
 		opts := content.Options{
@@ -443,37 +444,37 @@ func (a *App) readerContentControls() {
 
 	myui.Column().Style(s.Width(s.Fill), s.Gap(8), s.Padding(10, 0)).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Text("替换净化").Style(s.Width(72), s.FontSize(13))
-			kit.Switch(cs.useReplace, "本书使用替换净化")
+			myui.Text(locales.ReaderReplacePurify()).Style(s.Width(72), s.FontSize(13))
+			kit.Switch(cs.useReplace, locales.ReaderUseReplaceRule())
 		})
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Text("重复标题").Style(s.Width(72), s.FontSize(13))
+			myui.Text(locales.ReaderDuplicateTitle()).Style(s.Width(72), s.FontSize(13))
 			kit.PlainButton(func() string {
 				if rs.sameTitleDisabled.Get() {
-					return "移除重复标题：已保留"
+					return locales.ReaderSameTitleKept()
 				}
 				if rs.sameTitleRemoved.Get() {
-					return "移除重复标题：已移除"
+					return locales.ReaderSameTitleRemoved()
 				}
-				return "移除重复标题：未找到"
-			}).Label("切换移除重复标题").OnClick(func() {
+				return locales.ReaderSameTitleNotFound()
+			}).Label(locales.ReaderToggleSameTitle()).OnClick(func() {
 				a.toggleReaderSameTitle()
 			})
 		})
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Text("简繁").Style(s.Width(72), s.FontSize(13))
+			myui.Text(locales.ReaderScriptConversion()).Style(s.Width(72), s.FontSize(13))
 			for _, option := range []struct {
 				label string
 				mode  int
 			}{
-				{"关闭", content.ChineseOff},
-				{"繁转简", content.ChineseTraditionalToSimplified},
-				{"简转繁", content.ChineseSimplifiedToTraditional},
+				{locales.ReaderClose(), content.ChineseOff},
+				{locales.ReaderTradToSimp(), content.ChineseTraditionalToSimplified},
+				{locales.ReaderSimpToTrad(), content.ChineseSimplifiedToTraditional},
 			} {
 				o := option
-				kit.PlainButton(o.label).Label("简繁转换:" + o.label).OnClick(func() {
+				kit.PlainButton(o.label).Label(locales.ReaderScriptConversionA11y(o.label)).OnClick(func() {
 					if a.prefs.Peek().ChineseConverter == o.mode {
 						return
 					}
@@ -493,22 +494,22 @@ func (a *App) readerContentControls() {
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			myui.Text(func() string {
-				return fmt.Sprintf("生效规则（%d）", len(cs.effective.Get()))
+				return locales.ReaderEffectiveRulesCount(len(cs.effective.Get()))
 			}).Style(s.FontSize(13), s.FontWeight(s.Semibold))
 			myui.Show(func() bool { return a.prefs.Get().ChineseConverter != content.ChineseOff }, func() {
-				myui.Badge("简繁转换已生效")
+				myui.Badge(locales.ReaderScriptConversionActive())
 			})
 		})
 
 		myui.Show(func() bool { return len(cs.effective.Get()) == 0 }, func() {
-			myui.Text("本章没有生效的替换规则").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.ReaderNoEffectiveRules()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		}, func() {
 			myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(118)).Children(func() {
 				myui.List(cs.effective, func(rule *model.ReplaceRule) string {
 					return fmt.Sprintf("%d:%s:%s:%s", rule.ID, rule.Name, rule.Pattern, rule.Replacement)
 				}, func(rule *model.ReplaceRule, _ myui.ListRow) {
 					label := replaceRuleLabel(rule)
-					kit.PlainButton(label).Label("编辑生效规则:"+label).OnClick(func() {
+					kit.PlainButton(label).Label(locales.ReaderEditEffectiveRule(label)).OnClick(func() {
 						a.openReplaceEditor(rule, false)
 					}).Style(s.Width(s.Fill), s.Justify(s.Start))
 				}).Style(s.Width(s.Fill))
@@ -530,7 +531,7 @@ func (a *App) applyReaderUseReplace(on bool) {
 	if rs.inShelf && a.cfg.Store != nil {
 		if err := a.saveUseReplace(book.URL, on); err != nil {
 			rs.content.useReplace.Set(previous)
-			a.Toast("保存本书替换净化设置失败："+err.Error(), true)
+			a.Toast(locales.ReaderSaveUseReplaceFailed(err.Error()), true)
 			return
 		}
 	}
@@ -562,7 +563,11 @@ func (a *App) toggleReaderUseReplace() {
 	on := !book.UseReplaceRule()
 	a.applyReaderUseReplace(on)
 	if book.UseReplaceRule() == on {
-		a.Toast(map[bool]string{true: "本书已开启替换净化", false: "本书已关闭替换净化"}[on], false)
+		message := locales.ReaderReplaceDisabled()
+		if on {
+			message = locales.ReaderReplaceEnabled()
+		}
+		a.Toast(message, false)
 	}
 }
 
@@ -640,7 +645,7 @@ func (a *App) readerPurifyTab() myui.Element {
 	col.Children(func() {
 		seg := myui.Box().Style(s.Width(s.Fill))
 		seg.Children(func() {
-			kit.Segmented([]string{"原样", "繁→简", "简→繁"}, func() int {
+			kit.Segmented([]string{locales.ReaderScriptOriginal(), locales.ReaderScriptTradToSimpShort(), locales.ReaderScriptSimpToTradShort()}, func() int {
 				return a.prefs.Get().ChineseConverter
 			}, func(i int) {
 				if a.prefs.Peek().ChineseConverter == i {
@@ -656,8 +661,8 @@ func (a *App) readerPurifyTab() myui.Element {
 
 		row2 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center))
 		row2.Children(func() {
-			kit.Switch(cs.useReplace, "本书使用替换净化")
-			btn := myui.ButtonBase().Label("切换移除重复标题").OnClick(func() {
+			kit.Switch(cs.useReplace, locales.ReaderUseReplaceRule())
+			btn := myui.ButtonBase().Label(locales.ReaderToggleSameTitle()).OnClick(func() {
 				a.toggleReaderSameTitle()
 			}).Style(s.Dynamic(func() s.Attr {
 				rt := readerThemeGet(a)
@@ -669,12 +674,12 @@ func (a *App) readerPurifyTab() myui.Element {
 			btn.Children(func() {
 				myui.Text(func() string {
 					if rs.sameTitleDisabled.Get() {
-						return "移除重复标题：已保留"
+						return locales.ReaderSameTitleKept()
 					}
 					if rs.sameTitleRemoved.Get() {
-						return "移除重复标题：已移除"
+						return locales.ReaderSameTitleRemoved()
 					}
-					return "移除重复标题：未找到"
+					return locales.ReaderSameTitleNotFound()
 				}).Style(s.FontSize(12), s.SingleLine(true))
 			})
 		})
@@ -682,7 +687,7 @@ func (a *App) readerPurifyTab() myui.Element {
 		row3 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
 		row3.Children(func() {
 			effectiveLabel := func() string {
-				return fmt.Sprintf("查看生效规则 (%d)", len(cs.effective.Get()))
+				return locales.ReaderViewEffectiveRules(len(cs.effective.Get()))
 			}
 			viewBtn := myui.ButtonBase().Label(effectiveLabel).OnClick(func() {
 				rs.effectiveOpen.Set(true)
@@ -696,7 +701,7 @@ func (a *App) readerPurifyTab() myui.Element {
 			viewBtn.Children(func() {
 				myui.Text(effectiveLabel).Style(s.FontSize(12), s.SingleLine(true))
 			})
-			manage := myui.ButtonBase().Label("管理替换规则").OnClick(func() {
+			manage := myui.ButtonBase().Label(locales.ReaderManageReplaceRules()).OnClick(func() {
 				rs.noteReaderInput()
 				a.openReplaceManage()
 			}).Style(s.Dynamic(func() s.Attr {
@@ -707,7 +712,7 @@ func (a *App) readerPurifyTab() myui.Element {
 				)
 			}))
 			manage.Children(func() {
-				myui.Text("管理替换规则").Style(s.FontSize(12), s.SingleLine(true))
+				myui.Text(locales.ReaderManageReplaceRules()).Style(s.FontSize(12), s.SingleLine(true))
 			})
 		})
 	})
@@ -718,25 +723,25 @@ func (a *App) readerEffectiveRulesDialog() {
 	rs := a.reader
 	cs := rs.content
 	keyboardDialog(rs.effectiveOpen, func(panel myui.Element) {
-		panel.Label("生效替换规则").Style(s.Width(520), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(82)), s.Gap(10))
+		panel.Label(locales.ReaderEffectiveRulesTitle()).Style(s.Width(520), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(82)), s.Gap(10))
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-			myui.Text("生效替换规则").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
+			myui.Text(locales.ReaderEffectiveRulesTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
 			myui.Show(func() bool { return a.prefs.Get().ChineseConverter != content.ChineseOff }, func() {
-				myui.Badge("简繁转换已生效")
+				myui.Badge(locales.ReaderScriptConversionActive())
 			})
-			kit.PlainButton("关闭").Label("关闭生效规则").OnClick(func() { rs.effectiveOpen.Set(false) })
+			kit.PlainButton(locales.ReaderClose()).Label(locales.ReaderCloseEffectiveRules()).OnClick(func() { rs.effectiveOpen.Set(false) })
 		})
 		myui.Text(func() string {
-			return fmt.Sprintf("本章共 %d 条生效规则", len(cs.effective.Get()))
+			return locales.ReaderEffectiveRulesTotal(len(cs.effective.Get()))
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Show(func() bool { return len(cs.effective.Get()) == 0 }, func() {
-			myui.Text("本章没有生效的替换规则").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.ReaderNoEffectiveRules()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		}, func() {
 			myui.List(cs.effective, func(rule *model.ReplaceRule) string {
 				return fmt.Sprintf("%d:%s:%s:%s", rule.ID, rule.Name, rule.Pattern, rule.Replacement)
 			}, func(rule *model.ReplaceRule, _ myui.ListRow) {
 				label := replaceRuleLabel(rule)
-				kit.PlainButton(label).Label("编辑生效规则:"+label).OnClick(func() {
+				kit.PlainButton(label).Label(locales.ReaderEditEffectiveRule(label)).OnClick(func() {
 					rs.effectiveOpen.Set(false)
 					a.openReplaceEditor(rule, false)
 				}).Style(s.Width(s.Fill), s.Justify(s.Start))

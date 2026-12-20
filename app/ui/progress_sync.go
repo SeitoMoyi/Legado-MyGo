@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 
 	"legado-mygo/core/backup"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 type progressSyncState struct {
@@ -334,12 +334,12 @@ func (ps *progressSyncState) pushOnClose(timeout time.Duration) {
 
 func (ps *progressSyncState) pullManual() {
 	if !ps.enabled() {
-		ps.app.Toast("尚未开启进度同步或未配置 WebDAV", false)
+		ps.app.Toast(locales.SyncNotEnabled(), false)
 		return
 	}
 	localP, _, total, ok := ps.currentLocalProgress()
 	if !ok {
-		ps.app.Toast("仅书架上的书籍支持同步进度", false)
+		ps.app.Toast(locales.SyncShelfOnly(), false)
 		return
 	}
 	client, err := ps.app.backup.clientFromStore()
@@ -361,7 +361,7 @@ func (ps *progressSyncState) pullManual() {
 				return
 			}
 			if remote == nil {
-				ps.app.Toast("云端暂无本书进度", false)
+				ps.app.Toast(locales.SyncNoCloudProgress(), false)
 				return
 			}
 			action := backup.DecideProgressSync(localP, remote, total, false, true)
@@ -372,12 +372,12 @@ func (ps *progressSyncState) pullManual() {
 
 func (ps *progressSyncState) pushManual() {
 	if !ps.enabled() {
-		ps.app.Toast("尚未开启进度同步或未配置 WebDAV", false)
+		ps.app.Toast(locales.SyncNotEnabled(), false)
 		return
 	}
 	localP, b, _, ok := ps.currentLocalProgress()
 	if !ok {
-		ps.app.Toast("仅书架上的书籍支持同步进度", false)
+		ps.app.Toast(locales.SyncShelfOnly(), false)
 		return
 	}
 	client, err := ps.app.backup.clientFromStore()
@@ -394,7 +394,7 @@ func (ps *progressSyncState) pushManual() {
 			return
 		}
 		_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
-		ps.app.post(func() { ps.app.Toast("进度上传成功", false) })
+		ps.app.post(func() { ps.app.Toast(locales.SyncUploadSuccess(), false) })
 	}()
 }
 
@@ -402,25 +402,24 @@ func (ps *progressSyncState) applyAction(action backup.SyncAction, localP backup
 	switch action {
 	case backup.SyncNone:
 		if manual {
-			ps.app.Toast("当前已是最新进度", false)
+			ps.app.Toast(locales.SyncAlreadyLatest(), false)
 		}
 	case backup.SyncOutOfBounds:
 		if manual {
-			ps.app.Toast("云端进度超出当前目录，请先更新目录后再同步", true)
+			ps.app.Toast(locales.SyncCloudOutOfBounds(), true)
 		}
 	case backup.SyncJump:
 		if remote != nil {
 			ps.jumpTo(*remote)
-			ps.app.Toast("已同步最新阅读进度", false)
+			ps.app.Toast(locales.SyncLatestApplied(), false)
 		}
 	case backup.SyncConfirmJump:
 		if remote != nil {
 			ps.confirmAction = "jump"
 			ps.confirmRemote = *remote
 			ps.confirmRun = ps.sessionRun
-			ps.confirmTitle.Set("发现云端新进度")
-			ps.confirmBody.Set(fmt.Sprintf("云端进度（%s）超过当前进度（%s），是否同步？",
-				remote.DurChapterTitle, localP.DurChapterTitle))
+			ps.confirmTitle.Set(locales.SyncNewCloudProgressTitle())
+			ps.confirmBody.Set(locales.SyncConfirmJumpBody(remote.DurChapterTitle, localP.DurChapterTitle))
 			ps.confirmOpen.Set(true)
 		}
 	case backup.SyncConfirmRollback:
@@ -428,9 +427,8 @@ func (ps *progressSyncState) applyAction(action backup.SyncAction, localP backup
 			ps.confirmAction = "rollback"
 			ps.confirmRemote = *remote
 			ps.confirmRun = ps.sessionRun
-			ps.confirmTitle.Set("确认回退进度")
-			ps.confirmBody.Set(fmt.Sprintf("当前进度（%s）超过云端进度（%s），是否仍回退到云端进度？",
-				localP.DurChapterTitle, remote.DurChapterTitle))
+			ps.confirmTitle.Set(locales.SyncConfirmRollbackTitle())
+			ps.confirmBody.Set(locales.SyncConfirmRollbackBody(localP.DurChapterTitle, remote.DurChapterTitle))
 			ps.confirmOpen.Set(true)
 		}
 	}
@@ -510,16 +508,16 @@ func (ps *progressSyncState) dialog() {
 		myui.Text(ps.confirmTitle).Style(s.FontSize(16), s.FontWeight(s.Bold))
 		myui.Text(ps.confirmBody).Style(s.FontSize(13))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() {
+			kit.PlainButton(locales.KitCancel()).OnClick(func() {
 				ps.confirmOpen.Set(false)
 			})
-			kit.PlainPrimaryButton("同步").OnClick(func() {
+			kit.PlainPrimaryButton(locales.SyncAction()).OnClick(func() {
 				ps.confirmOpen.Set(false)
 				if ps.confirmRun != ps.sessionRun {
 					return
 				}
 				ps.jumpTo(ps.confirmRemote)
-				ps.app.Toast("已同步阅读进度", false)
+				ps.app.Toast(locales.SyncCompleted(), false)
 			})
 		})
 	})

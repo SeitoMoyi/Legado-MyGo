@@ -15,6 +15,7 @@ import (
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
+	"legado-mygo/locales"
 )
 
 func (a *App) reloadKeywords() {
@@ -35,7 +36,7 @@ func (a *App) deleteKeyword(word string) {
 		return
 	}
 	if err := a.cfg.Store.DeleteKeyword(word); err != nil {
-		a.Toast("删除搜索历史失败："+formatError(err), true)
+		a.Toast(locales.SearchDeleteHistoryFailed(formatError(err)), true)
 		return
 	}
 	a.reloadKeywords()
@@ -46,7 +47,7 @@ func (a *App) clearKeywords() {
 		return
 	}
 	if err := a.cfg.Store.ClearKeywords(); err != nil {
-		a.Toast("清空搜索历史失败："+formatError(err), true)
+		a.Toast(locales.SearchClearHistoryFailed(formatError(err)), true)
 		return
 	}
 	a.reloadKeywords()
@@ -92,7 +93,7 @@ func (st *searchSourceState) idle() bool { return !st.done && !st.loading }
 func (a *App) StartSearch(rawKey string) {
 	key := strings.TrimSpace(rawKey)
 	if key == "" {
-		a.Toast("请输入搜索关键词", false)
+		a.Toast(locales.SearchEmptyKeyword(), false)
 		return
 	}
 	if a.cfg.Store == nil || a.cfg.Engine == nil {
@@ -118,18 +119,18 @@ func (a *App) StartSearch(rawKey string) {
 	scope := model.ParseSearchScope(a.searchScope.Peek())
 	allSearchable, err := a.cfg.Store.SearchableSources()
 	if err != nil {
-		a.searchStatus.Set("读取书源失败：" + err.Error())
+		a.searchStatus.Set(locales.SearchLoadSourcesFailed(err.Error()))
 		return
 	}
 	res := model.ResolveSearchScope(scope, allSearchable)
 	if res.Changed {
 		a.searchScope.Set(string(res.Scope))
 		if err := a.cfg.Store.SetSetting(model.SearchScopeSetting, string(res.Scope)); err != nil {
-			a.Toast("保存搜索范围失败："+formatError(err), true)
+			a.Toast(locales.SearchSaveScopeFailed(formatError(err)), true)
 		}
 	}
 	if res.MissingSource {
-		a.searchStatus.Set("当前搜索范围的已选书源不可用，请改为搜索全部书源")
+		a.searchStatus.Set(locales.SearchScopeSourceMissing())
 		return
 	}
 	searchable := res.Sources
@@ -142,9 +143,9 @@ func (a *App) StartSearch(rawKey string) {
 		}
 	}
 	if len(searchable) == 0 {
-		msg := "没有可搜索的已启用书源，请先在“书源”页导入并启用书源"
+		msg := locales.SearchNoSearchableSources()
 		if a.searchSkipped > 0 {
-			msg = fmt.Sprintf("没有可搜索的书源（已跳过 %d 个不支持的音频/图片/下载类书源）", a.searchSkipped)
+			msg = locales.SearchNoSearchableSourcesSkipped(a.searchSkipped)
 		}
 		a.searchStatus.Set(msg)
 		return
@@ -271,19 +272,19 @@ func (a *App) showSearchState(what string) {
 	a.searchCanLoadMore.Set(more)
 	a.searchErrors.Set(errs)
 
-	status := fmt.Sprintf("共找到 %d 本", len(a.searchResults.Peek()))
+	status := locales.SearchStatusFound(len(a.searchResults.Peek()))
 	switch {
 	case loading > 0:
-		status = fmt.Sprintf("正在加载 %d 个书源 · 已找到 %d 本", loading, len(a.searchResults.Peek()))
+		status = locales.SearchStatusLoading(loading, len(a.searchResults.Peek()))
 	case len(errs) > 0:
-		status += fmt.Sprintf(" · %d 个书源出错，滑到底部可重试", len(errs))
+		status += locales.SearchStatusErrors(len(errs))
 	case more:
-		status += " · 下滑继续加载"
+		status += locales.SearchStatusMore()
 	default:
-		status += " · 没有更多了"
+		status += locales.SearchStatusDone()
 	}
 	if a.searchSkipped > 0 {
-		status += fmt.Sprintf("（已跳过 %d 个不支持书源）", a.searchSkipped)
+		status += locales.SearchStatusSkipped(a.searchSkipped)
 	}
 	a.searchStatus.Set(what + status)
 }
@@ -305,8 +306,23 @@ func (a *App) cancelSearch() {
 func (a *App) stopSearch() {
 	if a.searchBusy.Peek() {
 		a.cancelSearch()
-		a.showSearchState("已停止 · ")
+		a.showSearchState(locales.SearchStatusStopped())
 	}
+}
+
+func (a *App) searchScopeDescription() string {
+	scope := model.ParseSearchScope(a.searchScope.Get())
+	if scope.IsAll() {
+		return locales.SearchScopeAll()
+	}
+	if scope.IsSource() {
+		name := scope.SourceName()
+		if name == "" {
+			name = scope.SourceURL()
+		}
+		return locales.SearchScopeSource(name)
+	}
+	return locales.SearchScopeGroups(strings.Join(scope.Groups(), locales.SearchScopeGroupSeparator()))
 }
 
 func (a *App) searchView() {
@@ -345,12 +361,12 @@ func (a *App) searchView() {
 					s.Margin(0, 4, 0, 0),
 				)
 				myui.TextInput(a.searchQuery).
-					Placeholder("输入书名或作者").
+					Placeholder(locales.SearchPlaceholder()).
 					OnSubmit(func() {
 						searchHeader.Focus()
 						a.StartSearch(a.searchQuery.Peek())
 					}).
-					Label("搜索关键词").
+					Label(locales.SearchKeywordLabel()).
 					Style(
 						s.Grow(1),
 						s.MinWidth(0),
@@ -361,17 +377,17 @@ func (a *App) searchView() {
 						s.Radius(0),
 					)
 				myui.Show(func() bool { return a.searchQuery.Get() != "" }, func() {
-					kit.IconButton(kit.X(), "清空搜索词", kit.Ghost, func() {
+					kit.IconButton(kit.X(), locales.SearchClearKeyword(), kit.Ghost, func() {
 						a.searchQuery.Set("")
 					})
 				})
 			})
 			myui.Show(a.searchBusy, func() {
-				kit.AdaptiveButton(kit.X(), "停止", "停止", kit.Outline, func() {
+				kit.AdaptiveButton(kit.X(), locales.SearchStop(), locales.SearchStop(), kit.Outline, func() {
 					a.stopSearch()
 				})
 			}, func() {
-				kit.AdaptiveButton(kit.Search(), "搜索", "搜索", kit.Primary, func() {
+				kit.AdaptiveButton(kit.Search(), locales.SearchSearch(), locales.SearchSearch(), kit.Primary, func() {
 					searchHeader.Focus()
 					a.StartSearch(a.searchQuery.Peek())
 				})
@@ -387,7 +403,7 @@ func (a *App) searchView() {
 			s.Gap(4),
 			s.Align(s.Center),
 		).Children(func() {
-			scopeBtn := myui.ButtonBase().Label("选择搜索范围").OnClick(func() {
+			scopeBtn := myui.ButtonBase().Label(locales.SearchScopeButtonLabel()).OnClick(func() {
 				a.openSearchScopeDialog()
 			}).Style(
 				kit.ButtonStyle(kit.Ghost, kit.SM),
@@ -406,7 +422,7 @@ func (a *App) searchView() {
 					s.NoShrink(true),
 				)
 				myui.Text(func() string {
-					return "范围：" + model.ParseSearchScope(a.searchScope.Get()).Description()
+					return locales.SearchScopeBar(a.searchScopeDescription())
 				}).Style(
 					s.FontSize(12),
 					s.TextColor(s.Palette.Text),
@@ -418,11 +434,11 @@ func (a *App) searchView() {
 			myui.Show(func() bool {
 				return !model.ParseSearchScope(a.searchScope.Get()).IsAll()
 			}, func() {
-				kit.IconButton(kit.X(), "搜索全部书源", kit.Ghost, func() {
+				kit.IconButton(kit.X(), locales.SearchSearchAllSourcesA11y(), kit.Ghost, func() {
 					a.applySearchScope("", true)
 				})
 			})
-			toggle := myui.ButtonBase().Label("聚合同名").OnClick(func() {
+			toggle := myui.ButtonBase().Label(locales.SearchAggregate()).OnClick(func() {
 				a.toggleSearchAggregate()
 			}).Style(
 				kit.ButtonStyle(kit.Ghost, kit.SM),
@@ -449,7 +465,7 @@ func (a *App) searchView() {
 						return s.Of(s.BorderWidth(1), s.BorderColor(s.Palette.BorderStrong))
 					}),
 				)
-				myui.Text("聚合同名").Style(s.FontSize(12))
+				myui.Text(locales.SearchAggregate()).Style(s.FontSize(12))
 			})
 		})
 
@@ -459,8 +475,8 @@ func (a *App) searchView() {
 		}, func() {
 			myui.Column().Style(s.Width(s.Fill), s.Padding(10, 16, 4, 16), s.Gap(8)).Children(func() {
 				myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-					myui.Text("最近搜索").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
-					kit.Button("清空历史", kit.Ghost, kit.XS, func() {
+					myui.Text(locales.SearchRecent()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
+					kit.Button(locales.SearchClearHistory(), kit.Ghost, kit.XS, func() {
 						a.searchClearOpen.Set(true)
 					})
 				})
@@ -487,7 +503,7 @@ func (a *App) searchView() {
 							).Children(func() {
 								myui.Text(kw)
 							})
-							myui.ButtonBase().Label("删除搜索历史:"+kw).OnClick(func() {
+							myui.ButtonBase().Label(locales.SearchDeleteHistoryA11y(kw)).OnClick(func() {
 								a.deleteKeyword(kw)
 							}).Style(
 								s.Width(32),
@@ -546,15 +562,15 @@ func (a *App) searchView() {
 							return ""
 						}
 						if len(errs) == 1 {
-							return "提示：" + errs[0]
+							return locales.SearchHintSingle(errs[0])
 						}
-						return fmt.Sprintf("提示：%s（另有 %d 个书源出错）", errs[0], len(errs)-1)
+						return locales.SearchHintMore(errs[0], len(errs)-1)
 					}).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.MaxLines(2))
 				})
-				kit.Button("查看全部错误", kit.Ghost, kit.XS, func() {
+				kit.Button(locales.SearchViewAllErrors(), kit.Ghost, kit.XS, func() {
 					a.searchErrorsOpen.Set(true)
 				})
-				closeBtn := kit.IconButton(kit.X(), "关闭错误提示", kit.Ghost, func() {
+				closeBtn := kit.IconButton(kit.X(), locales.SearchDismissErrors(), kit.Ghost, func() {
 					a.searchErrDismiss.Set(true)
 				})
 				closeBtn.Style(s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36))
@@ -573,8 +589,8 @@ func (a *App) searchView() {
 				s.Padding(32),
 				s.Gap(12),
 			).Children(func() {
-				myui.Spinner().Label("正在搜索书源")
-				myui.Text("正在搜索书源...").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
+				myui.Spinner().Label(locales.SearchLoadingSourcesA11y())
+				myui.Text(locales.SearchLoadingSources()).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 
@@ -586,14 +602,14 @@ func (a *App) searchView() {
 				scope := model.ParseSearchScope(a.searchScope.Get())
 				return !scope.IsAll() && a.searchKey != ""
 			}, func() {
-				kit.EmptyState(kit.Search(), "当前搜索范围内没有找到书籍", "可以切换到全部书源再搜索一次。", func() {
-					kit.Button("在全部书源中搜索", kit.Primary, kit.SM, func() {
+				kit.EmptyState(kit.Search(), locales.SearchNoResultsInScope(), locales.SearchNoResultsInScopeDesc(), func() {
+					kit.Button(locales.SearchSearchAllSources(), kit.Primary, kit.SM, func() {
 						a.applySearchScope("", true)
 					})
 				})
 			}, func() {
-				kit.EmptyState(kit.Search(), "输入关键词搜索书源", "输入书名或作者，多个书源会同时搜索。", func() {
-					kit.Button("前往书源管理", kit.Outline, kit.SM, func() {
+				kit.EmptyState(kit.Search(), locales.SearchEmptyPromptTitle(), locales.SearchEmptyPromptDesc(), func() {
+					kit.Button(locales.SearchGoSources(), kit.Outline, kit.SM, func() {
 						a.tab.Set(TabSources)
 					})
 				})
@@ -691,10 +707,10 @@ func (a *App) searchResultRow(item searchResultItem) {
 		return
 	}
 	if len(item.sources) <= 1 {
-		a.bookResultRow(item.book, "搜索结果:")
+		a.bookResultRow(item.book, locales.SearchResultA11yPrefix())
 		return
 	}
-	a.bookResultCard(item.book, "搜索结果:"+item.book.Name, fmt.Sprintf("来自 %d 个书源", len(item.sources)), func() {
+	a.bookResultCard(item.book, locales.SearchResultA11yPrefix()+item.book.Name, locales.SearchFromSources(len(item.sources)), func() {
 		a.openSearchSourcePicker(item.sources)
 	})
 }
@@ -706,18 +722,18 @@ func (a *App) searchSourcePickerView() {
 	kit.CompactSheet(a.searchPickOpen, 0.72, func() {
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
 			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-				myui.Text("选择书源").Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
+				myui.Text(locales.SearchPickSourceTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
 				if a.searchPickName != "" {
 					myui.Text(a.searchPickName).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				}
 			})
-			closeBtn := kit.IconButton(kit.X(), "关闭书源选择", kit.Ghost, func() {
+			closeBtn := kit.IconButton(kit.X(), locales.SearchCloseSourcePicker(), kit.Ghost, func() {
 				a.searchPickOpen.Set(false)
 			})
 			closeBtn.Style(s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36))
 		})
 		if len(a.searchPickItems) == 0 {
-			myui.Text("没有可用的书源").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.SearchNoSources()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			return
 		}
 		myui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -729,15 +745,15 @@ func (a *App) searchSourcePickerView() {
 					}
 					name := strings.TrimSpace(item.OriginName)
 					if name == "" {
-						name = "未知书源"
+						name = locales.SearchUnknownSource()
 					}
 					latest := strings.TrimSpace(item.LatestChapterTitle)
 					if latest == "" {
-						latest = "暂无最新章节"
+						latest = locales.SearchNoLatestChapter()
 					} else {
-						latest = "最新：" + latest
+						latest = locales.SearchLatestChapter(latest)
 					}
-					kit.ClickableRow("选择书源:"+name, func() {
+					kit.ClickableRow(locales.SearchPickSourceA11y(name), func() {
 						a.searchPickOpen.Set(false)
 						a.openDetail(item.Book(), false)
 					}, func() {
@@ -782,14 +798,14 @@ func (a *App) searchErrorDialogView() {
 			s.Gap(10),
 		)
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-			myui.Text("搜索错误").Style(s.Grow(1), s.FontSize(17), s.FontWeight(s.Bold))
-			closeBtn := kit.IconButton(kit.X(), "关闭错误详情", kit.Ghost, func() {
+			myui.Text(locales.SearchErrorDialogTitle()).Style(s.Grow(1), s.FontSize(17), s.FontWeight(s.Bold))
+			closeBtn := kit.IconButton(kit.X(), locales.SearchCloseErrorDetails(), kit.Ghost, func() {
 				a.searchErrorsOpen.Set(false)
 			})
 			closeBtn.Style(s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36))
 		})
 		myui.Text(func() string {
-			return fmt.Sprintf("%d 个书源加载失败", len(a.searchErrors.Get()))
+			return locales.SearchSourcesFailedCount(len(a.searchErrors.Get()))
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(340)).Children(func() {
 			myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
@@ -808,7 +824,7 @@ func (a *App) searchErrorDialogView() {
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			kit.Button("关闭", kit.Outline, kit.SM, func() {
+			kit.Button(locales.SearchClose(), kit.Outline, kit.SM, func() {
 				a.searchErrorsOpen.Set(false)
 			})
 		})
@@ -821,9 +837,9 @@ func (a *App) searchClearHistoryDialog() {
 	}
 	kit.AlertDialog(
 		a.searchClearOpen,
-		"清空搜索历史？",
-		"将删除全部最近搜索记录。",
-		"清空",
+		locales.SearchClearHistoryTitle(),
+		locales.SearchClearHistoryBody(),
+		locales.SearchClear(),
 		true,
 		func() { a.clearKeywords() },
 	)

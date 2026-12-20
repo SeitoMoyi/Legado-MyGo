@@ -9,6 +9,7 @@ import (
 
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/local"
+	"legado-mygo/locales"
 )
 
 func readerThemeGet(a *App) ReaderTheme {
@@ -101,7 +102,7 @@ func (a *App) readerOverflowItem(label string, onClick func()) myui.Element {
 func (a *App) readerTopBar() myui.Element {
 	c := myui.Current()
 	rs := a.reader
-	bar := myui.Row().Label("阅读顶部栏").Style(
+	bar := myui.Row().Label(locales.ReaderTopBarLabel()).Style(
 		s.Position(s.Absolute), s.ZIndex(10),
 		s.Gap(6), s.Align(s.Center),
 		s.Dynamic(func() s.Attr {
@@ -115,7 +116,7 @@ func (a *App) readerTopBar() myui.Element {
 		}),
 	)
 	bar.Children(func() {
-		a.readerTopIconButton(kit.ArrowLeft(), "返回书架", nil, func() {
+		a.readerTopIconButton(kit.ArrowLeft(), locales.ReaderBackToShelf(), nil, func() {
 			rs.closeReader()
 		})
 		myui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -135,11 +136,11 @@ func (a *App) readerTopBar() myui.Element {
 			)
 		})
 		if !local.IsLocal(rs.book.Peek()) {
-			a.readerTopIconButton(kit.RefreshCw(), "刷新本章", func() bool { return rs.loading.Get() }, func() {
+			a.readerTopIconButton(kit.RefreshCw(), locales.ReaderRefreshChapter(), func() bool { return rs.loading.Get() }, func() {
 				rs.refreshChapter()
 			})
 		}
-		a.readerTopIconButton(kit.MoreHorizontal(), "阅读更多选项", nil, func() {
+		a.readerTopIconButton(kit.MoreHorizontal(), locales.ReaderMoreOptions(), nil, func() {
 			rs.noteReaderInput()
 			rs.overflowOpen.Update(func(v bool) bool { return !v })
 		})
@@ -150,7 +151,7 @@ func (a *App) readerTopBar() myui.Element {
 func (a *App) readerOverflowMenu() myui.Element {
 	c := myui.Current()
 	rs := a.reader
-	menu := myui.Column().Label("阅读更多选项菜单").Style(
+	menu := myui.Column().Label(locales.ReaderMoreOptionsMenuLabel()).Style(
 		s.Position(s.Absolute), s.Top(52), s.Right(8), s.ZIndex(20),
 		s.Dynamic(func() s.Attr {
 			w := float32(220)
@@ -175,18 +176,18 @@ func (a *App) readerOverflowMenu() myui.Element {
 	}
 	menu.Children(func() {
 		if b := rs.book.Peek(); b != nil && !local.IsLocal(b) {
-			a.readerOverflowItem("单章换源", func() {
+			a.readerOverflowItem(locales.ReaderSingleChapterSource(), func() {
 				rs.noteReaderInput()
 				closeMenu()
 				a.openReaderChapterSourceSwitch()
 			})
 		}
-		a.readerOverflowItem("添加书签", func() {
+		a.readerOverflowItem(locales.BookmarkAdd(), func() {
 			rs.noteReaderInput()
 			closeMenu()
 			a.openBookmarkEditorAt(rs.charPos.Peek(), "")
 		})
-		el := myui.ButtonBase().Label("切换移除重复标题").OnClick(func() {
+		el := myui.ButtonBase().Label(locales.ReaderToggleSameTitle()).OnClick(func() {
 			rs.noteReaderInput()
 			a.toggleReaderSameTitle()
 		}).Style(
@@ -198,27 +199,27 @@ func (a *App) readerOverflowMenu() myui.Element {
 		el.Children(func() {
 			myui.Text(func() string {
 				if rs.sameTitleDisabled.Get() {
-					return "移除重复标题：已保留"
+					return locales.ReaderSameTitleKept()
 				}
 				if rs.sameTitleRemoved.Get() {
-					return "移除重复标题：已移除"
+					return locales.ReaderSameTitleRemoved()
 				}
-				return "移除重复标题：未找到"
+				return locales.ReaderSameTitleNotFound()
 			}).Style(s.FontSize(13))
 		})
 		if b := rs.book.Peek(); rs.inShelf && b != nil && a.backup != nil && a.backup.isWebDAVConfigured() {
-			a.readerOverflowItem("拉取云端进度", func() {
+			a.readerOverflowItem(locales.SyncPullCloudProgress(), func() {
 				rs.noteReaderInput()
 				closeMenu()
 				a.progressSync.pullManual()
 			})
-			a.readerOverflowItem("上传当前进度", func() {
+			a.readerOverflowItem(locales.SyncPushCurrentProgress(), func() {
 				rs.noteReaderInput()
 				closeMenu()
 				a.progressSync.pushManual()
 			})
 		}
-		a.readerOverflowItem("书籍详情", func() {
+		a.readerOverflowItem(locales.ReaderBookDetail(), func() {
 			rs.noteReaderInput()
 			inShelf := rs.inShelf
 			b := rs.book.Peek()
@@ -262,32 +263,32 @@ func (a *App) readerTypographyGrid(pageLabel, scrollLabel string) myui.Element {
 	}
 	return myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 		row(func() {
-			a.readerStep("字号", "减小字号", "增大字号", "%.0f",
+			a.readerStep(locales.ReaderFontSize(), locales.ReaderDecreaseFontSize(), locales.ReaderIncreaseFontSize(), "%.0f",
 				func(p ReaderPrefs) float32 { return p.FontSize },
 				func(p *ReaderPrefs, dir float32) { p.FontSize += dir })
-			a.readerStep("字距", "减小字间距", "增大字间距", "%.1f",
+			a.readerStep(locales.ReaderLetterSpacing(), locales.ReaderDecreaseLetterSpacing(), locales.ReaderIncreaseLetterSpacing(), "%.1f",
 				func(p ReaderPrefs) float32 { return p.LetterSpacing },
 				func(p *ReaderPrefs, dir float32) { p.LetterSpacing = roundTenth(p.LetterSpacing + 0.2*dir) })
 		})
 		row(func() {
-			a.readerStep("行距", "减小行距", "增大行距", "%.1f",
+			a.readerStep(locales.ReaderLineHeight(), locales.ReaderDecreaseLineHeight(), locales.ReaderIncreaseLineHeight(), "%.1f",
 				func(p ReaderPrefs) float32 { return p.LineHeight },
 				func(p *ReaderPrefs, dir float32) { p.LineHeight = roundTenth(p.LineHeight + 0.1*dir) })
-			a.readerStep("段距", "减小段距", "增大段距", "%.0f",
+			a.readerStep(locales.ReaderParaGap(), locales.ReaderDecreaseParaGap(), locales.ReaderIncreaseParaGap(), "%.0f",
 				func(p ReaderPrefs) float32 { return p.ParaGap },
 				func(p *ReaderPrefs, dir float32) { p.ParaGap += 2 * dir })
 		})
 		row(func() {
-			a.readerStep("左右边距", "减小边距", "增大边距", "%.0f",
+			a.readerStep(locales.ReaderSideMargin(), locales.ReaderDecreaseSideMargin(), locales.ReaderIncreaseSideMargin(), "%.0f",
 				func(p ReaderPrefs) float32 { return p.MarginX },
 				func(p *ReaderPrefs, dir float32) { p.MarginX += 4 * dir })
-			a.readerStep("上下边距", "减小上下边距", "增大上下边距", "%.0f",
+			a.readerStep(locales.ReaderVerticalMargin(), locales.ReaderDecreaseVerticalMargin(), locales.ReaderIncreaseVerticalMargin(), "%.0f",
 				func(p ReaderPrefs) float32 { return p.MarginY },
 				func(p *ReaderPrefs, dir float32) { p.MarginY += 4 * dir })
 		})
 		row(func() {
 			half(func() {
-				kit.SegmentedLabeled([]string{"标准", "加粗"}, []string{"字重:普通", "字重:加粗"}, func() int {
+				kit.SegmentedLabeled([]string{locales.ReaderFontWeightNormal(), locales.ReaderFontWeightBold()}, []string{locales.ReaderFontWeightNormalA11y(), locales.ReaderFontWeightBoldA11y()}, func() int {
 					if a.prefs.Get().FontBold {
 						return 1
 					}
@@ -297,7 +298,7 @@ func (a *App) readerTypographyGrid(pageLabel, scrollLabel string) myui.Element {
 				})
 			})
 			half(func() {
-				kit.SegmentedLabeled([]string{"翻页", "滚动"}, []string{pageLabel, scrollLabel}, func() int {
+				kit.SegmentedLabeled([]string{locales.ReaderPageModeSwipeShort(), locales.ReaderPageModeScrollShort()}, []string{pageLabel, scrollLabel}, func() int {
 					if a.prefs.Get().ScrollMode {
 						return 1
 					}
@@ -321,7 +322,7 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 	current := func() ReaderTheme { return readerThemeGet(a) }
 	return myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 		for _, theme := range ReaderThemes {
-			myui.ButtonBase().Label("配色:"+theme.DisplayLabel()).OnClick(func() {
+			myui.ButtonBase().Label(locales.ReaderThemeA11y(theme.DisplayLabel())).OnClick(func() {
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 					p.ThemeID = theme.ID
 					if !theme.Dark {
@@ -340,7 +341,7 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 			).Children(func() { myui.Text(theme.DisplayLabel()).Style(s.FontSize(12)) })
 		}
 		if withSystem {
-			myui.ButtonBase().Label("配色:跟随系统").OnClick(func() {
+			myui.ButtonBase().Label(locales.ReaderThemeA11y(locales.ThemeModeSystem())).OnClick(func() {
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 					p.ThemeID = ThemeModeSystem
 					return p
@@ -351,7 +352,7 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 					return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.BorderColor(s.Palette.Accent))
 				}
 				return s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.BorderColor(s.Transparent))
-			})).Children(func() { myui.Text("跟随系统").Style(s.FontSize(12)) })
+			})).Children(func() { myui.Text(locales.ThemeModeSystem()).Style(s.FontSize(12)) })
 		}
 	})
 }
@@ -361,7 +362,7 @@ func (a *App) readerAppearanceTab() myui.Element {
 	col.Children(func() {
 		a.readerThemeSwatches(true)
 		a.readerFontChips()
-		myui.ButtonBase().Label("自定义点击区域").OnClick(func() {
+		myui.ButtonBase().Label(locales.TapzoneCustomZones()).OnClick(func() {
 			a.openTapZoneDialog()
 		}).Style(s.Dynamic(func() s.Attr {
 			return s.Of(
@@ -369,7 +370,7 @@ func (a *App) readerAppearanceTab() myui.Element {
 				s.Width(s.Fill), s.Padding(4, 14), s.Justify(s.Start),
 			)
 		})).Children(func() {
-			myui.Text("自定义点击区域").Style(s.Grow(1), s.FontSize(13))
+			myui.Text(locales.TapzoneCustomZones()).Style(s.Grow(1), s.FontSize(13))
 			myui.Icon(kit.ChevronRight()).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 		})
 	})
@@ -380,7 +381,7 @@ func (a *App) readerAppearanceTab() myui.Element {
 // darker and underlined.
 func (a *App) readerPanelTabs() {
 	rs := a.reader
-	for i, name := range []string{"排版", "外观", "净化"} {
+	for i, name := range []string{locales.ReaderPanelTabTypography(), locales.ReaderPanelTabAppearance(), locales.ReaderPanelTabPurify()} {
 		active := func() bool { return rs.configTab.Get() == i }
 		myui.ButtonBase().Label(name).OnClick(func() {
 			rs.noteReaderInput()
@@ -423,7 +424,7 @@ func readerPanelHeight(windowHeight float32) float32 {
 func (a *App) readerCompactSettings() myui.Element {
 	c := myui.Current()
 	rs := a.reader
-	panel := myui.Column().Label("阅读设置面板").Style(
+	panel := myui.Column().Label(locales.ReaderSettingsPanelLabel()).Style(
 		s.Position(s.Absolute), s.ZIndex(10), s.Gap(6),
 		s.Radius(kit.RadiusSheet, kit.RadiusSheet, 0, 0),
 		s.Dynamic(func() s.Attr {
@@ -444,7 +445,7 @@ func (a *App) readerCompactSettings() myui.Element {
 		myui.Row().Style(column, s.NoShrink(true), s.Align(s.Center)).Children(func() {
 			a.readerPanelTabs()
 			myui.Spacer()
-			a.readerTopIconButton(kit.ChevronDown(), "收起阅读设置", nil, func() {
+			a.readerTopIconButton(kit.ChevronDown(), locales.ReaderCollapseSettings(), nil, func() {
 				rs.noteReaderInput()
 				rs.showConfig.Set(false)
 			})
@@ -457,7 +458,7 @@ func (a *App) readerCompactSettings() myui.Element {
 				case 2:
 					a.readerPurifyTab()
 				default:
-					a.readerTypographyGrid("翻页", "滚动")
+					a.readerTypographyGrid(locales.ReaderPageModeSwipeShort(), locales.ReaderPageModeScrollShort())
 				}
 			})
 		})
@@ -480,7 +481,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 		rs.noteReaderInput()
 		rs.loadChapter(target, 0, false)
 	}
-	bar := myui.Column().Label("阅读底部栏").Style(
+	bar := myui.Column().Label(locales.ReaderBottomBarLabel()).Style(
 		s.Position(s.Absolute), s.ZIndex(10), s.Gap(4),
 		s.Dynamic(func() s.Attr {
 			rt := readerThemeGet(a)
@@ -512,8 +513,8 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 							title = t
 						}
 					}
-					return fmt.Sprintf("第 %d/%d 章 · %s", idx+1, len(chs), title)
-				}).Label("章节预览").Style(
+					return locales.ReaderChapterPreview(idx+1, len(chs), title)
+				}).Label(locales.ReaderChapterPreviewLabel()).Style(
 					s.FontSize(12), s.SingleLine(true), s.MaxWidth(s.Percent(92)),
 					s.Padding(6, 12), s.Radius(kit.RadiusPill),
 					s.BorderWidth(1),
@@ -532,7 +533,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 		// Row 1: live chapter scrubber.
 		row1 := myui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Align(s.Center))
 		row1.Children(func() {
-			prev := myui.ButtonBase().Label("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).
+			prev := myui.ButtonBase().Label(locales.ReaderPrevChapter()).Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).
 				OnClick(func() { rs.prevChapter(false) }).Style(
 				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36), s.Padding(0),
 				s.Radius(kit.RadiusPill), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
@@ -549,7 +550,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 				// The box hides the tick marks under the track.
 				track := myui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(21), s.Overflow(s.Clip))
 				track.Children(func() {
-					myui.StepSlider(sliderVal, 0, maxIdx, 1).Label("章节进度").
+					myui.StepSlider(sliderVal, 0, maxIdx, 1).Label(locales.ReaderChapterProgressLabel()).
 						Disabled(func() bool { return len(rs.chapters.Get()) <= 1 }).
 						OnPress(func(down bool) {
 							if down {
@@ -568,7 +569,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 					}).Style(s.Width(s.Fill))
 				})
 			})
-			next := myui.ButtonBase().Label("下一章").Disabled(func() bool {
+			next := myui.ButtonBase().Label(locales.ReaderNextChapter()).Disabled(func() bool {
 				return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
 			}).OnClick(func() { rs.nextChapter() }).Style(
 				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36), s.Padding(0),
@@ -586,7 +587,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 		// Row 2: four primary actions.
 		row2 := myui.Row().Style(s.Width(s.Fill), s.Gap(2), s.Align(s.Center))
 		row2.Children(func() {
-			a.readerActionButton(kit.List, "目录", nil, func() {
+			a.readerActionButton(kit.List, locales.ReaderToc(), nil, func() {
 				rs.noteReaderInput()
 				rs.showMenu.Set(false)
 				rs.showTOC.Set(true)
@@ -596,11 +597,11 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 					return kit.Sun()
 				}
 				return kit.Moon()
-			}, "日夜", nil, func() {
+			}, locales.ReaderDayNight(), nil, func() {
 				rs.noteReaderInput()
 				a.toggleReaderTheme()
 			})
-			a.readerActionButton(kit.Type, "排版", func() bool {
+			a.readerActionButton(kit.Type, locales.ReaderPanelTabTypography(), func() bool {
 				return rs.showConfig.Get() && rs.configTab.Get() == 0
 			}, func() {
 				rs.noteReaderInput()
@@ -611,7 +612,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 				rs.configTab.Set(0)
 				rs.showConfig.Set(true)
 			})
-			a.readerActionButton(kit.Sparkles, "净化", func() bool {
+			a.readerActionButton(kit.Sparkles, locales.ReaderPanelTabPurify(), func() bool {
 				return rs.showConfig.Get() && rs.configTab.Get() == 2
 			}, func() {
 				rs.noteReaderInput()

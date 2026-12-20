@@ -16,6 +16,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 type cacheBookRow struct {
@@ -152,26 +153,26 @@ func (c *cacheUI) refresh(sizes bool) {
 		var errs []string
 		books, err := storeDB.Books()
 		if err != nil {
-			errs = append(errs, "读取书架失败："+err.Error())
+			errs = append(errs, locales.CacheLoadShelfError(err.Error()))
 		}
 		stats, err := storeDB.AllCacheStats()
 		if err != nil {
-			errs = append(errs, "统计缓存失败："+err.Error())
+			errs = append(errs, locales.CacheStatsError(err.Error()))
 		}
 		var size int64
 		if sizes {
 			dbSize, err := storeDB.CacheSize()
 			if err != nil {
-				errs = append(errs, "统计缓存大小失败："+err.Error())
+				errs = append(errs, locales.CacheSizeError(err.Error()))
 			}
 			fileSize, err := download.DirSize(cacheDir)
 			if err != nil {
-				errs = append(errs, "统计缓存文件失败："+err.Error())
+				errs = append(errs, locales.CacheFilesError(err.Error()))
 			}
 			if c.app.covers != nil {
 				coverSize, coverErr := c.app.covers.diskSize()
 				if coverErr != nil {
-					errs = append(errs, "统计封面缓存大小失败："+coverErr.Error())
+					errs = append(errs, locales.CacheCoverSizeError(coverErr.Error()))
 				}
 				fileSize = max(fileSize-coverSize, 0)
 			}
@@ -197,7 +198,7 @@ func (c *cacheUI) refresh(sizes bool) {
 			if sizes {
 				c.totalSize.Set(size)
 			}
-			c.loadErr.Set(strings.Join(errs, "；"))
+			c.loadErr.Set(strings.Join(errs, locales.CacheErrorSeparator()))
 			c.loading.Set(false)
 		})
 	}()
@@ -221,7 +222,7 @@ func (c *cacheUI) allPause() {
 
 func (c *cacheUI) openChoices(bookURL, name string, current, total int) {
 	if bookURL == "" || total <= 0 {
-		c.app.Toast("没有目录，请先刷新目录", true)
+		c.app.Toast(locales.CacheNoToc(), true)
 		return
 	}
 	if current < 0 {
@@ -247,7 +248,7 @@ func (c *cacheUI) openBookDownload(b *model.Book) {
 func (c *cacheUI) chooseAfter(limit int) {
 	url, current, total := c.choiceURL.Peek(), c.choiceCurrent.Peek(), c.choiceTotal.Peek()
 	if current+1 >= total {
-		c.app.Toast("后面没有可缓存的章节", false)
+		c.app.Toast(locales.CacheNoMoreChapters(), false)
 		return
 	}
 	start, end := current+1, total-1
@@ -256,18 +257,18 @@ func (c *cacheUI) chooseAfter(limit int) {
 	}
 	c.app.download.StartRange(url, start, end)
 	c.choiceOpen.Set(false)
-	c.app.Toast(fmt.Sprintf("已加入缓存队列：第 %d–%d 章", start+1, end+1), false)
+	c.app.Toast(locales.CacheQueuedRange(start+1, end+1), false)
 }
 
 func (c *cacheUI) chooseAll() {
 	url, total := c.choiceURL.Peek(), c.choiceTotal.Peek()
 	if total <= 0 {
-		c.app.Toast("没有可缓存的章节", false)
+		c.app.Toast(locales.CacheNoChapters(), false)
 		return
 	}
 	c.app.download.StartRange(url, 0, total-1)
 	c.choiceOpen.Set(false)
-	c.app.Toast("已加入全部章节的缓存队列", false)
+	c.app.Toast(locales.CacheQueuedAll(), false)
 }
 
 func (c *cacheUI) openRange() {
@@ -288,18 +289,18 @@ func (c *cacheUI) submitRange() {
 	end, err2 := strconv.Atoi(strings.TrimSpace(c.rangeEnd.Peek()))
 	switch {
 	case err1 != nil || err2 != nil:
-		c.rangeErr.Set("请输入有效的章节数字")
+		c.rangeErr.Set(locales.CacheRangeInvalidNumber())
 		return
 	case start < 1 || end < 1 || start > total || end > total:
-		c.rangeErr.Set(fmt.Sprintf("章节范围必须在 1–%d 之间", total))
+		c.rangeErr.Set(locales.CacheRangeOutOfBounds(total))
 		return
 	case start > end:
-		c.rangeErr.Set("起始章不能大于结束章")
+		c.rangeErr.Set(locales.CacheRangeReversed())
 		return
 	}
 	c.app.download.StartRange(url, start-1, end-1)
 	c.rangeOpen.Set(false)
-	c.app.Toast(fmt.Sprintf("已加入缓存队列：第 %d–%d 章", start, end), false)
+	c.app.Toast(locales.CacheQueuedRange(start, end), false)
 }
 
 func (c *cacheUI) askClearBook(row cacheBookRow) {
@@ -326,7 +327,7 @@ func (c *cacheUI) confirmClear() {
 		return
 	}
 	c.busy.Set(true)
-	c.status.Set("正在清理缓存...")
+	c.status.Set(locales.CacheClearing())
 	go func() {
 		var err error
 		if all {
@@ -352,14 +353,14 @@ func (c *cacheUI) confirmClear() {
 			c.busy.Set(false)
 			c.status.Set("")
 			if err != nil {
-				c.app.Toast("清理缓存失败："+err.Error(), true)
-				c.loadErr.Set("清理缓存失败：" + err.Error())
+				c.app.Toast(locales.CacheClearError(err.Error()), true)
+				c.loadErr.Set(locales.CacheClearError(err.Error()))
 			} else {
 				c.loadErr.Set("")
 				if all {
-					c.app.Toast("已清理全部离线缓存", false)
+					c.app.Toast(locales.CacheClearedAll(), false)
 				} else {
-					c.app.Toast("已清理本书的离线缓存", false)
+					c.app.Toast(locales.CacheClearedBook(), false)
 				}
 			}
 			c.revision.Update(func(v int) int { return v + 1 })
@@ -372,27 +373,27 @@ func cacheStatusText(row cacheBookRow) string {
 	if row.HasState {
 		switch row.State.Status {
 		case download.StatusRunning:
-			return fmt.Sprintf("缓存中 · 完成 %d · 等待 %d · 下载中 %d", row.State.Completed, row.State.Pending, row.State.Active)
+			return locales.CacheStatusRunning(row.State.Completed, row.State.Pending, row.State.Active)
 		case download.StatusPaused:
-			return fmt.Sprintf("已暂停 · 等待 %d", row.State.Pending)
+			return locales.CacheStatusPaused(row.State.Pending)
 		case download.StatusFailed:
 			if row.State.Failed > 0 {
-				return fmt.Sprintf("完成 %d · 失败 %d", row.State.Completed, row.State.Failed)
+				return locales.CacheStatusFailed(row.State.Completed, row.State.Failed)
 			}
-			return "缓存失败"
+			return locales.CacheStatusFailedOnly()
 		case download.StatusDone:
-			return "已完成"
+			return locales.CacheStatusDone()
 		case download.StatusCancelled:
-			return "已取消"
+			return locales.CacheStatusCancelled()
 		}
 	}
 	if row.Stats.Total > 0 && row.Stats.Cached >= row.Stats.Total {
-		return "已完成"
+		return locales.CacheStatusDone()
 	}
 	if row.Stats.Cached > 0 {
-		return "已有缓存"
+		return locales.CacheStatusCached()
 	}
-	return "未开始"
+	return locales.CacheStatusNotStarted()
 }
 
 func humanBytes(n int64) string {
@@ -412,14 +413,14 @@ func (c *cacheUI) screenView() {
 	myui.Shortcut(0, myui.KeyEscape, func() { c.closeScreen() })
 	myui.Shortcut(0, myui.KeyBack, func() { c.closeScreen() })
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		subpageHeader("离线缓存", func() string {
-			return "占用：" + humanBytes(c.totalSize.Get())
-		}, "返回设置", func() { c.closeScreen() }, nil)
+		subpageHeader(locales.SettingsOfflineCache(), func() string {
+			return locales.CacheUsage(humanBytes(c.totalSize.Get()))
+		}, locales.SettingsBack(), func() { c.closeScreen() }, nil)
 		myui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(2, 16, 10, 16)).Children(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-				kit.PlainPrimaryButton("全部开始").Disabled(c.busy).OnClick(c.allStart)
-				kit.PlainButton("全部暂停").Disabled(func() bool { return c.busy.Get() || len(c.rows.Get()) == 0 }).OnClick(c.allPause)
-				kit.PlainButton("清理全部缓存").Disabled(c.busy).OnClick(c.askClearAll)
+				kit.PlainPrimaryButton(locales.CacheStartAll()).Disabled(c.busy).OnClick(c.allStart)
+				kit.PlainButton(locales.CachePauseAll()).Disabled(func() bool { return c.busy.Get() || len(c.rows.Get()) == 0 }).OnClick(c.allPause)
+				kit.PlainButton(locales.CacheClearAll()).Disabled(c.busy).OnClick(c.askClearAll)
 			})
 		})
 		myui.Show(func() bool { return c.loadErr.Get() != "" }, func() {
@@ -430,19 +431,19 @@ func (c *cacheUI) screenView() {
 		})
 		myui.Show(c.busy, func() {
 			myui.Row().Style(s.Width(s.Fill), s.Padding(8, 16), s.Gap(8), s.Align(s.Center)).Children(func() {
-				myui.Spinner().Label("正在清理缓存")
+				myui.Spinner().Label(locales.CacheClearingLabel())
 				myui.Text(c.status).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 		myui.Show(func() bool { return c.loading.Get() && len(c.rows.Get()) == 0 }, func() {
 			myui.Row().Style(s.Width(s.Fill), s.Padding(24), s.Justify(s.Center)).Children(func() {
-				myui.Spinner().Label("正在读取缓存")
-				myui.Text("正在读取缓存...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				myui.Spinner().Label(locales.CacheLoadingLabel())
+				myui.Text(locales.CacheLoading()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			})
 		}, func() {
 			myui.Show(func() bool { return len(c.rows.Get()) == 0 }, func() {
 				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(32)).Children(func() {
-					myui.Text("书架没有在线书籍").Style(s.FontSize(17), s.FontWeight(s.Semibold))
+					myui.Text(locales.CacheNoOnlineBooks()).Style(s.FontSize(17), s.FontWeight(s.Semibold))
 				})
 			}, func() {
 				myui.List(c.rows, func(row cacheBookRow) string {
@@ -476,57 +477,60 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 	).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			myui.Text(b.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
-			myui.Text(fmt.Sprintf("%d/%d 章", row.Stats.Cached, row.Stats.Total)).Style(
+			myui.Text(locales.CacheChaptersProgress(row.Stats.Cached, row.Stats.Total)).Style(
 				s.FontSize(12), s.TextColor(s.Palette.Accent), s.NoShrink(true),
 			)
 		})
 		myui.Text(func() string {
 			meta := b.Author
 			if meta == "" {
-				meta = "未知作者"
+				meta = locales.CacheUnknownAuthor()
 			}
 			return meta + " · " + cacheStatusText(row)
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-		myui.ProgressBar(ratio).Label("缓存进度："+b.Name).Style(s.Width(s.Fill), s.Height(8))
+		myui.ProgressBar(ratio).Label(locales.CacheProgressA11y(b.Name)).Style(s.Width(s.Fill), s.Height(8))
 		if row.HasState && row.State.Error != "" {
 			myui.Text(row.State.Error).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6)).Children(func() {
 			running := row.HasState && row.State.Status == download.StatusRunning
 			paused := row.HasState && row.State.Status == download.StatusPaused
-			startText := "开始"
-			if row.Stats.Cached > 0 {
-				startText = "继续"
-			}
-			if paused {
-				startText = "继续"
+			resume := row.Stats.Cached > 0 || paused
+			startText := locales.CacheStart()
+			if resume {
+				startText = locales.CacheContinue()
 			}
 			kit.PlainPrimaryButton(func() string {
 				if running {
-					return "缓存中"
+					return locales.CacheRunning()
 				}
 				return startText
-			}).Label(startText + "缓存:" + b.Name).Disabled(func() bool { return running || c.busy.Get() }).OnClick(func() {
+			}).Label(func() string {
+				if resume {
+					return locales.CacheContinueCacheA11y(b.Name)
+				}
+				return locales.CacheStartCacheA11y(b.Name)
+			}()).Disabled(func() bool { return running || c.busy.Get() }).OnClick(func() {
 				if paused {
 					c.app.download.Resume(b.URL)
 				} else {
 					c.app.download.StartRange(b.URL, 0, -1)
 				}
 			})
-			kit.PlainButton("暂停").Label("暂停:" + b.Name).Disabled(func() bool { return !running || c.busy.Get() }).OnClick(func() {
+			kit.PlainButton(locales.CachePause()).Label(locales.CachePauseA11y(b.Name)).Disabled(func() bool { return !running || c.busy.Get() }).OnClick(func() {
 				c.app.download.Pause(b.URL)
 			})
-			kit.PlainButton("取消").Label("取消:" + b.Name).Disabled(func() bool {
+			kit.PlainButton(locales.KitCancel()).Label(locales.CacheCancelA11y(b.Name)).Disabled(func() bool {
 				return !row.HasState || row.State.Status == download.StatusCancelled || c.busy.Get()
 			}).OnClick(func() {
 				c.app.download.Cancel(b.URL)
 			})
 			if row.HasState && row.State.Failed > 0 {
-				kit.PlainButton("重试失败").Label("重试失败:" + b.Name).Disabled(c.busy).OnClick(func() {
+				kit.PlainButton(locales.CacheRetryFailed()).Label(locales.CacheRetryFailedA11y(b.Name)).Disabled(c.busy).OnClick(func() {
 					c.app.download.RetryFailed(b.URL)
 				})
 			}
-			kit.PlainButton("清理").Label("清理此书的缓存:" + b.Name).Disabled(c.busy).OnClick(func() {
+			kit.PlainButton(locales.CacheClear()).Label(locales.CacheClearBookA11y(b.Name)).Disabled(c.busy).OnClick(func() {
 				c.askClearBook(row)
 			})
 		})
@@ -535,57 +539,57 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 
 func (c *cacheUI) dialogs() {
 	keyboardDialog(c.choiceOpen, func(panel myui.Element) {
-		panel.Label("选择缓存范围").Style(s.Width(440), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("离线缓存 · "+c.choiceName.Peek()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.CacheChoiceTitle()).Style(s.Width(440), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.CacheChoiceHeading(c.choiceName.Peek())).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
-			return fmt.Sprintf("共 %d 章，当前进度按第 %d 章计算", c.choiceTotal.Get(), c.choiceCurrent.Get()+1)
+			return locales.CacheChoiceSummary(c.choiceTotal.Get(), c.choiceCurrent.Get()+1)
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			kit.PlainPrimaryButton("后面 50 章").OnClick(func() { c.chooseAfter(50) })
-			kit.PlainButton("后面全部").OnClick(func() { c.chooseAfter(0) })
-			kit.PlainButton("全部").OnClick(c.chooseAll)
-			kit.PlainButton("指定范围").OnClick(c.openRange)
-			kit.PlainButton("取消").OnClick(func() { c.choiceOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.CacheChoiceNext50()).OnClick(func() { c.chooseAfter(50) })
+			kit.PlainButton(locales.CacheChoiceNextAll()).OnClick(func() { c.chooseAfter(0) })
+			kit.PlainButton(locales.CacheChoiceAll()).OnClick(c.chooseAll)
+			kit.PlainButton(locales.CacheChoiceRange()).OnClick(c.openRange)
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { c.choiceOpen.Set(false) })
 		})
 	})
 	keyboardDialog(c.rangeOpen, func(panel myui.Element) {
-		panel.Label("缓存指定章节").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("缓存指定范围 · "+c.choiceName.Peek()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text(fmt.Sprintf("章节编号为 1–%d，首尾都包含。", c.choiceTotal.Peek())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		panel.Label(locales.CacheRangeTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.CacheRangeHeading(c.choiceName.Peek())).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.CacheRangeHint(c.choiceTotal.Peek())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 			myui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
-				myui.Text("起始章").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				myui.TextInput(c.rangeStart).ReturnKey(myui.ReturnNext).OnSubmit(c.submitRange).Label("输入起始章").Style(s.Width(s.Fill))
+				myui.Text(locales.CacheRangeStartLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				myui.TextInput(c.rangeStart).ReturnKey(myui.ReturnNext).OnSubmit(c.submitRange).Label(locales.CacheRangeStartInputLabel()).Style(s.Width(s.Fill))
 			})
 			myui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
-				myui.Text("结束章").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				myui.TextInput(c.rangeEnd).ReturnKey(myui.ReturnGo).OnSubmit(c.submitRange).Label("输入结束章").Style(s.Width(s.Fill))
+				myui.Text(locales.CacheRangeEndLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				myui.TextInput(c.rangeEnd).ReturnKey(myui.ReturnGo).OnSubmit(c.submitRange).Label(locales.CacheRangeEndInputLabel()).Style(s.Width(s.Fill))
 			})
 		})
 		myui.Show(func() bool { return c.rangeErr.Get() != "" }, func() {
 			myui.Text(c.rangeErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { c.rangeOpen.Set(false) })
-			kit.PlainPrimaryButton("开始缓存").OnClick(c.submitRange)
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { c.rangeOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.CacheRangeStartButton()).OnClick(c.submitRange)
 		})
 	})
 	keyboardDialog(c.confirmOpen, func(panel myui.Element) {
-		panel.Label("确认清理缓存").Style(s.Width(440), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		panel.Label(locales.CacheConfirmClearTitle()).Style(s.Width(440), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		if c.confirmAll.Peek() {
-			myui.Text("清理全部离线缓存？").Style(s.FontSize(17), s.FontWeight(s.Bold))
-			myui.Text("将删除全部已缓存章节和应用缓存文件，不会影响书架、阅读进度、登录和 Cookie。").Style(
+			myui.Text(locales.CacheConfirmAllHeading()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+			myui.Text(locales.CacheConfirmAllBody()).Style(
 				s.FontSize(13), s.TextColor(s.Palette.TextMuted),
 			)
 		} else {
-			myui.Text("清理《"+c.confirmName.Peek()+"》的缓存？").Style(s.FontSize(17), s.FontWeight(s.Bold))
-			myui.Text("只会删除这本书已缓存的章节，不会移出书架或清除阅读进度。").Style(
+			myui.Text(locales.CacheConfirmBookHeading(c.confirmName.Peek())).Style(s.FontSize(17), s.FontWeight(s.Bold))
+			myui.Text(locales.CacheConfirmBookBody()).Style(
 				s.FontSize(13), s.TextColor(s.Palette.TextMuted),
 			)
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { c.confirmOpen.Set(false) })
-			kit.PlainPrimaryButton("确认清理").Disabled(c.busy).OnClick(c.confirmClear)
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { c.confirmOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.CacheConfirmClear()).Disabled(c.busy).OnClick(c.confirmClear)
 		})
 	})
 }
@@ -597,10 +601,10 @@ func (c *cacheUI) settingsControls() {
 		}
 	}
 	myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-		kit.Stepper("下载线程", "减少下载线程", "增加下载线程",
+		kit.Stepper(locales.CacheThreadsLabel(), locales.CacheThreadsDecrease(), locales.CacheThreadsIncrease(),
 			func() string { return fmt.Sprintf("%d", c.app.prefs.Get().ThreadCount) },
 			step(func(p *ReaderPrefs) { p.ThreadCount-- }), step(func(p *ReaderPrefs) { p.ThreadCount++ }))
-		kit.Stepper("预读章数", "减少预读章数", "增加预读章数",
+		kit.Stepper(locales.CachePreloadLabel(), locales.CachePreloadDecrease(), locales.CachePreloadIncrease(),
 			func() string { return fmt.Sprintf("%d", c.app.prefs.Get().PreDownloadNum) },
 			step(func(p *ReaderPrefs) { p.PreDownloadNum-- }), step(func(p *ReaderPrefs) { p.PreDownloadNum++ }))
 	})

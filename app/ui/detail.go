@@ -15,6 +15,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
+	"legado-mygo/locales"
 )
 
 func (a *App) openDetail(b *model.Book, fromShelf bool) {
@@ -104,7 +105,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			post(func() {
 				a.detailBusy.Set(false)
 				if err != nil {
-					a.detailErr.Set("读取本地目录失败：" + formatError(err))
+					a.detailErr.Set(locales.DetailReadLocalTocFailed(formatError(err)))
 					return
 				}
 				bookSnap.TotalChapterNum = len(chs)
@@ -135,7 +136,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			post(func() {
 				a.detailBusy.Set(false)
 				if !hasCached {
-					a.detailErr.Set("找不到对应书源，无法在线获取详情和目录")
+					a.detailErr.Set(locales.DetailSourceNotFound())
 				}
 			})
 			return
@@ -162,9 +163,9 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				}
 				a.detailCertErr.Set(errors.Is(infoErr, corenet.ErrCertificate))
 				if hasCached {
-					a.detailErr.Set("离线或更新失败（已显示缓存目录）：" + formatError(infoErr))
+					a.detailErr.Set(locales.DetailOfflineCacheShown(formatError(infoErr)))
 				} else {
-					a.detailErr.Set("获取书籍信息失败：" + formatError(infoErr))
+					a.detailErr.Set(locales.DetailFetchInfoFailed(formatError(infoErr)))
 				}
 				return
 			}
@@ -198,7 +199,7 @@ func (a *App) applyDetailTXTTocReparsed(book *model.Book, chs []*model.Chapter) 
 	a.detailBook.Set(cloneBook(book))
 	a.detailChapters.Set(chs)
 	if len(chs) == 0 {
-		a.detailErr.Set("没有匹配到章节，请调整目录规则")
+		a.detailErr.Set(locales.DetailNoChaptersMatched())
 	} else {
 		a.detailErr.Set("")
 	}
@@ -225,11 +226,11 @@ func (a *App) trustDetailCertAndRetry() {
 		return
 	}
 	if err := a.cfg.Store.SetAllowBadCert(b.Origin, true); err != nil {
-		a.Toast("保存证书设置失败："+err.Error(), true)
+		a.Toast(locales.DetailCertSaveFailed(err.Error()), true)
 		return
 	}
 	a.reloadSources()
-	a.Toast("已允许此书源的非可信证书，正在重试", false)
+	a.Toast(locales.DetailCertAllowedRetry(), false)
 	a.loadDetailAsync(b, len(a.detailChapters.Peek()) > 0)
 }
 
@@ -253,7 +254,7 @@ func (a *App) toggleDetailShelf() {
 	}
 	b.DurChapterTime = time.Now().UnixMilli()
 	if err := a.cfg.Store.SaveBook(b); err != nil {
-		a.Toast("加入书架失败："+err.Error(), true)
+		a.Toast(locales.DetailAddShelfFailed(err.Error()), true)
 		return
 	}
 	if len(chs) > 0 {
@@ -261,7 +262,7 @@ func (a *App) toggleDetailShelf() {
 	}
 	a.detailInShelf.Set(true)
 	a.reloadShelf()
-	a.Toast("已加入书架："+b.Name, false)
+	a.Toast(locales.DetailAddedShelf(b.Name), false)
 }
 
 const detailWideWidth float32 = 840
@@ -319,11 +320,11 @@ func detailMetaLine(b *model.Book) string {
 	var parts []string
 	author := strings.TrimSpace(b.Author)
 	if author == "" {
-		author = "未知作者"
+		author = locales.DetailUnknownAuthor()
 	}
-	parts = append(parts, "作者："+author)
+	parts = append(parts, locales.DetailAuthor(author))
 	if !local.IsLocal(b) && strings.TrimSpace(b.OriginName) != "" {
-		parts = append(parts, "来源："+b.OriginName)
+		parts = append(parts, locales.DetailOrigin(b.OriginName))
 	}
 	if strings.TrimSpace(b.Kind) != "" {
 		parts = append(parts, b.Kind)
@@ -353,9 +354,9 @@ func (a *App) detailView() {
 	myui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		myui.Show(a.detailShowTOC, func() {
 			b := a.detailBook.Peek()
-			title := "目录"
+			title := locales.DetailTocTitle()
 			if b != nil {
-				title = b.Name + " · 目录"
+				title = locales.DetailTocTitleNamed(b.Name)
 			}
 			a.tocPanelView(title, a.detailChapters, a.detailTitles, func() int {
 				if cur := a.detailBook.Peek(); cur != nil {
@@ -407,14 +408,14 @@ func (a *App) detailHeader() {
 		if b := a.detailBook.Get(); b != nil && strings.TrimSpace(b.Name) != "" {
 			return b.Name
 		}
-		return "书籍详情"
+		return locales.DetailHeaderFallback()
 	}, nil, func() {
-		kit.IconButton(kit.ArrowLeft(), "返回", kit.Ghost, func() {
+		kit.IconButton(kit.ArrowLeft(), locales.DetailBack(), kit.Ghost, func() {
 			a.cancelDetail()
 			a.screen.Set(ScreenMain)
 		})
 	}, func() {
-		refreshBtn := myui.ButtonBase().Label("刷新详情").Disabled(func() bool {
+		refreshBtn := myui.ButtonBase().Label(locales.DetailRefresh()).Disabled(func() bool {
 			return a.detailBusy.Get()
 		}).OnClick(func() {
 			a.refreshDetail()
@@ -424,38 +425,38 @@ func (a *App) detailHeader() {
 		)
 		refreshBtn.Children(func() {
 			myui.Show(func() bool { return a.detailBusy.Get() }, func() {
-				myui.Spinner().Label("正在刷新详情").Style(s.Width(18), s.Height(18))
+				myui.Spinner().Label(locales.DetailRefreshing()).Style(s.Width(18), s.Height(18))
 			}, func() {
 				myui.Icon(kit.RefreshCw()).Style(s.Width(18), s.Height(18))
 			})
 		})
-		kit.IconMenuButton(kit.MoreHorizontal(), "详情更多选项", kit.Ghost, func(m *myui.Menu) {
+		kit.IconMenuButton(kit.MoreHorizontal(), locales.DetailMoreOptions(), kit.Ghost, func(m *myui.Menu) {
 			b := a.detailBook.Peek()
 			online := b != nil && !local.IsLocal(b)
 			inShelf := a.detailInShelf.Peek()
 			if online {
-				m.Item("整书换源").OnClick(func() {
+				m.Item(locales.DetailMenuSwitchSource()).OnClick(func() {
 					a.openSourceSwitch()
 				})
 			}
 			if online && inShelf {
-				m.Item("离线缓存").OnClick(func() {
+				m.Item(locales.DetailMenuOfflineCache()).OnClick(func() {
 					a.cacheDetailBook()
 				})
 			}
 			if inShelf {
-				m.Item("设置分组").OnClick(func() {
+				m.Item(locales.DetailMenuSetGroups()).OnClick(func() {
 					a.openBookGroupPicker(a.detailBook.Peek())
 				})
 			}
 			if a.detailSource.Peek() != nil {
-				m.Item("登录书源").OnClick(func() {
+				m.Item(locales.DetailMenuLoginSource()).OnClick(func() {
 					a.loginDetailSource()
 				})
 			}
 			if inShelf {
 				m.Separator()
-				m.Item("移出书架").Danger().OnClick(func() {
+				m.Item(locales.DetailMenuRemoveShelf()).Danger().OnClick(func() {
 					if cur := a.detailBook.Peek(); cur != nil {
 						a.askDetailRemoveFromShelf(cur)
 					}
@@ -474,8 +475,8 @@ func (a *App) detailLoadingView() {
 		s.Gap(12),
 		s.Padding(24, 16),
 	).Children(func() {
-		myui.Spinner().Label("正在加载目录与简介")
-		myui.Text("正在加载目录与简介...").Style(
+		myui.Spinner().Label(locales.DetailLoading())
+		myui.Text(locales.DetailLoadingEllipsis()).Style(
 			s.FontSize(13),
 			s.TextColor(s.Palette.TextMuted),
 			s.TextAlign(s.Center),
@@ -499,9 +500,9 @@ func (a *App) detailErrorBanner() {
 				s.TextColor(s.Palette.Danger),
 			)
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
-				kit.Button("重试", kit.Outline, kit.SM, func() { a.refreshDetail() })
+				kit.Button(locales.DetailRetry(), kit.Outline, kit.SM, func() { a.refreshDetail() })
 				myui.Show(func() bool { return a.detailCertErr.Get() }, func() {
-					kit.Button("信任此书源证书并重试", kit.Primary, kit.SM, func() {
+					kit.Button(locales.DetailTrustCertRetry(), kit.Primary, kit.SM, func() {
 						a.trustDetailCertAndRetry()
 					})
 				})
@@ -513,9 +514,9 @@ func (a *App) detailErrorBanner() {
 func (a *App) detailShelfButton(variant kit.ButtonVariant) myui.Element {
 	label := func() string {
 		if a.detailInShelf.Get() {
-			return "移出书架"
+			return locales.DetailRemoveShelf()
 		}
-		return "加入书架"
+		return locales.DetailAddShelf()
 	}
 	return kit.PlainButton(label).OnClick(func() {
 		a.toggleDetailShelf()
@@ -525,9 +526,9 @@ func (a *App) detailShelfButton(variant kit.ButtonVariant) myui.Element {
 func (a *App) detailReadButton() myui.Element {
 	label := func() string {
 		if b := a.detailBook.Get(); b != nil && detailStarted(b) {
-			return "继续阅读"
+			return locales.DetailContinueReading()
 		}
-		return "开始阅读"
+		return locales.DetailStartReading()
 	}
 	disabled := func() bool {
 		return len(a.detailChapters.Get()) == 0
@@ -557,9 +558,9 @@ func (a *App) detailHeroCard(showActions bool) {
 					}).Label(func() string {
 						cur := a.detailBook.Get()
 						if cur == nil {
-							return "详情标题:"
+							return locales.DetailTitleA11yPrefix()
 						}
-						return "详情标题:" + cur.Name
+						return locales.DetailTitleA11y(cur.Name)
 					}).Style(
 						s.FontSize(20),
 						s.FontWeight(s.Bold),
@@ -578,15 +579,15 @@ func (a *App) detailHeroCard(showActions bool) {
 						chs := a.detailChapters.Get()
 						cur := a.detailBook.Get()
 						if len(chs) > 0 {
-							return "最新：" + detailDisplayTitle(a.detailTitles.Get(), chs[len(chs)-1])
+							return locales.DetailLatest(detailDisplayTitle(a.detailTitles.Get(), chs[len(chs)-1]))
 						}
 						if cur != nil && cur.LatestChapterTitle != "" {
-							return "最新：" + cur.LatestChapterTitle
+							return locales.DetailLatest(cur.LatestChapterTitle)
 						}
 						if a.detailBusy.Get() && len(chs) == 0 {
-							return "正在加载目录与简介..."
+							return locales.DetailLoadingEllipsis()
 						}
-						return "暂无目录信息"
+						return locales.DetailNoTocInfo()
 					}).Style(
 						s.FontSize(13),
 						s.TextColor(s.Palette.Accent),
@@ -615,18 +616,18 @@ func (a *App) detailBadges() {
 			}, kit.Neutral)
 		})
 		myui.Show(a.detailInShelf, func() {
-			kit.Badge("已在书架", kit.Success)
+			kit.Badge(locales.DetailInShelf(), kit.Success)
 		}, func() {
-			kit.Badge("未加入书架", kit.Neutral)
+			kit.Badge(locales.DetailNotInShelf(), kit.Neutral)
 		})
 		myui.Show(func() bool { return len(a.detailChapters.Get()) > 0 }, func() {
 			kit.Badge(func() string {
-				return fmt.Sprintf("共 %d 章", len(a.detailChapters.Get()))
+				return locales.DetailChapterCount(len(a.detailChapters.Get()))
 			}, kit.Accent)
 		})
 		myui.Show(func() bool { return a.detailReadTime.Get() > 0 }, func() {
 			kit.Badge(func() string {
-				return "已读 " + formatReadDuration(a.detailReadTime.Get())
+				return locales.DetailReadDuration(formatReadDuration(a.detailReadTime.Get()))
 			}, kit.Accent)
 		})
 		myui.Show(a.detailInShelf, func() {
@@ -644,7 +645,7 @@ func (a *App) detailBadges() {
 				}
 				myui.Row().Style(s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
 					if len(assigned) == 0 {
-						kit.Badge("未分组", kit.Neutral)
+						kit.Badge(locales.DetailUngrouped(), kit.Neutral)
 						return
 					}
 					for _, g := range assigned {
@@ -659,12 +660,12 @@ func (a *App) detailBadges() {
 func (a *App) detailIntroCard() {
 	kit.Card(false, func() {
 		myui.Column().Style(s.Width(s.Fill), s.Padding(14), s.Gap(8)).Children(func() {
-			myui.Text("简介").Style(s.FontSize(15), s.FontWeight(s.Semibold))
+			myui.Text(locales.DetailSummary()).Style(s.FontSize(15), s.FontWeight(s.Semibold))
 			myui.Text(func() string {
 				if b := a.detailBook.Get(); b != nil && strings.TrimSpace(b.Intro) != "" {
 					return strings.TrimSpace(b.Intro)
 				}
-				return "暂无简介"
+				return locales.DetailNoSummary()
 			}).Style(
 				s.FontSize(14),
 				s.LineHeight(1.65),
@@ -683,7 +684,7 @@ func (a *App) detailDirectoryPreviewCard() {
 	kit.Card(false, func() {
 		myui.Column().Style(s.Width(s.Fill), s.Padding(14), s.Gap(8)).Children(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				myui.Text("目录").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1))
+				myui.Text(locales.DetailTocTitle()).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1))
 			})
 			myui.Show(func() bool { return detailStarted(a.detailBook.Get()) }, func() {
 				myui.Text(func() string {
@@ -698,16 +699,16 @@ func (a *App) detailDirectoryPreviewCard() {
 						title = detailDisplayTitle(a.detailTitles.Get(), chs[idx])
 					}
 					if title == "" {
-						return fmt.Sprintf("当前读到：第 %d 章", idx+1)
+						return locales.DetailCurrentChapter(idx + 1)
 					}
-					return fmt.Sprintf("当前读到：第 %d 章 · %s", idx+1, title)
+					return locales.DetailCurrentChapterWithTitle(idx+1, title)
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent), s.SingleLine(true))
 			})
 			myui.Show(func() bool { return len(a.detailChapters.Get()) > 0 }, func() {
 				myui.Dynamic(func() {
 					n := len(a.detailChapters.Get())
-					label := fmt.Sprintf("查看完整目录 (%d 章)", n)
-					kit.ListRowLabeled(kit.List(), label, "全部章节与目录规则", nil, label, func() {
+					label := locales.DetailViewFullToc(n)
+					kit.ListRowLabeled(kit.List(), label, locales.DetailAllChaptersSubtitle(), nil, label, func() {
 						a.detailShowTOC.Set(true)
 					})
 				})
@@ -715,7 +716,7 @@ func (a *App) detailDirectoryPreviewCard() {
 			myui.Show(func() bool {
 				return len(a.detailChapters.Get()) == 0 && !a.detailBusy.Get()
 			}, func() {
-				myui.Text("暂无目录信息，可尝试刷新详情。").Style(
+				myui.Text(locales.DetailEmptyToc()).Style(
 					s.FontSize(13),
 					s.TextColor(s.Palette.TextMuted),
 				)
@@ -874,7 +875,7 @@ func (a *App) detailDirectoryPanel() {
 				s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				myui.Text(func() string {
-					return fmt.Sprintf("目录 (%d 章)", len(a.detailChapters.Get()))
+					return locales.DetailWideTocTitle(len(a.detailChapters.Get()))
 				}).Style(
 					s.FontSize(16),
 					s.FontWeight(s.Semibold),
@@ -884,14 +885,14 @@ func (a *App) detailDirectoryPanel() {
 				)
 				kit.PlainButton(func() string {
 					if reversed.Get() {
-						return "正序"
+						return locales.DetailAscending()
 					}
-					return "倒序"
+					return locales.DetailDescending()
 				}).OnClick(func() {
 					reversed.Update(func(v bool) bool { return !v })
 				}).Style(kit.ButtonStyle(kit.Ghost, kit.SM))
 				kit.PlainButton(func() string {
-					return fmt.Sprintf("查看完整目录 (%d 章)", len(a.detailChapters.Get()))
+					return locales.DetailViewFullToc(len(a.detailChapters.Get()))
 				}).Disabled(func() bool {
 					return len(a.detailChapters.Get()) == 0
 				}).OnClick(func() {
@@ -909,11 +910,11 @@ func (a *App) detailDirectoryPanel() {
 			).Children(func() {
 				myui.TextInput(filter).
 					Search().
-					Placeholder("搜索章节标题").
-					Label("搜索章节").
+					Placeholder(locales.DetailSearchPlaceholder()).
+					Label(locales.DetailSearchLabel()).
 					Style(s.Grow(1), s.MinWidth(0))
 				myui.Show(func() bool { return strings.TrimSpace(filter.Get()) != "" }, func() {
-					smallIconButton(kit.X(), "清除章节搜索", func() {
+					smallIconButton(kit.X(), locales.DetailClearSearch(), func() {
 						filter.Set("")
 					})
 				})
@@ -934,15 +935,15 @@ func (a *App) detailDirectoryPanel() {
 					).Children(func() {
 						myui.Text(func() string {
 							if len(a.detailChapters.Get()) == 0 {
-								return "暂无目录信息"
+								return locales.DetailNoTocInfo()
 							}
-							return "没有匹配的章节"
+							return locales.DetailNoMatchingChapters()
 						}).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextAlign(s.Center))
 						myui.Text(func() string {
 							if len(a.detailChapters.Get()) == 0 {
-								return "可尝试刷新详情，或检查书源与目录规则。"
+								return locales.DetailRefreshOrCheckRules()
 							}
-							return "换一个关键词，或清除搜索后查看全部章节。"
+							return locales.DetailTryAnotherKeyword()
 						}).Style(
 							s.FontSize(13),
 							s.TextColor(s.Palette.TextMuted),
@@ -955,7 +956,7 @@ func (a *App) detailDirectoryPanel() {
 					}, func(entry detailTOCEntry, _ myui.ListRow) {
 						item := entry.chapter
 						displayTitle := entry.title
-						myui.Row().Label("章节:"+displayTitle).OnClick(func() {
+						myui.Row().Label(locales.DetailChapterA11y(displayTitle)).OnClick(func() {
 							cur := a.detailBook.Peek()
 							if cur != nil {
 								a.openReader(cur, a.detailChapters.Peek(), item.Index, 0, a.detailInShelf.Peek())

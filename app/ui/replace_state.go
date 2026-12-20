@@ -11,6 +11,7 @@ import (
 
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 const (
@@ -109,7 +110,7 @@ func (a *App) reloadReplaceRules() {
 	}
 	list, err := a.cfg.Store.ReplaceRules()
 	if err != nil {
-		msg := "读取替换规则失败：" + err.Error()
+		msg := locales.ReplaceLoadError(err.Error())
 		a.replace.status.Set(msg)
 		a.Toast(msg, true)
 		return
@@ -190,7 +191,7 @@ func (a *App) mutateReplaceRules(op func(*store.Store) error, after func(error))
 	st := a.cfg.Store
 	if st == nil {
 		if after != nil {
-			after(fmt.Errorf("数据库未初始化"))
+			after(fmt.Errorf("%s", locales.ReplaceErrNoDB()))
 		}
 		return
 	}
@@ -292,7 +293,7 @@ func (a *App) deleteReplaceRules() {
 	}, func(err error) {
 		a.replace.deleteBusy.Set(false)
 		if err != nil {
-			msg := "删除替换规则失败：" + err.Error()
+			msg := locales.ReplaceDeleteError(err.Error())
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -300,7 +301,7 @@ func (a *App) deleteReplaceRules() {
 		a.replace.clearSelection(ids...)
 		a.replace.deleteOpen.Set(false)
 		a.replace.deleteIDs = nil
-		msg := fmt.Sprintf("已删除 %d 条替换规则", len(ids))
+		msg := locales.ReplaceDeletedMany(len(ids))
 		a.replace.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -314,16 +315,16 @@ func (a *App) setReplaceRulesEnabled(ids []int64, on bool) {
 		return st.SetReplaceRulesEnabled(ids, on)
 	}, func(err error) {
 		if err != nil {
-			msg := "保存替换规则状态失败：" + err.Error()
+			msg := locales.ReplaceStatusSaveError(err.Error())
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 			return
 		}
-		action := "停用"
 		if on {
-			action = "启用"
+			a.replace.status.Set(locales.ReplaceEnabledMany(len(ids)))
+		} else {
+			a.replace.status.Set(locales.ReplaceDisabledMany(len(ids)))
 		}
-		a.replace.status.Set(fmt.Sprintf("已%s %d 条替换规则", action, len(ids)))
 	})
 }
 
@@ -360,7 +361,7 @@ func (a *App) moveReplaceRule(id int64, how string) {
 		return st.ReorderReplaceRules(ids)
 	}, func(err error) {
 		if err != nil {
-			msg := "调整替换规则顺序失败：" + err.Error()
+			msg := locales.ReplaceMoveError(err.Error())
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 		}
@@ -392,13 +393,13 @@ func (a *App) applyReplaceRuleGroup() {
 	}, func(err error) {
 		a.replace.groupBusy.Set(false)
 		if err != nil {
-			msg := "设置替换规则分组失败：" + err.Error()
+			msg := locales.ReplaceGroupError(err.Error())
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 			return
 		}
 		a.replace.groupOpen.Set(false)
-		msg := fmt.Sprintf("已更新 %d 条替换规则的分组", len(updated))
+		msg := locales.ReplaceGroupUpdated(len(updated))
 		a.replace.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -406,19 +407,19 @@ func (a *App) applyReplaceRuleGroup() {
 
 func (a *App) exportReplaceRules(rules []*model.ReplaceRule) {
 	if len(rules) == 0 {
-		a.Toast("请先选择要导出的替换规则", true)
+		a.Toast(locales.ReplaceExportEmpty(), true)
 		return
 	}
 	raw := model.ReplaceRulesJSON(rules)
 	go func() {
 		path, err := a.cfg.SaveFile("exportReplaceRule.json", []byte(raw))
 		a.post(func() {
-			msg := fmt.Sprintf("已导出 %d 条替换规则", len(rules))
+			msg := locales.ReplaceExported(len(rules))
 			switch {
 			case err != nil:
-				msg = "导出替换规则失败：" + err.Error()
+				msg = locales.ReplaceExportError(err.Error())
 			case path == "":
-				a.replace.status.Set("已取消导出")
+				a.replace.status.Set(locales.ReplaceExportCanceled())
 				return
 			}
 			a.replace.status.Set(msg)
@@ -432,7 +433,7 @@ func (a *App) copyReplaceRules(rules []*model.ReplaceRule) {
 		return
 	}
 	a.cfg.Clipboard(model.ReplaceRulesJSON(rules))
-	msg := fmt.Sprintf("已复制 %d 条替换规则的 JSON", len(rules))
+	msg := locales.ReplaceCopiedJSON(len(rules))
 	a.replace.status.Set(msg)
 	a.Toast(msg, false)
 }

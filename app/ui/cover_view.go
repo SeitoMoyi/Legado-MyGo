@@ -10,6 +10,7 @@ import (
 	"legado-mygo/app/ui/kit"
 
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 const (
@@ -41,11 +42,11 @@ func (a *App) dynamicCoverView(book func() *model.Book, width, height float32, m
 func (a *App) coverCell(b *model.Book, width, height float32, maxSide int) myui.Element {
 	name := strings.TrimSpace(b.Name)
 	if name == "" {
-		name = "未命名"
+		name = locales.CoverUntitled()
 	}
 	author := strings.TrimSpace(b.Author)
 	if author == "" {
-		author = "未知作者"
+		author = locales.CoverUnknownAuthor()
 	}
 
 	source := myui.NewSignal[myui.ImageSource](nil).OwnedWrite()
@@ -57,7 +58,7 @@ func (a *App) coverCell(b *model.Book, width, height float32, maxSide int) myui.
 		myui.OnCleanup(stop)
 	}
 
-	return myui.Box().Role(myui.RoleImage).Label("封面:"+name).Style(
+	return myui.Box().Role(myui.RoleImage).Label(locales.CoverA11y(name)).Style(
 		s.Width(width),
 		s.Height(height),
 		s.NoShrink(true),

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,6 +17,7 @@ import (
 	"legado-mygo/core/backup"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 const sourceSortSetting = backup.SettingSourceSort
@@ -100,19 +100,19 @@ func validSourceSort(by string) bool {
 func sourceSortLabel(by string) string {
 	switch by {
 	case "manual":
-		return "手动"
+		return locales.SourceSortManual()
 	case "weight":
-		return "权重"
+		return locales.SourceSortWeight()
 	case "name":
-		return "名称"
+		return locales.SourceSortName()
 	case "url":
-		return "地址"
+		return locales.SourceSortURL()
 	case "update":
-		return "更新时间"
+		return locales.SourceSortUpdate()
 	case "respond":
-		return "响应时间"
+		return locales.SourceSortRespond()
 	case "enabled":
-		return "是否启用"
+		return locales.SourceSortEnabled()
 	default:
 		return by
 	}
@@ -121,22 +121,22 @@ func sourceSortLabel(by string) string {
 func sourceQuickLabel(value string) string {
 	switch value {
 	case "all":
-		return "全部"
+		return locales.SourceFilterAll()
 	case "enabled":
-		return "已启用"
+		return locales.SourceFilterEnabled()
 	case "disabled":
-		return "已停用"
+		return locales.SourceFilterDisabled()
 	case "login":
-		return "需登录"
+		return locales.SourceFilterLogin()
 	case "no_group":
-		return "未分组"
+		return locales.SourceFilterNoGroup()
 	case "enabled_explore":
-		return "已启用发现"
+		return locales.SourceFilterExploreEnabled()
 	case "disabled_explore":
-		return "已停用发现"
+		return locales.SourceFilterExploreDisabled()
 	}
 	if group, ok := strings.CutPrefix(value, "group:"); ok {
-		return "分组：" + group
+		return locales.SourceFilterGroupPrefix() + group
 	}
 	return value
 }
@@ -296,7 +296,7 @@ func (a *App) saveSourceSort() {
 	pref := sourceSortPref{By: a.sourceManage.sortBy.Peek(), Asc: a.sourceManage.sortAsc.Peek()}
 	raw, _ := json.Marshal(pref)
 	if err := a.cfg.Store.SetSetting(sourceSortSetting, string(raw)); err != nil {
-		a.Toast("保存排序设置失败："+err.Error(), true)
+		a.Toast(locales.SourceSaveSortFailedPrefix()+err.Error(), true)
 	}
 }
 
@@ -314,7 +314,7 @@ func (a *App) runSourceUpdate(success string, write func() error, after func()) 
 		a.post(func() {
 			a.sourceManage.busy.Set(false)
 			if err != nil {
-				msg := "书源操作失败：" + err.Error()
+				msg := locales.SourceActionFailedPrefix() + err.Error()
 				a.sourcesStatus.Set(msg)
 				a.Toast(msg, true)
 				return
@@ -334,7 +334,7 @@ func (a *App) runSourceUpdate(success string, write func() error, after func()) 
 func (a *App) requireSelection() []string {
 	urls := a.selectedVisibleURLs()
 	if len(urls) == 0 {
-		a.Toast("请先选择当前列表中的书源", false)
+		a.Toast(locales.SourceSelectInListFirst(), false)
 	}
 	return urls
 }
@@ -344,9 +344,9 @@ func (a *App) batchSetEnabled(on bool) {
 	if len(urls) == 0 {
 		return
 	}
-	status := "已停用所选书源"
+	status := locales.SourceBatchDisabledDone()
 	if on {
-		status = "已启用所选书源"
+		status = locales.SourceBatchEnabledDone()
 	}
 	a.runSourceUpdate(status, func() error { return a.cfg.Store.SetSourcesEnabled(urls, on) }, nil)
 }
@@ -356,9 +356,9 @@ func (a *App) batchSetExplore(on bool) {
 	if len(urls) == 0 {
 		return
 	}
-	status := "已停用所选书源的发现"
+	status := locales.SourceBatchExploreDisabledDone()
 	if on {
-		status = "已启用所选书源的发现"
+		status = locales.SourceBatchExploreEnabledDone()
 	}
 	a.runSourceUpdate(status, func() error { return a.cfg.Store.SetSourcesExploreEnabled(urls, on) }, nil)
 }
@@ -368,9 +368,9 @@ func (a *App) batchMove(toTop bool) {
 	if len(urls) == 0 {
 		return
 	}
-	status := "已把所选书源移到底部"
+	status := locales.SourceBatchMovedBottom()
 	if toTop {
-		status = "已把所选书源移到顶部"
+		status = locales.SourceBatchMovedTop()
 	}
 	a.runSourceUpdate(status, func() error { return a.cfg.Store.MoveSources(urls, toTop) }, nil)
 }
@@ -386,7 +386,7 @@ func (a *App) batchDelete() {
 			loggedOut = append(loggedOut, src)
 		}
 	}
-	a.runSourceUpdate("已删除所选书源", func() error { return a.cfg.Store.DeleteSources(urls) }, func() {
+	a.runSourceUpdate(locales.SourceBatchDeleted(), func() error { return a.cfg.Store.DeleteSources(urls) }, func() {
 		a.sourceManage.deleteOpen.Set(false)
 		a.sourceManage.selection.Clear()
 		a.sourceManage.selectMode.Set(false)
@@ -412,14 +412,14 @@ func exportSourcesJSON(list []*model.BookSource) string {
 func (a *App) copySelectedSources() {
 	list := a.selectedVisibleSources()
 	if len(list) == 0 {
-		a.Toast("请先选择当前列表中的书源", false)
+		a.Toast(locales.SourceSelectInListFirst(), false)
 		return
 	}
 	raw := exportSourcesJSON(list)
 	if a.cfg.Clipboard != nil {
 		a.cfg.Clipboard(raw)
 	}
-	msg := fmt.Sprintf("已复制 %d 个书源的 JSON", len(list))
+	msg := locales.SourceCopiedJSON(len(list))
 	a.sourcesStatus.Set(msg)
 	a.Toast(msg, false)
 }
@@ -427,24 +427,24 @@ func (a *App) copySelectedSources() {
 func (a *App) saveSelectedSources() {
 	list := a.selectedVisibleSources()
 	if len(list) == 0 {
-		a.Toast("请先选择当前列表中的书源", false)
+		a.Toast(locales.SourceSelectInListFirst(), false)
 		return
 	}
 	raw := exportSourcesJSON(list)
 	go func() {
 		path, err := a.cfg.SaveFile("bookSource.json", []byte(raw))
 		if err == nil && path == "" {
-			a.post(func() { a.sourcesStatus.Set("已取消导出") })
+			a.post(func() { a.sourcesStatus.Set(locales.SourceExportCanceled()) })
 			return
 		}
 		a.post(func() {
 			if err != nil {
-				msg := "导出书源失败：" + err.Error()
+				msg := locales.SourceExportFailedPrefix() + err.Error()
 				a.sourcesStatus.Set(msg)
 				a.Toast(msg, true)
 				return
 			}
-			msg := fmt.Sprintf("已导出 %d 个书源", len(list))
+			msg := locales.SourceExportedCount(len(list))
 			a.sourcesStatus.Set(msg)
 			a.Toast(msg, false)
 		})
@@ -486,7 +486,7 @@ func (a *App) leaveSelectionMode() {
 
 func (a *App) openSelectionAddGroup() {
 	if len(a.selectedVisibleURLs()) == 0 {
-		a.Toast("请先选择当前列表中的书源", false)
+		a.Toast(locales.SourceSelectInListFirst(), false)
 		return
 	}
 	a.sourceManage.addGroupText.Set("")
@@ -495,7 +495,7 @@ func (a *App) openSelectionAddGroup() {
 
 func (a *App) openSelectionRemoveGroup() {
 	if len(a.selectedVisibleURLs()) == 0 {
-		a.Toast("请先选择当前列表中的书源", false)
+		a.Toast(locales.SourceSelectInListFirst(), false)
 		return
 	}
 	a.sourceManage.removeOpen.Set(true)
@@ -506,11 +506,11 @@ func (a *App) addGroupsToSelected(raw string) {
 	groups := model.SplitSourceGroups(raw)
 	if len(urls) == 0 || len(groups) == 0 {
 		if len(groups) == 0 {
-			a.Toast("请输入分组名称", false)
+			a.Toast(locales.SourceEnterGroupName(), false)
 		}
 		return
 	}
-	a.runSourceUpdate("已加入分组", func() error { return a.cfg.Store.AddSourceGroups(urls, groups) }, func() {
+	a.runSourceUpdate(locales.SourceGroupAdded(), func() error { return a.cfg.Store.AddSourceGroups(urls, groups) }, func() {
 		a.sourceManage.addGroupOpen.Set(false)
 	})
 }
@@ -520,7 +520,7 @@ func (a *App) removeGroupFromSelected(group string) {
 	if len(urls) == 0 {
 		return
 	}
-	a.runSourceUpdate("已移出分组："+group, func() error { return a.cfg.Store.RemoveSourceGroups(urls, []string{group}) }, func() {
+	a.runSourceUpdate(locales.SourceGroupRemovedPrefix()+group, func() error { return a.cfg.Store.RemoveSourceGroups(urls, []string{group}) }, func() {
 		a.sourceManage.removeOpen.Set(false)
 	})
 }
@@ -550,14 +550,14 @@ func (a *App) confirmGroupRename() {
 	oldName := a.sourceManage.groupTarget.Peek()
 	newName := strings.TrimSpace(a.sourceManage.groupInput.Peek())
 	if newName == "" {
-		a.sourceManage.groupErr.Set("分组名称不能为空")
+		a.sourceManage.groupErr.Set(locales.SourceGroupNameEmpty())
 		return
 	}
 	if strings.ContainsAny(newName, ",;，；") {
-		a.sourceManage.groupErr.Set("分组名称不能包含逗号或分号")
+		a.sourceManage.groupErr.Set(locales.SourceGroupNameInvalid())
 		return
 	}
-	a.runSourceUpdate("已重命名分组", func() error { return a.cfg.Store.RenameSourceGroup(oldName, newName) }, func() {
+	a.runSourceUpdate(locales.SourceGroupRenamed(), func() error { return a.cfg.Store.RenameSourceGroup(oldName, newName) }, func() {
 		a.sourceManage.groupAction.Set("")
 		a.sourceManage.groupTarget.Set("")
 		a.sourceManage.groupInput.Set("")
@@ -566,7 +566,7 @@ func (a *App) confirmGroupRename() {
 
 func (a *App) confirmGroupDelete() {
 	group := a.sourceManage.groupTarget.Peek()
-	a.runSourceUpdate("已删除分组："+group, func() error { return a.cfg.Store.DeleteSourceGroup(group) }, func() {
+	a.runSourceUpdate(locales.SourceGroupDeletedPrefix()+group, func() error { return a.cfg.Store.DeleteSourceGroup(group) }, func() {
 		a.sourceManage.groupAction.Set("")
 		a.sourceManage.groupTarget.Set("")
 	})
@@ -630,7 +630,7 @@ func (a *App) moveSourceInView(url string, delta int, top, bottom bool) {
 	if !a.sourceManage.sortAsc.Peek() {
 		slices.Reverse(order)
 	}
-	a.runSourceUpdate("已调整书源顺序", func() error { return a.cfg.Store.ReorderSources(order) }, nil)
+	a.runSourceUpdate(locales.SourceOrderAdjusted(), func() error { return a.cfg.Store.ReorderSources(order) }, nil)
 }
 
 func (a *App) sourceQuickOptions() []string {
@@ -656,9 +656,9 @@ func (a *App) sourceFilterSummary() string {
 	by := m.sortBy.Get()
 	asc := m.sortAsc.Get()
 	if by != "manual" || !asc {
-		dir := "升序"
+		dir := locales.SourceSortAscending()
 		if !asc {
-			dir = "降序"
+			dir = locales.SourceSortDescending()
 		}
 		parts = append(parts, sourceSortLabel(by)+" "+dir)
 	}
@@ -683,9 +683,9 @@ func (a *App) setSourceExploreEnabled(src *model.BookSource, on bool) {
 	if src == nil || a.cfg.Store == nil {
 		return
 	}
-	status := "已停用发现：" + src.Name
+	status := locales.SourceExploreDisabledPrefix() + src.Name
 	if on {
-		status = "已启用发现：" + src.Name
+		status = locales.SourceExploreEnabledPrefix() + src.Name
 	}
 	a.runSourceUpdate(status, func() error {
 		return a.cfg.Store.SetSourceExploreEnabled(src.URL, on)
@@ -700,7 +700,7 @@ func (a *App) exportSingleSource(src *model.BookSource) {
 	if a.cfg.Clipboard != nil {
 		a.cfg.Clipboard(raw)
 	}
-	msg := "已复制书源 JSON：" + src.Name
+	msg := locales.SourceSourceJSONCopiedPrefix() + src.Name
 	a.sourcesStatus.Set(msg)
 	a.Toast(msg, false)
 }
@@ -719,14 +719,14 @@ func (a *App) allSourcesSnapshot() []*model.BookSource {
 func (a *App) copyAllSources() {
 	list := a.allSourcesSnapshot()
 	if len(list) == 0 {
-		a.Toast("还没有可导出的书源", false)
+		a.Toast(locales.SourceNothingToExport(), false)
 		return
 	}
 	raw := exportSourcesJSON(list)
 	if a.cfg.Clipboard != nil {
 		a.cfg.Clipboard(raw)
 	}
-	msg := fmt.Sprintf("已复制 %d 个书源的 JSON", len(list))
+	msg := locales.SourceCopiedJSON(len(list))
 	a.sourcesStatus.Set(msg)
 	a.Toast(msg, false)
 }
@@ -734,24 +734,24 @@ func (a *App) copyAllSources() {
 func (a *App) saveAllSources() {
 	list := a.allSourcesSnapshot()
 	if len(list) == 0 {
-		a.Toast("还没有可导出的书源", false)
+		a.Toast(locales.SourceNothingToExport(), false)
 		return
 	}
 	raw := exportSourcesJSON(list)
 	go func() {
 		path, err := a.cfg.SaveFile("bookSource.json", []byte(raw))
 		if err == nil && path == "" {
-			a.post(func() { a.sourcesStatus.Set("已取消导出") })
+			a.post(func() { a.sourcesStatus.Set(locales.SourceExportCanceled()) })
 			return
 		}
 		a.post(func() {
 			if err != nil {
-				msg := "导出书源失败：" + err.Error()
+				msg := locales.SourceExportFailedPrefix() + err.Error()
 				a.sourcesStatus.Set(msg)
 				a.Toast(msg, true)
 				return
 			}
-			msg := fmt.Sprintf("已导出 %d 个书源", len(list))
+			msg := locales.SourceExportedCount(len(list))
 			a.sourcesStatus.Set(msg)
 			a.Toast(msg, false)
 		})
@@ -777,7 +777,7 @@ func (a *App) confirmDeleteSource() {
 		return
 	}
 	loggedIn := a.cfg.Engine != nil && a.cfg.Engine.LoginSaved(src)
-	a.runSourceUpdate("已删除书源："+src.Name, func() error {
+	a.runSourceUpdate(locales.SourceDeletedPrefix()+src.Name, func() error {
 		return a.cfg.Store.DeleteSources([]string{src.URL})
 	}, func() {
 		m.selection.Delete(src.URL)
@@ -810,11 +810,11 @@ func (a *App) sourceManageDialogs() {
 	m := a.sourceManage
 	groups := myui.NewMemoFunc(func() []string { return sortedSourceGroups(a.sources.Get()) }, nil)
 	keyboardDialog(m.groupsOpen, func(panel myui.Element) {
-		panel.Label("分组管理").Style(s.Width(560), s.MaxWidth(s.Percent(92)), s.MaxHeight(s.Percent(88)), s.Gap(12))
-		myui.Text("分组管理").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.SourceGroupsTitle()).Style(s.Width(560), s.MaxWidth(s.Percent(92)), s.MaxHeight(s.Percent(88)), s.Gap(12))
+		myui.Text(locales.SourceGroupsTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Show(func() bool { return m.groupAction.Get() == "" }, func() {
 			myui.Show(func() bool { return len(groups.Get()) == 0 }, func() {
-				myui.Text("还没有分组").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				myui.Text(locales.SourceNoGroups()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			})
 			myui.List(groups, func(group string) string { return group }, func(group string, _ myui.ListRow) {
 				count := 0
@@ -826,114 +826,114 @@ func (a *App) sourceManageDialogs() {
 				myui.Row().Style(s.Width(s.Fill), s.Padding(8, 4), s.Gap(8), s.Align(s.Center)).Children(func() {
 					myui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 						myui.Text(group).Style(s.FontSize(14), s.FontWeight(s.Semibold))
-						myui.Text(fmt.Sprintf("%d 个书源", count)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						myui.Text(locales.SourceGroupCount(count)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					})
-					kit.PlainButton("重命名").Label("重命名分组:" + group).OnClick(func() { a.startGroupRename(group) })
-					kit.PlainButton("删除").Label("删除分组:" + group).OnClick(func() { a.startGroupDelete(group) })
+					kit.PlainButton(locales.SourceRename()).Label(locales.SourceRenameGroupLabelPrefix() + group).OnClick(func() { a.startGroupRename(group) })
+					kit.PlainButton(locales.ActionDelete()).Label(locales.SourceDeleteGroupLabelPrefix() + group).OnClick(func() { a.startGroupDelete(group) })
 				})
 			}).Style(s.Width(s.Fill), s.MaxHeight(340))
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-				kit.PlainButton("关闭").OnClick(func() { m.groupsOpen.Set(false) })
+				kit.PlainButton(locales.SourceClose()).OnClick(func() { m.groupsOpen.Set(false) })
 			})
 		}, func() {
 			myui.Show(func() bool { return m.groupAction.Get() == "rename" }, func() {
-				myui.Text("重命名分组").Style(s.FontSize(15), s.FontWeight(s.Semibold))
+				myui.Text(locales.SourceRenameGroupTitle()).Style(s.FontSize(15), s.FontWeight(s.Semibold))
 				myui.Text(func() string { return m.groupTarget.Get() }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-				myui.TextInput(m.groupInput).Label("新分组名称").Style(s.Width(s.Fill))
+				myui.TextInput(m.groupInput).Label(locales.SourceNewGroupName()).Style(s.Width(s.Fill))
 				myui.Show(func() bool { return m.groupErr.Get() != "" }, func() {
 					myui.Text(m.groupErr).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
 				})
 				myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-					kit.PlainButton("取消").OnClick(func() { m.groupAction.Set("") })
-					kit.PlainPrimaryButton("保存").Disabled(m.busy).OnClick(func() { a.confirmGroupRename() })
+					kit.PlainButton(locales.KitCancel()).OnClick(func() { m.groupAction.Set("") })
+					kit.PlainPrimaryButton(locales.SourceSave()).Disabled(m.busy).OnClick(func() { a.confirmGroupRename() })
 				})
 			}, func() {
-				myui.Text("删除分组").Style(s.FontSize(15), s.FontWeight(s.Semibold))
+				myui.Text(locales.SourceDeleteGroupTitle()).Style(s.FontSize(15), s.FontWeight(s.Semibold))
 				myui.Text(func() string {
-					return fmt.Sprintf("删除分组“%s”只会从书源中移除该分组，不会删除书源。", m.groupTarget.Get())
+					return locales.SourceDeleteGroupDesc(m.groupTarget.Get())
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-					kit.PlainButton("取消").OnClick(func() { m.groupAction.Set("") })
-					kit.PlainPrimaryButton("确认删除").Disabled(m.busy).OnClick(func() { a.confirmGroupDelete() })
+					kit.PlainButton(locales.KitCancel()).OnClick(func() { m.groupAction.Set("") })
+					kit.PlainPrimaryButton(locales.SourceConfirmDelete()).Disabled(m.busy).OnClick(func() { a.confirmGroupDelete() })
 				})
 			})
 		})
 	})
 
 	keyboardDialog(m.addGroupOpen, func(panel myui.Element) {
-		panel.Label("加入分组").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("加入分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.SourceAddGroupTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.SourceAddGroupTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextInput(m.addGroupText).
-			Placeholder("分组名称，可用逗号或分号分隔").
-			Label("分组名称").
+			Placeholder(locales.SourceAddGroupPlaceholder()).
+			Label(locales.SourceGroupNameLabel()).
 			Style(s.Width(s.Fill))
 		existing := sortedSourceGroups(a.sources.Peek())
 		if len(existing) > 0 {
 			myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
 				for _, group := range existing {
 					g := group
-					kit.PlainButton("使用:" + g).Label("使用已有分组:" + g).OnClick(func() {
+					kit.PlainButton(locales.SourceUseGroupPrefix() + g).Label(locales.SourceUseExistingGroupLabelPrefix() + g).OnClick(func() {
 						m.addGroupText.Set(appendSourceGroupValue(m.addGroupText.Peek(), g))
 					})
 				}
 			})
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { m.addGroupOpen.Set(false) })
-			kit.PlainPrimaryButton("确认加入").Disabled(m.busy).OnClick(func() { a.addGroupsToSelected(m.addGroupText.Peek()) })
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { m.addGroupOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.SourceConfirmAddGroup()).Disabled(m.busy).OnClick(func() { a.addGroupsToSelected(m.addGroupText.Peek()) })
 		})
 	})
 
 	keyboardDialog(m.removeOpen, func(panel myui.Element) {
-		panel.Label("移出分组").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("移出分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text("选择要从所选书源中移除的分组。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		panel.Label(locales.SourceRemoveGroupTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.SourceRemoveGroupTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.SourceRemoveGroupDesc()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		myui.Show(func() bool { return len(groups.Get()) == 0 }, func() {
-			myui.Text("还没有分组").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.SourceNoGroups()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.List(groups, func(group string) string { return group }, func(group string, _ myui.ListRow) {
-			kit.PlainButton(group).Label("移出分组:" + group).Disabled(m.busy).OnClick(func() { a.removeGroupFromSelected(group) })
+			kit.PlainButton(group).Label(locales.SourceRemoveGroupLabelPrefix() + group).Disabled(m.busy).OnClick(func() { a.removeGroupFromSelected(group) })
 		}).Style(s.Width(s.Fill), s.MaxHeight(340))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			kit.PlainButton("关闭").OnClick(func() { m.removeOpen.Set(false) })
+			kit.PlainButton(locales.SourceClose()).OnClick(func() { m.removeOpen.Set(false) })
 		})
 	})
 
 	keyboardDialog(m.sortFilterOpen, func(panel myui.Element) {
-		panel.Label("排序与筛选").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("排序与筛选").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.SourceSortFilterTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.SourceSortFilterTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.SelectNamed(m.sortBy, []string{"manual", "weight", "name", "url", "update", "respond", "enabled"}, sourceSortLabel).
-			Label("排序字段").
+			Label(locales.SourceSortFieldLabel()).
 			Style(s.Width(s.Fill))
-		myui.Text("排序方向").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-		kit.Segmented([]string{"升序", "降序"}, func() int {
+		myui.Text(locales.SourceSortDirectionLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		kit.Segmented([]string{locales.SourceSortAscending(), locales.SourceSortDescending()}, func() int {
 			if m.sortAsc.Get() {
 				return 0
 			}
 			return 1
 		}, func(i int) { m.sortAsc.Set(i == 0) })
 		myui.SelectNamed(m.quick, func() []string { return a.sourceQuickOptions() }, sourceQuickLabel).
-			Label("筛选条件").
+			Label(locales.SourceQuickFilterLabel()).
 			Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.Button("重置", kit.Outline, kit.SM, func() { a.resetSourceSortFilter() })
-			kit.Button("关闭", kit.Primary, kit.SM, func() { m.sortFilterOpen.Set(false) })
+			kit.Button(locales.SourceReset(), kit.Outline, kit.SM, func() { a.resetSourceSortFilter() })
+			kit.Button(locales.SourceClose(), kit.Primary, kit.SM, func() { m.sortFilterOpen.Set(false) })
 		})
 	})
 
 	keyboardDialog(m.exportAllOpen, func(panel myui.Element) {
-		panel.Label("导出全部书源").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("导出全部书源").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.SourceExportAll()).Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.SourceExportAll()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
-			return fmt.Sprintf("将导出全部 %d 个书源，包含未启用和当前筛选之外的书源。", len(a.sources.Get()))
+			return locales.SourceExportAllDesc(len(a.sources.Get()))
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.Button("取消", kit.Outline, kit.SM, func() { m.exportAllOpen.Set(false) })
-			kit.Button("导出到剪贴板", kit.Outline, kit.SM, func() {
+			kit.Button(locales.KitCancel(), kit.Outline, kit.SM, func() { m.exportAllOpen.Set(false) })
+			kit.Button(locales.SourceExportClipboard(), kit.Outline, kit.SM, func() {
 				m.exportAllOpen.Set(false)
 				a.copyAllSources()
 			})
-			kit.Button("导出到文件", kit.Primary, kit.SM, func() {
+			kit.Button(locales.SourceExportFile(), kit.Primary, kit.SM, func() {
 				m.exportAllOpen.Set(false)
 				a.saveAllSources()
 			})
@@ -941,24 +941,24 @@ func (a *App) sourceManageDialogs() {
 	})
 
 	myui.Dynamic(func() {
-		desc := "确定删除这个书源吗？此操作无法撤销。"
+		desc := locales.SourceDeleteSourceConfirmDefault()
 		if src := m.deleteSourceTarget.Get(); src != nil {
-			desc = fmt.Sprintf("确定删除书源“%s”吗？此操作无法撤销。", src.Name)
+			desc = locales.SourceDeleteSourceConfirm(src.Name)
 		}
-		kit.AlertDialog(m.deleteSourceOpen, "删除书源", desc, "确认删除", true, func() {
+		kit.AlertDialog(m.deleteSourceOpen, locales.SourceDeleteTitle(), desc, locales.SourceConfirmDelete(), true, func() {
 			a.confirmDeleteSource()
 		})
 	})
 
 	keyboardDialog(m.deleteOpen, func(panel myui.Element) {
-		panel.Label("删除所选书源").Style(s.Width(480), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("删除所选书源").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.SourceDeleteSelectedTitle()).Style(s.Width(480), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.SourceDeleteSelectedTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
-			return fmt.Sprintf("确定删除当前选中的 %d 个书源吗？此操作无法撤销。", a.selectedVisibleCount())
+			return locales.SourceDeleteSelectedDesc(a.selectedVisibleCount())
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { m.deleteOpen.Set(false) })
-			kit.PlainPrimaryButton("确认删除").Disabled(m.busy).OnClick(func() { a.batchDelete() })
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { m.deleteOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.SourceConfirmDelete()).Disabled(m.busy).OnClick(func() { a.batchDelete() })
 		})
 	})
 }

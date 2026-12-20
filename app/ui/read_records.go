@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -17,6 +16,7 @@ import (
 
 	"legado-mygo/core/backup"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 const readRecordSortKey = backup.SettingReadRecordSort
@@ -128,7 +128,7 @@ func (a *App) reloadReadRecords() {
 			}
 			state.busy.Set(false)
 			if err != nil {
-				state.errMsg.Set("读取阅读记录失败：" + err.Error())
+				state.errMsg.Set(locales.RecordLoadFailed(err.Error()))
 				return
 			}
 			state.records.Set(filtered)
@@ -171,7 +171,7 @@ func (a *App) setReadRecordSort(mode int) {
 	}
 	if a.cfg.Store != nil {
 		if err := a.cfg.Store.SetSetting(readRecordSortKey, strconv.Itoa(mode)); err != nil {
-			a.Toast("保存阅读记录排序失败："+err.Error(), true)
+			a.Toast(locales.RecordSaveSortFailed(err.Error()), true)
 			return
 		}
 	}
@@ -183,11 +183,11 @@ func (a *App) setReadRecordEnabled(enabled bool) bool {
 		return false
 	}
 	if a.cfg.Store == nil {
-		a.Toast("数据库未就绪，无法修改阅读时长记录设置", true)
+		a.Toast(locales.RecordDbNotReady(), true)
 		return false
 	}
 	if err := a.cfg.Store.SetSetting(readRecordEnabledKey, strconv.FormatBool(enabled)); err != nil {
-		a.Toast("保存记录阅读时长设置失败："+err.Error(), true)
+		a.Toast(locales.RecordSaveEnabledFailed(err.Error()), true)
 		return false
 	}
 	a.readRecords.enabled.Set(enabled)
@@ -209,11 +209,11 @@ func (a *App) deleteReadRecord(bookName string) {
 		a.post(func() {
 			state.busy.Set(false)
 			if err != nil {
-				state.errMsg.Set("删除阅读记录失败：" + err.Error())
+				state.errMsg.Set(locales.RecordDeleteFailed(err.Error()))
 				a.Toast(state.errMsg.Peek(), true)
 				return
 			}
-			a.Toast("已删除阅读记录："+bookName, false)
+			a.Toast(locales.RecordDeleted(bookName), false)
 			a.reloadReadRecords()
 		})
 	}()
@@ -231,11 +231,11 @@ func (a *App) clearReadRecords() {
 		a.post(func() {
 			state.busy.Set(false)
 			if err != nil {
-				state.errMsg.Set("清空阅读记录失败：" + err.Error())
+				state.errMsg.Set(locales.RecordClearFailed(err.Error()))
 				a.Toast(state.errMsg.Peek(), true)
 				return
 			}
-			a.Toast("已清空全部阅读记录", false)
+			a.Toast(locales.RecordCleared(), false)
 			a.reloadReadRecords()
 		})
 	}()
@@ -250,9 +250,9 @@ func (a *App) openReadRecord(bookName string) {
 		a.post(func() {
 			if err != nil {
 				if a.readRecords != nil {
-					a.readRecords.errMsg.Set("查找书架书籍失败：" + err.Error())
+					a.readRecords.errMsg.Set(locales.RecordFindShelfBookFailed(err.Error()))
 				}
-				a.Toast("查找书架书籍失败："+err.Error(), true)
+				a.Toast(locales.RecordFindShelfBookFailed(err.Error()), true)
 				return
 			}
 			for _, book := range books {
@@ -285,9 +285,9 @@ func (a *App) readRecordsView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		subpageHeader("阅读记录", nil, "返回设置", func() { a.closeReadRecords() }, func() {
-			kit.Button("清空全部", kit.Ghost, kit.SM, func() { state.clearPrompt.Set(true) }).
-				Label("清空全部阅读记录").Disabled(func() bool {
+		subpageHeader(locales.RecordTitle(), nil, locales.RecordBack(), func() { a.closeReadRecords() }, func() {
+			kit.Button(locales.RecordClearAll(), kit.Ghost, kit.SM, func() { state.clearPrompt.Set(true) }).
+				Label(locales.RecordClearAllA11y()).Disabled(func() bool {
 				return state.total.Get() == 0 || state.busy.Get()
 			})
 		})
@@ -306,15 +306,15 @@ func (a *App) readRecordsView() {
 			).Children(func() {
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10), s.Align(s.Center)).Children(func() {
 					myui.Text(func() string {
-						return "总阅读时长：" + formatReadDuration(state.total.Get())
+						return locales.RecordTotalTime(formatReadDuration(state.total.Get()))
 					}).Style(s.FontSize(16), s.FontWeight(s.Semibold))
 					myui.Text(func() string {
-						return fmt.Sprintf("共 %d 本", state.bookCount.Get())
+						return locales.RecordBookCount(state.bookCount.Get())
 					}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				})
 
 				saved := state.enabled.Peek()
-				kit.Switch(state.enabled, "记录阅读时长")
+				kit.Switch(state.enabled, locales.RecordTrackEnabled())
 				myui.Watch(func() bool { return state.enabled.Get() }, func(enabled, _ bool) {
 					if enabled == saved {
 						return
@@ -326,16 +326,16 @@ func (a *App) readRecordsView() {
 					saved = enabled
 				})
 
-				myui.TextInput(state.query).Placeholder("按书名搜索").Label("搜索阅读记录").Style(kit.SearchField(), s.Width(s.Fill))
+				myui.TextInput(state.query).Placeholder(locales.RecordSearchPlaceholder()).Label(locales.RecordSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
-					myui.Text("排序").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+					myui.Text(locales.RecordSort()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 					for _, item := range []struct {
 						mode  int
 						label string
 					}{
-						{0, "按名称"},
-						{1, "按时长"},
-						{2, "按最近"},
+						{0, locales.RecordSortName()},
+						{1, locales.RecordSortDuration()},
+						{2, locales.RecordSortRecent()},
 					} {
 						mode := item.mode
 						kit.PlainButton(item.label).OnClick(func() { a.setReadRecordSort(mode) }).Style(s.Dynamic(func() s.Attr {
@@ -364,18 +364,18 @@ func (a *App) readRecordsView() {
 			})
 
 			myui.Show(func() bool { return state.busy.Get() && len(state.records.Get()) == 0 }, func() {
-				myui.Text("正在加载阅读记录...").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
+				myui.Text(locales.RecordLoading()).Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 			}, func() {
 				myui.Show(func() bool { return len(sorted.Get()) == 0 }, func() {
 					myui.Show(func() bool { return strings.TrimSpace(state.query.Get()) != "" }, func() {
 						myui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(24)).Children(func() {
-							myui.Text("没有匹配的阅读记录").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-							myui.Text("换个书名关键词试试。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+							myui.Text(locales.RecordNoMatch()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+							myui.Text(locales.RecordNoMatchDesc()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 						})
 					}, func() {
 						myui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(24)).Children(func() {
-							myui.Text("暂无阅读记录").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-							myui.Text("开启记录阅读时长后，阅读时间会显示在这里。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+							myui.Text(locales.RecordEmpty()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+							myui.Text(locales.RecordEmptyDesc()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 						})
 					})
 				}, func() {
@@ -388,27 +388,27 @@ func (a *App) readRecordsView() {
 	})
 
 	myui.DialogFor(state.deleteName, func(bookName string, panel myui.Element) {
-		panel.Label("删除阅读记录").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("删除阅读记录").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text(fmt.Sprintf("确定删除《%s》的阅读记录吗？", bookName)).Style(s.FontSize(14))
+		panel.Label(locales.RecordDeleteDialogTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.RecordDeleteDialogTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.RecordDeleteDialogBody(bookName)).Style(s.FontSize(14))
 		myui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { state.deleteName.Set("") })
-			kit.PlainPrimaryButton("确认删除").Label("确认删除阅读记录").OnClick(func() { a.deleteReadRecord(bookName) })
+			kit.PlainButton(locales.RecordCancel()).OnClick(func() { state.deleteName.Set("") })
+			kit.PlainPrimaryButton(locales.RecordConfirmDelete()).Label(locales.RecordDeleteConfirmA11y()).OnClick(func() { a.deleteReadRecord(bookName) })
 		})
 	})
 	keyboardDialog(state.clearPrompt, func(panel myui.Element) {
-		panel.Label("清空全部阅读记录").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("清空全部记录").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text("确定清空所有设备的全部阅读记录吗？此操作无法撤销。").Style(s.FontSize(14))
+		panel.Label(locales.RecordClearAllA11y()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.RecordClearDialogTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.RecordClearDialogBody()).Style(s.FontSize(14))
 		myui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { state.clearPrompt.Set(false) })
-			kit.PlainPrimaryButton("确认清空").Label("确认清空全部阅读记录").OnClick(func() { a.clearReadRecords() })
+			kit.PlainButton(locales.RecordCancel()).OnClick(func() { state.clearPrompt.Set(false) })
+			kit.PlainPrimaryButton(locales.RecordConfirmClear()).Label(locales.RecordClearConfirmA11y()).OnClick(func() { a.clearReadRecords() })
 		})
 	})
 }
 
 func (a *App) readRecordRow(record store.ReadRecord) {
-	myui.Column().Label("阅读记录:"+record.BookName).OnClick(func() { a.openReadRecord(record.BookName) }).Style(
+	myui.Column().Label(locales.RecordRowA11y(record.BookName)).OnClick(func() { a.openReadRecord(record.BookName) }).Style(
 		s.Width(s.Fill),
 		s.Padding(12, 14),
 		s.Margin(0, 0, 8, 0),
@@ -420,14 +420,14 @@ func (a *App) readRecordRow(record store.ReadRecord) {
 	).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			myui.Text(record.BookName).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
-			kit.PlainButton("删除").Label("删除阅读记录:" + record.BookName).OnClick(func() {
+			kit.PlainButton(locales.RecordDelete()).Label(locales.RecordDeleteA11y(record.BookName)).OnClick(func() {
 				a.readRecords.deleteName.Set(record.BookName)
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.GapX(14), s.GapY(4)).Children(func() {
-			myui.Text("已读 "+formatReadDuration(record.ReadTime)).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+			myui.Text(locales.RecordReadDuration(formatReadDuration(record.ReadTime))).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
 			if record.LastRead > 0 {
-				myui.Text("最近阅读："+time.UnixMilli(record.LastRead).In(time.Local).Format("2006-01-02")).Style(
+				myui.Text(locales.RecordLastRead(time.UnixMilli(record.LastRead).In(time.Local).Format("2006-01-02"))).Style(
 					s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			}
 		})

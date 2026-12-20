@@ -20,6 +20,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
+	"legado-mygo/locales"
 )
 
 type readerState struct {
@@ -126,7 +127,7 @@ func (a *App) openReaderFromShelf(b *model.Book) {
 		var err error
 		chs, err = local.Chapters(b)
 		if err != nil {
-			a.Toast("读取本地书籍目录失败："+formatError(err), true)
+			a.Toast(locales.ReaderLocalChaptersError(formatError(err)), true)
 			return
 		}
 		if a.cfg.Store != nil && len(chs) > 0 {
@@ -201,7 +202,7 @@ func (rs *readerState) applyTXTTocReparsed(book *model.Book, chs []*model.Chapte
 		rs.stopContentWork()
 		rs.loadRun++
 		rs.loading.Set(false)
-		rs.errMsg.Set("没有匹配到章节，请调整目录规则")
+		rs.errMsg.Set(locales.ReaderNoMatchingChapters())
 		rs.chapterBody.Set("")
 		rs.content.currentTitle.Set("")
 		rs.chapterIdx.Set(0)
@@ -236,7 +237,7 @@ func (a *App) syncDetailAfterReparse(book *model.Book, chs []*model.Chapter) {
 	a.detailBook.Set(cloneBook(book))
 	a.detailChapters.Set(chs)
 	if len(chs) == 0 {
-		a.detailErr.Set("没有匹配到章节，请调整目录规则")
+		a.detailErr.Set(locales.ReaderNoMatchingChapters())
 	} else {
 		a.detailErr.Set("")
 	}
@@ -350,11 +351,11 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 			body, err = local.Content(bookSnap, chSnap)
 		} else {
 			if rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil {
-				err = errors.New("引擎未就绪")
+				err = errors.New(locales.ReaderEngineNotReady())
 			} else {
 				src, serr := rs.app.cfg.Store.Source(bookSnap.Origin)
 				if serr != nil || src == nil {
-					err = errors.New("找不到该书对应的书源，无法在线加载未缓存章节")
+					err = errors.New(locales.ReaderSourceNotFound())
 				} else {
 					if rs.app.download != nil {
 						var res download.ContentResult
@@ -385,7 +386,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 			}
 			rs.receiveRaw(body, bookSnap, chSnap)
 			if saveErr != nil {
-				rs.app.Toast("章节已读取，但写入离线缓存失败："+saveErr.Error(), true)
+				rs.app.Toast(locales.ReaderCacheWriteFailed(saveErr.Error()), true)
 			}
 			rs.prefetchAhead(bookSnap, chs, idx)
 		})
@@ -652,7 +653,7 @@ func (rs *readerState) nextChapter() {
 	chs := rs.chapters.Peek()
 	cur := rs.chapterIdx.Peek()
 	if cur+1 >= len(chs) {
-		rs.app.Toast("已经是最后一章了", false)
+		rs.app.Toast(locales.ReaderLastChapter(), false)
 		return
 	}
 	rs.loadChapter(cur+1, 0, false)
@@ -662,7 +663,7 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 	rs.noteReaderInput()
 	cur := rs.chapterIdx.Peek()
 	if cur-1 < 0 {
-		rs.app.Toast("已经是第一章了", false)
+		rs.app.Toast(locales.ReaderFirstChapter(), false)
 		return
 	}
 	rs.loadChapter(cur-1, 0, toLastPage)
@@ -697,7 +698,7 @@ func (rs *readerState) trustCertAndRetry() {
 	}
 	_ = rs.app.cfg.Store.SetAllowBadCert(b.Origin, true)
 	rs.app.reloadSources()
-	rs.app.Toast("已信任此书源证书，正在重新加载本章", false)
+	rs.app.Toast(locales.ReaderCertTrustedReloading(), false)
 	rs.loadChapter(rs.chapterIdx.Peek(), rs.charPos.Peek(), false)
 }
 
@@ -869,7 +870,7 @@ func (a *App) readerView() {
 			a.readerErrorView()
 		}, func() {
 			myui.Show(rs.loading, func() {
-				myui.Column().Label("正文加载中").OnClick(func() {
+				myui.Column().Label(locales.ReaderBodyLoading()).OnClick(func() {
 					rs.noteReaderInput()
 					rs.showMenu.Update(func(v bool) bool { return !v })
 				}).Style(
@@ -879,8 +880,8 @@ func (a *App) readerView() {
 					s.Justify(s.Center),
 					s.Gap(10),
 				).Children(func() {
-					myui.Spinner().Label("正在加载")
-					myui.Text("正在加载章节...").Style(s.FontSize(16))
+					myui.Spinner().Label(locales.ReaderLoading())
+					myui.Text(locales.ReaderLoadingChapter()).Style(s.FontSize(16))
 					myui.Text(rs.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				})
 			}, func() {
@@ -917,9 +918,9 @@ func (a *App) readerView() {
 			)
 			overlay.Children(func() {
 				buildTOC := func(drawer bool) {
-					title := "目录"
+					title := locales.ReaderToc()
 					if b := rs.book.Peek(); b != nil {
-						title = b.Name + " · 目录"
+						title = locales.ReaderTocForBook(b.Name)
 					}
 					closeTOC := func() {
 						rs.noteReaderInput()
@@ -949,7 +950,7 @@ func (a *App) readerView() {
 					if sz := c.Size().Get(); sz.Width >= 720 {
 						myui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 							buildTOC(true)
-							myui.Box().Label("点击空白关闭目录").OnClick(func() {
+							myui.Box().Label(locales.ReaderTapBlankToCloseToc()).OnClick(func() {
 								rs.noteReaderInput()
 								rs.showTOC.Set(false)
 							}).Style(
@@ -977,21 +978,21 @@ func (a *App) readerErrorView() {
 		s.Padding(28),
 		s.Gap(12),
 	).Children(func() {
-		myui.Text("章节加载失败").Style(s.FontSize(18), s.FontWeight(s.Bold))
+		myui.Text(locales.ReaderChapterLoadFailed()).Style(s.FontSize(18), s.FontWeight(s.Bold))
 		myui.Text(rs.errMsg).Style(s.FontSize(14), s.TextColor(s.Palette.Danger), s.MaxWidth(460))
 		myui.Row().Style(s.Wrap(true), s.Gap(8), s.Justify(s.Center)).Children(func() {
-			kit.PlainPrimaryButton("重试").OnClick(func() {
+			kit.PlainPrimaryButton(locales.ReaderRetry()).OnClick(func() {
 				rs.loadChapter(rs.chapterIdx.Peek(), rs.charPos.Peek(), false)
 			})
 			myui.Show(rs.certErr, func() {
-				kit.PlainButton("信任此书源证书并重试").OnClick(func() {
+				kit.PlainButton(locales.ReaderTrustCertRetry()).OnClick(func() {
 					rs.trustCertAndRetry()
 				})
 			})
-			kit.PlainButton("打开目录").OnClick(func() {
+			kit.PlainButton(locales.ReaderOpenToc()).OnClick(func() {
 				rs.showTOC.Set(true)
 			})
-			kit.PlainButton("返回书架").OnClick(func() {
+			kit.PlainButton(locales.ReaderBackToShelf()).OnClick(func() {
 				rs.closeReader()
 			})
 		})
@@ -1016,7 +1017,7 @@ func (a *App) readerPagedSurface() {
 		canvas.Repaint()
 	})
 
-	myui.Box().Ref(&canvas).Label("阅读正文").Style(
+	myui.Box().Ref(&canvas).Label(locales.ReaderReadingBody()).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).OnPointer(func(e myui.PointerEvent) {
@@ -1097,7 +1098,7 @@ func (a *App) readerPagedSurface() {
 			p.Text(hdr, leftX, topHeaderY, rt.Muted)
 		}
 		if rs.fromCache.Peek() {
-			badge := p.ShapeText("离线缓存", s.FontSize(10), 0)
+			badge := p.ShapeText(locales.ReaderOfflineCache(), s.FontSize(10), 0)
 			p.Text(badge, r.X+r.W-prefs.MarginX-badge.Width, topHeaderY+1, rt.Muted)
 		}
 
@@ -1121,7 +1122,7 @@ func (a *App) readerPagedSurface() {
 		// Bottom footer (page progress & chapter progress)
 		totalChs := len(rs.chapters.Peek())
 		chNum := rs.chapterIdx.Peek() + 1
-		footerText := fmt.Sprintf("第 %d/%d 页 · 第 %d/%d 章", pgIdx+1, len(lay.Pages), chNum, totalChs)
+		footerText := locales.ReaderPageChapterProgress(pgIdx+1, len(lay.Pages), chNum, totalChs)
 		foot := p.ShapeText(footerText, s.FontSize(11), 0)
 		p.Text(foot, r.X+r.W-prefs.MarginX-foot.Width, r.Y+r.H-20, rt.Muted)
 	})
@@ -1145,7 +1146,7 @@ func (a *App) readerScrollSurface() {
 	})
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnPointer(func(e myui.PointerEvent) {
+		myui.ScrollView().TrackScroll(rs.scrollState).Label(locales.ReaderContinuousScrollBody()).OnPointer(func(e myui.PointerEvent) {
 			prefs := a.prefs.Peek()
 			viewH := c.Size().Peek().Height
 			if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
@@ -1217,7 +1218,7 @@ func (a *App) readerScrollSurface() {
 					}))
 					// The buttons in the text take no focus: it would scroll to
 					// them, losing the reader's place, and then take Space.
-					kit.PlainButton("菜单").OnClick(func() {
+					kit.PlainButton(locales.ReaderMenu()).OnClick(func() {
 						rs.noteReaderInput()
 						rs.showMenu.Update(func(v bool) bool { return !v })
 					}).TabStop(false).KeepFocus().Style(
@@ -1225,7 +1226,7 @@ func (a *App) readerScrollSurface() {
 				})
 
 				// Custom-drawn virtualized scroll text block
-				myui.Box().Ref(&scrollCanvas).Label("滚动内容区").Style(
+				myui.Box().Ref(&scrollCanvas).Label(locales.ReaderScrollContentArea()).Style(
 					s.Width(s.Fill),
 					s.Dynamic(func() s.Attr {
 						rs.layoutVer.Get()
@@ -1276,10 +1277,10 @@ func (a *App) readerScrollSurface() {
 
 				// Chapter navigation buttons at bottom of continuous scroll
 				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(12), s.Padding(12, 0)).Children(func() {
-					kit.PlainButton("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
+					kit.PlainButton(locales.ReaderPrevChapter()).Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
 						rs.prevChapter(false)
 					}).TabStop(false).KeepFocus().Style(s.Grow(1))
-					kit.PlainPrimaryButton("下一章").Disabled(func() bool {
+					kit.PlainPrimaryButton(locales.ReaderNextChapter()).Disabled(func() bool {
 						return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
 					}).OnClick(func() {
 						rs.nextChapter()
@@ -1291,7 +1292,7 @@ func (a *App) readerScrollSurface() {
 			})
 		})
 		// Lightweight fixed progress footer while scrolling continuously.
-		footer := myui.Row().Label("滚动进度").Style(
+		footer := myui.Row().Label(locales.ReaderScrollProgress()).Style(
 			s.Width(s.Fill), s.NoShrink(true), s.Padding(3, 14), s.Gap(8), s.Align(s.Center),
 			s.BorderWidth(1, 0, 0, 0),
 			s.Dynamic(func() s.Attr {
@@ -1322,7 +1323,7 @@ func (a *App) readerScrollSurface() {
 					pct = 100
 				}
 				return fmt.Sprintf("%d%%", int(math.Round(pct)))
-			}).Label("滚动进度百分比").Style(
+			}).Label(locales.ReaderScrollProgressPercent()).Style(
 				s.FontSize(11), s.NoShrink(true),
 				s.Dynamic(func() s.Attr {
 					return s.TextColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).Muted)
@@ -1360,12 +1361,12 @@ func (a *App) readerOverlaysView() {
 // readerTypographyControls is the reader's settings on the Settings tab.
 func (a *App) readerTypographyControls() {
 	myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		a.readerTypographyGrid("左右翻页", "连续滚动")
+		a.readerTypographyGrid(locales.SettingsPageModeSwipe(), locales.SettingsPageModeScroll())
 		a.readerThemeSwatches(false)
-		settingsValueRow("字体", "选择阅读字体", func() string {
+		settingsValueRow(locales.ReaderFontSetting(), locales.FontChooseReaderFont(), func() string {
 			return a.readerFontLabel(a.prefs.Get().FontChoice)
 		}, func() { a.fonts.openDialog() })
-		settingsValueRow("点击区域", "调整点击区域", func() string { return "调整" }, func() { a.openTapZoneDialog() })
+		settingsValueRow(locales.ReaderTapZoneSetting(), locales.ReaderAdjustTapZones(), func() string { return locales.ReaderAdjust() }, func() { a.openTapZoneDialog() })
 	})
 }
 
@@ -1439,7 +1440,7 @@ func (rs *readerState) drawImageLine(p *myui.Painter, l typeset.Line, rect myui.
 	case st == readerImageFailed:
 		rs.drawImagePlaceholder(p, rect, rt, fallbackImageLabel(l.ImageAlt))
 	default:
-		rs.drawImagePlaceholder(p, rect, rt, "图片加载中...")
+		rs.drawImagePlaceholder(p, rect, rt, locales.ReaderImageLoading())
 	}
 }
 
@@ -1463,7 +1464,7 @@ func (a *App) readerImagePreviewView() {
 		a.systemDark.Get()
 		canvas.Repaint()
 	})
-	myui.Box().Ref(&canvas).Label("图片预览").OnPointer(func(e myui.PointerEvent) {
+	myui.Box().Ref(&canvas).Label(locales.ReaderImagePreview()).OnPointer(func(e myui.PointerEvent) {
 		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
 			rs.noteReaderInput()
 		}
@@ -1497,9 +1498,9 @@ func (a *App) readerImagePreviewView() {
 		case st == readerImageReady && bm != nil:
 			p.Image(bm, box, myui.Contain)
 		case st == readerImageFailed:
-			rs.drawImagePlaceholder(p, box, rt, fallbackImageLabel(preview.Alt)+"\n图片无法显示")
+			rs.drawImagePlaceholder(p, box, rt, fallbackImageLabel(preview.Alt)+"\n"+locales.ReaderImageCannotDisplay())
 		default:
-			rs.drawImagePlaceholder(p, box, rt, "图片加载中...")
+			rs.drawImagePlaceholder(p, box, rt, locales.ReaderImageLoading())
 		}
 	}).Children(func() {
 		myui.Row().Style(
@@ -1520,7 +1521,7 @@ func (a *App) readerImagePreviewView() {
 					if p := rs.preview.Get(); p.Alt != "" {
 						return p.Alt
 					}
-					return "插图预览"
+					return locales.ReaderIllustrationPreview()
 				}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 				myui.Show(func() bool {
 					p := rs.preview.Get()
@@ -1532,7 +1533,7 @@ func (a *App) readerImagePreviewView() {
 					}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				})
 			})
-			kit.PlainButton("关闭").Label("关闭图片预览").OnClick(func() {
+			kit.PlainButton(locales.ReaderClose()).Label(locales.ReaderCloseImagePreview()).OnClick(func() {
 				rs.noteReaderInput()
 				rs.closePreview()
 			})

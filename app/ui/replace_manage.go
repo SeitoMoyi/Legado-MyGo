@@ -11,6 +11,7 @@ import (
 
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 func (a *App) replaceManageView() {
@@ -54,7 +55,7 @@ func (a *App) replaceManageView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		subpageHeader("替换净化", func() string {
+		subpageHeader(locales.SettingsReplace(), func() string {
 			rules := a.replace.rules.Get()
 			enabled := 0
 			for _, rule := range rules {
@@ -62,31 +63,31 @@ func (a *App) replaceManageView() {
 					enabled++
 				}
 			}
-			return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(rules))
-		}, "返回设置", func() { a.closeReplaceManage() }, func() {
-			kit.IconButton(kit.Plus(), "新建规则", kit.Ghost, func() { a.openReplaceEditor(nil, true) })
-			overflowMenu("替换规则更多选项", func(m *myui.Menu) {
-				m.Item("导入").OnClick(func() { a.openReplaceImport("") })
-				m.Item("从文件导入").OnClick(func() { a.pickReplaceImportFile() })
+			return locales.ReplaceStats(enabled, len(rules))
+		}, locales.SettingsBack(), func() { a.closeReplaceManage() }, func() {
+			kit.IconButton(kit.Plus(), locales.ReplaceNewButton(), kit.Ghost, func() { a.openReplaceEditor(nil, true) })
+			overflowMenu(locales.ReplaceMoreOptions(), func(m *myui.Menu) {
+				m.Item(locales.ReplaceImport()).OnClick(func() { a.openReplaceImport("") })
+				m.Item(locales.ReplaceImportFromFile()).OnClick(func() { a.pickReplaceImportFile() })
 				m.Separator()
-				m.Item("导出全部").Disabled(len(a.replace.rules.Peek()) == 0).OnClick(func() {
+				m.Item(locales.ReplaceExportAll()).Disabled(len(a.replace.rules.Peek()) == 0).OnClick(func() {
 					a.exportReplaceRules(a.replace.rules.Peek())
 				})
 			})
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(10, 14, 12, 14), s.Gap(8)).Children(func() {
-			myui.TextInput(a.replace.search).Placeholder("按名称、分组或替换内容搜索").Label("搜索替换规则").Style(kit.SearchField(), s.Width(s.Fill))
+			myui.TextInput(a.replace.search).Placeholder(locales.ReplaceSearchPlaceholder()).Label(locales.ReplaceSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6)).Children(func() {
-				a.replaceFilterButton("全部", replaceFilterAll)
-				a.replaceFilterButton("已启用", replaceFilterEnabled)
-				a.replaceFilterButton("已停用", replaceFilterDisabled)
-				a.replaceFilterButton("未分组", replaceFilterNoGroup)
+				a.replaceFilterButton(locales.ReplaceFilterAllLabel(), replaceFilterAll)
+				a.replaceFilterButton(locales.ReplaceFilterEnabledLabel(), replaceFilterEnabled)
+				a.replaceFilterButton(locales.ReplaceFilterDisabledLabel(), replaceFilterDisabled)
+				a.replaceFilterButton(locales.ReplaceFilterUngroupedLabel(), replaceFilterNoGroup)
 				for _, group := range replaceRuleGroupNames(a.replace.rules.Get()) {
 					g := group
 					key := replaceFilterGroupPre + g
-					kit.PlainButton(g).Label("分组:" + g).OnClick(func() { a.replace.filter.Set(key) }).Style(s.Dynamic(func() s.Attr {
+					kit.PlainButton(g).Label(locales.ReplaceGroupA11y(g)).OnClick(func() { a.replace.filter.Set(key) }).Style(s.Dynamic(func() s.Attr {
 						if a.replace.filter.Get() == key {
 							return selectedButtonStyle()
 						}
@@ -100,30 +101,30 @@ func (a *App) replaceManageView() {
 			).Children(func() {
 				visible := filtered.Get()
 				allOn := len(visible) > 0 && a.replaceVisibleAllSelected(visible)
-				label := "全选"
+				label := locales.ReplaceSelectAll()
 				if allOn {
-					label = "取消全选"
+					label = locales.ReplaceDeselectAll()
 				}
-				kit.PlainButton(label).Label("选择当前列表").OnClick(func() {
+				kit.PlainButton(label).Label(locales.ReplaceSelectAllLabel()).OnClick(func() {
 					a.setReplaceVisibleSelection(filtered.Peek(), !allOn)
 				})
 				myui.Text(func() string {
-					return fmt.Sprintf("已选择 %d 条", a.replace.selectedCount.Get())
+					return locales.ReplaceSelectedCount(a.replace.selectedCount.Get())
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Spacer()
 				myui.Show(func() bool { return a.replace.selectedCount.Get() > 0 }, func() {
-					kit.WithMenu(kit.PlainButton("批量操作"), func(m *myui.Menu) {
-						m.Item("启用选中").OnClick(func() { a.setReplaceRulesEnabled(a.replace.selectedIDs(), true) })
-						m.Item("停用选中").OnClick(func() { a.setReplaceRulesEnabled(a.replace.selectedIDs(), false) })
-						m.Item("设置分组").OnClick(func() {
+					kit.WithMenu(kit.PlainButton(locales.ReplaceBatchActions()), func(m *myui.Menu) {
+						m.Item(locales.ReplaceEnableSelected()).OnClick(func() { a.setReplaceRulesEnabled(a.replace.selectedIDs(), true) })
+						m.Item(locales.ReplaceDisableSelected()).OnClick(func() { a.setReplaceRulesEnabled(a.replace.selectedIDs(), false) })
+						m.Item(locales.ReplaceGroupTitle()).OnClick(func() {
 							a.replace.groupText.Set("")
 							a.replace.groupOpen.Set(true)
 						})
 						m.Separator()
-						m.Item("导出选中").OnClick(func() { a.exportReplaceRules(a.replace.selectedRules()) })
-						m.Item("复制选中").OnClick(func() { a.copyReplaceRules(a.replace.selectedRules()) })
+						m.Item(locales.ReplaceExportSelected()).OnClick(func() { a.exportReplaceRules(a.replace.selectedRules()) })
+						m.Item(locales.ReplaceCopySelected()).OnClick(func() { a.copyReplaceRules(a.replace.selectedRules()) })
 						m.Separator()
-						m.Item("删除选中").Danger().OnClick(func() { a.replace.openDelete(a.replace.selectedIDs()) })
+						m.Item(locales.ReplaceDeleteSelected()).Danger().OnClick(func() { a.replace.openDelete(a.replace.selectedIDs()) })
 					}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
 				})
 			})
@@ -136,11 +137,11 @@ func (a *App) replaceManageView() {
 				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(24)).Children(func() {
 					myui.Text(func() string {
 						if len(a.replace.rules.Get()) == 0 {
-							return "还没有替换规则"
+							return locales.ReplaceEmpty()
 						}
-						return "没有符合条件的替换规则"
+						return locales.ReplaceNoMatch()
 					}).Style(s.FontSize(16), s.FontWeight(s.Semibold))
-					kit.PlainPrimaryButton("新建规则").OnClick(func() { a.openReplaceEditor(nil, true) })
+					kit.PlainPrimaryButton(locales.ReplaceNewButton()).OnClick(func() { a.openReplaceEditor(nil, true) })
 				})
 			}, func() {
 				myui.List(filtered, func(rule *model.ReplaceRule) string {
@@ -154,7 +155,7 @@ func (a *App) replaceManageView() {
 }
 
 func (a *App) replaceFilterButton(label, key string) {
-	kit.PlainButton(label).Label("筛选:" + label).OnClick(func() {
+	kit.PlainButton(label).Label(locales.ReplaceFilterA11y(label)).OnClick(func() {
 		a.replace.filter.Set(key)
 	}).Style(s.Dynamic(func() s.Attr {
 		if a.replace.filter.Get() == key {
@@ -203,16 +204,16 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 		}, func(err error) {
 			if err != nil {
 				enabled.Set(previous)
-				msg := "保存替换规则状态失败：" + err.Error()
+				msg := locales.ReplaceStatusSaveError(err.Error())
 				a.replace.status.Set(msg)
 				a.Toast(msg, true)
 				return
 			}
-			action := "停用"
 			if on {
-				action = "启用"
+				a.replace.status.Set(locales.ReplaceEnabledRule(label))
+			} else {
+				a.replace.status.Set(locales.ReplaceDisabledRule(label))
 			}
-			a.replace.status.Set(fmt.Sprintf("已%s替换规则「%s」", action, label))
 		})
 	})
 
@@ -221,10 +222,10 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL),
 	).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-			myui.Checkbox(check, "").Label("选择替换规则:" + label)
+			myui.Checkbox(check, "").Label(locales.ReplaceSelectA11y(label))
 			myui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
-			kit.Switch(enabled, "").Label("启用规则:" + label)
-			ruleRowMenu("规则操作:"+label,
+			kit.Switch(enabled, "").Label(locales.ReplaceToggleA11y(label))
+			ruleRowMenu(locales.ReplaceActionsA11y(label),
 				func() { a.openReplaceEditor(item, false) },
 				func(to string) { a.moveReplaceRule(item.ID, to) },
 				func() { a.replace.openDelete([]int64{item.ID}) })
@@ -234,13 +235,13 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 				myui.Badge(item.Group)
 			}
 			if !item.IsEnabled {
-				myui.Badge("已停用")
+				myui.Badge(locales.ReplaceBadgeDisabled())
 			}
 			if item.ScopeTitle {
-				myui.Badge("标题")
+				myui.Badge(locales.ReplaceBadgeTitle())
 			}
 			if item.ScopeContent {
-				myui.Badge("正文")
+				myui.Badge(locales.ReplaceBadgeContent())
 			}
 		})
 
@@ -248,12 +249,16 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill),
 		)
 		if item.Scope != "" || item.ExcludeScope != "" {
-			scope := "范围：" + item.Scope
-			if scope == "范围：" {
-				scope = "范围：全部"
-			}
-			if item.ExcludeScope != "" {
-				scope += " · 排除：" + item.ExcludeScope
+			var scope string
+			switch {
+			case item.Scope == "" && item.ExcludeScope == "":
+				scope = locales.ReplaceScopeAll()
+			case item.Scope == "":
+				scope = locales.ReplaceScopeAllExclude(item.ExcludeScope)
+			case item.ExcludeScope == "":
+				scope = locales.ReplaceScopeValue(item.Scope)
+			default:
+				scope = locales.ReplaceScopeExclude(item.Scope, item.ExcludeScope)
 			}
 			myui.Text(scope).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		}

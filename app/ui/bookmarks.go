@@ -12,6 +12,7 @@ import (
 	"legado-mygo/app/typeset"
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 type bookmarkState struct {
@@ -92,7 +93,7 @@ func (a *App) reloadAllBookmarks() {
 			}
 			st.allBusy.Set(false)
 			if err != nil {
-				st.allErr.Set("读取书签失败：" + err.Error())
+				st.allErr.Set(locales.BookmarkReadFailed(err.Error()))
 				return
 			}
 			st.all.Set(list)
@@ -150,7 +151,7 @@ func (a *App) saveBookmarkDialog() {
 	bm.BookText = st.dialogText.Peek()
 	bm.Content = st.dialogNote.Peek()
 	if strings.TrimSpace(bm.BookText) == "" && strings.TrimSpace(bm.Content) == "" {
-		st.dialogErr.Set("原文和备注不能都为空")
+		st.dialogErr.Set(locales.BookmarkEmptyBothError())
 		return
 	}
 	if bm.Time <= 0 {
@@ -164,18 +165,18 @@ func (a *App) saveBookmarkDialog() {
 		if a.cfg.Store != nil {
 			err = a.cfg.Store.SaveBookmark(&stored)
 		} else {
-			err = fmt.Errorf("数据库未初始化")
+			err = fmt.Errorf("%s", locales.BookmarkDatabaseNotReady())
 		}
 		a.post(func() {
 			st.dialogSaving.Set(false)
 			if err != nil {
-				st.dialogErr.Set("保存书签失败：" + err.Error())
+				st.dialogErr.Set(locales.BookmarkSaveFailed(err.Error()))
 				return
 			}
 			st.dialogOpen.Set(false)
 			st.editing = nil
 			a.refreshBookmarks()
-			a.Toast("已保存书签", false)
+			a.Toast(locales.BookmarkSaved(), false)
 		})
 	}()
 }
@@ -192,18 +193,18 @@ func (a *App) deleteBookmarkDialog() {
 		if a.cfg.Store != nil {
 			err = a.cfg.Store.DeleteBookmark(t)
 		} else {
-			err = fmt.Errorf("数据库未初始化")
+			err = fmt.Errorf("%s", locales.BookmarkDatabaseNotReady())
 		}
 		a.post(func() {
 			st.dialogSaving.Set(false)
 			if err != nil {
-				st.dialogErr.Set("删除书签失败：" + err.Error())
+				st.dialogErr.Set(locales.BookmarkDeleteFailed(err.Error()))
 				return
 			}
 			st.dialogOpen.Set(false)
 			st.editing = nil
 			a.refreshBookmarks()
-			a.Toast("已删除书签", false)
+			a.Toast(locales.BookmarkDeleted(), false)
 		})
 	}()
 }
@@ -214,32 +215,32 @@ func (a *App) bookmarkDialogView() {
 		return
 	}
 	keyboardDialog(st.dialogOpen, func(panel myui.Element) {
-		heading := "编辑书签"
+		heading := locales.BookmarkEditTitle()
 		if st.isNew {
-			heading = "新建书签"
+			heading = locales.BookmarkNewTitle()
 		}
 		panel.Label(heading).Style(s.Width(560), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(st.dialogChapter).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-		myui.TextArea(st.dialogText).Placeholder("书签引用的原文").Lines(3, 8).Label("书签原文").Style(s.Width(s.Fill))
-		myui.TextArea(st.dialogNote).Placeholder("写点备注（可不填）").Lines(2, 6).Label("书签备注").Style(s.Width(s.Fill))
+		myui.TextArea(st.dialogText).Placeholder(locales.BookmarkQuotePlaceholder()).Lines(3, 8).Label(locales.BookmarkQuoteLabel()).Style(s.Width(s.Fill))
+		myui.TextArea(st.dialogNote).Placeholder(locales.BookmarkNotePlaceholder()).Lines(2, 6).Label(locales.BookmarkNoteLabel()).Style(s.Width(s.Fill))
 		myui.Show(func() bool { return st.dialogErr.Get() != "" }, func() {
 			myui.Text(st.dialogErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
 			if !st.isNew {
-				kit.PlainButton("删除").Label("删除这个书签").Disabled(st.dialogSaving).OnClick(func() {
+				kit.PlainButton(locales.ActionDelete()).Label(locales.BookmarkDeleteThisLabel()).Disabled(st.dialogSaving).OnClick(func() {
 					a.deleteBookmarkDialog()
 				})
 			}
 			myui.Spacer()
-			kit.PlainButton("取消").OnClick(func() {
+			kit.PlainButton(locales.KitCancel()).OnClick(func() {
 				if !st.dialogSaving.Peek() {
 					st.dialogOpen.Set(false)
 					st.editing = nil
 				}
 			})
-			kit.PlainPrimaryButton("保存").Disabled(st.dialogSaving).OnClick(func() {
+			kit.PlainPrimaryButton(locales.BookmarkSave()).Disabled(st.dialogSaving).OnClick(func() {
 				a.saveBookmarkDialog()
 			})
 		})
@@ -350,7 +351,7 @@ func (rs *readerState) jumpToBookmark(bm *model.Bookmark) {
 		return
 	}
 	if bm.ChapterIndex < 0 || bm.ChapterIndex >= len(rs.chapters.Peek()) {
-		rs.app.Toast("目录里已经没有这个书签的章节", true)
+		rs.app.Toast(locales.BookmarkChapterGone(), true)
 		return
 	}
 	rs.pendingBookmark = bm
@@ -388,11 +389,11 @@ func (a *App) openBookmarkOnShelf(bm *model.Bookmark) {
 		book, err := a.cfg.Store.BookByName(name, author)
 		a.post(func() {
 			if err != nil {
-				a.Toast("查找书籍失败："+err.Error(), true)
+				a.Toast(locales.BookmarkFindBookFailed(err.Error()), true)
 				return
 			}
 			if book == nil {
-				a.Toast("书架上没有这本书："+name, true)
+				a.Toast(locales.BookmarkBookNotOnShelf(name), true)
 				return
 			}
 			a.bookmarks.manageOpen.Set(false)
@@ -409,18 +410,18 @@ func (a *App) deleteBookmarkByTime(t int64) {
 		return
 	}
 	if a.cfg.Store == nil {
-		a.Toast("删除书签失败：数据库未初始化", true)
+		a.Toast(locales.BookmarkDeleteFailed(locales.BookmarkDatabaseNotReady()), true)
 		return
 	}
 	go func() {
 		err := a.cfg.Store.DeleteBookmark(t)
 		a.post(func() {
 			if err != nil {
-				a.Toast("删除书签失败："+err.Error(), true)
+				a.Toast(locales.BookmarkDeleteFailed(err.Error()), true)
 				return
 			}
 			a.refreshBookmarks()
-			a.Toast("已删除书签", false)
+			a.Toast(locales.BookmarkDeleted(), false)
 		})
 	}()
 }
@@ -480,10 +481,10 @@ func (a *App) bookmarkRowView(item *model.Bookmark, onJump func()) myui.Element 
 			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.Row().Style(s.NoShrink(true), s.Gap(2), s.Align(s.Center)).Children(func() {
-			a.bookmarkActionButton(kit.Edit(), "编辑书签:"+item.ChapterName, false, func() {
+			a.bookmarkActionButton(kit.Edit(), locales.BookmarkEditLabel(item.ChapterName), false, func() {
 				a.showBookmarkDialog(item, false)
 			})
-			a.bookmarkActionButton(kit.Trash2(), "删除书签:"+item.ChapterName, true, func() {
+			a.bookmarkActionButton(kit.Trash2(), locales.BookmarkDeleteLabel(item.ChapterName), true, func() {
 				a.deleteBookmarkByTime(item.Time)
 			})
 		})
@@ -494,7 +495,7 @@ func (a *App) bookmarkRowView(item *model.Bookmark, onJump func()) myui.Element 
 // tocBookmarksView is the 书签 tab of the TOC panel.
 func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 	if book == nil {
-		myui.Text("没有书籍信息").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		myui.Text(locales.BookmarkNoBookInfo()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		return
 	}
 	query := myui.NewSignal("")
@@ -520,7 +521,7 @@ func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 				}
 				busy.Set(false)
 				if err != nil {
-					errMsg.Set("读取书签失败：" + err.Error())
+					errMsg.Set(locales.BookmarkReadFailed(err.Error()))
 					return
 				}
 				list.Set(found)
@@ -536,16 +537,16 @@ func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 	})
 
 	myui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(12, 16), s.Gap(8)).Children(func() {
-		myui.TextInput(query).Placeholder("按章节、原文或备注搜索书签").Label("搜索本书书签").Style(kit.SearchField(), s.Width(s.Fill))
+		myui.TextInput(query).Placeholder(locales.BookmarkSearchPlaceholder()).Label(locales.BookmarkSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 		myui.Show(func() bool { return errMsg.Get() != "" }, func() {
 			myui.Text(errMsg).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Show(func() bool { return len(list.Get()) == 0 && !busy.Get() && errMsg.Get() == "" }, func() {
 			myui.Text(func() string {
 				if strings.TrimSpace(query.Get()) != "" {
-					return "没有匹配的书签"
+					return locales.BookmarkNoMatches()
 				}
-				return "本书还没有书签。长按正文可添加，阅读菜单也可添加。"
+				return locales.BookmarkEmptyBookHint()
 			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(12))
 		})
 		myui.List(list, func(bm *model.Bookmark) string {
@@ -601,25 +602,25 @@ func (a *App) allBookmarksView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		subpageHeader("全部书签", nil, "返回设置", func() { a.closeAllBookmarks() }, func() {
-			overflowMenu("导出书签", func(m *myui.Menu) {
+		subpageHeader(locales.BookmarkAllTitle(), nil, locales.SettingsBack(), func() { a.closeAllBookmarks() }, func() {
+			overflowMenu(locales.BookmarkExport(), func(m *myui.Menu) {
 				empty := len(st.all.Peek()) == 0
-				m.Item("导出 JSON").Disabled(empty).OnClick(func() { a.exportBookmarksJSON() })
-				m.Item("导出 Markdown").Disabled(empty).OnClick(func() { a.exportBookmarksMarkdown() })
+				m.Item(locales.BookmarkExportJSON()).Disabled(empty).OnClick(func() { a.exportBookmarksJSON() })
+				m.Item(locales.BookmarkExportMarkdown()).Disabled(empty).OnClick(func() { a.exportBookmarksMarkdown() })
 			})
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(12, 16), s.Gap(8)).Children(func() {
-			myui.TextInput(st.query).Placeholder("按书名、作者、章节、原文或备注搜索").Label("搜索全部书签").Style(kit.SearchField(), s.Width(s.Fill))
+			myui.TextInput(st.query).Placeholder(locales.BookmarkSearchAllPlaceholder()).Label(locales.BookmarkSearchAllLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 			myui.Show(func() bool { return st.allErr.Get() != "" }, func() {
 				myui.Text(st.allErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 			})
 			myui.Show(func() bool { return len(entries.Get()) == 0 && !st.allBusy.Get() }, func() {
 				myui.Text(func() string {
 					if strings.TrimSpace(st.query.Get()) != "" {
-						return "没有匹配的书签"
+						return locales.BookmarkNoMatches()
 					}
-					return "还没有书签"
+					return locales.BookmarkNoneYet()
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(12))
 			})
 			myui.List(entries, func(e bookmarkEntry) string { return e.key }, func(e bookmarkEntry, _ myui.ListRow) {
@@ -657,21 +658,21 @@ func (a *App) exportBookmarksMarkdown() {
 
 func (a *App) exportBookmarks(ext string, encode func([]*model.Bookmark) []byte) {
 	if a.cfg.Store == nil {
-		a.Toast("数据库未初始化", true)
+		a.Toast(locales.BookmarkDatabaseNotReady(), true)
 		return
 	}
 	go func() {
 		list, err := a.cfg.Store.Bookmarks()
 		if err != nil {
-			a.post(func() { a.Toast("读取书签失败："+err.Error(), true) })
+			a.post(func() { a.Toast(locales.BookmarkReadFailed(err.Error()), true) })
 			return
 		}
 		if len(list) == 0 {
-			a.post(func() { a.Toast("没有可导出的书签", true) })
+			a.post(func() { a.Toast(locales.BookmarkNoExportable(), true) })
 			return
 		}
 		data := encode(list)
-		a.saveExport(bookmarkFileName(ext), data, fmt.Sprintf("已导出 %d 条书签", len(list)))
+		a.saveExport(bookmarkFileName(ext), data, locales.BookmarkExported(len(list)))
 	}()
 }
 
@@ -682,7 +683,7 @@ func (a *App) saveExport(name string, data []byte, done string) {
 	path, err := a.cfg.SaveFile(name, data)
 	switch {
 	case err != nil:
-		a.Toast("导出失败："+err.Error(), true)
+		a.Toast(locales.BookmarkExportFailed(err.Error()), true)
 	case path != "":
 		a.Toast(done, false)
 	}

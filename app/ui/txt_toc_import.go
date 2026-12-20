@@ -17,6 +17,7 @@ import (
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 type txtTocImportItem struct {
@@ -60,10 +61,10 @@ func (a *App) closeTxtTocImport() {
 
 func (a *App) pickTxtTocImportFile() {
 	go func() {
-		paths, err := a.cfg.PickFiles("选择TXT目录规则 JSON 文件", []string{"json", "txt"})
+		paths, err := a.cfg.PickFiles(locales.TxtTocPickFileTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
-				a.Toast("无法打开文件选择器："+err.Error(), true)
+				a.Toast(locales.TxtTocPickFileError(err.Error()), true)
 			}
 			return
 		}
@@ -72,7 +73,7 @@ func (a *App) pickTxtTocImportFile() {
 		}
 		data, err := os.ReadFile(paths[0])
 		if err != nil {
-			msg := "读取TXT目录规则文件失败：" + err.Error()
+			msg := locales.TxtTocReadFileError(err.Error())
 			a.post(func() {
 				if a.txtTocRules != nil {
 					a.txtTocRules.status.Set(msg)
@@ -92,7 +93,7 @@ func (a *App) parseTxtTocImport() {
 	}
 	raw := strings.TrimSpace(st.importText.Peek())
 	if raw == "" {
-		st.importErr.Set("请粘贴 JSON、输入网址或选择文件")
+		st.importErr.Set(locales.TxtTocImportEmptyInput())
 		return
 	}
 	st.importRun++
@@ -134,15 +135,15 @@ func (a *App) parseTxtTocImport() {
 		var candidates []candidate
 		for _, r := range rules {
 			old := byID[r.ID]
-			state, selected := "新增", true
+			state, selected := locales.TxtTocStateNew(), true
 			switch {
 			case old == nil:
 				newCount++
 			case txtTocRuleSame(r, old):
-				state, selected = "已有", false
+				state, selected = locales.TxtTocStateExisting(), false
 				sameCount++
 			default:
-				state = "更新"
+				state = locales.TxtTocStateUpdated()
 				updateCount++
 			}
 			candidates = append(candidates, candidate{r, state, selected})
@@ -157,7 +158,7 @@ func (a *App) parseTxtTocImport() {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				st.importErr.Set("解析TXT目录规则失败：" + formatError(err))
+				st.importErr.Set(locales.TxtTocParseError(formatError(err)))
 				return
 			}
 			st.importSkipped = skipped
@@ -168,11 +169,11 @@ func (a *App) parseTxtTocImport() {
 				})
 			}
 			st.importItems.Set(items)
-			st.importSummary.Set(fmt.Sprintf("新增 %d · 更新 %d · 已有 %d · 跳过无效 %d", newCount, updateCount, sameCount, skipped))
+			st.importSummary.Set(locales.TxtTocImportSummary(newCount, updateCount, sameCount, skipped))
 			if len(items) == 0 {
-				msg := "没有可导入的有效TXT目录规则"
+				msg := locales.TxtTocImportNoValid()
 				if skipped > 0 {
-					msg += fmt.Sprintf("（已跳过 %d 条无效内容）", skipped)
+					msg += locales.TxtTocImportSkipped(skipped)
 				}
 				st.importErr.Set(msg)
 			}
@@ -215,7 +216,7 @@ func (a *App) confirmTxtTocImport() {
 	}
 	rules := a.selectedTxtTocImportRules()
 	if len(rules) == 0 {
-		a.Toast("请先勾选要导入的TXT目录规则", true)
+		a.Toast(locales.TxtTocImportSelectFirst(), true)
 		return
 	}
 	st.importBusy.Set(true)
@@ -225,15 +226,15 @@ func (a *App) confirmTxtTocImport() {
 	}, func(err error) {
 		st.importBusy.Set(false)
 		if err != nil {
-			st.importErr.Set("导入TXT目录规则失败：" + err.Error())
+			st.importErr.Set(locales.TxtTocImportError(err.Error()))
 			return
 		}
 		st.importOpen.Set(false)
 		st.importItems.Set(nil)
 		st.importCancel = nil
-		msg := fmt.Sprintf("已导入 %d 条TXT目录规则", len(rules))
+		msg := locales.TxtTocImported(len(rules))
 		if skipped > 0 {
-			msg += fmt.Sprintf("（跳过 %d 条无效内容）", skipped)
+			msg += locales.TxtTocImportSkippedInline(skipped)
 		}
 		st.status.Set(msg)
 		a.Toast(msg, false)
@@ -246,20 +247,20 @@ func (a *App) txtTocImportDialog() {
 		return
 	}
 	keyboardDialog(st.importOpen, func(panel myui.Element) {
-		panel.Label("导入TXT目录规则").Style(s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
-		myui.Text("导入TXT目录规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextArea(st.importText).Placeholder("粘贴 JSON 对象/数组，或输入 http(s) 网址").Lines(4, 8).Label("TXT目录规则 JSON 或网址").Style(s.Width(s.Fill))
+		panel.Label(locales.TxtTocImportTitle()).Style(s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
+		myui.Text(locales.TxtTocImportTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.TextArea(st.importText).Placeholder(locales.TxtTocImportPlaceholder()).Lines(4, 8).Label(locales.TxtTocImportInputLabel()).Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			kit.PlainPrimaryButton("解析预览").Disabled(st.importBusy).OnClick(func() { a.parseTxtTocImport() })
-			kit.PlainButton("从文件导入").Label("从文件导入TXT目录规则").OnClick(func() { a.pickTxtTocImportFile() })
+			kit.PlainPrimaryButton(locales.TxtTocImportPreview()).Disabled(st.importBusy).OnClick(func() { a.parseTxtTocImport() })
+			kit.PlainButton(locales.TxtTocImportFromFile()).Label(locales.TxtTocImportFromFileLabel()).OnClick(func() { a.pickTxtTocImportFile() })
 			myui.Spacer()
-			kit.PlainButton("取消").OnClick(func() { a.closeTxtTocImport() })
-			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的TXT目录规则").Disabled(func() bool {
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { a.closeTxtTocImport() })
+			kit.PlainPrimaryButton(locales.TxtTocConfirmImport()).Label(locales.TxtTocConfirmImportLabel()).Disabled(func() bool {
 				return st.importBusy.Get() || len(a.selectedTxtTocImportRules()) == 0
 			}).OnClick(func() { a.confirmTxtTocImport() })
 		})
 		myui.Show(st.importBusy, func() {
-			myui.Text("正在读取和解析TXT目录规则...").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.TxtTocImportBusy()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.Show(func() bool { return st.importErr.Get() != "" }, func() {
 			myui.Text(st.importErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
@@ -268,7 +269,7 @@ func (a *App) txtTocImportDialog() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10)).Children(func() {
 				myui.Text(st.importSummary).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Text(func() string {
-					return fmt.Sprintf("已选择 %d 条", len(a.selectedTxtTocImportRules()))
+					return locales.TxtTocSelectedCount(len(a.selectedTxtTocImportRules()))
 				}).Style(s.FontSize(12), s.FontWeight(s.Semibold))
 			})
 		})
@@ -281,10 +282,10 @@ func (a *App) txtTocImportDialog() {
 					s.Width(s.Fill), s.Padding(9, 10), s.Gap(3),
 					s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					myui.Checkbox(item.selected, fmt.Sprintf("[%s] %s", item.state, r.Name)).Label("导入TXT目录规则:" + r.Name)
+					myui.Checkbox(item.selected, fmt.Sprintf("[%s] %s", item.state, r.Name)).Label(locales.TxtTocImportItemA11y(r.Name))
 					ruleText := r.Rule
 					if ruleText == "" {
-						ruleText = "（空规则，按字数分章）"
+						ruleText = locales.TxtTocEmptyRuleText()
 					}
 					myui.Text(ruleText).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				})

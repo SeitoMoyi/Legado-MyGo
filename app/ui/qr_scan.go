@@ -11,6 +11,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/ui/kit"
+	"legado-mygo/locales"
 )
 
 // QRScanner is one live camera preview created by Config.OpenQRScanner.
@@ -80,7 +81,7 @@ func (a *App) startSourceQRImport() {
 
 func (a *App) openSourceScanner() {
 	if !a.canScanCamera() {
-		msg := "当前设备不支持相机扫码，请使用“从图片识别二维码”"
+		msg := locales.QrCameraUnsupported()
 		if a.sourceImport.open.Peek() {
 			a.sourceImport.err.Set(msg)
 		} else {
@@ -109,11 +110,11 @@ func (a *App) openSourceScanner() {
 	})
 	if err != nil || scanner == nil {
 		if err == nil {
-			err = fmt.Errorf("无法打开相机")
+			err = fmt.Errorf("%s", locales.QrCameraOpenFailed())
 		}
-		msg := "无法打开相机扫码：" + formatError(err)
+		msg := locales.QrCameraOpenFailedPrefix() + formatError(err)
 		if errors.Is(err, errors.ErrUnsupported) {
-			msg = "当前设备不支持相机扫码，请使用“从图片识别二维码”"
+			msg = locales.QrCameraUnsupported()
 		}
 		a.Toast(msg, true)
 		if a.sourceImport.open.Peek() {
@@ -162,10 +163,10 @@ func (a *App) closeQRScanner() {
 
 func (a *App) pickSourceQRImage(fromScanner bool) {
 	go func() {
-		paths, err := a.cfg.PickFiles("选择二维码图片", []string{"png", "jpg", "jpeg", "webp", "gif"})
+		paths, err := a.cfg.PickFiles(locales.QrPickImageTitle(), []string{"png", "jpg", "jpeg", "webp", "gif"})
 		if err != nil {
 			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
-				a.Toast("无法打开图片选择器："+err.Error(), true)
+				a.Toast(locales.QrPickFailedPrefix()+err.Error(), true)
 			}
 			return
 		}
@@ -174,7 +175,7 @@ func (a *App) pickSourceQRImage(fromScanner bool) {
 		}
 		text, derr := decodeQRFromFile(paths[0])
 		if derr != nil {
-			msg := "识别二维码图片失败：" + derr.Error()
+			msg := locales.QrRecognizeFailedPrefix() + derr.Error()
 			a.post(func() {
 				if fromScanner {
 					if a.qrScan.active() == nil {
@@ -214,10 +215,10 @@ func (a *App) qrScanView() {
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 			s.Padding(10, 12), s.Gap(8), s.Wrap(true), s.Align(s.Center),
 		).Children(func() {
-			kit.PlainButton("取消").Label("取消扫码").OnClick(func() { a.closeQRScanner() })
-			myui.Text("扫描二维码").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
+			kit.PlainButton(locales.KitCancel()).Label(locales.QrCancel()).OnClick(func() { a.closeQRScanner() })
+			myui.Text(locales.QrScanTitle()).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Spacer()
-			kit.PlainButton("从相册选图").Label("从图片识别二维码").OnClick(func() {
+			kit.PlainButton(locales.QrPickFromAlbum()).Label(locales.QrPickFromImage()).OnClick(func() {
 				a.pickSourceQRImage(true)
 			})
 		})
@@ -230,14 +231,14 @@ func (a *App) qrScanView() {
 			session := q.session.Get()
 			if session == nil || session.scanner == nil {
 				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(24)).Children(func() {
-					myui.Text("正在打开相机...").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+					myui.Text(locales.QrOpeningCamera()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				})
 				return
 			}
 			myui.WebView(session.scanner.View()).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Background(s.Palette.Surface), s.Padding(8, 12)).Children(func() {
-			myui.Text("将二维码放入取景框内，识别后会自动导入").Style(
+			myui.Text(locales.QrScanHint()).Style(
 				s.FontSize(12), s.TextColor(s.Palette.TextMuted),
 			)
 		})

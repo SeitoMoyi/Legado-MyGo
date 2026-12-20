@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -12,6 +11,7 @@ import (
 
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 func (a *App) openReplaceEditor(rule *model.ReplaceRule, isNew bool) {
@@ -56,7 +56,7 @@ func (a *App) saveReplaceForm() {
 		var err error
 		timeout, err = strconv.ParseInt(timeoutText, 10, 64)
 		if err != nil {
-			f.err.Set("超时时间必须是整数（毫秒）")
+			f.err.Set(locales.ReplaceTimeoutInvalid())
 			return
 		}
 	}
@@ -96,14 +96,14 @@ func (a *App) saveReplaceForm() {
 	}, func(err error) {
 		f.saving.Set(false)
 		if err != nil {
-			f.err.Set("保存替换规则失败：" + err.Error())
+			f.err.Set(locales.ReplaceSaveError(err.Error()))
 			return
 		}
 		if a.replace.form == f {
 			a.replace.formOpen.Set(false)
 			a.replace.form = nil
 		}
-		msg := "已保存替换规则"
+		msg := locales.ReplaceSaved()
 		a.replace.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -134,42 +134,42 @@ func (a *App) replaceEditorDialog() {
 		if f == nil {
 			return
 		}
-		heading := "编辑替换规则"
+		heading := locales.ReplaceEditRule()
 		if f.isNew {
-			heading = "新建替换规则"
+			heading = locales.ReplaceNewRule()
 		}
 		panel.Label(heading).Style(s.Width(620), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(530), s.Grow(1)).Children(func() {
 			myui.Column().Style(s.Width(s.Fill), s.Gap(9)).Children(func() {
-				myui.TextInput(f.name).Placeholder("规则名称").Label("规则名称").Style(s.Width(s.Fill))
-				myui.TextInput(f.group).Placeholder("分组（可不填）").Label("规则分组").Style(s.Width(s.Fill))
-				myui.TextArea(f.pattern).Placeholder("要查找的文字或正则表达式").Lines(3, 7).Label("替换内容").Style(s.Width(s.Fill))
-				myui.TextArea(f.replace).Placeholder("替换后的文字；正则中可使用 $1，@js: 可按匹配执行脚本").Lines(3, 7).Label("替换为").Style(s.Width(s.Fill))
+				myui.TextInput(f.name).Placeholder(locales.ReplaceNamePlaceholder()).Label(locales.ReplaceNameLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(f.group).Placeholder(locales.ReplaceGroupPlaceholder()).Label(locales.ReplaceGroupLabel()).Style(s.Width(s.Fill))
+				myui.TextArea(f.pattern).Placeholder(locales.ReplacePatternPlaceholder()).Lines(3, 7).Label(locales.ReplacePatternLabel()).Style(s.Width(s.Fill))
+				myui.TextArea(f.replace).Placeholder(locales.ReplaceReplacementPlaceholder()).Lines(3, 7).Label(locales.ReplaceReplacementLabel()).Style(s.Width(s.Fill))
 
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(14)).Children(func() {
-					myui.Checkbox(f.regex, "使用正则表达式")
-					myui.Checkbox(f.enabled, "启用规则")
-					myui.Checkbox(f.title, "作用于标题")
-					myui.Checkbox(f.content, "作用于正文")
+					myui.Checkbox(f.regex, locales.ReplaceUseRegex())
+					myui.Checkbox(f.enabled, locales.ReplaceEnabledCheckbox())
+					myui.Checkbox(f.title, locales.ReplaceScopeTitleCheckbox())
+					myui.Checkbox(f.content, locales.ReplaceScopeContentCheckbox())
 				})
 
-				myui.TextInput(f.scope).Placeholder("书名或书源网址，包含任一项时生效；留空为全部").Label("作用范围").Style(s.Width(s.Fill))
-				myui.TextInput(f.exclude).Placeholder("书名或书源网址，包含任一项时排除").Label("排除范围").Style(s.Width(s.Fill))
-				myui.TextInput(f.timeout).Placeholder("3000").Label("超时时间（毫秒）").Style(s.Width(s.Fill))
+				myui.TextInput(f.scope).Placeholder(locales.ReplaceScopePlaceholder()).Label(locales.ReplaceScopeLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(f.exclude).Placeholder(locales.ReplaceExcludePlaceholder()).Label(locales.ReplaceExcludeLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(f.timeout).Placeholder("3000").Label(locales.ReplaceTimeoutLabel()).Style(s.Width(s.Fill))
 			})
 		})
 		myui.Show(func() bool { return f.err.Get() != "" }, func() {
 			myui.Text(f.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			kit.PlainButton("取消").Disabled(f.saving).OnClick(func() {
+			kit.PlainButton(locales.KitCancel()).Disabled(f.saving).OnClick(func() {
 				if !f.saving.Peek() {
 					a.replace.formOpen.Set(false)
 					a.replace.form = nil
 				}
 			})
-			kit.PlainPrimaryButton("保存").Label("保存替换规则").Disabled(f.saving).OnClick(func() {
+			kit.PlainPrimaryButton(locales.ReplaceSave()).Label(locales.ReplaceSaveLabel()).Disabled(f.saving).OnClick(func() {
 				a.saveReplaceForm()
 			})
 		})
@@ -178,18 +178,18 @@ func (a *App) replaceEditorDialog() {
 
 func (a *App) replaceDeleteDialog() {
 	keyboardDialog(a.replace.deleteOpen, func(panel myui.Element) {
-		panel.Label("确认删除替换规则").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("删除替换规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.ReplaceDeleteConfirmLabel()).Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.ReplaceDeleteTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(a.replaceDeleteSummary).Style(s.FontSize(14))
-		myui.Text("删除后无法恢复。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		myui.Text(locales.ReplaceDeleteWarning()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").Disabled(a.replace.deleteBusy).OnClick(func() {
+			kit.PlainButton(locales.KitCancel()).Disabled(a.replace.deleteBusy).OnClick(func() {
 				if !a.replace.deleteBusy.Peek() {
 					a.replace.deleteOpen.Set(false)
 					a.replace.deleteIDs = nil
 				}
 			})
-			kit.PlainButton("确认删除").Label("确认删除替换规则").Disabled(a.replace.deleteBusy).OnClick(func() {
+			kit.PlainButton(locales.ReplaceConfirmDelete()).Label(locales.ReplaceDeleteConfirmLabel()).Disabled(a.replace.deleteBusy).OnClick(func() {
 				a.deleteReplaceRules()
 			})
 		})
@@ -201,25 +201,25 @@ func (a *App) replaceDeleteSummary() string {
 	if len(ids) == 1 {
 		for _, rule := range a.replace.rules.Peek() {
 			if rule.ID == ids[0] {
-				return fmt.Sprintf("确定删除替换规则「%s」吗？", replaceRuleLabel(rule))
+				return locales.ReplaceDeleteOne(replaceRuleLabel(rule))
 			}
 		}
 	}
-	return fmt.Sprintf("确定删除选中的 %d 条替换规则吗？", len(ids))
+	return locales.ReplaceDeleteMany(len(ids))
 }
 
 func (a *App) replaceGroupDialog() {
 	keyboardDialog(a.replace.groupOpen, func(panel myui.Element) {
-		panel.Label("设置替换规则分组").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("设置分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(a.replace.groupText).Placeholder("留空可清除分组").Label("替换规则分组").Style(s.Width(s.Fill))
+		panel.Label(locales.ReplaceGroupDialogTitle()).Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.ReplaceGroupTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.TextInput(a.replace.groupText).Placeholder(locales.ReplaceGroupInputPlaceholder()).Label(locales.ReplaceGroupInputLabel()).Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").Disabled(a.replace.groupBusy).OnClick(func() {
+			kit.PlainButton(locales.KitCancel()).Disabled(a.replace.groupBusy).OnClick(func() {
 				if !a.replace.groupBusy.Peek() {
 					a.replace.groupOpen.Set(false)
 				}
 			})
-			kit.PlainPrimaryButton("应用分组").Disabled(a.replace.groupBusy).OnClick(func() {
+			kit.PlainPrimaryButton(locales.ReplaceApplyGroup()).Disabled(a.replace.groupBusy).OnClick(func() {
 				a.applyReplaceRuleGroup()
 			})
 		})

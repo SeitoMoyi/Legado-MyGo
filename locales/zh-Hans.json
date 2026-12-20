@@ -6,7 +6,9 @@
   "appVersion": "版本 {version}",
   "@appVersion": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "tabShelf": "书架",
@@ -17,20 +19,28 @@
   "navPrefix": "导航:{label}",
   "@navPrefix": {
     "placeholders": {
-      "label": { "type": "String" }
+      "label": {
+        "type": "String"
+      }
     }
   },
   "bottomNavPrefix": "底部:{label}",
   "@bottomNavPrefix": {
     "placeholders": {
-      "label": { "type": "String" }
+      "label": {
+        "type": "String"
+      }
     }
   },
   "shelfSourceSummary": "书架 {books} 本 · 书源 {sources} 个",
   "@shelfSourceSummary": {
     "placeholders": {
-      "books": { "type": "int" },
-      "sources": { "type": "int" }
+      "books": {
+        "type": "int"
+      },
+      "sources": {
+        "type": "int"
+      }
     }
   },
   "toggleTheme": "切换主题",
@@ -56,7 +66,9 @@
   "kitStepperValue": "{label}值",
   "@kitStepperValue": {
     "placeholders": {
-      "label": { "type": "String" }
+      "label": {
+        "type": "String"
+      }
     }
   },
   "actionEdit": "编辑",
@@ -82,9 +94,15 @@
   "settingsTypographySummary": "字号 {fontSize} · 行距 {lineHeight} · {mode}",
   "@settingsTypographySummary": {
     "placeholders": {
-      "fontSize": { "type": "String" },
-      "lineHeight": { "type": "String" },
-      "mode": { "type": "String" }
+      "fontSize": {
+        "type": "String"
+      },
+      "lineHeight": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
     }
   },
   "settingsPageModeSwipe": "左右翻页",
@@ -95,7 +113,9 @@
   "settingsReplaceSummary": "净化正文与标题 · {count} 条规则",
   "@settingsReplaceSummary": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "settingsOpenReplace": "打开替换净化管理",
@@ -103,7 +123,9 @@
   "settingsDictSummary": "查词词典 · {count} 条规则",
   "@settingsDictSummary": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "settingsOpenDict": "打开字典规则管理",
@@ -112,7 +134,9 @@
   "settingsTxtTocSummary": "本地 TXT 章节标题识别 · {count} 条规则",
   "@settingsTxtTocSummary": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "settingsOpenTxtToc": "打开TXT目录规则管理",
@@ -131,7 +155,9 @@
   "settingsBackupConfigured": "WebDAV 已配置 · {account}",
   "@settingsBackupConfigured": {
     "placeholders": {
-      "account": { "type": "String" }
+      "account": {
+        "type": "String"
+      }
     }
   },
   "settingsBackupUnconfigured": "WebDAV 未配置 · 支持备份恢复与阅读进度同步",
@@ -144,7 +170,9 @@
   "settingsThemeModeA11y": "主题模式:{mode}",
   "@settingsThemeModeA11y": {
     "placeholders": {
-      "mode": { "type": "String" }
+      "mode": {
+        "type": "String"
+      }
     }
   },
   "settingsThemeCurrentLight": "当前：固定日间",
@@ -156,7 +184,9 @@
   "settingsLanguageA11y": "应用语言:{lang}",
   "@settingsLanguageA11y": {
     "placeholders": {
-      "lang": { "type": "String" }
+      "lang": {
+        "type": "String"
+      }
     }
   },
   "langSystem": "跟随系统",
@@ -165,13 +195,17 @@
   "settingsLangCurrentSystem": "当前：跟随系统（{lang}）",
   "@settingsLangCurrentSystem": {
     "placeholders": {
-      "lang": { "type": "String" }
+      "lang": {
+        "type": "String"
+      }
     }
   },
   "settingsLangCurrentFixed": "当前：{lang}",
   "@settingsLangCurrentFixed": {
     "placeholders": {
-      "lang": { "type": "String" }
+      "lang": {
+        "type": "String"
+      }
     }
   },
   "settingsCachePrefetch": "缓存与预读",
@@ -184,21 +218,4003 @@
   "settingsDbPath": "数据库位置：{path}",
   "@settingsDbPath": {
     "placeholders": {
-      "path": { "type": "String" }
+      "path": {
+        "type": "String"
+      }
     }
   },
   "settingsDataDir": "数据目录：{path}",
   "@settingsDataDir": {
     "placeholders": {
-      "path": { "type": "String" }
+      "path": {
+        "type": "String"
+      }
     }
   },
   "settingsSecretsStorage": "凭据存储：{note}",
   "@settingsSecretsStorage": {
     "placeholders": {
-      "note": { "type": "String" }
+      "note": {
+        "type": "String"
+      }
     }
   },
   "settingsCertPolicy": "HTTPS 坏证书默认拦截，可在书籍详情中针对单个书源放行。",
-  "settingsAboutCard": "关于"
+  "settingsAboutCard": "关于",
+  "shelfTitle": "书架",
+  "shelfImporting": "正在导入本地书籍...",
+  "shelfImportedCount": "已导入 {count} 本本地书籍",
+  "@shelfImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfImportedPartial": "已导入 {imported} 本，{failed} 本失败：{firstError}",
+  "@shelfImportedPartial": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      },
+      "firstError": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfImportFailed": "导入失败：{error}",
+  "@shelfImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfImportFileError": "{file}：{error}",
+  "@shelfImportFileError": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfPickFilesTitle": "选择本地 TXT 或 EPUB 书籍",
+  "shelfPickFilesFailed": "无法打开文件选择器：{error}",
+  "@shelfPickFilesFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfGroupRefreshDisabled": "当前分组「{group}」已关闭目录刷新",
+  "@shelfGroupRefreshDisabled": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfNoUpdatableBooks": "书架上没有可更新的在线书籍",
+  "shelfGroupNoUpdatableBooks": "分组「{group}」中没有可更新的在线书籍",
+  "@shelfGroupNoUpdatableBooks": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfUpdatingCount": "正在更新 {count} 本书目录...",
+  "@shelfUpdatingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfUpdateDone": "目录更新完成：成功 {updated} 本",
+  "@shelfUpdateDone": {
+    "placeholders": {
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfUpdateFailedCount": "，失败 {failed} 本",
+  "@shelfUpdateFailedCount": {
+    "placeholders": {
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfRemoveFailed": "移出书架失败：{error}",
+  "@shelfRemoveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRemoved": "已移出书架",
+  "shelfRemovedNamed": "已移出书架：{name}",
+  "@shelfRemovedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfReorderFailed": "保存书籍排序失败：{error}",
+  "@shelfReorderFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfGroupCount": "当前分组共 {count} 本",
+  "@shelfGroupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfRefreshTOC": "刷新目录",
+  "shelfRefreshingTOC": "正在刷新目录",
+  "shelfRefresh": "刷新",
+  "shelfImport": "导入",
+  "shelfImportLocal": "导入本地",
+  "shelfMoreOptions": "书架更多选项",
+  "shelfMenuLayoutSort": "布局与排序",
+  "shelfMenuManageGroups": "管理分组",
+  "shelfMenuOfflineCache": "离线缓存",
+  "shelfMenuToggleTheme": "切换主题",
+  "shelfGroupTabA11y": "书架分组:{group}",
+  "@shelfGroupTabA11y": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfDismissStatus": "关闭提示",
+  "shelfEmptyTitle": "书架还是空的",
+  "shelfEmptyDesc": "可以导入本地 TXT / EPUB 书籍，或导入书源后搜索网络小说。",
+  "shelfImportLocalBooks": "导入本地书籍",
+  "shelfGoSearch": "去搜索",
+  "shelfManageSources": "管理书源",
+  "shelfGroupEmptyTitle": "这个分组还没有书",
+  "shelfGroupEmptyDesc": "可以在书籍详情中设置分组，或切换到其他分组。",
+  "shelfAllBooks": "全部书籍",
+  "shelfManageGroups": "管理分组",
+  "shelfManageShelfGroups": "管理书架分组",
+  "shelfOriginLocal": "本地 {ext}",
+  "@shelfOriginLocal": {
+    "placeholders": {
+      "ext": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfOriginUnknown": "未知来源",
+  "shelfNotStarted": "未开始",
+  "shelfProgressShort": "读至 {current}/{total}章",
+  "@shelfProgressShort": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfUpdateFailed": "更新失败",
+  "shelfLocal": "本地",
+  "shelfMoveUpBookA11y": "上移书籍:{name}",
+  "@shelfMoveUpBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfMoveDownBookA11y": "下移书籍:{name}",
+  "@shelfMoveDownBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfMoveTop": "置顶",
+  "shelfMoveTopBookA11y": "置顶书籍:{name}",
+  "@shelfMoveTopBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfUnknownAuthor": "未知作者",
+  "shelfLatestSuffix": " · 最新：{title}",
+  "@shelfLatestSuffix": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfNotStartedReading": "未开始阅读",
+  "shelfChapterNumber": "第 {chapter} 章",
+  "@shelfChapterNumber": {
+    "placeholders": {
+      "chapter": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfProgressDetail": "读至：{title} ({current}/{total}章)",
+  "@shelfProgressDetail": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfDelete": "删除",
+  "shelfOpenBookA11y": "打开书籍:{name}",
+  "@shelfOpenBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfLayoutList": "列表",
+  "shelfLayout3": "3列",
+  "shelfLayout4": "4列",
+  "shelfLayout5": "5列",
+  "shelfLayout6": "6列",
+  "shelfSortReadTime": "按阅读时间",
+  "shelfSortUpdateTime": "按更新时间",
+  "shelfSortName": "按书名",
+  "shelfSortManual": "手动排序",
+  "shelfSortComposite": "综合排序",
+  "shelfSortAuthor": "按作者",
+  "shelfSortFollowGlobal": "跟随全局",
+  "groupAllFallback": "全部",
+  "groupReorderFailed": "调整分组顺序失败：{error}",
+  "@groupReorderFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "groupNotFound": "分组不存在",
+  "groupDeleteFailed": "删除分组失败：{error}",
+  "@groupDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "groupDeleted": "已删除分组：{name}",
+  "@groupDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupNameEmpty": "分组名称不能为空",
+  "groupCreated": "已新建分组：{name}",
+  "@groupCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupSaved": "已保存分组：{name}",
+  "@groupSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupAssignSaveFailed": "保存书籍分组失败：{error}",
+  "@groupAssignSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "groupAssignSaved": "已更新书籍分组",
+  "groupSaveFailed": "保存分组失败：{error}",
+  "@groupSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "groupBadgeSystem": "系统",
+  "groupBadgeCustom": "自定义",
+  "groupBadgeSort": "排序：{sort}",
+  "@groupBadgeSort": {
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "groupBadgeNoRefresh": "不刷新",
+  "groupBadgeHidden": "已隐藏",
+  "groupShow": "显示",
+  "groupShowA11y": "显示分组:{name}",
+  "@groupShowA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupMoveUp": "上移",
+  "groupMoveUpA11y": "上移分组:{name}",
+  "@groupMoveUpA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupMoveDown": "下移",
+  "groupMoveDownA11y": "下移分组:{name}",
+  "@groupMoveDownA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupEdit": "编辑",
+  "groupEditA11y": "编辑分组:{name}",
+  "@groupEditA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupDelete": "删除",
+  "groupDeleteA11y": "删除分组:{name}",
+  "@groupDeleteA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupRemoveDialogTitle": "移出书架",
+  "groupRemoveDialogBody": "确定要将《{name}》移出书架吗？移出后书籍会从书架移除。",
+  "@groupRemoveDialogBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupRemoveConfirm": "确认移出",
+  "groupDeleteDialogTitle": "删除分组",
+  "groupDeleteDialogBody": "确定要删除分组「{name}」吗？书籍仍会保留在书架，只会失去这个分组标记。",
+  "@groupDeleteDialogBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupDeleteConfirm": "确认删除",
+  "groupLayoutSortTitle": "书架布局与排序",
+  "groupLayout": "布局",
+  "groupLayoutOptionA11y": "布局:{label}",
+  "@groupLayoutOptionA11y": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "groupSort": "排序",
+  "groupSortOptionA11y": "排序:{label}",
+  "@groupSortOptionA11y": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "groupLayoutSortNote": "全局排序对跟随全局的分组生效；可在“管理分组”中为单个分组设置排序。",
+  "groupClose": "关闭",
+  "groupNew": "新建分组",
+  "groupEditTitle": "编辑分组",
+  "groupNameLabel": "分组名称",
+  "groupNamePlaceholder": "输入分组名称",
+  "groupSortLabel": "分组排序",
+  "groupAllowRefresh": "允许刷新目录",
+  "groupCancel": "取消",
+  "groupSave": "保存",
+  "groupAssignTitle": "设置书籍分组",
+  "groupAssignEmpty": "还没有自定义分组，可点击“新建分组”创建。",
+  "groupAssignConfirm": "确定",
+  "detailReadLocalTocFailed": "读取本地目录失败：{error}",
+  "@detailReadLocalTocFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detailSourceNotFound": "找不到对应书源，无法在线获取详情和目录",
+  "detailOfflineCacheShown": "离线或更新失败（已显示缓存目录）：{error}",
+  "@detailOfflineCacheShown": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detailFetchInfoFailed": "获取书籍信息失败：{error}",
+  "@detailFetchInfoFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detailNoChaptersMatched": "没有匹配到章节，请调整目录规则",
+  "detailCertSaveFailed": "保存证书设置失败：{error}",
+  "@detailCertSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCertAllowedRetry": "已允许此书源的非可信证书，正在重试",
+  "detailAddShelfFailed": "加入书架失败：{error}",
+  "@detailAddShelfFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detailAddedShelf": "已加入书架：{name}",
+  "@detailAddedShelf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailUnknownAuthor": "未知作者",
+  "detailAuthor": "作者：{author}",
+  "@detailAuthor": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "detailOrigin": "来源：{origin}",
+  "@detailOrigin": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "detailTocTitle": "目录",
+  "detailTocTitleNamed": "{name} · 目录",
+  "@detailTocTitleNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailHeaderFallback": "书籍详情",
+  "detailBack": "返回",
+  "detailRefresh": "刷新详情",
+  "detailRefreshing": "正在刷新详情",
+  "detailMoreOptions": "详情更多选项",
+  "detailMenuSwitchSource": "整书换源",
+  "detailMenuOfflineCache": "离线缓存",
+  "detailMenuSetGroups": "设置分组",
+  "detailMenuLoginSource": "登录书源",
+  "detailMenuRemoveShelf": "移出书架",
+  "detailLoading": "正在加载目录与简介",
+  "detailLoadingEllipsis": "正在加载目录与简介...",
+  "detailRetry": "重试",
+  "detailTrustCertRetry": "信任此书源证书并重试",
+  "detailRemoveShelf": "移出书架",
+  "detailAddShelf": "加入书架",
+  "detailContinueReading": "继续阅读",
+  "detailStartReading": "开始阅读",
+  "detailTitleA11yPrefix": "详情标题:",
+  "detailTitleA11y": "详情标题:{name}",
+  "@detailTitleA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailLatest": "最新：{title}",
+  "@detailLatest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "detailNoTocInfo": "暂无目录信息",
+  "detailInShelf": "已在书架",
+  "detailNotInShelf": "未加入书架",
+  "detailChapterCount": "共 {count} 章",
+  "@detailChapterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailReadDuration": "已读 {duration}",
+  "@detailReadDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "detailUngrouped": "未分组",
+  "detailSummary": "简介",
+  "detailNoSummary": "暂无简介",
+  "detailCurrentChapter": "当前读到：第 {chapter} 章",
+  "@detailCurrentChapter": {
+    "placeholders": {
+      "chapter": {
+        "type": "int"
+      }
+    }
+  },
+  "detailCurrentChapterWithTitle": "当前读到：第 {chapter} 章 · {title}",
+  "@detailCurrentChapterWithTitle": {
+    "placeholders": {
+      "chapter": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "detailViewFullToc": "查看完整目录 ({count} 章)",
+  "@detailViewFullToc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailAllChaptersSubtitle": "全部章节与目录规则",
+  "detailEmptyToc": "暂无目录信息，可尝试刷新详情。",
+  "detailWideTocTitle": "目录 ({count} 章)",
+  "@detailWideTocTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailAscending": "正序",
+  "detailDescending": "倒序",
+  "detailSearchPlaceholder": "搜索章节标题",
+  "detailSearchLabel": "搜索章节",
+  "detailClearSearch": "清除章节搜索",
+  "detailNoMatchingChapters": "没有匹配的章节",
+  "detailRefreshOrCheckRules": "可尝试刷新详情，或检查书源与目录规则。",
+  "detailTryAnotherKeyword": "换一个关键词，或清除搜索后查看全部章节。",
+  "detailChapterA11y": "章节:{title}",
+  "@detailChapterA11y": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreTitle": "发现",
+  "exploreSourceCount": "{count} 个书源",
+  "@exploreSourceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreRefresh": "刷新",
+  "exploreFilterNamePlaceholder": "按名称筛选发现书源",
+  "exploreFilterNameLabel": "筛选发现书源",
+  "exploreFilterGroupLabel": "按分组筛选",
+  "exploreAllGroups": "全部分组",
+  "exploreNoSourcesTitle": "没有可用的发现书源",
+  "exploreNoSourcesDesc": "请在书源管理中导入并启用文本书源，并填写发现地址（exploreUrl）。",
+  "exploreManageSources": "管理书源",
+  "exploreNoMatchTitle": "没有符合条件的书源",
+  "exploreNoMatchDesc": "请调整名称或分组筛选。",
+  "exploreClearFilter": "清除筛选",
+  "exploreSourceA11y": "发现书源:{name}",
+  "@exploreSourceA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreSourceExpandedA11y": "发现源已展开:{name}",
+  "@exploreSourceExpandedA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreSourceCollapsedA11y": "发现源已收起:{name}",
+  "@exploreSourceCollapsedA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreSourceMenuA11y": "书源菜单:{name}",
+  "@exploreSourceMenuA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreMenuRefreshKinds": "刷新分类",
+  "exploreMenuMoveTop": "置顶",
+  "exploreMenuLogin": "登录",
+  "exploreMenuSearchOnly": "仅搜此书源",
+  "exploreMenuTooltip": "书源操作",
+  "exploreLoadingKinds": "正在加载发现分类...",
+  "exploreKindsCount": "发现分类（{count}）",
+  "@exploreKindsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreKindsTitle": "发现分类",
+  "exploreLoadingKindsA11y": "正在加载发现分类",
+  "exploreLoadKindsFailed": "加载发现分类失败：{error}",
+  "@exploreLoadKindsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreRetry": "重试",
+  "exploreNoKinds": "该书源没有发现分类",
+  "exploreUntitled": "未命名",
+  "exploreKindA11y": "发现分类:{title}",
+  "@exploreKindA11y": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreSourcesRefreshed": "已刷新发现书源",
+  "explorePinFailed": "置顶书源失败：{error}",
+  "@explorePinFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "explorePinned": "已置顶：{name}",
+  "@explorePinned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreEngineUnavailable": "发现引擎不可用",
+  "exploreBookA11yPrefix": "发现书籍:",
+  "exploreBack": "返回",
+  "exploreLoadFailed": "加载失败：{error}",
+  "@exploreLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreLoadingBooksA11y": "正在加载发现书籍",
+  "exploreLoadingBooks": "正在加载发现书籍...",
+  "exploreNoBooksTitle": "该分类没有书籍",
+  "exploreNoBooksDesc": "可以返回选择其他分类，或稍后重试。",
+  "exploreLoadingMoreBooksA11y": "正在加载更多发现书籍",
+  "exploreLoadingPage": "正在加载第 {page} 页...",
+  "@exploreLoadingPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLoadedDone": "已加载 {count} 本 · 没有更多了",
+  "@exploreLoadedDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchDeleteHistoryFailed": "删除搜索历史失败：{error}",
+  "@searchDeleteHistoryFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "searchClearHistoryFailed": "清空搜索历史失败：{error}",
+  "@searchClearHistoryFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "searchEmptyKeyword": "请输入搜索关键词",
+  "searchLoadSourcesFailed": "读取书源失败：{error}",
+  "@searchLoadSourcesFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "searchSaveScopeFailed": "保存搜索范围失败：{error}",
+  "@searchSaveScopeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "searchScopeSourceMissing": "当前搜索范围的已选书源不可用，请改为搜索全部书源",
+  "searchNoSearchableSources": "没有可搜索的已启用书源，请先在“书源”页导入并启用书源",
+  "searchNoSearchableSourcesSkipped": "没有可搜索的书源（已跳过 {count} 个不支持的音频/图片/下载类书源）",
+  "@searchNoSearchableSourcesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchStatusFound": "共找到 {count} 本",
+  "@searchStatusFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchStatusLoading": "正在加载 {loading} 个书源 · 已找到 {found} 本",
+  "@searchStatusLoading": {
+    "placeholders": {
+      "loading": {
+        "type": "int"
+      },
+      "found": {
+        "type": "int"
+      }
+    }
+  },
+  "searchStatusErrors": " · {count} 个书源出错，滑到底部可重试",
+  "@searchStatusErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchStatusMore": " · 下滑继续加载",
+  "searchStatusDone": " · 没有更多了",
+  "searchStatusSkipped": "（已跳过 {count} 个不支持书源）",
+  "@searchStatusSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchStatusStopped": "已停止 · ",
+  "searchPlaceholder": "输入书名或作者",
+  "searchKeywordLabel": "搜索关键词",
+  "searchClearKeyword": "清空搜索词",
+  "searchStop": "停止",
+  "searchSearch": "搜索",
+  "searchScopeButtonLabel": "选择搜索范围",
+  "searchScopeBar": "范围：{description}",
+  "@searchScopeBar": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "searchScopeAll": "全部书源",
+  "searchScopeSource": "仅搜索 {name}",
+  "@searchScopeSource": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchScopeGroups": "分组（{groups}）",
+  "@searchScopeGroups": {
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "searchScopeGroupSeparator": "、",
+  "searchSearchAllSourcesA11y": "搜索全部书源",
+  "searchAggregate": "聚合同名",
+  "searchRecent": "最近搜索",
+  "searchClearHistory": "清空历史",
+  "searchDeleteHistoryA11y": "删除搜索历史:{keyword}",
+  "@searchDeleteHistoryA11y": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHintSingle": "提示：{error}",
+  "@searchHintSingle": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHintMore": "提示：{error}（另有 {other} 个书源出错）",
+  "@searchHintMore": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "other": {
+        "type": "int"
+      }
+    }
+  },
+  "searchViewAllErrors": "查看全部错误",
+  "searchDismissErrors": "关闭错误提示",
+  "searchLoadingSourcesA11y": "正在搜索书源",
+  "searchLoadingSources": "正在搜索书源...",
+  "searchNoResultsInScope": "当前搜索范围内没有找到书籍",
+  "searchNoResultsInScopeDesc": "可以切换到全部书源再搜索一次。",
+  "searchSearchAllSources": "在全部书源中搜索",
+  "searchEmptyPromptTitle": "输入关键词搜索书源",
+  "searchEmptyPromptDesc": "输入书名或作者，多个书源会同时搜索。",
+  "searchGoSources": "前往书源管理",
+  "searchResultA11yPrefix": "搜索结果:",
+  "searchFromSources": "来自 {count} 个书源",
+  "@searchFromSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPickSourceTitle": "选择书源",
+  "searchCloseSourcePicker": "关闭书源选择",
+  "searchNoSources": "没有可用的书源",
+  "searchUnknownSource": "未知书源",
+  "searchNoLatestChapter": "暂无最新章节",
+  "searchLatestChapter": "最新：{title}",
+  "@searchLatestChapter": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPickSourceA11y": "选择书源:{name}",
+  "@searchPickSourceA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchErrorDialogTitle": "搜索错误",
+  "searchCloseErrorDetails": "关闭错误详情",
+  "searchSourcesFailedCount": "{count} 个书源加载失败",
+  "@searchSourcesFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchClose": "关闭",
+  "searchClearHistoryTitle": "清空搜索历史？",
+  "searchClearHistoryBody": "将删除全部最近搜索记录。",
+  "searchClear": "清空",
+  "searchScopeTitle": "选择搜索范围",
+  "searchScopeByGroup": "按分组（多选）",
+  "searchScopeBySource": "按书源（单选）",
+  "searchScopeTypeLabel": "搜索范围类型",
+  "searchScopeNoGroups": "没有可用分组（已启用且可搜索的书源没有分组）",
+  "searchScopeFilterSources": "筛选书源",
+  "searchScopeFilterPlaceholder": "输入名称或地址筛选",
+  "searchScopeNoEnabledSources": "没有可搜索的已启用书源",
+  "searchScopeNoMatchingSources": "没有匹配的书源",
+  "searchScopeSourcesLabel": "搜索书源",
+  "searchScopeCancel": "取消",
+  "searchScopeConfirm": "确定",
+  "resultOnShelf": "已在书架",
+  "resultUnknownAuthor": "未知作者",
+  "resultLatest": "最新：{title}",
+  "@resultLatest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "coverLoadFailed": "封面加载失败",
+  "coverLocalNoCover": "本地书籍没有封面",
+  "coverNetworkUnavailable": "网络引擎不可用",
+  "coverDecodeFailedPrefix": "封面解码失败：",
+  "coverContentEmpty": "封面内容为空",
+  "coverInvalidFormatPrefix": "封面格式有误：",
+  "coverNotRecognizedPrefix": "不是可识别的图片：",
+  "coverSizeTooLarge": "封面尺寸过大：{width}×{height}",
+  "@coverSizeTooLarge": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "coverUntitled": "未命名",
+  "coverUnknownAuthor": "未知作者",
+  "coverA11y": "封面:{name}",
+  "@coverA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "readtimeSaveFailed": "保存阅读时长失败：{error}",
+  "@readtimeSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "readtimeDeviceIDMissing": "无法读取设备标识",
+  "readtimeLoadFailed": "读取阅读时长失败：{error}",
+  "@readtimeLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "readtimeDays": "{count}天",
+  "@readtimeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readtimeHours": "{count}小时",
+  "@readtimeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readtimeMinutes": "{count}分钟",
+  "@readtimeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readtimeSeconds": "{count}秒",
+  "@readtimeSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readtimeZero": "0秒",
+  "readtimeSeparator": "",
+  "recordLoadFailed": "读取阅读记录失败：{error}",
+  "@recordLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recordSaveSortFailed": "保存阅读记录排序失败：{error}",
+  "@recordSaveSortFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDbNotReady": "数据库未就绪，无法修改阅读时长记录设置",
+  "recordSaveEnabledFailed": "保存记录阅读时长设置失败：{error}",
+  "@recordSaveEnabledFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeleteFailed": "删除阅读记录失败：{error}",
+  "@recordDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeleted": "已删除阅读记录：{name}",
+  "@recordDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordClearFailed": "清空阅读记录失败：{error}",
+  "@recordClearFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recordCleared": "已清空全部阅读记录",
+  "recordFindShelfBookFailed": "查找书架书籍失败：{error}",
+  "@recordFindShelfBookFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recordTitle": "阅读记录",
+  "recordBack": "返回设置",
+  "recordClearAll": "清空全部",
+  "recordClearAllA11y": "清空全部阅读记录",
+  "recordTotalTime": "总阅读时长：{duration}",
+  "@recordTotalTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recordBookCount": "共 {count} 本",
+  "@recordBookCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordTrackEnabled": "记录阅读时长",
+  "recordSearchPlaceholder": "按书名搜索",
+  "recordSearchLabel": "搜索阅读记录",
+  "recordSort": "排序",
+  "recordSortName": "按名称",
+  "recordSortDuration": "按时长",
+  "recordSortRecent": "按最近",
+  "recordLoading": "正在加载阅读记录...",
+  "recordNoMatch": "没有匹配的阅读记录",
+  "recordNoMatchDesc": "换个书名关键词试试。",
+  "recordEmpty": "暂无阅读记录",
+  "recordEmptyDesc": "开启记录阅读时长后，阅读时间会显示在这里。",
+  "recordDeleteDialogTitle": "删除阅读记录",
+  "recordDeleteDialogBody": "确定删除《{name}》的阅读记录吗？",
+  "@recordDeleteDialogBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDeleteConfirmA11y": "确认删除阅读记录",
+  "recordClearDialogTitle": "清空全部记录",
+  "recordClearDialogBody": "确定清空所有设备的全部阅读记录吗？此操作无法撤销。",
+  "recordClearConfirmA11y": "确认清空全部阅读记录",
+  "recordRowA11y": "阅读记录:{name}",
+  "@recordRowA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordDelete": "删除",
+  "recordDeleteA11y": "删除阅读记录:{name}",
+  "@recordDeleteA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordReadDuration": "已读 {duration}",
+  "@recordReadDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recordLastRead": "最近阅读：{date}",
+  "@recordLastRead": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recordCancel": "取消",
+  "recordConfirmDelete": "确认删除",
+  "recordConfirmClear": "确认清空",
+  "readerLocalChaptersError": "读取本地书籍目录失败：{err}",
+  "@readerLocalChaptersError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerNoMatchingChapters": "没有匹配到章节，请调整目录规则",
+  "readerEngineNotReady": "引擎未就绪",
+  "readerSourceNotFound": "找不到该书对应的书源，无法在线加载未缓存章节",
+  "readerCacheWriteFailed": "章节已读取，但写入离线缓存失败：{err}",
+  "@readerCacheWriteFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerLastChapter": "已经是最后一章了",
+  "readerFirstChapter": "已经是第一章了",
+  "readerCertTrustedReloading": "已信任此书源证书，正在重新加载本章",
+  "readerBodyLoading": "正文加载中",
+  "readerLoading": "正在加载",
+  "readerLoadingChapter": "正在加载章节...",
+  "readerToc": "目录",
+  "readerTocForBook": "{book} · 目录",
+  "@readerTocForBook": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "readerTapBlankToCloseToc": "点击空白关闭目录",
+  "readerChapterLoadFailed": "章节加载失败",
+  "readerRetry": "重试",
+  "readerTrustCertRetry": "信任此书源证书并重试",
+  "readerOpenToc": "打开目录",
+  "readerBackToShelf": "返回书架",
+  "readerReadingBody": "阅读正文",
+  "readerOfflineCache": "离线缓存",
+  "readerPageChapterProgress": "第 {page}/{pages} 页 · 第 {chapter}/{chapters} 章",
+  "@readerPageChapterProgress": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      },
+      "chapter": {
+        "type": "int"
+      },
+      "chapters": {
+        "type": "int"
+      }
+    }
+  },
+  "readerContinuousScrollBody": "连续滚动正文",
+  "readerMenu": "菜单",
+  "readerScrollContentArea": "滚动内容区",
+  "readerPrevChapter": "上一章",
+  "readerNextChapter": "下一章",
+  "readerScrollProgress": "滚动进度",
+  "readerScrollProgressPercent": "滚动进度百分比",
+  "readerFontSetting": "字体",
+  "readerTapZoneSetting": "点击区域",
+  "readerAdjust": "调整",
+  "readerAdjustTapZones": "调整点击区域",
+  "readerImageLoading": "图片加载中...",
+  "readerImagePreview": "图片预览",
+  "readerImageCannotDisplay": "图片无法显示",
+  "readerIllustrationPreview": "插图预览",
+  "readerClose": "关闭",
+  "readerCloseImagePreview": "关闭图片预览",
+  "readerPageModeSwipeShort": "翻页",
+  "readerPageModeScrollShort": "滚动",
+  "readerTopBarLabel": "阅读顶部栏",
+  "readerRefreshChapter": "刷新本章",
+  "readerMoreOptions": "阅读更多选项",
+  "readerMoreOptionsMenuLabel": "阅读更多选项菜单",
+  "readerSingleChapterSource": "单章换源",
+  "readerToggleSameTitle": "切换移除重复标题",
+  "readerSameTitleKept": "移除重复标题：已保留",
+  "readerSameTitleRemoved": "移除重复标题：已移除",
+  "readerSameTitleNotFound": "移除重复标题：未找到",
+  "readerBookDetail": "书籍详情",
+  "readerFontSize": "字号",
+  "readerDecreaseFontSize": "减小字号",
+  "readerIncreaseFontSize": "增大字号",
+  "readerLetterSpacing": "字距",
+  "readerDecreaseLetterSpacing": "减小字间距",
+  "readerIncreaseLetterSpacing": "增大字间距",
+  "readerLineHeight": "行距",
+  "readerDecreaseLineHeight": "减小行距",
+  "readerIncreaseLineHeight": "增大行距",
+  "readerParaGap": "段距",
+  "readerDecreaseParaGap": "减小段距",
+  "readerIncreaseParaGap": "增大段距",
+  "readerSideMargin": "左右边距",
+  "readerDecreaseSideMargin": "减小边距",
+  "readerIncreaseSideMargin": "增大边距",
+  "readerVerticalMargin": "上下边距",
+  "readerDecreaseVerticalMargin": "减小上下边距",
+  "readerIncreaseVerticalMargin": "增大上下边距",
+  "readerFontWeightNormal": "标准",
+  "readerFontWeightBold": "加粗",
+  "readerFontWeightNormalA11y": "字重:普通",
+  "readerFontWeightBoldA11y": "字重:加粗",
+  "readerThemeA11y": "配色:{theme}",
+  "@readerThemeA11y": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "readerPanelTabTypography": "排版",
+  "readerPanelTabAppearance": "外观",
+  "readerPanelTabPurify": "净化",
+  "readerSettingsPanelLabel": "阅读设置面板",
+  "readerCollapseSettings": "收起阅读设置",
+  "readerBottomBarLabel": "阅读底部栏",
+  "readerChapterPreview": "第 {index}/{total} 章 · {title}",
+  "@readerChapterPreview": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "readerChapterPreviewLabel": "章节预览",
+  "readerChapterProgressLabel": "章节进度",
+  "readerDayNight": "日夜",
+  "readerSelectionDragLayer": "选字拖动层",
+  "readerTextSelection": "文字选区",
+  "readerSelectionActions": "选区操作",
+  "readerCopy": "复制",
+  "readerCopySelectionLabel": "复制选中文字",
+  "readerCopiedSelection": "已复制选中文字",
+  "readerSelectionBookmark": "书签",
+  "readerAddBookmarkForSelectionLabel": "为选中文字添加书签",
+  "readerDictionary": "字典",
+  "readerLookupDictionaryLabel": "查字典",
+  "readerReplaceButton": "替换",
+  "readerNewReplaceRuleLabel": "用选中文字新建替换规则",
+  "readerSearch": "搜索",
+  "readerSearchSelectionLabel": "搜索选中文字",
+  "readerBrowserSearch": "浏览器搜索",
+  "readerBrowserSearchLabel": "用浏览器搜索选中文字",
+  "readerBrowserUnavailable": "当前环境无法打开浏览器",
+  "readerOpenBrowserFailed": "打开浏览器失败：{err}",
+  "@readerOpenBrowserFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerSameTitleReadFailed": "读取重复标题设置失败：{err}",
+  "@readerSameTitleReadFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerSameTitleNotFoundToast": "未找到可移除的重复标题",
+  "readerSameTitleSaveFailed": "保存重复标题设置失败：{err}",
+  "@readerSameTitleSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerContentReplaceReadFailed": "读取正文替换规则失败：{err}",
+  "@readerContentReplaceReadFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerTitleReplaceReadFailed": "读取标题替换规则失败：{err}",
+  "@readerTitleReplaceReadFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerContentProcessFailed": "正文处理失败：{err}",
+  "@readerContentProcessFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerReplacePurify": "替换净化",
+  "readerUseReplaceRule": "本书使用替换净化",
+  "readerDuplicateTitle": "重复标题",
+  "readerScriptConversion": "简繁",
+  "readerTradToSimp": "繁转简",
+  "readerSimpToTrad": "简转繁",
+  "readerScriptConversionA11y": "简繁转换:{option}",
+  "@readerScriptConversionA11y": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "readerEffectiveRulesCount": "生效规则（{count}）",
+  "@readerEffectiveRulesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerScriptConversionActive": "简繁转换已生效",
+  "readerNoEffectiveRules": "本章没有生效的替换规则",
+  "readerEditEffectiveRule": "编辑生效规则:{label}",
+  "@readerEditEffectiveRule": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "readerSaveUseReplaceFailed": "保存本书替换净化设置失败：{err}",
+  "@readerSaveUseReplaceFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "readerReplaceEnabled": "本书已开启替换净化",
+  "readerReplaceDisabled": "本书已关闭替换净化",
+  "readerScriptOriginal": "原样",
+  "readerScriptTradToSimpShort": "繁→简",
+  "readerScriptSimpToTradShort": "简→繁",
+  "readerViewEffectiveRules": "查看生效规则 ({count})",
+  "@readerViewEffectiveRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerManageReplaceRules": "管理替换规则",
+  "readerEffectiveRulesTitle": "生效替换规则",
+  "readerCloseEffectiveRules": "关闭生效规则",
+  "readerEffectiveRulesTotal": "本章共 {count} 条生效规则",
+  "@readerEffectiveRulesTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerInvalidImageURL": "无效的图片地址",
+  "readerImageTooLargeMemory": "图片占用内存过大",
+  "readerImageDecodeFailed": "图片解码失败",
+  "readerInvalidImage": "无效的图片",
+  "readerImageParseFailedPrefix": "解析图片失败：",
+  "readerInvalidImageSize": "图片尺寸无效",
+  "readerImageSizeTooLarge": "图片尺寸过大",
+  "readerImageAltLabel": "[插图：{alt}]",
+  "@readerImageAltLabel": {
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  },
+  "readerImageLabel": "[插图]",
+  "tocReparseFailed": "重新分章失败：{err}",
+  "@tocReparseFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "tocReparsedCount": "已重新分章，共 {count} 章",
+  "@tocReparsedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tocCacheStateReadFailed": "读取缓存状态失败：{err}",
+  "@tocCacheStateReadFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "tocPanelLabel": "目录面板",
+  "tocClose": "关闭目录",
+  "tocTabBookmarks": "书签",
+  "tocReverseOrder": "倒序",
+  "tocTxtOptions": "TXT目录选项",
+  "tocTxtOptionsMenuLabel": "TXT目录选项菜单",
+  "tocChooseRule": "选择目录规则",
+  "tocToggleSplitLongChapter": "切换长章分割",
+  "tocSplitLongChapter": "长章分割",
+  "tocSplitEnabled": "已开启",
+  "tocSplitDisabled": "已关闭",
+  "tocChooseTxtRuleTitle": "选择TXT目录规则",
+  "tocManageRules": "管理规则",
+  "tocManageTxtRulesLabel": "管理TXT目录规则",
+  "tocChooseRuleHint": "选择后会按该规则重新分章，当前阅读进度会尽量保留。",
+  "tocReparsing": "正在重新分章",
+  "tocReparsingText": "正在重新分章...",
+  "tocDefaultRule": "默认分章规则（按字数）",
+  "tocSelectRuleLabel": "选择目录规则:{rule}",
+  "@tocSelectRuleLabel": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "tocCurrent": "当前",
+  "tocRuleDisabled": "已停用",
+  "tocEmptyRuleHint": "（空规则，按字数分章）",
+  "tocSearchChapters": "搜索章节名",
+  "tocClearSearchLabel": "清除章节搜索",
+  "tocLocateCurrent": "定位当前章",
+  "tocCurrentRule": "当前：{rule}",
+  "@tocCurrentRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "tocCustomRule": "自定义规则",
+  "tocChapterCount": "共 {count} 章",
+  "@tocChapterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tocNoMatchingChapters": "没有匹配的章节",
+  "tocChapterItemLabel": "章节:{title}",
+  "@tocChapterItemLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "tocCached": "已缓存",
+  "bookmarkAdd": "添加书签",
+  "bookmarkReadFailed": "读取书签失败：{err}",
+  "@bookmarkReadFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkEmptyBothError": "原文和备注不能都为空",
+  "bookmarkDatabaseNotReady": "数据库未初始化",
+  "bookmarkSaveFailed": "保存书签失败：{err}",
+  "@bookmarkSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkSaved": "已保存书签",
+  "bookmarkDeleteFailed": "删除书签失败：{err}",
+  "@bookmarkDeleteFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkDeleted": "已删除书签",
+  "bookmarkEditTitle": "编辑书签",
+  "bookmarkNewTitle": "新建书签",
+  "bookmarkQuotePlaceholder": "书签引用的原文",
+  "bookmarkQuoteLabel": "书签原文",
+  "bookmarkNotePlaceholder": "写点备注（可不填）",
+  "bookmarkNoteLabel": "书签备注",
+  "bookmarkDeleteThisLabel": "删除这个书签",
+  "bookmarkSave": "保存",
+  "bookmarkChapterGone": "目录里已经没有这个书签的章节",
+  "bookmarkFindBookFailed": "查找书籍失败：{err}",
+  "@bookmarkFindBookFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkBookNotOnShelf": "书架上没有这本书：{name}",
+  "@bookmarkBookNotOnShelf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkEditLabel": "编辑书签:{chapter}",
+  "@bookmarkEditLabel": {
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkDeleteLabel": "删除书签:{chapter}",
+  "@bookmarkDeleteLabel": {
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkNoBookInfo": "没有书籍信息",
+  "bookmarkSearchPlaceholder": "按章节、原文或备注搜索书签",
+  "bookmarkSearchLabel": "搜索本书书签",
+  "bookmarkNoMatches": "没有匹配的书签",
+  "bookmarkEmptyBookHint": "本书还没有书签。长按正文可添加，阅读菜单也可添加。",
+  "bookmarkAllTitle": "全部书签",
+  "bookmarkExport": "导出书签",
+  "bookmarkExportJSON": "导出 JSON",
+  "bookmarkExportMarkdown": "导出 Markdown",
+  "bookmarkSearchAllPlaceholder": "按书名、作者、章节、原文或备注搜索",
+  "bookmarkSearchAllLabel": "搜索全部书签",
+  "bookmarkNoneYet": "还没有书签",
+  "bookmarkNoExportable": "没有可导出的书签",
+  "bookmarkExported": "已导出 {count} 条书签",
+  "@bookmarkExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarkExportFailed": "导出失败：{err}",
+  "@bookmarkExportFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "fontMissingFallback": "所选阅读字体已丢失或损坏，已恢复默认字体",
+  "fontNoDataDirImport": "无法确定数据目录，不能导入字体",
+  "fontPickTitle": "选择字体文件",
+  "fontPickFailed": "选择字体文件失败：{err}",
+  "@fontPickFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "fontNoDataDirRead": "无法确定数据目录，不能读取字体",
+  "fontDeleteFailed": "删除字体失败：{err}",
+  "@fontDeleteFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "fontReadDirFailed": "读取字体目录失败：{err}",
+  "@fontReadDirFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "fontInvalidList": "无法解析的字体：{names}",
+  "@fontInvalidList": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "fontListSeparator": "；",
+  "fontNameSeparator": "、",
+  "fontImported": "已导入字体：{names}",
+  "@fontImported": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "fontCreateDirFailed": "无法创建字体目录",
+  "fontFileError": "{file}：{reason}",
+  "@fontFileError": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "fontRegisterFailed": "{file}：系统无法注册此字体文件",
+  "@fontRegisterFailed": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "fontDisplayWithFile": "{family}（{file}）",
+  "@fontDisplayWithFile": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "fontErrorUnsupportedExt": "仅支持 .ttf、.otf、.ttc 字体文件",
+  "fontErrorTooLarge": "字体文件过大（最大 128 MB）",
+  "fontErrorNotFile": "不是普通文件",
+  "fontErrorInvalid": "不是有效的 TTF/OTF/TTC 字体文件",
+  "fontErrorReadWrite": "读取或保存失败",
+  "fontSystemSans": "系统黑体",
+  "fontMono": "等宽",
+  "fontDefault": "默认",
+  "fontDeleteConfirmTitle": "删除字体？",
+  "fontDeleteConfirmBody": "将从设备删除“{label}”。如果正在使用，阅读字体会恢复为默认。",
+  "@fontDeleteConfirmBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "fontDeleteConfirmDelete": "删除字体",
+  "fontReaderFontTitle": "阅读字体",
+  "fontCurrent": "当前：{font}",
+  "@fontCurrent": {
+    "placeholders": {
+      "font": {
+        "type": "String"
+      }
+    }
+  },
+  "fontImportedSection": "导入的字体",
+  "fontNoImported": "还没有导入字体",
+  "fontInUseSuffix": "{family}（使用中）",
+  "@fontInUseSuffix": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "fontSelectLabel": "选择字体:{key}",
+  "@fontSelectLabel": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "fontDeleteLabelWithID": "删除字体:{id}",
+  "@fontDeleteLabelWithID": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "fontLoading": "正在载入字体...",
+  "fontImporting": "正在导入...",
+  "fontImportButton": "导入字体",
+  "fontDone": "完成",
+  "fontCloseLabel": "关闭字体设置",
+  "fontListLabel": "阅读字体列表",
+  "fontManage": "管理",
+  "fontChooseReaderFont": "选择阅读字体",
+  "tapzoneCustomZones": "自定义点击区域",
+  "tapzoneActionNone": "无",
+  "tapzoneActionNextPage": "下一页",
+  "tapzoneActionPrevPage": "上一页",
+  "tapzoneActionReplace": "切换替换净化",
+  "tapzoneUnsupportedAction": "不支持的操作",
+  "tapzoneZoneTopLeft": "左上",
+  "tapzoneZoneTopCenter": "中上",
+  "tapzoneZoneTopRight": "右上",
+  "tapzoneZoneMiddleLeft": "左中",
+  "tapzoneZoneCenter": "正中",
+  "tapzoneZoneMiddleRight": "右中",
+  "tapzoneZoneBottomLeft": "左下",
+  "tapzoneZoneBottomCenter": "中下",
+  "tapzoneZoneBottomRight": "右下",
+  "tapzoneSettingsTitle": "点击区域设置",
+  "tapzonePickZoneHint": "点击一个区域选择操作",
+  "tapzoneZoneButtonLabel": "点击区域:{zone}",
+  "@tapzoneZoneButtonLabel": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "tapzoneRestoreDefaults": "恢复默认",
+  "tapzoneRestoreDefaultsLabel": "恢复默认点击区域",
+  "tapzoneRestoredDefaults": "已恢复默认点击区域",
+  "tapzoneCloseLabel": "关闭点击区域",
+  "tapzoneChooseAction": "选择操作",
+  "tapzoneZoneActionsLabel": "点击区域：{zone}",
+  "@tapzoneZoneActionsLabel": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "tapzoneActionListLabel": "点击区域操作列表",
+  "tapzoneActionLabel": "操作:{action}",
+  "@tapzoneActionLabel": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "tapzoneBack": "返回",
+  "tapzoneBackLabel": "返回点击区域",
+  "tapzoneMenuRepairedToast": "当前没有配置菜单区域，已自动恢复中间区域为菜单",
+  "tapzoneUnsupportedActionToast": "点击区域对应操作（{action}）当前版本不支持",
+  "@tapzoneUnsupportedActionToast": {
+    "placeholders": {
+      "action": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPullCloudProgress": "拉取云端进度",
+  "syncPushCurrentProgress": "上传当前进度",
+  "syncNotEnabled": "尚未开启进度同步或未配置 WebDAV",
+  "syncShelfOnly": "仅书架上的书籍支持同步进度",
+  "syncNoCloudProgress": "云端暂无本书进度",
+  "syncUploadSuccess": "进度上传成功",
+  "syncAlreadyLatest": "当前已是最新进度",
+  "syncCloudOutOfBounds": "云端进度超出当前目录，请先更新目录后再同步",
+  "syncLatestApplied": "已同步最新阅读进度",
+  "syncNewCloudProgressTitle": "发现云端新进度",
+  "syncConfirmJumpBody": "云端进度（{remote}）超过当前进度（{local}），是否同步？",
+  "@syncConfirmJumpBody": {
+    "placeholders": {
+      "remote": {
+        "type": "String"
+      },
+      "local": {
+        "type": "String"
+      }
+    }
+  },
+  "syncConfirmRollbackTitle": "确认回退进度",
+  "syncConfirmRollbackBody": "当前进度（{local}）超过云端进度（{remote}），是否仍回退到云端进度？",
+  "@syncConfirmRollbackBody": {
+    "placeholders": {
+      "local": {
+        "type": "String"
+      },
+      "remote": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAction": "同步",
+  "syncCompleted": "已同步阅读进度",
+  "sourceReadFailedPrefix": "读取书源失败：",
+  "sourceDBNotReady": "数据库未初始化",
+  "sourceParseJSONFailedPrefix": "解析书源 JSON 失败：",
+  "sourceNoValid": "未发现有效书源",
+  "sourceSaveFailedPrefix": "保存书源失败：",
+  "sourceDismissNotice": "关闭提示",
+  "sourceEmptyTitle": "还没有书源",
+  "sourceEmptyDesc": "支持导入安卓 Legado 格式的 JSON 文件、网址、JSON 文本或二维码。",
+  "sourceImportTitle": "导入书源",
+  "sourceImportFromFile": "从文件导入",
+  "sourceImportQR": "二维码导入",
+  "sourceNoMatchTitle": "没有匹配的书源",
+  "sourceNoMatchDesc": "换一个关键词、筛选条件或分组试试。",
+  "sourceClearFilter": "清除筛选",
+  "sourceImportShort": "导入",
+  "sourceMoreOptions": "书源更多选项",
+  "sourceSortFilterTitle": "排序与筛选",
+  "sourceGroupsTitle": "分组管理",
+  "sourceMultiSelect": "多选管理",
+  "sourceExportAll": "导出全部书源",
+  "sourceFilterPlaceholder": "按名称、分组、网址或备注筛选书源",
+  "sourceFilterLabel": "筛选书源",
+  "sourceClearSearch": "清除搜索",
+  "sourceFilterAdjust": "调整排序与筛选",
+  "sourceSelectedCount": "已选 {count} 项",
+  "@sourceSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceSelectAll": "全选",
+  "sourceInvertSelection": "反选",
+  "sourceBatchActions": "批量操作",
+  "sourceBatchEnable": "启用所选",
+  "sourceBatchDisable": "停用所选",
+  "sourceBatchEnableExplore": "启用所选发现",
+  "sourceBatchDisableExplore": "停用所选发现",
+  "sourceBatchAddGroup": "加入分组…",
+  "sourceBatchRemoveGroup": "移出分组…",
+  "sourceBatchMoveTop": "移到顶部",
+  "sourceBatchMoveBottom": "移到底部",
+  "sourceExportClipboard": "导出到剪贴板",
+  "sourceExportFile": "导出到文件",
+  "sourceBatchDelete": "删除所选…",
+  "sourceDone": "完成",
+  "sourceUnsupportedPrefix": "不支持：",
+  "sourceTrustedCert": "已信任非可信证书",
+  "sourceLoginSaved": "已保存登录信息",
+  "sourceExploreDisabledBadge": "发现已停用",
+  "sourceSelectLabelPrefix": "选择书源:",
+  "sourceEnableShort": "启用",
+  "sourceEnableLabel": "启用书源",
+  "sourceSaveStateFailedPrefix": "保存书源状态失败：",
+  "sourceActionsLabelPrefix": "书源操作:",
+  "sourceDisableExplore": "停用发现",
+  "sourceEnableExplore": "启用发现",
+  "sourceLoginAction": "登录",
+  "sourceLogoutAction": "退出登录",
+  "sourceDebugMenu": "调试",
+  "sourceTrustCert": "信任证书",
+  "sourceUntrustCert": "撤销证书信任",
+  "sourceSaveCertFailedPrefix": "保存证书设置失败：",
+  "sourceCertUntrustedToast": "已撤销证书信任",
+  "sourceCertTrustedToast": "已信任此书源的非可信证书",
+  "sourceExportJSON": "导出 JSON",
+  "sourceDeleteTitle": "删除书源",
+  "sourceConfirmDelete": "确认删除",
+  "sourceClose": "关闭",
+  "sourceSave": "保存",
+  "sourceRename": "重命名",
+  "sourceGroupAdded": "已加入分组",
+  "sourceGroupNameEmpty": "分组名称不能为空",
+  "sourceGroupNameInvalid": "分组名称不能包含逗号或分号",
+  "sourceGroupRenamed": "已重命名分组",
+  "sourceOrderAdjusted": "已调整书源顺序",
+  "sourceSortManual": "手动",
+  "sourceSortWeight": "权重",
+  "sourceSortName": "名称",
+  "sourceSortURL": "地址",
+  "sourceSortUpdate": "更新时间",
+  "sourceSortRespond": "响应时间",
+  "sourceSortEnabled": "是否启用",
+  "sourceFilterAll": "全部",
+  "sourceFilterEnabled": "已启用",
+  "sourceFilterDisabled": "已停用",
+  "sourceFilterLogin": "需登录",
+  "sourceFilterNoGroup": "未分组",
+  "sourceFilterExploreEnabled": "已启用发现",
+  "sourceFilterExploreDisabled": "已停用发现",
+  "sourceFilterGroupPrefix": "分组：",
+  "sourceSaveSortFailedPrefix": "保存排序设置失败：",
+  "sourceActionFailedPrefix": "书源操作失败：",
+  "sourceSelectInListFirst": "请先选择当前列表中的书源",
+  "sourceBatchDisabledDone": "已停用所选书源",
+  "sourceBatchEnabledDone": "已启用所选书源",
+  "sourceBatchExploreDisabledDone": "已停用所选书源的发现",
+  "sourceBatchExploreEnabledDone": "已启用所选书源的发现",
+  "sourceBatchMovedBottom": "已把所选书源移到底部",
+  "sourceBatchMovedTop": "已把所选书源移到顶部",
+  "sourceBatchDeleted": "已删除所选书源",
+  "sourceCopiedJSON": "已复制 {count} 个书源的 JSON",
+  "@sourceCopiedJSON": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceExportCanceled": "已取消导出",
+  "sourceExportFailedPrefix": "导出书源失败：",
+  "sourceExportedCount": "已导出 {count} 个书源",
+  "@sourceExportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceEnterGroupName": "请输入分组名称",
+  "sourceGroupRemovedPrefix": "已移出分组：",
+  "sourceGroupDeletedPrefix": "已删除分组：",
+  "sourceExploreDisabledPrefix": "已停用发现：",
+  "sourceExploreEnabledPrefix": "已启用发现：",
+  "sourceSourceJSONCopiedPrefix": "已复制书源 JSON：",
+  "sourceNothingToExport": "还没有可导出的书源",
+  "sourceDeletedPrefix": "已删除书源：",
+  "sourceNoGroups": "还没有分组",
+  "sourceGroupCount": "{count} 个书源",
+  "@sourceGroupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceRenameGroupLabelPrefix": "重命名分组:",
+  "sourceDeleteGroupLabelPrefix": "删除分组:",
+  "sourceRenameGroupTitle": "重命名分组",
+  "sourceNewGroupName": "新分组名称",
+  "sourceDeleteGroupTitle": "删除分组",
+  "sourceDeleteGroupDesc": "删除分组“{group}”只会从书源中移除该分组，不会删除书源。",
+  "@sourceDeleteGroupDesc": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceAddGroupTitle": "加入分组",
+  "sourceAddGroupPlaceholder": "分组名称，可用逗号或分号分隔",
+  "sourceGroupNameLabel": "分组名称",
+  "sourceUseGroupPrefix": "使用:",
+  "sourceUseExistingGroupLabelPrefix": "使用已有分组:",
+  "sourceConfirmAddGroup": "确认加入",
+  "sourceRemoveGroupTitle": "移出分组",
+  "sourceRemoveGroupDesc": "选择要从所选书源中移除的分组。",
+  "sourceRemoveGroupLabelPrefix": "移出分组:",
+  "sourceSortFieldLabel": "排序字段",
+  "sourceSortDirectionLabel": "排序方向",
+  "sourceSortAscending": "升序",
+  "sourceSortDescending": "降序",
+  "sourceQuickFilterLabel": "筛选条件",
+  "sourceReset": "重置",
+  "sourceExportAllDesc": "将导出全部 {count} 个书源，包含未启用和当前筛选之外的书源。",
+  "@sourceExportAllDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceDeleteSourceConfirmDefault": "确定删除这个书源吗？此操作无法撤销。",
+  "sourceDeleteSourceConfirm": "确定删除书源“{name}”吗？此操作无法撤销。",
+  "@sourceDeleteSourceConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceDeleteSelectedTitle": "删除所选书源",
+  "sourceDeleteSelectedDesc": "确定删除当前选中的 {count} 个书源吗？此操作无法撤销。",
+  "@sourceDeleteSelectedDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportStateNew": "新增",
+  "sourceImportStateUpdate": "更新",
+  "sourceImportStateSame": "已有",
+  "sourceImportPrompt": "请粘贴书源 JSON、输入网址，或从文件、二维码导入",
+  "sourceReadExistingFailedPrefix": "读取现有书源失败：",
+  "sourceImportFailedPrefix": "导入书源失败：",
+  "sourceImportSummary": "新增 {newCount} · 更新 {updateCount} · 已有 {sameCount} · 跳过无效 {skippedCount}",
+  "@sourceImportSummary": {
+    "placeholders": {
+      "newCount": {
+        "type": "int"
+      },
+      "updateCount": {
+        "type": "int"
+      },
+      "sameCount": {
+        "type": "int"
+      },
+      "skippedCount": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportNothing": "没有可导入的有效书源",
+  "sourceImportSkippedParen": "（已跳过 {count} 条无效内容）",
+  "@sourceImportSkippedParen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportURLsNestTooDeep": "sourceUrls 嵌套层级过深",
+  "sourceImportURLsNoURL": "sourceUrls 中没有网址",
+  "sourceImportURLsTooMany": "sourceUrls 中的网址超过 {max} 个",
+  "@sourceImportURLsTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportURLsInvalid": "sourceUrls 包含无效网址：{url}",
+  "@sourceImportURLsInvalid": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceImportFetchFailedPrefix": "获取 {url} 失败：",
+  "@sourceImportFetchFailedPrefix": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceImportParseURLFailedPrefix": "解析 {url} 返回的书源失败：",
+  "@sourceImportParseURLFailedPrefix": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceImportURLsNoUsable": "sourceUrls 中没有可用网址",
+  "sourceImportURLsNotArray": "sourceUrls 必须是网址数组",
+  "sourceImportURLsItemNotURL": "sourceUrls 第 {index} 项不是网址",
+  "@sourceImportURLsItemNotURL": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportPickTitle": "选择书源 JSON 文件",
+  "sourceImportPickFailedPrefix": "无法打开文件选择器：",
+  "sourceImportReadFileFailedPrefix": "读取书源文件失败：",
+  "sourceImportFileSeparator": "：",
+  "sourceImportSelectFirst": "请先勾选要导入的书源",
+  "sourceImportFailedDB": "导入书源失败：数据库未初始化",
+  "sourceImportDoneTitle": "已导入 {count} 个书源",
+  "@sourceImportDoneTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportDoneUnsupported": "（其中 {count} 个为不支持类型，不参与搜索）",
+  "@sourceImportDoneUnsupported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportDoneSkipped": "（跳过 {count} 条无效内容）",
+  "@sourceImportDoneSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportDialogDesc": "粘贴书源 JSON，输入 http(s) 或 legado:// 导入链接，也可从文件、二维码导入。",
+  "sourceImportInputPlaceholder": "粘贴书源 JSON，或输入 http(s)://、legado:// 链接",
+  "sourceImportInputLabel": "书源 JSON 或网址",
+  "sourceImportPreview": "解析预览",
+  "sourceImportScanQR": "扫二维码",
+  "sourceImportCameraScanLabel": "用相机扫描二维码",
+  "sourceImportConfirm": "确认导入",
+  "sourceImportConfirmLabel": "确认导入选中的书源",
+  "sourceImportParsing": "正在读取和解析书源...",
+  "sourceImportSelectedCount": "已选择 {count} 个",
+  "@sourceImportSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceImportSelectAllLabel": "全选书源",
+  "sourceImportClearAll": "取消全选",
+  "sourceImportClearAllLabel": "取消全选书源",
+  "sourceImportSelectChanged": "选择新增和更新",
+  "sourceImportSelectChangedLabel": "只选择新增和更新的书源",
+  "sourceImportKeepName": "保留原名称",
+  "sourceImportKeepNameLabel": "导入时保留原名称",
+  "sourceImportKeepGroup": "保留原分组",
+  "sourceImportKeepGroupLabel": "导入时保留原分组",
+  "sourceImportKeepEnabled": "保留原启用状态",
+  "sourceImportKeepEnabledLabel": "导入时保留原启用状态",
+  "sourceImportItemTitle": "[{state}] {name}",
+  "@sourceImportItemTitle": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceImportItemLabelPrefix": "导入书源:",
+  "sourceImportMetaUnsupported": "不支持：{kind}",
+  "@sourceImportMetaUnsupported": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceDebugStopFirst": "请先停止当前调试",
+  "sourceDebugDiscoverFallback": "发现",
+  "sourceDebugExploreFailedPrefix": "获取发现分类失败：",
+  "sourceDebugStopping": "正在停止…",
+  "sourceDebugInputRequired": "请输入关键词或网址",
+  "sourceDebugRunning": "正在调试…",
+  "sourceDebugStopped": "已停止",
+  "sourceDebugFailedPrefix": "调试失败：",
+  "sourceDebugDone": "调试完成",
+  "sourceDebugCopiedLogs": "已复制全部调试日志",
+  "sourceDebugNoSource": "没有正在调试的书源",
+  "sourceDebugBack": "返回",
+  "sourceDebugBackLabel": "返回书源管理",
+  "sourceDebugTitlePrefix": "书源调试 · ",
+  "sourceDebugViewSource": "查看网页源码",
+  "sourceDebugSearchPage": "搜索页源码",
+  "sourceDebugInfoPage": "详情页源码",
+  "sourceDebugTocPage": "目录页源码",
+  "sourceDebugContentPage": "正文页源码",
+  "sourceDebugCopyLogs": "复制全部日志",
+  "sourceDebugInputPlaceholder": "关键词、网址、title::url、++目录网址或--正文网址",
+  "sourceDebugInputLabel": "调试输入",
+  "sourceDebugRun": "运行",
+  "sourceDebugStop": "停止",
+  "sourceDebugDefaultKeyword": "我的",
+  "sourceDebugUseMyKeyword": "使用我的搜索词",
+  "sourceDebugSystem": "系统",
+  "sourceDebugExploreKindLabel": "发现类型",
+  "sourceDebugRunExplore": "运行发现",
+  "sourceDebugDetailShort": "详情页",
+  "sourceDebugDetailLabel": "运行详情页网址",
+  "sourceDebugTocPreset": "++ 目录页",
+  "sourceDebugContentPreset": "-- 正文页",
+  "sourceDebugEmptyLogs": "暂无调试日志",
+  "sourceDebugPageTitle": "网页源码",
+  "sourceDebugPageTitlePrefix": "网页源码 · ",
+  "sourceDebugCopySource": "复制源码",
+  "sourceDebugSourceCopied": "已复制网页源码",
+  "sourceDebugSourceLabel": "网页源码内容",
+  "sourceSwitchNoOtherSources": "没有其他可搜索的书源",
+  "sourceSwitchSourceError": "[{source}] {message}",
+  "@sourceSwitchSourceError": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchNotFound": "其他书源都没有找到同名书籍",
+  "sourceSwitchFailed": "{count} 个书源查找失败：{detail}",
+  "@sourceSwitchFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchReaderMovedBook": "当前阅读位置已变化，未换源",
+  "sourceSwitchDuplicateBook": "这本书在书架上已有另一条记录，没有换源",
+  "sourceSwitchFailedPrefix": "换源失败，仍使用原书源：",
+  "sourceSwitchToasted": "已切换到「{name}」",
+  "@sourceSwitchToasted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchIncompleteBook": "书籍信息不完整",
+  "sourceSwitchTocFailedPrefix": "获取新书源目录失败：",
+  "sourceSwitchContentFailedPrefix": "获取章节正文失败：",
+  "sourceSwitchReaderMovedChapter": "当前阅读位置已变化，未替换正文",
+  "sourceSwitchSaveCacheFailedPrefix": "写入本章缓存失败：",
+  "sourceSwitchReplacedToast": "已使用「{name}」替换本章正文",
+  "@sourceSwitchReplacedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchTitle": "换源",
+  "sourceSwitchChapterTitle": "单章换源",
+  "sourceSwitchBookTitle": "整书换源",
+  "sourceSwitchTitleBook": "{heading} · {book}",
+  "@sourceSwitchTitleBook": {
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      },
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchTitleBookAuthor": "{heading} · {book}（{author}）",
+  "@sourceSwitchTitleBookAuthor": {
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      },
+      "book": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchCurrentChapterPrefix": "当前章节：",
+  "sourceSwitchLoadingToc": "正在获取新书源的目录...",
+  "sourceSwitchSearching": "正在其他书源中查找...",
+  "sourceSwitchUnknownAuthor": "未提供作者",
+  "sourceSwitchCandidateLatest": " · 最新：{title}",
+  "@sourceSwitchCandidateLatest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchUse": "使用",
+  "sourceSwitchUseSourceLabelPrefix": "使用书源:",
+  "sourceSwitchBackToList": "返回书源列表",
+  "sourceSwitchCandidateSourcePrefix": "书源：",
+  "sourceSwitchLoadingContent": "正在获取章节正文...",
+  "sourceSwitchMatched": "已定位到匹配章节「{title}」，可点选本章或相邻章节",
+  "@sourceSwitchMatched": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceSwitchPickChapter": "请选择要替换为的章节",
+  "sourceSwitchSelectChapterLabelPrefix": "选择章节:",
+  "sourceSwitchMatchBadge": "匹配",
+  "loginRequired": "请先填写登录信息",
+  "loginSavedPrefix": "登录信息已保存：",
+  "loginLogoutFailedPrefix": "退出登录失败：",
+  "loginLoggedOutPrefix": "已退出登录：",
+  "loginDialogTitle": "登录书源",
+  "loginTitlePrefix": "登录 · ",
+  "loginScriptNoInput": "该书源用脚本登录，不需要填写账号。",
+  "loginInputLabelPrefix": "输入{name}",
+  "@loginInputLabelPrefix": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loginInfoPrefix": "登录信息",
+  "loginBusy": "正在登录…",
+  "loginAction": "登录",
+  "loginSubmitLabel": "提交登录",
+  "loginOpenWebFailedPrefix": "无法打开网页：",
+  "loginUnavailable": "当前环境不能打开登录网页",
+  "loginOpenPageFailedPrefix": "打开登录网页失败：",
+  "loginNoCookies": "书源网站还没有留下登录信息，请先在网页里登录",
+  "loginStillRequired": "网站似乎仍要求登录。请确认网页里已登录成功，再点“完成登录”。",
+  "loginUnverifiedSuffix": "（未能确认是否有效）",
+  "loginCancelLabel": "取消登录",
+  "loginLoadingPage": "正在加载网页",
+  "loginOpeningURL": "正在打开…",
+  "loginCurrentSite": "当前网站",
+  "loginRefresh": "刷新",
+  "loginRefreshLabel": "刷新网页",
+  "loginConfirming": "正在确认…",
+  "loginFinish": "完成登录",
+  "loginForceSave": "仍然保存",
+  "loginOpeningPage": "正在打开登录网页",
+  "loginRelogin": "重新登录",
+  "loginSourceLabelPrefix": "登录书源:",
+  "loginLogout": "退出登录",
+  "loginLogoutLabelPrefix": "退出登录:",
+  "verifyNotWebURL": "验证地址不是网页：{url}",
+  "@verifyNotWebURL": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyCodeURLInvalid": "验证码图片地址无效：{url}",
+  "@verifyCodeURLInvalid": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyEnvUnavailablePrefix": "当前环境不能打开书源验证页面：",
+  "verifyReadSourceFailedPrefix": "读取书源失败：",
+  "verifySourceNotFound": "找不到书源：{key}",
+  "@verifySourceNotFound": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyPageEnvUnavailablePrefix": "当前环境不能打开验证网页：",
+  "verifyOpenPageFailedPrefix": "打开验证网页失败：",
+  "verifyNoPageReturned": "打开验证网页失败：平台没有返回页面",
+  "verifyImageDataInvalidPrefix": "验证码图片数据无效：",
+  "verifyImageDecodeFailedPrefix": "验证码图片无法显示：",
+  "verifyPageDialogLabel": "书源验证页面",
+  "verifyDefaultTitle": "书源验证",
+  "verifyClosePage": "关闭验证页面",
+  "verifyCurrentSite": "当前网站",
+  "verifyRefresh": "刷新",
+  "verifyRefreshLabel": "刷新验证网页",
+  "verifyOpeningPage": "正在打开验证网页",
+  "verifyCancel": "取消验证",
+  "verifyFinishing": "正在完成…",
+  "verifyDone": "完成",
+  "verifyComplete": "完成验证",
+  "verifyCodeTitle": "输入验证码",
+  "verifyCodeTitlePrefix": "输入验证码 · ",
+  "verifyLoadingImage": "正在加载验证码图片",
+  "verifyReload": "重新加载",
+  "verifyReloadLabel": "重新加载验证码图片",
+  "verifyImageLabel": "验证码图片，点击刷新",
+  "verifyCodePlaceholder": "输入图片上的字符",
+  "verifyCodeInputLabel": "验证码",
+  "verifyConfirm": "确定",
+  "verifyConfirmCodeLabel": "确定验证码",
+  "verifyCodeRequired": "请输入验证码",
+  "verifyExternalTitle": "确认打开外部地址",
+  "verifyExternalDesc": "书源 {name} 想打开：{url}",
+  "@verifyExternalDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyMimeAuto": "由系统判断",
+  "verifyMimeLabel": "应用类型：{kind}",
+  "@verifyMimeLabel": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyOpeningExternal": "正在打开…",
+  "verifyOpenExternal": "打开",
+  "verifyExternalEnvUnavailablePrefix": "当前环境不能打开外部应用：",
+  "verifyUnsupportedURL": "不支持打开此地址：只允许 http、https、mailto 或 tel",
+  "verifyURLMissingHost": "不支持打开此地址：{scheme} 地址缺少主机名",
+  "@verifyURLMissingHost": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyURLEmpty": "不支持打开此地址：{scheme} 地址为空",
+  "@verifyURLEmpty": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyUnsupportedScheme": "不支持打开此地址（{scheme}:）；只允许 http、https、mailto 或 tel",
+  "@verifyUnsupportedScheme": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "qrReadImageFailedPrefix": "读取二维码图片失败：",
+  "qrImageEmpty": "图片内容为空",
+  "qrImageDecodeFailed": "无法读取图片，请确认是有效的 PNG、JPEG、WebP 或 GIF 文件",
+  "qrImageEmptySize": "图片尺寸为空",
+  "qrImageTooLarge": "图片尺寸过大，无法识别二维码",
+  "qrNotFound": "未在图片中找到二维码",
+  "qrCameraUnsupported": "当前设备不支持相机扫码，请使用“从图片识别二维码”",
+  "qrCameraOpenFailed": "无法打开相机",
+  "qrCameraOpenFailedPrefix": "无法打开相机扫码：",
+  "qrPickImageTitle": "选择二维码图片",
+  "qrPickFailedPrefix": "无法打开图片选择器：",
+  "qrRecognizeFailedPrefix": "识别二维码图片失败：",
+  "qrCancel": "取消扫码",
+  "qrScanTitle": "扫描二维码",
+  "qrPickFromAlbum": "从相册选图",
+  "qrPickFromImage": "从图片识别二维码",
+  "qrOpeningCamera": "正在打开相机...",
+  "qrScanHint": "将二维码放入取景框内，识别后会自动导入",
+  "importNetKindBookSource": "书源",
+  "importNetKindReplaceRule": "替换规则",
+  "importNetKindDictRule": "字典规则",
+  "importNetKindTextTocRule": "TXT 目录规则",
+  "importNetKindUnknown": "未知内容",
+  "importNetInvalidLink": "导入链接格式无效",
+  "importNetInvalidLinkPrefix": "导入链接格式无效：",
+  "importNetUnsupportedKind": "不支持的导入链接类型：{kind}",
+  "@importNetUnsupportedKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "importNetUnknownLink": "无法识别的 legado 导入链接",
+  "importNetMissingSrc": "导入链接缺少 src 参数",
+  "importNetInvalidURL": "网址格式无效：{url}",
+  "@importNetInvalidURL": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "importNetInvalidURLPrefix": "网址格式无效：",
+  "importNetTimeout": "下载超时（20 秒），请检查网络或稍后重试",
+  "importNetRequestFailedPrefix": "网络请求失败：",
+  "importNetHTTPStatus": "服务器返回 HTTP {status}",
+  "@importNetHTTPStatus": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "importNetReadFailedPrefix": "读取导入内容失败：",
+  "importNetTooLarge": "导入内容超过 16 MB",
+  "importNetEmpty": "导入内容为空",
+  "importNetKindMismatch": "该链接用于导入{kind}，不能用于导入{want}",
+  "@importNetKindMismatch": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "want": {
+        "type": "String"
+      }
+    }
+  },
+  "importNetLinkTooDeep": "导入链接嵌套层级过深",
+  "backupErrNoDB": "数据库未打开",
+  "backupCanceled": "已取消操作",
+  "backupTestingConnection": "正在测试连接…",
+  "backupNotOverwritten": "{err}（未覆盖已保存的配置）",
+  "@backupNotOverwritten": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSavePasswordError": "连接成功，但保存密码到系统凭据库失败：{err}",
+  "@backupSavePasswordError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "backupConnectedReady": "连接成功，已就绪",
+  "backupConnectedToast": "WebDAV 连接成功",
+  "backupCredentialsCleared": "已清除 WebDAV 凭据",
+  "backupInProgress": "备份中…",
+  "backupBackedUp": "已备份到 WebDAV：{fileName}",
+  "@backupBackedUp": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "backupLoadingList": "正在读取备份列表…",
+  "backupNoFiles": "WebDAV 目录中还没有找到备份文件",
+  "backupManyFiles": "坚果云备份文件较多，建议清理旧备份",
+  "backupDownloading": "正在下载并校验备份…",
+  "backupPackaging": "正在打包备份…",
+  "backupSaveUnsupported": "当前环境不支持保存文件",
+  "backupSaveError": "保存备份失败：{err}",
+  "@backupSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSavedLocal": "已保存到本地文件：{name}",
+  "@backupSavedLocal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSavedLocalToast": "本地备份保存成功",
+  "backupPickUnsupported": "当前环境不支持选择文件",
+  "backupPickTitle": "选择 Legado 备份文件",
+  "backupPickError": "选择文件失败：{err}",
+  "@backupPickError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "backupValidating": "正在校验备份文件…",
+  "backupSourceLocal": "本地文件：{name}",
+  "@backupSourceLocal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupLoadingSnapshot": "正在读取快照…",
+  "backupSourceSnapshot": "本机快照：{name}",
+  "@backupSourceSnapshot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSourceWebDAV": "WebDAV：{name}",
+  "@backupSourceWebDAV": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupRestoring": "正在恢复数据…",
+  "backupRestored": "恢复完成",
+  "backupCardTitle": "备份与同步",
+  "backupTitle": "备份与恢复",
+  "backupConfigTitle": "WebDAV 配置",
+  "backupURLFieldLabel": "WebDAV 服务器地址",
+  "backupAccountPlaceholder": "账号 / 邮箱",
+  "backupAccountFieldLabel": "WebDAV 账号",
+  "backupPasswordPlaceholder": "应用专用密码",
+  "backupPasswordFieldLabel": "WebDAV 密码",
+  "backupDirFieldLabel": "WebDAV 子目录",
+  "backupDevicePlaceholder": "设备名称（可留空）",
+  "backupDeviceFieldLabel": "设备名称",
+  "backupPasswordNote": "密码安全：{note}",
+  "@backupPasswordNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSaveAndTest": "保存并测试连接",
+  "backupClearCredentials": "清除凭据",
+  "backupActionsTitle": "备份与恢复操作",
+  "backupToWebDAV": "备份到 WebDAV",
+  "backupRestoreWebDAV": "从 WebDAV 恢复",
+  "backupCancelOpLabel": "取消备份操作",
+  "backupToLocal": "备份到本地文件",
+  "backupRestoreLocal": "从本地文件恢复",
+  "backupRestoreSnapshot": "恢复本机快照",
+  "backupOptionsTitle": "同步与选项",
+  "backupSyncProgress": "同步阅读进度",
+  "backupSyncProgressPlus": "同步增强（双向询问）",
+  "backupAutoCheckNew": "启动检查新备份",
+  "backupOnlyLatest": "本地仅保留最新文件名（backup.zip）",
+  "backupIgnoreOptions": "恢复忽略项",
+  "backupPickRemoteTitle": "选择 WebDAV 备份",
+  "backupClose": "关闭",
+  "backupPickSnapshotTitle": "选择本机快照",
+  "backupConfirmRestoreTitle": "确认恢复备份",
+  "backupRestoreSummary": "书架 {books} 本 · 书源 {sources} 个 · 替换规则 {replaceRules} 条 · 书签 {bookmarks} 个 · 阅读记录 {readRecords} 条 · 字典规则 {dictRules} 条 · TXT 目录规则 {txtTocRules} 条",
+  "@backupRestoreSummary": {
+    "placeholders": {
+      "books": {
+        "type": "int"
+      },
+      "sources": {
+        "type": "int"
+      },
+      "replaceRules": {
+        "type": "int"
+      },
+      "bookmarks": {
+        "type": "int"
+      },
+      "readRecords": {
+        "type": "int"
+      },
+      "dictRules": {
+        "type": "int"
+      },
+      "txtTocRules": {
+        "type": "int"
+      }
+    }
+  },
+  "backupConfirmExactBody": "书架、书源、规则、书签、阅读记录和设置都会回到快照当时的样子，之后新增的内容会被移除。",
+  "backupActiveIgnore": "当前忽略项：{label}",
+  "@backupActiveIgnore": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "backupConfirmExactNote": "操作前会先为现在的数据再留一份快照。",
+  "backupConfirmNote": "恢复前会自动在本地留存一份安全快照；备份里没有的内容会保留。",
+  "backupConfirmRestore": "确认恢复",
+  "backupIgnoreRead": "忽略阅读配置",
+  "backupIgnoreMode": "忽略主题模式",
+  "backupIgnoreTheme": "忽略主题配置",
+  "backupIgnoreCover": "忽略封面配置",
+  "backupIgnoreThread": "忽略下载线程数",
+  "backupIgnoreLocal": "忽略本地书籍",
+  "backupIgnoreLayout": "忽略书架布局",
+  "backupOK": "确定",
+  "backupNewBackupTitle": "发现新的云端备份",
+  "backupNewBackupBody": "检测到较新备份：{name}（{modified}），是否下载并预览恢复？",
+  "@backupNewBackupBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "modified": {
+        "type": "String"
+      }
+    }
+  },
+  "backupIgnoreNew": "忽略",
+  "backupViewAndRestore": "查看并恢复",
+  "backupIgnoreNameRead": "阅读配置",
+  "backupIgnoreNameMode": "主题模式",
+  "backupIgnoreNameTheme": "主题配置",
+  "backupIgnoreNameCover": "封面配置",
+  "backupIgnoreNameThread": "下载线程数",
+  "backupIgnoreNameLocal": "本地书籍",
+  "backupIgnoreNameLayout": "书架布局",
+  "backupIgnoreNone": "无",
+  "backupIgnoreSeparator": "、",
+  "cacheLoadShelfError": "读取书架失败：{err}",
+  "@cacheLoadShelfError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheStatsError": "统计缓存失败：{err}",
+  "@cacheStatsError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheSizeError": "统计缓存大小失败：{err}",
+  "@cacheSizeError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheFilesError": "统计缓存文件失败：{err}",
+  "@cacheFilesError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheCoverSizeError": "统计封面缓存大小失败：{err}",
+  "@cacheCoverSizeError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheErrorSeparator": "；",
+  "cacheNoToc": "没有目录，请先刷新目录",
+  "cacheNoMoreChapters": "后面没有可缓存的章节",
+  "cacheQueuedRange": "已加入缓存队列：第 {start}–{end} 章",
+  "@cacheQueuedRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheNoChapters": "没有可缓存的章节",
+  "cacheQueuedAll": "已加入全部章节的缓存队列",
+  "cacheRangeInvalidNumber": "请输入有效的章节数字",
+  "cacheRangeOutOfBounds": "章节范围必须在 1–{total} 之间",
+  "@cacheRangeOutOfBounds": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheRangeReversed": "起始章不能大于结束章",
+  "cacheClearing": "正在清理缓存...",
+  "cacheClearError": "清理缓存失败：{err}",
+  "@cacheClearError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClearedAll": "已清理全部离线缓存",
+  "cacheClearedBook": "已清理本书的离线缓存",
+  "cacheStatusRunning": "缓存中 · 完成 {completed} · 等待 {pending} · 下载中 {active}",
+  "@cacheStatusRunning": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      },
+      "active": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheStatusPaused": "已暂停 · 等待 {pending}",
+  "@cacheStatusPaused": {
+    "placeholders": {
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheStatusFailed": "完成 {completed} · 失败 {failed}",
+  "@cacheStatusFailed": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheStatusFailedOnly": "缓存失败",
+  "cacheStatusDone": "已完成",
+  "cacheStatusCancelled": "已取消",
+  "cacheStatusCached": "已有缓存",
+  "cacheStatusNotStarted": "未开始",
+  "cacheUsage": "占用：{size}",
+  "@cacheUsage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheStartAll": "全部开始",
+  "cachePauseAll": "全部暂停",
+  "cacheClearAll": "清理全部缓存",
+  "cacheClearingLabel": "正在清理缓存",
+  "cacheLoadingLabel": "正在读取缓存",
+  "cacheLoading": "正在读取缓存...",
+  "cacheNoOnlineBooks": "书架没有在线书籍",
+  "cacheChaptersProgress": "{cached}/{total} 章",
+  "@cacheChaptersProgress": {
+    "placeholders": {
+      "cached": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheUnknownAuthor": "未知作者",
+  "cacheProgressA11y": "缓存进度：{name}",
+  "@cacheProgressA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheStart": "开始",
+  "cacheContinue": "继续",
+  "cacheRunning": "缓存中",
+  "cacheStartCacheA11y": "开始缓存:{name}",
+  "@cacheStartCacheA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheContinueCacheA11y": "继续缓存:{name}",
+  "@cacheContinueCacheA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cachePause": "暂停",
+  "cachePauseA11y": "暂停:{name}",
+  "@cachePauseA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheCancelA11y": "取消:{name}",
+  "@cacheCancelA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheRetryFailed": "重试失败",
+  "cacheRetryFailedA11y": "重试失败:{name}",
+  "@cacheRetryFailedA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClear": "清理",
+  "cacheClearBookA11y": "清理此书的缓存:{name}",
+  "@cacheClearBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheChoiceTitle": "选择缓存范围",
+  "cacheChoiceHeading": "离线缓存 · {name}",
+  "@cacheChoiceHeading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheChoiceSummary": "共 {total} 章，当前进度按第 {current} 章计算",
+  "@cacheChoiceSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheChoiceNext50": "后面 50 章",
+  "cacheChoiceNextAll": "后面全部",
+  "cacheChoiceAll": "全部",
+  "cacheChoiceRange": "指定范围",
+  "cacheRangeTitle": "缓存指定章节",
+  "cacheRangeHeading": "缓存指定范围 · {name}",
+  "@cacheRangeHeading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheRangeHint": "章节编号为 1–{total}，首尾都包含。",
+  "@cacheRangeHint": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheRangeStartLabel": "起始章",
+  "cacheRangeStartInputLabel": "输入起始章",
+  "cacheRangeEndLabel": "结束章",
+  "cacheRangeEndInputLabel": "输入结束章",
+  "cacheRangeStartButton": "开始缓存",
+  "cacheConfirmClearTitle": "确认清理缓存",
+  "cacheConfirmAllHeading": "清理全部离线缓存？",
+  "cacheConfirmAllBody": "将删除全部已缓存章节和应用缓存文件，不会影响书架、阅读进度、登录和 Cookie。",
+  "cacheConfirmBookHeading": "清理《{name}》的缓存？",
+  "@cacheConfirmBookHeading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheConfirmBookBody": "只会删除这本书已缓存的章节，不会移出书架或清除阅读进度。",
+  "cacheConfirmClear": "确认清理",
+  "cacheThreadsLabel": "下载线程",
+  "cacheThreadsDecrease": "减少下载线程",
+  "cacheThreadsIncrease": "增加下载线程",
+  "cachePreloadLabel": "预读章数",
+  "cachePreloadDecrease": "减少预读章数",
+  "cachePreloadIncrease": "增加预读章数",
+  "replaceTimeoutInvalid": "超时时间必须是整数（毫秒）",
+  "replaceSaveError": "保存替换规则失败：{err}",
+  "@replaceSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceSaved": "已保存替换规则",
+  "replaceEditRule": "编辑替换规则",
+  "replaceNewRule": "新建替换规则",
+  "replaceNewButton": "新建规则",
+  "replaceNamePlaceholder": "规则名称",
+  "replaceNameLabel": "规则名称",
+  "replaceGroupPlaceholder": "分组（可不填）",
+  "replaceGroupLabel": "规则分组",
+  "replacePatternPlaceholder": "要查找的文字或正则表达式",
+  "replacePatternLabel": "替换内容",
+  "replaceReplacementPlaceholder": "替换后的文字；正则中可使用 $1，@js: 可按匹配执行脚本",
+  "replaceReplacementLabel": "替换为",
+  "replaceUseRegex": "使用正则表达式",
+  "replaceEnabledCheckbox": "启用规则",
+  "replaceScopeTitleCheckbox": "作用于标题",
+  "replaceScopeContentCheckbox": "作用于正文",
+  "replaceScopePlaceholder": "书名或书源网址，包含任一项时生效；留空为全部",
+  "replaceScopeLabel": "作用范围",
+  "replaceExcludePlaceholder": "书名或书源网址，包含任一项时排除",
+  "replaceExcludeLabel": "排除范围",
+  "replaceTimeoutLabel": "超时时间（毫秒）",
+  "replaceSave": "保存",
+  "replaceSaveLabel": "保存替换规则",
+  "replaceDeleteConfirmLabel": "确认删除替换规则",
+  "replaceDeleteTitle": "删除替换规则",
+  "replaceDeleteWarning": "删除后无法恢复。",
+  "replaceConfirmDelete": "确认删除",
+  "replaceDeleteOne": "确定删除替换规则「{name}」吗？",
+  "@replaceDeleteOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceDeleteMany": "确定删除选中的 {count} 条替换规则吗？",
+  "@replaceDeleteMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceGroupDialogTitle": "设置替换规则分组",
+  "replaceGroupTitle": "设置分组",
+  "replaceGroupInputPlaceholder": "留空可清除分组",
+  "replaceGroupInputLabel": "替换规则分组",
+  "replaceApplyGroup": "应用分组",
+  "replacePickFileTitle": "选择替换规则 JSON 文件",
+  "replacePickFileError": "无法打开文件选择器：{err}",
+  "@replacePickFileError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceReadFileError": "读取替换规则文件失败：{err}",
+  "@replaceReadFileError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceImportEmptyInput": "请粘贴 JSON、输入网址或选择文件",
+  "replaceStateNew": "新增",
+  "replaceStateExisting": "已有",
+  "replaceStateUpdated": "更新",
+  "replaceParseError": "解析替换规则失败：{err}",
+  "@replaceParseError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceImportSummary": "新增 {newCount} · 更新 {updateCount} · 已有 {sameCount} · 跳过无效 {skipped}",
+  "@replaceImportSummary": {
+    "placeholders": {
+      "newCount": {
+        "type": "int"
+      },
+      "updateCount": {
+        "type": "int"
+      },
+      "sameCount": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceImportNoValid": "没有可导入的有效替换规则",
+  "replaceImportSkipped": "（已跳过 {count} 条无效内容）",
+  "@replaceImportSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceImportSelectFirst": "请先勾选要导入的替换规则",
+  "replaceImportError": "导入替换规则失败：{err}",
+  "@replaceImportError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceImported": "已导入 {count} 条替换规则",
+  "@replaceImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceImportSkippedInline": "（跳过 {count} 条无效内容）",
+  "@replaceImportSkippedInline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceImportTitle": "导入替换规则",
+  "replaceImportPlaceholder": "粘贴 JSON 对象/数组，或输入 http(s) 网址",
+  "replaceImportInputLabel": "替换规则 JSON 或网址",
+  "replaceImportPreview": "解析预览",
+  "replaceImportFromFile": "从文件导入",
+  "replaceConfirmImport": "确认导入",
+  "replaceConfirmImportLabel": "确认导入选中的替换规则",
+  "replaceImportBusy": "正在读取和解析替换规则...",
+  "replaceSelectedCount": "已选择 {count} 条",
+  "@replaceSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceImportItemA11y": "导入规则:{name}",
+  "@replaceImportItemA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceStats": "{enabled} 启用 / {total} 总计",
+  "@replaceStats": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceMoreOptions": "替换规则更多选项",
+  "replaceImport": "导入",
+  "replaceExportAll": "导出全部",
+  "replaceSearchPlaceholder": "按名称、分组或替换内容搜索",
+  "replaceSearchLabel": "搜索替换规则",
+  "replaceFilterAllLabel": "全部",
+  "replaceFilterEnabledLabel": "已启用",
+  "replaceFilterDisabledLabel": "已停用",
+  "replaceFilterUngroupedLabel": "未分组",
+  "replaceGroupA11y": "分组:{group}",
+  "@replaceGroupA11y": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceSelectAll": "全选",
+  "replaceDeselectAll": "取消全选",
+  "replaceSelectAllLabel": "选择当前列表",
+  "replaceBatchActions": "批量操作",
+  "replaceEnableSelected": "启用选中",
+  "replaceDisableSelected": "停用选中",
+  "replaceExportSelected": "导出选中",
+  "replaceCopySelected": "复制选中",
+  "replaceDeleteSelected": "删除选中",
+  "replaceEmpty": "还没有替换规则",
+  "replaceNoMatch": "没有符合条件的替换规则",
+  "replaceFilterA11y": "筛选:{label}",
+  "@replaceFilterA11y": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceStatusSaveError": "保存替换规则状态失败：{err}",
+  "@replaceStatusSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceEnabledRule": "已启用替换规则「{name}」",
+  "@replaceEnabledRule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceDisabledRule": "已停用替换规则「{name}」",
+  "@replaceDisabledRule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceEnabledMany": "已启用 {count} 条替换规则",
+  "@replaceEnabledMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceDisabledMany": "已停用 {count} 条替换规则",
+  "@replaceDisabledMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceSelectA11y": "选择替换规则:{name}",
+  "@replaceSelectA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceToggleA11y": "启用规则:{name}",
+  "@replaceToggleA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceActionsA11y": "规则操作:{name}",
+  "@replaceActionsA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceBadgeDisabled": "已停用",
+  "replaceBadgeTitle": "标题",
+  "replaceBadgeContent": "正文",
+  "replaceScopeAll": "范围：全部",
+  "replaceScopeValue": "范围：{scope}",
+  "@replaceScopeValue": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceScopeAllExclude": "范围：全部 · 排除：{exclude}",
+  "@replaceScopeAllExclude": {
+    "placeholders": {
+      "exclude": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceScopeExclude": "范围：{scope} · 排除：{exclude}",
+  "@replaceScopeExclude": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "exclude": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceLoadError": "读取替换规则失败：{err}",
+  "@replaceLoadError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceErrNoDB": "数据库未初始化",
+  "replaceDeleteError": "删除替换规则失败：{err}",
+  "@replaceDeleteError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceDeletedMany": "已删除 {count} 条替换规则",
+  "@replaceDeletedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceMoveError": "调整替换规则顺序失败：{err}",
+  "@replaceMoveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceGroupError": "设置替换规则分组失败：{err}",
+  "@replaceGroupError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceGroupUpdated": "已更新 {count} 条替换规则的分组",
+  "@replaceGroupUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceExportEmpty": "请先选择要导出的替换规则",
+  "replaceExported": "已导出 {count} 条替换规则",
+  "@replaceExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replaceExportError": "导出替换规则失败：{err}",
+  "@replaceExportError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "replaceExportCanceled": "已取消导出",
+  "replaceCopiedJSON": "已复制 {count} 条替换规则的 JSON",
+  "@replaceCopiedJSON": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dictTitle": "字典",
+  "dictClose": "关闭",
+  "dictWordPlaceholder": "输入要查询的字词",
+  "dictWordLabel": "查询词",
+  "dictQuery": "查询",
+  "dictQueryLabel": "查询词条",
+  "dictLoadingRules": "正在读取字典规则...",
+  "dictTabA11y": "字典:{name}",
+  "@dictTabA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictRetry": "重试",
+  "dictRetryLabel": "重试查询",
+  "dictSearching": "查询中...",
+  "dictNoResult": "没有查到内容",
+  "dictCurrent": "当前：{name}",
+  "@dictCurrent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictStats": "{enabled} 启用 / {total} 总计",
+  "@dictStats": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dictNewButton": "新建规则",
+  "dictMoreOptions": "字典规则更多选项",
+  "dictImport": "导入",
+  "dictImportFromFile": "从文件导入",
+  "dictRestoreDefault": "恢复默认",
+  "dictExportAll": "导出全部",
+  "dictCopyAll": "复制全部",
+  "dictEmpty": "还没有字典规则",
+  "dictDisabledBadge": "已停用",
+  "dictEnableA11y": "启用字典:{name}",
+  "@dictEnableA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictActionsA11y": "字典操作:{name}",
+  "@dictActionsA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictShowRule": "显示规则：{rule}",
+  "@dictShowRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "dictEditRule": "编辑字典规则",
+  "dictNewRule": "新建字典规则",
+  "dictNamePlaceholder": "字典名称",
+  "dictNameLabel": "字典名称",
+  "dictURLPlaceholder": "例如 https://dict.example.com/s?wd='{{key}}'，也支持 @js: 和请求参数",
+  "dictURLLabel": "字典网址规则",
+  "dictShowPlaceholder": "从返回内容提取结果的规则，支持 @js:；留空显示整个返回内容",
+  "dictShowLabel": "字典显示规则",
+  "dictEnabledCheckbox": "启用字典",
+  "dictHint": "网址规则里的 '{{key}}' 会替换成要查的词；显示规则与书源规则写法相同。",
+  "dictSave": "保存",
+  "dictDeleteTitle": "删除字典规则",
+  "dictDeleteConfirm": "确定删除字典规则「{name}」吗？",
+  "@dictDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictDeleteConfirmLabel": "确认删除字典规则",
+  "dictPickFileTitle": "选择字典规则 JSON 文件",
+  "dictPickFileError": "无法打开文件选择器：{err}",
+  "@dictPickFileError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictReadFileError": "读取字典规则文件失败：{err}",
+  "@dictReadFileError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictImportEmptyInput": "请粘贴 JSON、输入网址或选择文件",
+  "dictStateNew": "新增",
+  "dictStateExisting": "已有",
+  "dictStateUpdated": "更新",
+  "dictParseError": "解析字典规则失败：{err}",
+  "@dictParseError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictImportSummary": "新增 {newCount} · 更新 {updateCount} · 已有 {sameCount} · 跳过无效 {skipped}",
+  "@dictImportSummary": {
+    "placeholders": {
+      "newCount": {
+        "type": "int"
+      },
+      "updateCount": {
+        "type": "int"
+      },
+      "sameCount": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "dictImportNoValid": "没有可导入的有效字典规则",
+  "dictImportSkipped": "（已跳过 {count} 条无效内容）",
+  "@dictImportSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dictImportSelectFirst": "请先勾选要导入的字典规则",
+  "dictImportError": "导入字典规则失败：{err}",
+  "@dictImportError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictImported": "已导入 {count} 条字典规则",
+  "@dictImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dictImportSkippedInline": "（跳过 {count} 条无效内容）",
+  "@dictImportSkippedInline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dictImportTitle": "导入字典规则",
+  "dictImportPlaceholder": "粘贴 JSON 对象/数组，或输入 http(s) 网址",
+  "dictImportInputLabel": "字典规则 JSON 或网址",
+  "dictImportPreview": "解析预览",
+  "dictConfirmImport": "确认导入",
+  "dictConfirmImportLabel": "确认导入选中的字典规则",
+  "dictImportBusy": "正在读取和解析字典规则...",
+  "dictSelectedCount": "已选择 {count} 条",
+  "@dictSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dictImportItemA11y": "导入字典规则:{name}",
+  "@dictImportItemA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictSeedError": "导入默认字典规则失败：{err}",
+  "@dictSeedError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictLoadError": "读取字典规则失败：{err}",
+  "@dictLoadError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictErrNoDB": "数据库未初始化",
+  "dictSaveError": "保存字典规则失败：{err}",
+  "@dictSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictSaved": "已保存字典规则",
+  "dictErrNotFound": "字典规则不存在",
+  "dictStatusSaveError": "保存字典规则状态失败：{err}",
+  "@dictStatusSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictMoveError": "调整字典顺序失败：{err}",
+  "@dictMoveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictDeleteError": "删除字典规则失败：{err}",
+  "@dictDeleteError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictDeleted": "已删除字典规则「{name}」",
+  "@dictDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictRestoreError": "恢复默认字典规则失败：{err}",
+  "@dictRestoreError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "dictRestored": "已恢复默认字典规则",
+  "dictNoExport": "没有可导出的字典规则",
+  "dictExported": "已导出 {count} 条字典规则",
+  "@dictExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dictNoCopy": "没有可复制的字典规则",
+  "dictCopied": "已复制字典规则到剪贴板",
+  "dictNeedWord": "请先选择或输入要查询的词语",
+  "dictNoEnabled": "没有启用的字典规则，请先在设置的字典规则中启用",
+  "dictEnterWord": "请输入要查询的词语",
+  "dictErrEngineNotReady": "引擎未就绪",
+  "dictQueryFailed": "查询失败：{err}",
+  "@dictQueryFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocStats": "{enabled} 启用 / {total} 总计",
+  "@txtTocStats": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocNewRule": "新建TXT目录规则",
+  "txtTocNewButton": "新建规则",
+  "txtTocMoreOptions": "TXT目录规则更多选项",
+  "txtTocImport": "导入",
+  "txtTocImportFromFile": "从文件导入",
+  "txtTocRestoreDefault": "恢复默认",
+  "txtTocExportAll": "导出全部",
+  "txtTocCopyAll": "复制全部",
+  "txtTocEmpty": "还没有TXT目录规则",
+  "txtTocRestoreDefaultLabel": "恢复默认TXT目录规则",
+  "txtTocDisabledBadge": "已停用",
+  "txtTocEnableA11y": "启用TXT目录:{name}",
+  "@txtTocEnableA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocActionsA11y": "TXT目录操作:{name}",
+  "@txtTocActionsA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocRegexEmpty": "正则：（空规则，按字数分章）",
+  "txtTocRegex": "正则：{rule}",
+  "@txtTocRegex": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocExample": "示例：{example}",
+  "@txtTocExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocEditRule": "编辑TXT目录规则",
+  "txtTocNamePlaceholder": "规则名称",
+  "txtTocNameLabel": "规则名称",
+  "txtTocRulePlaceholder": "例如 ^第[0-9一二三四五六七八九十百千万]+章.*$",
+  "txtTocRuleLabel": "正则表达式",
+  "txtTocExamplePlaceholder": "可填写标题示例，方便识别",
+  "txtTocExampleLabel": "示例文本",
+  "txtTocEnabledCheckbox": "启用此规则",
+  "txtTocHint": "正则按多行模式匹配；留空表示按字数分章。",
+  "txtTocSave": "保存",
+  "txtTocSaveLabel": "保存TXT目录规则",
+  "txtTocDeleteTitle": "删除TXT目录规则",
+  "txtTocDeleteConfirm": "确定删除TXT目录规则「{name}」吗？",
+  "@txtTocDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocDeleteConfirmLabel": "确认删除TXT目录规则",
+  "txtTocPickFileTitle": "选择TXT目录规则 JSON 文件",
+  "txtTocPickFileError": "无法打开文件选择器：{err}",
+  "@txtTocPickFileError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocReadFileError": "读取TXT目录规则文件失败：{err}",
+  "@txtTocReadFileError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocImportEmptyInput": "请粘贴 JSON、输入网址或选择文件",
+  "txtTocStateNew": "新增",
+  "txtTocStateExisting": "已有",
+  "txtTocStateUpdated": "更新",
+  "txtTocParseError": "解析TXT目录规则失败：{err}",
+  "@txtTocParseError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocImportSummary": "新增 {newCount} · 更新 {updateCount} · 已有 {sameCount} · 跳过无效 {skipped}",
+  "@txtTocImportSummary": {
+    "placeholders": {
+      "newCount": {
+        "type": "int"
+      },
+      "updateCount": {
+        "type": "int"
+      },
+      "sameCount": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocImportNoValid": "没有可导入的有效TXT目录规则",
+  "txtTocImportSkipped": "（已跳过 {count} 条无效内容）",
+  "@txtTocImportSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocImportSelectFirst": "请先勾选要导入的TXT目录规则",
+  "txtTocImportError": "导入TXT目录规则失败：{err}",
+  "@txtTocImportError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocImported": "已导入 {count} 条TXT目录规则",
+  "@txtTocImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocImportSkippedInline": "（跳过 {count} 条无效内容）",
+  "@txtTocImportSkippedInline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocImportTitle": "导入TXT目录规则",
+  "txtTocImportPlaceholder": "粘贴 JSON 对象/数组，或输入 http(s) 网址",
+  "txtTocImportInputLabel": "TXT目录规则 JSON 或网址",
+  "txtTocImportPreview": "解析预览",
+  "txtTocImportFromFileLabel": "从文件导入TXT目录规则",
+  "txtTocConfirmImport": "确认导入",
+  "txtTocConfirmImportLabel": "确认导入选中的TXT目录规则",
+  "txtTocImportBusy": "正在读取和解析TXT目录规则...",
+  "txtTocSelectedCount": "已选择 {count} 条",
+  "@txtTocSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocImportItemA11y": "导入TXT目录规则:{name}",
+  "@txtTocImportItemA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocEmptyRuleText": "（空规则，按字数分章）",
+  "txtTocInitError": "初始化TXT目录规则失败：{err}",
+  "@txtTocInitError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocLoadError": "读取TXT目录规则失败：{err}",
+  "@txtTocLoadError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocErrNoDB": "数据库未初始化",
+  "txtTocSaveError": "保存TXT目录规则失败：{err}",
+  "@txtTocSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocSaved": "已保存TXT目录规则",
+  "txtTocStatusSaveError": "保存TXT目录规则状态失败：{err}",
+  "@txtTocStatusSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocMoveError": "调整TXT目录规则顺序失败：{err}",
+  "@txtTocMoveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocDeleteError": "删除TXT目录规则失败：{err}",
+  "@txtTocDeleteError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocDeleted": "已删除TXT目录规则「{name}」",
+  "@txtTocDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocNoDefaults": "默认TXT目录规则不可用",
+  "txtTocRestoreError": "恢复默认TXT目录规则失败：{err}",
+  "@txtTocRestoreError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "txtTocRestored": "已恢复默认TXT目录规则",
+  "txtTocNoExport": "没有可导出的TXT目录规则",
+  "txtTocExported": "已导出 {count} 条TXT目录规则",
+  "@txtTocExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "txtTocNoCopy": "没有可复制的TXT目录规则",
+  "txtTocCopied": "已复制TXT目录规则到剪贴板"
 }

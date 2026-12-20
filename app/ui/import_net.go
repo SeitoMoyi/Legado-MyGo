@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"legado-mygo/locales"
 )
 
 const (
@@ -29,16 +31,16 @@ const (
 func importKindLabel(kind string) string {
 	switch kind {
 	case importKindBookSource:
-		return "书源"
+		return locales.ImportNetKindBookSource()
 	case importKindReplaceRule:
-		return "替换规则"
+		return locales.ImportNetKindReplaceRule()
 	case importKindDictRule:
-		return "字典规则"
+		return locales.ImportNetKindDictRule()
 	case importKindTextTocRule:
-		return "TXT 目录规则"
+		return locales.ImportNetKindTextTocRule()
 	default:
 		if kind == "" {
-			return "未知内容"
+			return locales.ImportNetKindUnknown()
 		}
 		return kind
 	}
@@ -83,10 +85,10 @@ func legadoImportKind(path string) (string, bool) {
 func unwrapLegadoImportLink(raw string) (kind, src string, err error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
-		return "", "", fmt.Errorf("导入链接格式无效：%w", err)
+		return "", "", fmt.Errorf("%s%w", locales.ImportNetInvalidLinkPrefix(), err)
 	}
 	if !strings.EqualFold(u.Scheme, "legado") {
-		return "", "", fmt.Errorf("导入链接格式无效")
+		return "", "", errors.New(locales.ImportNetInvalidLink())
 	}
 	host := strings.ToLower(u.Host)
 	path := strings.Trim(u.Path, "/")
@@ -94,12 +96,12 @@ func unwrapLegadoImportLink(raw string) (kind, src string, err error) {
 	case "import":
 		k, ok := legadoImportKind(path)
 		if !ok {
-			return "", "", fmt.Errorf("不支持的导入链接类型：%s", path)
+			return "", "", errors.New(locales.ImportNetUnsupportedKind(path))
 		}
 		kind = k
 	case "booksource", "rsssource", "replace", "dict", "dictrule", "texttocrule", "txttocrule":
 		if !strings.EqualFold(path, "importonline") {
-			return "", "", fmt.Errorf("无法识别的 legado 导入链接")
+			return "", "", errors.New(locales.ImportNetUnknownLink())
 		}
 		switch host {
 		case "booksource":
@@ -111,14 +113,14 @@ func unwrapLegadoImportLink(raw string) (kind, src string, err error) {
 		case "texttocrule", "txttocrule":
 			kind = importKindTextTocRule
 		default:
-			return "", "", fmt.Errorf("不支持的导入链接类型：%s", host)
+			return "", "", errors.New(locales.ImportNetUnsupportedKind(host))
 		}
 	default:
-		return "", "", fmt.Errorf("无法识别的 legado 导入链接")
+		return "", "", errors.New(locales.ImportNetUnknownLink())
 	}
 	src = strings.TrimSpace(u.Query().Get("src"))
 	if src == "" {
-		return "", "", fmt.Errorf("导入链接缺少 src 参数")
+		return "", "", errors.New(locales.ImportNetMissingSrc())
 	}
 	if u.Fragment == "requestWithoutUA" && !strings.HasSuffix(src, importNoUASuffix) {
 		src += importNoUASuffix
@@ -133,13 +135,13 @@ func fetchImportURL(ctx context.Context, address string) (string, error) {
 	noUA := strings.HasSuffix(raw, importNoUASuffix)
 	address = stripImportNoUASuffix(raw)
 	if !isHTTPImportURL(address) {
-		return "", fmt.Errorf("网址格式无效：%s", raw)
+		return "", fmt.Errorf("%s", locales.ImportNetInvalidURL(raw))
 	}
 	fetchCtx, cancel := context.WithTimeout(ctx, importTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(fetchCtx, http.MethodGet, address, nil)
 	if err != nil {
-		return "", fmt.Errorf("网址格式无效：%w", err)
+		return "", fmt.Errorf("%s%w", locales.ImportNetInvalidURLPrefix(), err)
 	}
 	req.Header.Set("Accept", importAcceptTypes)
 	if noUA {
@@ -154,13 +156,13 @@ func fetchImportURL(ctx context.Context, address string) (string, error) {
 			return "", ctxErr
 		}
 		if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
-			return "", fmt.Errorf("下载超时（20 秒），请检查网络或稍后重试")
+			return "", fmt.Errorf("%s", locales.ImportNetTimeout())
 		}
-		return "", fmt.Errorf("网络请求失败：%w", err)
+		return "", fmt.Errorf("%s%w", locales.ImportNetRequestFailedPrefix(), err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("服务器返回 HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("%s", locales.ImportNetHTTPStatus(resp.StatusCode))
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxImportBytes+1))
 	if err != nil {
@@ -168,12 +170,12 @@ func fetchImportURL(ctx context.Context, address string) (string, error) {
 			return "", ctxErr
 		}
 		if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
-			return "", fmt.Errorf("下载超时（20 秒），请检查网络或稍后重试")
+			return "", fmt.Errorf("%s", locales.ImportNetTimeout())
 		}
-		return "", fmt.Errorf("读取导入内容失败：%w", err)
+		return "", fmt.Errorf("%s%w", locales.ImportNetReadFailedPrefix(), err)
 	}
 	if len(b) > maxImportBytes {
-		return "", fmt.Errorf("导入内容超过 16 MB")
+		return "", fmt.Errorf("%s", locales.ImportNetTooLarge())
 	}
 	return string(b), nil
 }
@@ -184,7 +186,7 @@ func resolveImportContent(ctx context.Context, raw, wantKind string) (string, er
 	text := strings.TrimSpace(raw)
 	text = strings.TrimSpace(strings.TrimPrefix(text, "\ufeff"))
 	if text == "" {
-		return "", fmt.Errorf("导入内容为空")
+		return "", fmt.Errorf("%s", locales.ImportNetEmpty())
 	}
 	for depth := 0; depth < 4; depth++ {
 		text = strings.TrimSpace(strings.TrimPrefix(text, "\ufeff"))
@@ -194,11 +196,11 @@ func resolveImportContent(ctx context.Context, raw, wantKind string) (string, er
 				return "", err
 			}
 			if wantKind != "" && kind != wantKind {
-				return "", fmt.Errorf("该链接用于导入%s，不能用于导入%s", importKindLabel(kind), importKindLabel(wantKind))
+				return "", fmt.Errorf("%s", locales.ImportNetKindMismatch(importKindLabel(kind), importKindLabel(wantKind)))
 			}
 			text = strings.TrimSpace(src)
 			if text == "" {
-				return "", fmt.Errorf("导入链接缺少 src 参数")
+				return "", fmt.Errorf("%s", locales.ImportNetMissingSrc())
 			}
 			continue
 		}
@@ -207,5 +209,5 @@ func resolveImportContent(ctx context.Context, raw, wantKind string) (string, er
 		}
 		return text, nil
 	}
-	return "", fmt.Errorf("导入链接嵌套层级过深")
+	return "", fmt.Errorf("%s", locales.ImportNetLinkTooDeep())
 }

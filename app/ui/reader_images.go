@@ -17,6 +17,7 @@ import (
 
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 const (
@@ -156,7 +157,7 @@ func (c *readerImageCache) request(bookURL, src string) {
 	}
 	zipPath, ok := local.ParseEPUBImageSrc(src)
 	if !ok {
-		c.failed[key] = "无效的图片地址"
+		c.failed[key] = locales.ReaderInvalidImageURL()
 		c.mu.Unlock()
 		return
 	}
@@ -186,10 +187,10 @@ func (c *readerImageCache) load(ctx context.Context, gen uint64, key readerImage
 		c.failed[key] = err.Error()
 	} else if bm != nil {
 		if !c.memPutLocked(key, bm) {
-			c.failed[key] = "图片占用内存过大"
+			c.failed[key] = locales.ReaderImageTooLargeMemory()
 		}
 	} else {
-		c.failed[key] = "图片解码失败"
+		c.failed[key] = locales.ReaderImageDecodeFailed()
 	}
 	c.mu.Unlock()
 
@@ -241,7 +242,7 @@ func (c *readerImageCache) removeMemLocked(el *list.Element) {
 
 func (c *readerImageCache) lookup(bookURL, src string) (*myui.Bitmap, readerImageState, string) {
 	if c == nil || bookURL == "" || src == "" {
-		return nil, readerImageFailed, "无效的图片"
+		return nil, readerImageFailed, locales.ReaderInvalidImage()
 	}
 	c.request(bookURL, src)
 	key := readerImageKey{bookURL: bookURL, src: src}
@@ -264,13 +265,13 @@ func decodeReaderEPUBImage(bookURL, zipPath string) (w, h int, bm *myui.Bitmap, 
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return 0, 0, nil, fmt.Errorf("解析图片失败：%w", err)
+		return 0, 0, nil, fmt.Errorf("%s%w", locales.ReaderImageParseFailedPrefix(), err)
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 {
-		return 0, 0, nil, errors.New("图片尺寸无效")
+		return 0, 0, nil, errors.New(locales.ReaderInvalidImageSize())
 	}
 	if int64(cfg.Width)*int64(cfg.Height) > readerImageMaxPixels {
-		return 0, 0, nil, errors.New("图片尺寸过大")
+		return 0, 0, nil, errors.New(locales.ReaderImageSizeTooLarge())
 	}
 	w, h = cfg.Width, cfg.Height
 	bm, err = decodeReaderBitmap(data)
@@ -284,7 +285,7 @@ func decodeReaderBitmap(data []byte) (bm *myui.Bitmap, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			bm = nil
-			err = errors.New("图片解码失败")
+			err = errors.New(locales.ReaderImageDecodeFailed())
 		}
 	}()
 	return myui.DecodeBitmapScaled(data, readerImageMaxSide)
@@ -292,7 +293,7 @@ func decodeReaderBitmap(data []byte) (bm *myui.Bitmap, err error) {
 
 func fallbackImageLabel(alt string) string {
 	if alt != "" {
-		return "[插图：" + alt + "]"
+		return locales.ReaderImageAltLabel(alt)
 	}
-	return "[插图]"
+	return locales.ReaderImageLabel()
 }

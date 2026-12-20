@@ -12,6 +12,7 @@ import (
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 const (
@@ -100,7 +101,7 @@ func (a *App) seedDictRulesOnce() {
 		return
 	}
 	if err := a.cfg.Store.ImportDefaultDictRules(); err != nil {
-		msg := "导入默认字典规则失败：" + err.Error()
+		msg := locales.DictSeedError(err.Error())
 		a.dictRules.status.Set(msg)
 		a.Toast(msg, true)
 		return
@@ -114,7 +115,7 @@ func (a *App) reloadDictRules() {
 	}
 	list, err := a.cfg.Store.DictRules()
 	if err != nil {
-		msg := "读取字典规则失败：" + err.Error()
+		msg := locales.DictLoadError(err.Error())
 		a.dictRules.status.Set(msg)
 		a.Toast(msg, true)
 		return
@@ -127,7 +128,7 @@ func (a *App) mutateDictRules(op func(*store.Store) error, after func(error)) {
 	st := a.cfg.Store
 	if st == nil || a.dictRules == nil {
 		if after != nil {
-			after(fmt.Errorf("数据库未初始化"))
+			after(fmt.Errorf("%s", locales.DictErrNoDB()))
 		}
 		return
 	}
@@ -214,14 +215,14 @@ func (a *App) saveDictForm() {
 	}, func(err error) {
 		f.saving.Set(false)
 		if err != nil {
-			f.err.Set("保存字典规则失败：" + err.Error())
+			f.err.Set(locales.DictSaveError(err.Error()))
 			return
 		}
 		if a.dictRules.form == f {
 			a.dictRules.formOpen.Set(false)
 			a.dictRules.form = nil
 		}
-		msg := "已保存字典规则"
+		msg := locales.DictSaved()
 		a.dictRules.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -234,14 +235,15 @@ func (a *App) setDictRuleEnabled(name string, on bool) {
 			return err
 		}
 		if rule == nil {
-			return fmt.Errorf("字典规则不存在")
+			return fmt.Errorf("%s", locales.DictErrNotFound())
 		}
 		rule.Enabled = on
 		return st.SaveDictRules(rule)
 	}, func(err error) {
 		if err != nil {
-			a.dictRules.status.Set("保存字典规则状态失败：" + err.Error())
-			a.Toast("保存字典规则状态失败："+err.Error(), true)
+			msg := locales.DictStatusSaveError(err.Error())
+			a.dictRules.status.Set(msg)
+			a.Toast(msg, true)
 		}
 	})
 }
@@ -289,8 +291,9 @@ func (a *App) moveDictRule(name, where string) {
 		return st.ReorderDictRules(names)
 	}, func(err error) {
 		if err != nil {
-			a.dictRules.status.Set("调整字典顺序失败：" + err.Error())
-			a.Toast("调整字典顺序失败："+err.Error(), true)
+			msg := locales.DictMoveError(err.Error())
+			a.dictRules.status.Set(msg)
+			a.Toast(msg, true)
 		}
 	})
 }
@@ -308,12 +311,12 @@ func (a *App) confirmDeleteDictRule() {
 		a.dictRules.deleteOpen.Set(false)
 		a.dictRules.deleteName.Set("")
 		if err != nil {
-			msg := "删除字典规则失败：" + err.Error()
+			msg := locales.DictDeleteError(err.Error())
 			a.dictRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
 		}
-		msg := fmt.Sprintf("已删除字典规则「%s」", name)
+		msg := locales.DictDeleted(name)
 		a.dictRules.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -324,34 +327,34 @@ func (a *App) restoreDefaultDictRules() {
 		return st.ImportDefaultDictRules()
 	}, func(err error) {
 		if err != nil {
-			msg := "恢复默认字典规则失败：" + err.Error()
+			msg := locales.DictRestoreError(err.Error())
 			a.dictRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
 		}
-		a.Toast("已恢复默认字典规则", false)
+		a.Toast(locales.DictRestored(), false)
 	})
 }
 
 func (a *App) exportDictRules() {
 	list := a.dictRules.rules.Peek()
 	if len(list) == 0 {
-		a.Toast("没有可导出的字典规则", true)
+		a.Toast(locales.DictNoExport(), true)
 		return
 	}
 	data := []byte(model.DictRulesJSON(list))
-	go a.saveExport("exportDictRule.json", data, fmt.Sprintf("已导出 %d 条字典规则", len(list)))
+	go a.saveExport("exportDictRule.json", data, locales.DictExported(len(list)))
 }
 
 func (a *App) copyDictRules() {
 	list := a.dictRules.rules.Peek()
 	if len(list) == 0 {
-		a.Toast("没有可复制的字典规则", true)
+		a.Toast(locales.DictNoCopy(), true)
 		return
 	}
 	if a.cfg.Clipboard != nil {
 		a.cfg.Clipboard(model.DictRulesJSON(list))
-		a.Toast("已复制字典规则到剪贴板", false)
+		a.Toast(locales.DictCopied(), false)
 	}
 }
 
@@ -363,7 +366,7 @@ func (a *App) openDictDialog(word string) {
 	}
 	word = strings.TrimSpace(word)
 	if word == "" {
-		a.Toast("请先选择或输入要查询的词语", true)
+		a.Toast(locales.DictNeedWord(), true)
 		return
 	}
 	st := a.dictRules
@@ -384,7 +387,7 @@ func (a *App) openDictDialog(word string) {
 		if a.cfg.Store != nil {
 			list, err = a.cfg.Store.EnabledDictRules()
 		} else {
-			err = fmt.Errorf("数据库未初始化")
+			err = fmt.Errorf("%s", locales.DictErrNoDB())
 		}
 		a.post(func() {
 			if run != st.dialogRun {
@@ -392,12 +395,12 @@ func (a *App) openDictDialog(word string) {
 			}
 			st.dialogBusy.Set(false)
 			if err != nil {
-				st.dialogErr.Set("读取字典规则失败：" + err.Error())
+				st.dialogErr.Set(locales.DictLoadError(err.Error()))
 				return
 			}
 			st.dialogRules.Set(list)
 			if len(list) == 0 {
-				st.dialogErr.Set("没有启用的字典规则，请先在设置的字典规则中启用")
+				st.dialogErr.Set(locales.DictNoEnabled())
 				return
 			}
 			a.loadDictTab(0)
@@ -439,7 +442,7 @@ func (a *App) loadDictTab(idx int) {
 	st.dialogErr.Set("")
 	if word == "" {
 		st.dialogLoading.Set(false)
-		st.dialogErr.Set("请输入要查询的词语")
+		st.dialogErr.Set(locales.DictEnterWord())
 		return
 	}
 	rule := *rules[idx]
@@ -452,7 +455,7 @@ func (a *App) loadDictTab(idx int) {
 		var result string
 		var err error
 		if engine == nil {
-			err = errors.New("引擎未就绪")
+			err = errors.New(locales.DictErrEngineNotReady())
 		} else {
 			result, err = engine.DictSearch(ctx, &rule, word)
 		}
@@ -466,7 +469,7 @@ func (a *App) loadDictTab(idx int) {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				st.dialogErr.Set("查询失败：" + formatError(err))
+				st.dialogErr.Set(locales.DictQueryFailed(formatError(err)))
 				return
 			}
 			st.dialogResult.Set(result)

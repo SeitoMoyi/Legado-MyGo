@@ -15,6 +15,7 @@ import (
 
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 func (a *App) openReplaceImport(text string) {
@@ -34,10 +35,10 @@ func (a *App) openReplaceImport(text string) {
 
 func (a *App) pickReplaceImportFile() {
 	go func() {
-		paths, err := a.cfg.PickFiles("选择替换规则 JSON 文件", []string{"json", "txt"})
+		paths, err := a.cfg.PickFiles(locales.ReplacePickFileTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
-				a.Toast("无法打开文件选择器："+err.Error(), true)
+				a.Toast(locales.ReplacePickFileError(err.Error()), true)
 			}
 			return
 		}
@@ -46,7 +47,7 @@ func (a *App) pickReplaceImportFile() {
 		}
 		data, err := os.ReadFile(paths[0])
 		if err != nil {
-			msg := "读取替换规则文件失败：" + err.Error()
+			msg := locales.ReplaceReadFileError(err.Error())
 			a.post(func() {
 				a.replace.status.Set(msg)
 				a.Toast(msg, true)
@@ -60,7 +61,7 @@ func (a *App) pickReplaceImportFile() {
 func (a *App) parseReplaceImport() {
 	raw := strings.TrimSpace(a.replace.importText.Peek())
 	if raw == "" {
-		a.replace.importErr.Set("请粘贴 JSON、输入网址或选择文件")
+		a.replace.importErr.Set(locales.ReplaceImportEmptyInput())
 		return
 	}
 	if a.replace.importCancel != nil {
@@ -105,15 +106,15 @@ func (a *App) parseReplaceImport() {
 		newCount, updateCount, sameCount := 0, 0, 0
 		for _, rule := range rules {
 			old := byID[rule.ID]
-			state, selected := "新增", true
+			state, selected := locales.ReplaceStateNew(), true
 			switch {
 			case old == nil:
 				newCount++
 			case rule.Same(old):
-				state, selected = "已有", false
+				state, selected = locales.ReplaceStateExisting(), false
 				sameCount++
 			default:
-				state = "更新"
+				state = locales.ReplaceStateUpdated()
 				updateCount++
 			}
 			candidates = append(candidates, candidate{rule, state, selected})
@@ -128,7 +129,7 @@ func (a *App) parseReplaceImport() {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				msg := "解析替换规则失败：" + formatError(err)
+				msg := locales.ReplaceParseError(formatError(err))
 				a.replace.importErr.Set(msg)
 				return
 			}
@@ -140,11 +141,11 @@ func (a *App) parseReplaceImport() {
 				})
 			}
 			a.replace.importItems.Set(items)
-			a.replace.importSummary.Set(fmt.Sprintf("新增 %d · 更新 %d · 已有 %d · 跳过无效 %d", newCount, updateCount, sameCount, skipped))
+			a.replace.importSummary.Set(locales.ReplaceImportSummary(newCount, updateCount, sameCount, skipped))
 			if len(items) == 0 {
-				msg := "没有可导入的有效替换规则"
+				msg := locales.ReplaceImportNoValid()
 				if skipped > 0 {
-					msg += fmt.Sprintf("（已跳过 %d 条无效内容）", skipped)
+					msg += locales.ReplaceImportSkipped(skipped)
 				}
 				a.replace.importErr.Set(msg)
 			}
@@ -168,7 +169,7 @@ func (a *App) confirmReplaceImport() {
 	}
 	rules := a.selectedReplaceImportRules()
 	if len(rules) == 0 {
-		a.Toast("请先勾选要导入的替换规则", true)
+		a.Toast(locales.ReplaceImportSelectFirst(), true)
 		return
 	}
 	a.replace.importBusy.Set(true)
@@ -178,15 +179,15 @@ func (a *App) confirmReplaceImport() {
 	}, func(err error) {
 		a.replace.importBusy.Set(false)
 		if err != nil {
-			a.replace.importErr.Set("导入替换规则失败：" + err.Error())
+			a.replace.importErr.Set(locales.ReplaceImportError(err.Error()))
 			return
 		}
 		a.replace.importOpen.Set(false)
 		a.replace.importItems.Set(nil)
 		a.replace.importCancel = nil
-		msg := fmt.Sprintf("已导入 %d 条替换规则", len(rules))
+		msg := locales.ReplaceImported(len(rules))
 		if skipped > 0 {
-			msg += fmt.Sprintf("（跳过 %d 条无效内容）", skipped)
+			msg += locales.ReplaceImportSkippedInline(skipped)
 		}
 		a.replace.status.Set(msg)
 		a.Toast(msg, false)
@@ -195,32 +196,32 @@ func (a *App) confirmReplaceImport() {
 
 func (a *App) replaceImportDialog() {
 	keyboardDialog(a.replace.importOpen, func(panel myui.Element) {
-		panel.Label("导入替换规则").Style(
+		panel.Label(locales.ReplaceImportTitle()).Style(
 			s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10),
 		)
-		myui.Text("导入替换规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.ReplaceImportTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextArea(a.replace.importText).
-			Placeholder("粘贴 JSON 对象/数组，或输入 http(s) 网址").
+			Placeholder(locales.ReplaceImportPlaceholder()).
 			Lines(4, 8).
-			Label("替换规则 JSON 或网址").
+			Label(locales.ReplaceImportInputLabel()).
 			Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			kit.PlainPrimaryButton("解析预览").Disabled(a.replace.importBusy).OnClick(func() {
+			kit.PlainPrimaryButton(locales.ReplaceImportPreview()).Disabled(a.replace.importBusy).OnClick(func() {
 				a.parseReplaceImport()
 			})
-			kit.PlainButton("从文件导入").OnClick(func() { a.pickReplaceImportFile() })
+			kit.PlainButton(locales.ReplaceImportFromFile()).OnClick(func() { a.pickReplaceImportFile() })
 			myui.Spacer()
-			kit.PlainButton("取消").OnClick(func() {
+			kit.PlainButton(locales.KitCancel()).OnClick(func() {
 				a.replace.closeDialogs()
 			})
-			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的替换规则").Disabled(func() bool {
+			kit.PlainPrimaryButton(locales.ReplaceConfirmImport()).Label(locales.ReplaceConfirmImportLabel()).Disabled(func() bool {
 				return a.replace.importBusy.Get() || len(a.selectedReplaceImportRules()) == 0
 			}).OnClick(func() {
 				a.confirmReplaceImport()
 			})
 		})
 		myui.Show(a.replace.importBusy, func() {
-			myui.Text("正在读取和解析替换规则...").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.ReplaceImportBusy()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.Show(func() bool { return a.replace.importErr.Get() != "" }, func() {
 			myui.Text(a.replace.importErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
@@ -229,7 +230,7 @@ func (a *App) replaceImportDialog() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10)).Children(func() {
 				myui.Text(a.replace.importSummary).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Text(func() string {
-					return fmt.Sprintf("已选择 %d 条", len(a.selectedReplaceImportRules()))
+					return locales.ReplaceSelectedCount(len(a.selectedReplaceImportRules()))
 				}).Style(s.FontSize(12), s.FontWeight(s.Semibold))
 			})
 		})
@@ -243,7 +244,7 @@ func (a *App) replaceImportDialog() {
 					s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 				).Children(func() {
 					label := fmt.Sprintf("[%s] %s", item.state, replaceRuleLabel(rule))
-					myui.Checkbox(item.selected, label).Label("导入规则:" + replaceRuleLabel(rule))
+					myui.Checkbox(item.selected, label).Label(locales.ReplaceImportItemA11y(replaceRuleLabel(rule)))
 					meta := rule.Pattern
 					if rule.Group != "" {
 						meta = rule.Group + " · " + meta

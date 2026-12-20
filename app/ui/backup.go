@@ -17,6 +17,7 @@ import (
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/backup"
 	"legado-mygo/core/host"
+	"legado-mygo/locales"
 )
 
 const (
@@ -215,7 +216,7 @@ func (st *backupState) isWebDAVConfigured() bool {
 
 func (st *backupState) clientFromStore() (*backup.WebDAVClient, error) {
 	if st.app.cfg.Store == nil {
-		return nil, fmt.Errorf("数据库未打开")
+		return nil, fmt.Errorf("%s", locales.BackupErrNoDB())
 	}
 	rawURL, _, _ := st.app.cfg.Store.Setting("web_dav_url")
 	acct, _, _ := st.app.cfg.Store.Setting("web_dav_account")
@@ -329,7 +330,7 @@ func (st *backupState) cancelOp() {
 	st.runID++
 	st.busy.Set(false)
 	st.busyText.Set("")
-	st.status.Set("已取消操作")
+	st.status.Set(locales.BackupCanceled())
 	st.statusOK.Set(false)
 }
 
@@ -361,7 +362,7 @@ func (st *backupState) saveAndTest() {
 		st.statusOK.Set(false)
 		return
 	}
-	ctx, run := st.startOp("正在测试连接…")
+	ctx, run := st.startOp(locales.BackupTestingConnection())
 	go func() {
 		err := client.EnsureDirs(ctx)
 		st.app.post(func() {
@@ -371,7 +372,7 @@ func (st *backupState) saveAndTest() {
 			}
 			if err != nil {
 				// Never wipe saved credentials or overwrite working config on 401/transient error.
-				st.status.Set(err.Error() + "（未覆盖已保存的配置）")
+				st.status.Set(locales.BackupNotOverwritten(err.Error()))
 				st.statusOK.Set(false)
 				return
 			}
@@ -383,15 +384,15 @@ func (st *backupState) saveAndTest() {
 			}
 			if sec := st.secrets(); sec != nil && pw != "" {
 				if err := sec.SetSecret(backup.WebDAVPasswordSecretKey, pw); err != nil {
-					st.status.Set("连接成功，但保存密码到系统凭据库失败：" + err.Error())
+					st.status.Set(locales.BackupSavePasswordError(err.Error()))
 					st.statusOK.Set(false)
 					return
 				}
 			}
 			st.refreshConfigured()
-			st.status.Set("连接成功，已就绪")
+			st.status.Set(locales.BackupConnectedReady())
 			st.statusOK.Set(true)
-			st.app.Toast("WebDAV 连接成功", false)
+			st.app.Toast(locales.BackupConnectedToast(), false)
 		})
 	}()
 }
@@ -402,9 +403,9 @@ func (st *backupState) clearCredentials() {
 	}
 	st.password.Set("")
 	st.refreshConfigured()
-	st.status.Set("已清除 WebDAV 凭据")
+	st.status.Set(locales.BackupCredentialsCleared())
 	st.statusOK.Set(false)
-	st.app.Toast("已清除 WebDAV 凭据", false)
+	st.app.Toast(locales.BackupCredentialsCleared(), false)
 }
 
 func (st *backupState) backupToWebDAV() {
@@ -422,7 +423,7 @@ func (st *backupState) backupToWebDAV() {
 	devName, _, _ := db.Setting("webDavDeviceName")
 	fileName := backup.BackupFileName(time.Now(), devName, false)
 
-	ctx, run := st.startOp("备份中…")
+	ctx, run := st.startOp(locales.BackupInProgress())
 	go func() {
 		data, err := backup.Build(db, backup.BuildOptions{DeviceID: devID})
 		if err == nil {
@@ -444,7 +445,7 @@ func (st *backupState) backupToWebDAV() {
 				st.statusOK.Set(false)
 				return
 			}
-			msg := "已备份到 WebDAV：" + fileName
+			msg := locales.BackupBackedUp(fileName)
 			st.status.Set(msg)
 			st.statusOK.Set(true)
 			st.app.Toast(msg, false)
@@ -462,7 +463,7 @@ func (st *backupState) openWebDAVRestoreList() {
 		st.statusOK.Set(false)
 		return
 	}
-	ctx, run := st.startOp("正在读取备份列表…")
+	ctx, run := st.startOp(locales.BackupLoadingList())
 	go func() {
 		files, err := client.ListBackups(ctx)
 		st.app.post(func() {
@@ -476,14 +477,14 @@ func (st *backupState) openWebDAVRestoreList() {
 				return
 			}
 			if len(files) == 0 {
-				st.status.Set("WebDAV 目录中还没有找到备份文件")
+				st.status.Set(locales.BackupNoFiles())
 				st.statusOK.Set(false)
 				return
 			}
 			st.list.Set(files)
 			st.listOpen.Set(true)
 			if strings.Contains(strings.ToLower(st.url.Peek()), "jianguoyun") && len(files) > 700 {
-				st.app.Toast("坚果云备份文件较多，建议清理旧备份", true)
+				st.app.Toast(locales.BackupManyFiles(), true)
 			}
 		})
 	}()
@@ -497,7 +498,7 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 		st.statusOK.Set(false)
 		return
 	}
-	ctx, run := st.startOp("正在下载并校验备份…")
+	ctx, run := st.startOp(locales.BackupDownloading())
 	go func() {
 		data, err := client.DownloadBackup(ctx, f.Name)
 		var parsed *backup.Backup
@@ -514,7 +515,7 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 				st.statusOK.Set(false)
 				return
 			}
-			st.showConfirm("WebDAV："+f.Name, parsed, false)
+			st.showConfirm(locales.BackupSourceWebDAV(f.Name), parsed, false)
 		})
 	}()
 }
@@ -528,7 +529,7 @@ func (st *backupState) backupToLocalFile() {
 	devName, _, _ := db.Setting("webDavDeviceName")
 	fileName := backup.BackupFileName(time.Now(), devName, st.onlyLatest.Peek())
 
-	_, run := st.startOp("正在打包备份…")
+	_, run := st.startOp(locales.BackupPackaging())
 	go func() {
 		data, err := backup.Build(db, backup.BuildOptions{DeviceID: devID})
 		st.app.post(func() {
@@ -542,22 +543,22 @@ func (st *backupState) backupToLocalFile() {
 				return
 			}
 			if st.app.cfg.SaveFile == nil {
-				st.status.Set("当前环境不支持保存文件")
+				st.status.Set(locales.BackupSaveUnsupported())
 				st.statusOK.Set(false)
 				return
 			}
 			saved, saveErr := st.app.cfg.SaveFile(fileName, data)
 			if saveErr != nil {
-				st.status.Set("保存备份失败：" + saveErr.Error())
+				st.status.Set(locales.BackupSaveError(saveErr.Error()))
 				st.statusOK.Set(false)
 				return
 			}
 			if saved == "" {
 				return
 			}
-			st.status.Set("已保存到本地文件：" + filepath.Base(saved))
+			st.status.Set(locales.BackupSavedLocal(filepath.Base(saved)))
 			st.statusOK.Set(true)
-			st.app.Toast("本地备份保存成功", false)
+			st.app.Toast(locales.BackupSavedLocalToast(), false)
 		})
 	}()
 }
@@ -567,13 +568,13 @@ func (st *backupState) restoreFromLocalFile() {
 		return
 	}
 	if st.app.cfg.PickFiles == nil {
-		st.status.Set("当前环境不支持选择文件")
+		st.status.Set(locales.BackupPickUnsupported())
 		st.statusOK.Set(false)
 		return
 	}
-	paths, err := st.app.cfg.PickFiles("选择 Legado 备份文件", []string{".zip"})
+	paths, err := st.app.cfg.PickFiles(locales.BackupPickTitle(), []string{".zip"})
 	if err != nil {
-		st.status.Set("选择文件失败：" + err.Error())
+		st.status.Set(locales.BackupPickError(err.Error()))
 		st.statusOK.Set(false)
 		return
 	}
@@ -581,7 +582,7 @@ func (st *backupState) restoreFromLocalFile() {
 		return
 	}
 	path := paths[0]
-	_, run := st.startOp("正在校验备份文件…")
+	_, run := st.startOp(locales.BackupValidating())
 	go func() {
 		data, err := os.ReadFile(path)
 		var parsed *backup.Backup
@@ -598,14 +599,14 @@ func (st *backupState) restoreFromLocalFile() {
 				st.statusOK.Set(false)
 				return
 			}
-			st.showConfirm("本地文件："+filepath.Base(path), parsed, false)
+			st.showConfirm(locales.BackupSourceLocal(filepath.Base(path)), parsed, false)
 		})
 	}()
 }
 
 func (st *backupState) selectSnapshot(snap backup.SnapshotInfo) {
 	st.snapOpen.Set(false)
-	_, run := st.startOp("正在读取快照…")
+	_, run := st.startOp(locales.BackupLoadingSnapshot())
 	go func() {
 		data, err := os.ReadFile(snap.Path)
 		var parsed *backup.Backup
@@ -622,7 +623,7 @@ func (st *backupState) selectSnapshot(snap backup.SnapshotInfo) {
 				st.statusOK.Set(false)
 				return
 			}
-			st.showConfirm("本机快照："+snap.Name, parsed, true)
+			st.showConfirm(locales.BackupSourceSnapshot(snap.Name), parsed, true)
 		})
 	}()
 }
@@ -655,7 +656,7 @@ func (st *backupState) confirmRestore() {
 		Ignore:       st.ignoreOptions(),
 		Exact:        st.confirmExact.Peek(),
 	}
-	_, run := st.startOp("正在恢复数据…")
+	_, run := st.startOp(locales.BackupRestoring())
 	go func() {
 		_, err := backup.Restore(st.app.cfg.Store, parsed, opts)
 		st.app.post(func() {
@@ -669,9 +670,9 @@ func (st *backupState) confirmRestore() {
 				return
 			}
 			st.reloadAfterRestore()
-			st.status.Set("恢复完成")
+			st.status.Set(locales.BackupRestored())
 			st.statusOK.Set(true)
-			st.app.Toast("恢复完成", false)
+			st.app.Toast(locales.BackupRestored(), false)
 		})
 	}()
 }
@@ -802,15 +803,15 @@ func (st *backupState) settingsCard() {
 		s.Radius(kit.Radius2XL),
 		s.Gap(10),
 	).Children(func() {
-		myui.Text("备份与同步").Style(s.FontSize(16), s.FontWeight(s.Semibold))
+		myui.Text(locales.BackupCardTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
 		myui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 			myui.Text(func() string {
 				if st.configured.Get() {
-					return "WebDAV 已配置 · " + st.account.Get()
+					return locales.SettingsBackupConfigured(st.account.Get())
 				}
-				return "WebDAV 未配置 · 支持备份恢复与阅读进度同步"
+				return locales.SettingsBackupUnconfigured()
 			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-			kit.PlainButton("备份与恢复").Label("打开备份与恢复").OnClick(func() {
+			kit.PlainButton(locales.BackupTitle()).Label(locales.SettingsOpenBackup()).OnClick(func() {
 				st.openScreen()
 			})
 		})
@@ -828,7 +829,7 @@ func (st *backupState) screenView() {
 	myui.Shortcut(0, myui.KeyBack, closeScreen)
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Header
-		subpageHeader("备份与恢复", nil, "返回设置", closeScreen, nil)
+		subpageHeader(locales.BackupTitle(), nil, locales.SettingsBack(), closeScreen, nil)
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
 			// WebDAV config card
@@ -843,22 +844,22 @@ func (st *backupState) screenView() {
 				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
-				myui.Text("WebDAV 配置").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-				myui.TextInput(st.url).Placeholder("https://dav.jianguoyun.com/dav/").Label("WebDAV 服务器地址").Style(s.Width(s.Fill))
-				myui.TextInput(st.account).Placeholder("账号 / 邮箱").Label("WebDAV 账号").Style(s.Width(s.Fill))
-				myui.TextInput(st.password).Password(true).Placeholder("应用专用密码").Label("WebDAV 密码").Style(s.Width(s.Fill))
-				myui.TextInput(st.subDir).Placeholder("legado").Label("WebDAV 子目录").Style(s.Width(s.Fill))
-				myui.TextInput(st.deviceName).Placeholder("设备名称（可留空）").Label("设备名称").Style(s.Width(s.Fill))
+				myui.Text(locales.BackupConfigTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+				myui.TextInput(st.url).Placeholder("https://dav.jianguoyun.com/dav/").Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Label(locales.BackupAccountFieldLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Label(locales.BackupPasswordFieldLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(st.subDir).Placeholder("legado").Label(locales.BackupDirFieldLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(st.deviceName).Placeholder(locales.BackupDevicePlaceholder()).Label(locales.BackupDeviceFieldLabel()).Style(s.Width(s.Fill))
 				if st.app.cfg.SecretsNote != nil {
 					if note := st.app.cfg.SecretsNote(); note != "" {
-						myui.Text("密码安全："+note).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						myui.Text(locales.BackupPasswordNote(note)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					}
 				}
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-					kit.PlainPrimaryButton("保存并测试连接").Disabled(st.busy).OnClick(func() {
+					kit.PlainPrimaryButton(locales.BackupSaveAndTest()).Disabled(st.busy).OnClick(func() {
 						st.saveAndTest()
 					})
-					kit.PlainButton("清除凭据").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton(locales.BackupClearCredentials()).Disabled(st.busy).OnClick(func() {
 						st.clearCredentials()
 					})
 				})
@@ -884,34 +885,34 @@ func (st *backupState) screenView() {
 				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
-				myui.Text("备份与恢复操作").Style(s.FontSize(16), s.FontWeight(s.Semibold))
+				myui.Text(locales.BackupActionsTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 					kit.PlainPrimaryButton(func() string {
 						if st.busy.Get() && st.busyText.Get() != "" {
 							return st.busyText.Get()
 						}
-						return "备份到 WebDAV"
-					}).Label("备份到 WebDAV").Disabled(st.busy).OnClick(func() {
+						return locales.BackupToWebDAV()
+					}).Label(locales.BackupToWebDAV()).Disabled(st.busy).OnClick(func() {
 						st.backupToWebDAV()
 					})
-					kit.PlainButton("从 WebDAV 恢复").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton(locales.BackupRestoreWebDAV()).Disabled(st.busy).OnClick(func() {
 						st.openWebDAVRestoreList()
 					})
 					myui.Show(st.busy, func() {
-						kit.PlainButton("取消").Label("取消备份操作").OnClick(func() {
+						kit.PlainButton(locales.KitCancel()).Label(locales.BackupCancelOpLabel()).OnClick(func() {
 							st.cancelOp()
 						})
 					})
 				})
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-					kit.PlainButton("备份到本地文件").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton(locales.BackupToLocal()).Disabled(st.busy).OnClick(func() {
 						st.backupToLocalFile()
 					})
-					kit.PlainButton("从本地文件恢复").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton(locales.BackupRestoreLocal()).Disabled(st.busy).OnClick(func() {
 						st.restoreFromLocalFile()
 					})
 					myui.Show(func() bool { return len(st.snaps.Get()) > 0 }, func() {
-						kit.PlainButton("恢复本机快照").Disabled(st.busy).OnClick(func() {
+						kit.PlainButton(locales.BackupRestoreSnapshot()).Disabled(st.busy).OnClick(func() {
 							st.refreshSnapshots()
 							st.snapOpen.Set(true)
 						})
@@ -931,28 +932,28 @@ func (st *backupState) screenView() {
 				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
-				myui.Text("同步与选项").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-				kit.Switch(st.syncProgress, "同步阅读进度").OnChange(func() {
+				myui.Text(locales.BackupOptionsTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+				kit.Switch(st.syncProgress, locales.BackupSyncProgress()).OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("syncBookProgress", strconv.FormatBool(st.syncProgress.Peek()))
 					}
 				})
-				kit.Switch(st.syncProgressPlus, "同步增强（双向询问）").OnChange(func() {
+				kit.Switch(st.syncProgressPlus, locales.BackupSyncProgressPlus()).OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("syncBookProgressPlus", strconv.FormatBool(st.syncProgressPlus.Peek()))
 					}
 				})
-				kit.Switch(st.autoCheckNew, "启动检查新备份").OnChange(func() {
+				kit.Switch(st.autoCheckNew, locales.BackupAutoCheckNew()).OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("autoCheckNewBackup", strconv.FormatBool(st.autoCheckNew.Peek()))
 					}
 				})
-				kit.Switch(st.onlyLatest, "本地仅保留最新文件名（backup.zip）").OnChange(func() {
+				kit.Switch(st.onlyLatest, locales.BackupOnlyLatest()).OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("onlyLatestBackup", strconv.FormatBool(st.onlyLatest.Peek()))
 					}
 				})
-				kit.PlainButton("恢复忽略项").OnClick(func() {
+				kit.PlainButton(locales.BackupIgnoreOptions()).OnClick(func() {
 					st.ignoreOpen.Set(true)
 				})
 			})
@@ -964,7 +965,7 @@ func (st *backupState) dialogs() {
 	// Remote backups picker dialog
 	keyboardDialog(st.listOpen, func(panel myui.Element) {
 		panel.Style(s.Width(360), s.MaxWidth(520), s.Padding(16), s.Gap(10))
-		myui.Text("选择 WebDAV 备份").Style(s.FontSize(16), s.FontWeight(s.Bold))
+		myui.Text(locales.BackupPickRemoteTitle()).Style(s.FontSize(16), s.FontWeight(s.Bold))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(360), s.Gap(8)).Children(func() {
 			myui.Dynamic(func() {
 				for _, f := range st.list.Get() {
@@ -982,14 +983,14 @@ func (st *backupState) dialogs() {
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			kit.PlainButton("关闭").OnClick(func() { st.listOpen.Set(false) })
+			kit.PlainButton(locales.BackupClose()).OnClick(func() { st.listOpen.Set(false) })
 		})
 	})
 
 	// Local snapshots picker dialog
 	keyboardDialog(st.snapOpen, func(panel myui.Element) {
 		panel.Style(s.Width(360), s.MaxWidth(520), s.Padding(16), s.Gap(10))
-		myui.Text("选择本机快照").Style(s.FontSize(16), s.FontWeight(s.Bold))
+		myui.Text(locales.BackupPickSnapshotTitle()).Style(s.FontSize(16), s.FontWeight(s.Bold))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(360), s.Gap(8)).Children(func() {
 			myui.Dynamic(func() {
 				for _, snap := range st.snaps.Get() {
@@ -1001,52 +1002,52 @@ func (st *backupState) dialogs() {
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			kit.PlainButton("关闭").OnClick(func() { st.snapOpen.Set(false) })
+			kit.PlainButton(locales.BackupClose()).OnClick(func() { st.snapOpen.Set(false) })
 		})
 	})
 
 	// Restore preview confirmation dialog
 	keyboardDialog(st.confirmOpen, func(panel myui.Element) {
 		panel.Style(s.Width(360), s.MaxWidth(520), s.Padding(16), s.Gap(10))
-		myui.Text("确认恢复备份").Style(s.FontSize(16), s.FontWeight(s.Bold))
+		myui.Text(locales.BackupConfirmRestoreTitle()).Style(s.FontSize(16), s.FontWeight(s.Bold))
 		myui.Text(st.confirmSource).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		myui.Text(func() string {
 			sum := st.confirmSum.Get()
-			return fmt.Sprintf("书架 %d 本 · 书源 %d 个 · 替换规则 %d 条 · 书签 %d 个 · 阅读记录 %d 条 · 字典规则 %d 条 · TXT 目录规则 %d 条",
+			return locales.BackupRestoreSummary(
 				sum.Books, sum.Sources, sum.ReplaceRules, sum.Bookmarks, sum.ReadRecords, sum.DictRules, sum.TxtTocRules)
 		}).Style(s.FontSize(13))
 		myui.Text(func() string {
 			if st.confirmExact.Get() {
-				return "书架、书源、规则、书签、阅读记录和设置都会回到快照当时的样子，之后新增的内容会被移除。"
+				return locales.BackupConfirmExactBody()
 			}
-			return "当前忽略项：" + st.activeIgnoreLabel()
+			return locales.BackupActiveIgnore(st.activeIgnoreLabel())
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Text(func() string {
 			if st.confirmExact.Get() {
-				return "操作前会先为现在的数据再留一份快照。"
+				return locales.BackupConfirmExactNote()
 			}
-			return "恢复前会自动在本地留存一份安全快照；备份里没有的内容会保留。"
+			return locales.BackupConfirmNote()
 		}).Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { st.cancelConfirm() })
-			kit.PlainPrimaryButton("确认恢复").OnClick(func() { st.confirmRestore() })
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { st.cancelConfirm() })
+			kit.PlainPrimaryButton(locales.BackupConfirmRestore()).OnClick(func() { st.confirmRestore() })
 		})
 	})
 
 	// Restore ignore options dialog
 	keyboardDialog(st.ignoreOpen, func(panel myui.Element) {
 		panel.Style(s.Width(340), s.MaxWidth(480), s.Padding(16), s.Gap(10))
-		myui.Text("恢复忽略项").Style(s.FontSize(16), s.FontWeight(s.Bold))
-		myui.Checkbox(st.ignoreRead, "忽略阅读配置")
-		myui.Checkbox(st.ignoreMode, "忽略主题模式")
-		myui.Checkbox(st.ignoreTheme, "忽略主题配置")
-		myui.Checkbox(st.ignoreCover, "忽略封面配置")
-		myui.Checkbox(st.ignoreThread, "忽略下载线程数")
-		myui.Checkbox(st.ignoreLocal, "忽略本地书籍")
-		myui.Checkbox(st.ignoreLayout, "忽略书架布局")
+		myui.Text(locales.BackupIgnoreOptions()).Style(s.FontSize(16), s.FontWeight(s.Bold))
+		myui.Checkbox(st.ignoreRead, locales.BackupIgnoreRead())
+		myui.Checkbox(st.ignoreMode, locales.BackupIgnoreMode())
+		myui.Checkbox(st.ignoreTheme, locales.BackupIgnoreTheme())
+		myui.Checkbox(st.ignoreCover, locales.BackupIgnoreCover())
+		myui.Checkbox(st.ignoreThread, locales.BackupIgnoreThread())
+		myui.Checkbox(st.ignoreLocal, locales.BackupIgnoreLocal())
+		myui.Checkbox(st.ignoreLayout, locales.BackupIgnoreLayout())
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainPrimaryButton("确定").OnClick(func() {
+			kit.PlainPrimaryButton(locales.BackupOK()).OnClick(func() {
 				st.saveIgnoreOptions()
 				st.ignoreOpen.Set(false)
 			})
@@ -1056,20 +1057,20 @@ func (st *backupState) dialogs() {
 	// Launch new-backup notification dialog
 	keyboardDialog(st.newBackupOpen, func(panel myui.Element) {
 		panel.Style(s.Width(340), s.MaxWidth(480), s.Padding(16), s.Gap(10))
-		myui.Text("发现新的云端备份").Style(s.FontSize(16), s.FontWeight(s.Bold))
+		myui.Text(locales.BackupNewBackupTitle()).Style(s.FontSize(16), s.FontWeight(s.Bold))
 		myui.Text(func() string {
 			f := st.newBackupFile.Get()
-			return fmt.Sprintf("检测到较新备份：%s（%s），是否下载并预览恢复？", f.Name, f.LastModify.Local().Format("2006-01-02 15:04"))
+			return locales.BackupNewBackupBody(f.Name, f.LastModify.Local().Format("2006-01-02 15:04"))
 		}).Style(s.FontSize(13))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("忽略").OnClick(func() {
+			kit.PlainButton(locales.BackupIgnoreNew()).OnClick(func() {
 				f := st.newBackupFile.Peek()
 				if st.app.cfg.Store != nil {
 					_ = st.app.cfg.Store.SetSetting(backupLastCheckKey, strconv.FormatInt(f.LastModify.UnixMilli(), 10))
 				}
 				st.newBackupOpen.Set(false)
 			})
-			kit.PlainPrimaryButton("查看并恢复").OnClick(func() {
+			kit.PlainPrimaryButton(locales.BackupViewAndRestore()).OnClick(func() {
 				f := st.newBackupFile.Peek()
 				st.newBackupOpen.Set(false)
 				st.selectRemoteBackup(f)
@@ -1120,28 +1121,28 @@ func formatFileSize(n int64) string {
 func (st *backupState) activeIgnoreLabel() string {
 	var names []string
 	if st.ignoreRead.Get() {
-		names = append(names, "阅读配置")
+		names = append(names, locales.BackupIgnoreNameRead())
 	}
 	if st.ignoreMode.Get() {
-		names = append(names, "主题模式")
+		names = append(names, locales.BackupIgnoreNameMode())
 	}
 	if st.ignoreTheme.Get() {
-		names = append(names, "主题配置")
+		names = append(names, locales.BackupIgnoreNameTheme())
 	}
 	if st.ignoreCover.Get() {
-		names = append(names, "封面配置")
+		names = append(names, locales.BackupIgnoreNameCover())
 	}
 	if st.ignoreThread.Get() {
-		names = append(names, "下载线程数")
+		names = append(names, locales.BackupIgnoreNameThread())
 	}
 	if st.ignoreLocal.Get() {
-		names = append(names, "本地书籍")
+		names = append(names, locales.BackupIgnoreNameLocal())
 	}
 	if st.ignoreLayout.Get() {
-		names = append(names, "书架布局")
+		names = append(names, locales.BackupIgnoreNameLayout())
 	}
 	if len(names) == 0 {
-		return "无"
+		return locales.BackupIgnoreNone()
 	}
-	return strings.Join(names, "、")
+	return strings.Join(names, locales.BackupIgnoreSeparator())
 }

@@ -13,6 +13,7 @@ import (
 
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 const (
@@ -411,7 +412,7 @@ func (a *App) selectionDragLayer() {
 	c := myui.Current()
 	rs := a.reader
 	sel := rs.sel
-	myui.Box().Label("选字拖动层").OnPointer(func(e myui.PointerEvent) {
+	myui.Box().Label(locales.ReaderSelectionDragLayer()).OnPointer(func(e myui.PointerEvent) {
 		prefs := a.prefs.Peek()
 		switch e.Kind {
 		case myui.PointerPress:
@@ -480,7 +481,7 @@ func (a *App) readerSelectionOverlay() {
 		a.prefs.Get()
 		canvas.Repaint()
 	})
-	myui.Box().Ref(&canvas).Label("文字选区").PassThrough(true).Style(
+	myui.Box().Ref(&canvas).Label(locales.ReaderTextSelection()).PassThrough(true).Style(
 		s.Position(s.Absolute),
 		s.Top(0),
 		s.Left(0),
@@ -519,7 +520,7 @@ func (a *App) readerSelectionMenuView() {
 	c := myui.Current()
 	rs := a.reader
 	compact := s.Of(s.FontSize(12), s.Padding(6, 8))
-	myui.Row().Label("选区操作").Style(
+	myui.Row().Label(locales.ReaderSelectionActions()).Style(
 		s.Position(s.Absolute),
 		s.ZIndex(7),
 		s.Background(s.Palette.Surface),
@@ -536,27 +537,27 @@ func (a *App) readerSelectionMenuView() {
 			return s.Of(s.Left(x), s.Top(y))
 		}),
 	).Children(func() {
-		kit.PlainButton("复制").Label("复制选中文字").Style(compact).OnClick(func() {
+		kit.PlainButton(locales.ReaderCopy()).Label(locales.ReaderCopySelectionLabel()).Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			if text == "" {
 				return
 			}
 			a.cfg.Clipboard(text)
 			rs.clearSelection()
-			a.Toast("已复制选中文字", false)
+			a.Toast(locales.ReaderCopiedSelection(), false)
 		})
-		kit.PlainButton("书签").Label("为选中文字添加书签").Style(compact).OnClick(func() {
+		kit.PlainButton(locales.ReaderSelectionBookmark()).Label(locales.ReaderAddBookmarkForSelectionLabel()).Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			pos := rs.sel.start.Peek()
 			rs.clearSelection()
 			a.openBookmarkEditorAt(pos, text)
 		})
-		kit.PlainButton("字典").Label("查字典").Style(compact).OnClick(func() {
+		kit.PlainButton(locales.ReaderDictionary()).Label(locales.ReaderLookupDictionaryLabel()).Style(compact).OnClick(func() {
 			word := rs.selectionText()
 			rs.clearSelection()
 			a.openDictDialog(word)
 		})
-		kit.PlainButton("替换").Label("用选中文字新建替换规则").Style(compact).OnClick(func() {
+		kit.PlainButton(locales.ReaderReplaceButton()).Label(locales.ReaderNewReplaceRuleLabel()).Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			book := rs.book.Peek()
 			rs.clearSelection()
@@ -571,7 +572,7 @@ func (a *App) readerSelectionMenuView() {
 			rule.ScopeTitle = false
 			a.openReplaceEditor(rule, true)
 		})
-		kit.PlainButton("搜索").Label("搜索选中文字").Style(compact).OnClick(func() {
+		kit.PlainButton(locales.ReaderSearch()).Label(locales.ReaderSearchSelectionLabel()).Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			rs.clearSelection()
 			if strings.TrimSpace(text) == "" {
@@ -583,18 +584,18 @@ func (a *App) readerSelectionMenuView() {
 			a.searchQuery.Set(text)
 			a.StartSearch(text)
 		})
-		kit.PlainButton("浏览器搜索").Label("用浏览器搜索选中文字").Style(compact).OnClick(func() {
+		kit.PlainButton(locales.ReaderBrowserSearch()).Label(locales.ReaderBrowserSearchLabel()).Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			rs.clearSelection()
 			if strings.TrimSpace(text) == "" {
 				return
 			}
 			if a.cfg.OpenURL == nil {
-				a.Toast("当前环境无法打开浏览器", true)
+				a.Toast(locales.ReaderBrowserUnavailable(), true)
 				return
 			}
 			if err := a.cfg.OpenURL("https://www.baidu.com/s?wd=" + url.QueryEscape(text)); err != nil {
-				a.Toast("打开浏览器失败："+err.Error(), true)
+				a.Toast(locales.ReaderOpenBrowserFailed(err.Error()), true)
 			}
 		})
 	})

@@ -18,6 +18,7 @@ import (
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/text"
+	"legado-mygo/locales"
 )
 
 const defaultVerifyWait = 10 * time.Minute
@@ -121,7 +122,7 @@ func (v *verifyManager) Open(ctx context.Context, sourceKey, rawURL, title strin
 		return err
 	}
 	if !text.IsAbsURL(rawURL) {
-		return fmt.Errorf("验证地址不是网页：%s", rawURL)
+		return fmt.Errorf("%s", locales.VerifyNotWebURL(rawURL))
 	}
 	src, pageOpts, err := v.prepare(ctx, sourceKey, rawURL)
 	if err != nil {
@@ -172,7 +173,7 @@ func (v *verifyManager) OpenAwait(ctx context.Context, sourceKey, rawURL, title 
 		return "", err
 	}
 	if !text.IsAbsURL(rawURL) {
-		return "", fmt.Errorf("验证地址不是网页：%s", rawURL)
+		return "", fmt.Errorf("%s", locales.VerifyNotWebURL(rawURL))
 	}
 	src, pageOpts, err := v.prepare(ctx, sourceKey, rawURL)
 	if err != nil {
@@ -209,7 +210,7 @@ func (v *verifyManager) Code(ctx context.Context, sourceKey, imageURL string) (s
 		return "", err
 	}
 	if _, ok := text.DataURI(imageURL); !ok && !text.IsAbsURL(imageURL) {
-		return "", fmt.Errorf("验证码图片地址无效：%s", imageURL)
+		return "", fmt.Errorf("%s", locales.VerifyCodeURLInvalid(imageURL))
 	}
 	waitCtx, endWait := host.BeginUserWait(ctx, v.waitLimit())
 	defer endWait()
@@ -278,14 +279,14 @@ func (v *verifyManager) canPrompt(ctx context.Context, sourceKey string) error {
 
 func (v *verifyManager) source(ctx context.Context, sourceKey string) (*model.BookSource, error) {
 	if v.app.cfg.Store == nil || v.app.cfg.Engine == nil {
-		return nil, fmt.Errorf("当前环境不能打开书源验证页面：%w", host.ErrUnavailable)
+		return nil, fmt.Errorf("%s%w", locales.VerifyEnvUnavailablePrefix(), host.ErrUnavailable)
 	}
 	src, err := v.app.cfg.Store.Source(sourceKey)
 	if err != nil {
-		return nil, fmt.Errorf("读取书源失败：%w", err)
+		return nil, fmt.Errorf("%s%w", locales.VerifyReadSourceFailedPrefix(), err)
 	}
 	if src == nil {
-		return nil, fmt.Errorf("找不到书源：%s", sourceKey)
+		return nil, fmt.Errorf("%s", locales.VerifySourceNotFound(sourceKey))
 	}
 	return src, nil
 }
@@ -500,7 +501,7 @@ func newVerifyPrompt(req *verifyRequest) *verifyPrompt {
 
 func (v *verifyManager) startPage(req *verifyRequest, p *verifyPrompt) {
 	if v.app.cfg.OpenBrowserPage == nil {
-		v.finish(req, verifyResult{err: fmt.Errorf("当前环境不能打开验证网页：%w", host.ErrUnavailable)})
+		v.finish(req, verifyResult{err: fmt.Errorf("%s%w", locales.VerifyPageEnvUnavailablePrefix(), host.ErrUnavailable)})
 		return
 	}
 	v.mu.Lock()
@@ -552,11 +553,11 @@ func (v *verifyManager) startPage(req *verifyRequest, p *verifyPrompt) {
 			v.closePage(page)
 		}
 		if err != nil {
-			v.finish(req, verifyResult{err: fmt.Errorf("打开验证网页失败：%w", err)})
+			v.finish(req, verifyResult{err: fmt.Errorf("%s%w", locales.VerifyOpenPageFailedPrefix(), err)})
 			return
 		}
 		if page == nil {
-			v.finish(req, verifyResult{err: errors.New("打开验证网页失败：平台没有返回页面")})
+			v.finish(req, verifyResult{err: errors.New(locales.VerifyNoPageReturned())})
 			return
 		}
 	}()
@@ -604,7 +605,7 @@ func (v *verifyManager) image(ctx context.Context, req *verifyRequest) (myui.Ima
 			data, err = base64.RawStdEncoding.DecodeString(encoded)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("验证码图片数据无效：%w", err)
+			return nil, fmt.Errorf("%s%w", locales.VerifyImageDataInvalidPrefix(), err)
 		}
 	} else {
 		var err error
@@ -615,7 +616,7 @@ func (v *verifyManager) image(ctx context.Context, req *verifyRequest) (myui.Ima
 	}
 	img, err := myui.DecodeImage(data)
 	if err != nil {
-		return nil, fmt.Errorf("验证码图片无法显示：%w", err)
+		return nil, fmt.Errorf("%s%w", locales.VerifyImageDecodeFailedPrefix(), err)
 	}
 	return img, nil
 }
@@ -678,19 +679,19 @@ func (a *App) verifyDialog() {
 func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 	req := p.req
 	panel.OverlayShortcut(0, myui.KeyBack, func() { a.verifyBack(p) })
-	panel.Label("书源验证页面").Style(
+	panel.Label(locales.VerifyPageDialogLabel()).Style(
 		s.Width(s.Percent(96)), s.MaxWidth(s.Percent(96)), s.Height(s.Percent(94)),
 		s.Padding(0), s.Gap(0), s.Radius(kit.RadiusSheet),
 	)
 	title := strings.TrimSpace(req.title)
 	if title == "" {
-		title = "书源验证"
+		title = locales.VerifyDefaultTitle()
 	}
 	myui.Row().Style(
 		s.Width(s.Fill), s.NoShrink(true), s.Padding(10, 12), s.Gap(8),
 		s.Background(s.Palette.Surface), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 	).Children(func() {
-		kit.PlainButton("关闭").Label("关闭验证页面").Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
+		kit.PlainButton(locales.SourceClose()).Label(locales.VerifyClosePage()).Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
 		myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
 			myui.Text(title).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Text(func() string {
@@ -703,9 +704,9 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 					return name
 				}
 				return name + " · " + text.BaseURL(u)
-			}).Label("当前网站").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			}).Label(locales.VerifyCurrentSite()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
-		kit.PlainButton("刷新").Label("刷新验证网页").Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() {
+		kit.PlainButton(locales.VerifyRefresh()).Label(locales.VerifyRefreshLabel()).Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() {
 			if page := p.page.Peek(); page != nil {
 				p.err.Set("")
 				go page.Reload()
@@ -719,7 +720,7 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 		page := p.page.Get()
 		if page == nil {
 			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-				myui.Show(func() bool { return p.err.Get() == "" }, func() { myui.Spinner().Label("正在打开验证网页") })
+				myui.Show(func() bool { return p.err.Get() == "" }, func() { myui.Spinner().Label(locales.VerifyOpeningPage()) })
 			})
 			return
 		}
@@ -730,13 +731,13 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 			s.Width(s.Fill), s.NoShrink(true), s.Padding(10, 12), s.Gap(8),
 			s.Justify(s.End), s.Background(s.Palette.Surface), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			kit.PlainButton("取消").Label("取消验证").Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
+			kit.PlainButton(locales.KitCancel()).Label(locales.VerifyCancel()).Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
 			kit.PlainPrimaryButton(func() string {
 				if p.busy.Get() {
-					return "正在完成…"
+					return locales.VerifyFinishing()
 				}
-				return "完成"
-			}).Label("完成验证").Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() { a.finishVerifyPage(p) })
+				return locales.VerifyDone()
+			}).Label(locales.VerifyComplete()).Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() { a.finishVerifyPage(p) })
 		})
 	})
 }
@@ -793,16 +794,16 @@ func (a *App) finishVerifyPage(p *verifyPrompt) {
 func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 	req := p.req
 	panel.OverlayShortcut(0, myui.KeyBack, func() { a.verify.cancelActive(req) })
-	panel.Label("输入验证码").Style(s.Width(360), s.MaxWidth(s.Percent(92)), s.Gap(12))
-	myui.Text("输入验证码 · "+req.src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))
+	panel.Label(locales.VerifyCodeTitle()).Style(s.Width(360), s.MaxWidth(s.Percent(92)), s.Gap(12))
+	myui.Text(locales.VerifyCodeTitlePrefix()+req.src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))
 	myui.Dynamic(func() {
 		img := p.image.Get()
 		if img == nil {
 			myui.Row().Style(s.Width(s.Fill), s.Height(120), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				if p.loading.Get() {
-					myui.Spinner().Label("正在加载验证码图片")
+					myui.Spinner().Label(locales.VerifyLoadingImage())
 				} else {
-					kit.PlainButton("重新加载").Label("重新加载验证码图片").OnClick(func() {
+					kit.PlainButton(locales.VerifyReload()).Label(locales.VerifyReloadLabel()).OnClick(func() {
 						p.imageAt++
 						a.verify.loadImage(p, p.imageAt)
 					})
@@ -810,7 +811,7 @@ func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 			})
 			return
 		}
-		myui.Image(func() myui.ImageSource { return p.image.Get() }).Label("验证码图片，点击刷新").OnClick(func() {
+		myui.Image(func() myui.ImageSource { return p.image.Get() }).Label(locales.VerifyImageLabel()).OnClick(func() {
 			if !p.loading.Peek() {
 				p.imageAt++
 				a.verify.loadImage(p, p.imageAt)
@@ -820,18 +821,18 @@ func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 	myui.Show(func() bool { return p.err.Get() != "" }, func() {
 		myui.Text(p.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
 	})
-	myui.TextInput(p.code).Placeholder("输入图片上的字符").Capitalize(myui.CapitalizeNone).Autocorrect(false).
-		ReturnKey(myui.ReturnDone).OnSubmit(func() { a.confirmVerifyCode(p) }).Label("验证码").Style(s.Width(s.Fill))
+	myui.TextInput(p.code).Placeholder(locales.VerifyCodePlaceholder()).Capitalize(myui.CapitalizeNone).Autocorrect(false).
+		ReturnKey(myui.ReturnDone).OnSubmit(func() { a.confirmVerifyCode(p) }).Label(locales.VerifyCodeInputLabel()).Style(s.Width(s.Fill))
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-		kit.PlainButton("取消").OnClick(func() { a.verify.cancelActive(req) })
-		kit.PlainPrimaryButton("确定").Label("确定验证码").OnClick(func() { a.confirmVerifyCode(p) })
+		kit.PlainButton(locales.KitCancel()).OnClick(func() { a.verify.cancelActive(req) })
+		kit.PlainPrimaryButton(locales.VerifyConfirm()).Label(locales.VerifyConfirmCodeLabel()).OnClick(func() { a.confirmVerifyCode(p) })
 	})
 }
 
 func (a *App) confirmVerifyCode(p *verifyPrompt) {
 	code := strings.TrimSpace(p.code.Peek())
 	if code == "" {
-		p.err.Set("请输入验证码")
+		p.err.Set(locales.VerifyCodeRequired())
 		return
 	}
 	a.verify.finish(p.req, verifyResult{code: code})
@@ -840,24 +841,24 @@ func (a *App) confirmVerifyCode(p *verifyPrompt) {
 func (a *App) verifyExternalPanel(p *verifyPrompt, panel myui.Element) {
 	req := p.req
 	panel.OverlayShortcut(0, myui.KeyBack, func() { a.verify.cancelActive(req) })
-	panel.Label("确认打开外部地址").Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
+	panel.Label(locales.VerifyExternalTitle()).Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
 	name := req.src.Name
 	if name == "" {
 		name = req.src.URL
 	}
-	myui.Text("书源 "+name+" 想打开："+req.url).Style(s.FontSize(15), s.FontWeight(s.Semibold))
+	myui.Text(locales.VerifyExternalDesc(name, req.url)).Style(s.FontSize(15), s.FontWeight(s.Semibold))
 	kind := req.mime
 	if kind == "" {
-		kind = "由系统判断"
+		kind = locales.VerifyMimeAuto()
 	}
-	myui.Text("应用类型："+kind).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	myui.Text(locales.VerifyMimeLabel(kind)).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-		kit.PlainButton("取消").OnClick(func() { a.verify.cancelActive(req) })
+		kit.PlainButton(locales.KitCancel()).OnClick(func() { a.verify.cancelActive(req) })
 		kit.PlainPrimaryButton(func() string {
 			if p.busy.Get() {
-				return "正在打开…"
+				return locales.VerifyOpeningExternal()
 			}
-			return "打开"
+			return locales.VerifyOpenExternal()
 		}).Disabled(p.busy).OnClick(func() {
 			if p.busy.Peek() {
 				return
@@ -866,7 +867,7 @@ func (a *App) verifyExternalPanel(p *verifyPrompt, panel myui.Element) {
 			go func() {
 				var err error
 				if a.cfg.OpenURL == nil {
-					err = fmt.Errorf("当前环境不能打开外部应用：%w", host.ErrUnavailable)
+					err = fmt.Errorf("%s%w", locales.VerifyExternalEnvUnavailablePrefix(), host.ErrUnavailable)
 				} else {
 					err = a.cfg.OpenURL(req.url)
 				}
@@ -890,20 +891,20 @@ func allowedExternalURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	u, err := neturl.Parse(raw)
 	if err != nil || u.Scheme == "" {
-		return "", fmt.Errorf("不支持打开此地址：只允许 http、https、mailto 或 tel")
+		return "", errors.New(locales.VerifyUnsupportedURL())
 	}
 	scheme := strings.ToLower(u.Scheme)
 	switch scheme {
 	case "http", "https":
 		if u.Host == "" {
-			return "", fmt.Errorf("不支持打开此地址：%s 地址缺少主机名", scheme)
+			return "", errors.New(locales.VerifyURLMissingHost(scheme))
 		}
 	case "mailto", "tel":
 		if strings.TrimSpace(strings.TrimPrefix(raw, u.Scheme+":")) == "" {
-			return "", fmt.Errorf("不支持打开此地址：%s 地址为空", scheme)
+			return "", errors.New(locales.VerifyURLEmpty(scheme))
 		}
 	default:
-		return "", fmt.Errorf("不支持打开此地址（%s:）；只允许 http、https、mailto 或 tel", scheme)
+		return "", errors.New(locales.VerifyUnsupportedScheme(scheme))
 	}
 	return raw, nil
 }

@@ -1,12 +1,11 @@
 package ui
 
 import (
-	"fmt"
-
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/ui/kit"
+	"legado-mygo/locales"
 )
 
 const (
@@ -30,22 +29,16 @@ type clickActionDef struct {
 }
 
 var clickActionDefs = [...]clickActionDef{
-	{clickActionNone, "无"},
-	{clickActionMenu, "菜单"},
-	{clickActionNextPage, "下一页"},
-	{clickActionPrevPage, "上一页"},
-	{clickActionNextChapter, "下一章"},
-	{clickActionPrevChapter, "上一章"},
-	{clickActionBookmark, "添加书签"},
-	{clickActionChapterList, "目录"},
-	{clickActionReplace, "切换替换净化"},
-	{clickActionRefresh, "刷新本章"},
-}
-
-var clickZoneNames = [clickZoneCount]string{
-	"左上", "中上", "右上",
-	"左中", "正中", "右中",
-	"左下", "中下", "右下",
+	{clickActionNone, "none"},
+	{clickActionMenu, "menu"},
+	{clickActionNextPage, "nextPage"},
+	{clickActionPrevPage, "prevPage"},
+	{clickActionNextChapter, "nextChapter"},
+	{clickActionPrevChapter, "prevChapter"},
+	{clickActionBookmark, "bookmark"},
+	{clickActionChapterList, "chapterList"},
+	{clickActionReplace, "replace"},
+	{clickActionRefresh, "refresh"},
 }
 
 type tapZoneState struct {
@@ -79,20 +72,65 @@ func normalizeClickActions(actions [9]int) ([9]int, bool) {
 	return actions, true
 }
 
+func clickActionLabel(action int) string {
+	switch action {
+	case clickActionNone:
+		return locales.TapzoneActionNone()
+	case clickActionMenu:
+		return locales.ReaderMenu()
+	case clickActionNextPage:
+		return locales.TapzoneActionNextPage()
+	case clickActionPrevPage:
+		return locales.TapzoneActionPrevPage()
+	case clickActionNextChapter:
+		return locales.ReaderNextChapter()
+	case clickActionPrevChapter:
+		return locales.ReaderPrevChapter()
+	case clickActionBookmark:
+		return locales.BookmarkAdd()
+	case clickActionChapterList:
+		return locales.ReaderToc()
+	case clickActionReplace:
+		return locales.TapzoneActionReplace()
+	case clickActionRefresh:
+		return locales.ReaderRefreshChapter()
+	default:
+		return locales.TapzoneUnsupportedAction()
+	}
+}
+
 func clickActionName(action int) string {
 	for _, def := range clickActionDefs {
 		if def.Value == action {
-			return def.Label
+			return clickActionLabel(action)
 		}
 	}
-	return "不支持的操作"
+	return locales.TapzoneUnsupportedAction()
 }
 
 func clickZoneName(zone int) string {
-	if zone < 0 || zone >= clickZoneCount {
+	switch zone {
+	case 0:
+		return locales.TapzoneZoneTopLeft()
+	case 1:
+		return locales.TapzoneZoneTopCenter()
+	case 2:
+		return locales.TapzoneZoneTopRight()
+	case 3:
+		return locales.TapzoneZoneMiddleLeft()
+	case clickZoneCenter:
+		return locales.TapzoneZoneCenter()
+	case 5:
+		return locales.TapzoneZoneMiddleRight()
+	case 6:
+		return locales.TapzoneZoneBottomLeft()
+	case 7:
+		return locales.TapzoneZoneBottomCenter()
+	case 8:
+		return locales.TapzoneZoneBottomRight()
+	default:
 		return ""
 	}
-	return clickZoneNames[zone]
 }
 
 func hitTapZone(x, y, width, height float32) int {
@@ -119,8 +157,8 @@ func (a *App) openTapZoneDialog() {
 
 func (a *App) viewTapZoneDialog() {
 	keyboardDialog(a.tapZones.dialog, func(panel myui.Element) {
-		panel.Label("点击区域设置").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("点击区域设置").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.TapzoneSettingsTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.TapzoneSettingsTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Show(
 			func() bool { return a.tapZones.editing.Get() < 0 },
 			a.tapZoneGridView,
@@ -130,12 +168,12 @@ func (a *App) viewTapZoneDialog() {
 }
 
 func (a *App) tapZoneGridView() {
-	myui.Text("点击一个区域选择操作").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	myui.Text(locales.TapzonePickZoneHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 	for row := 0; row < 3; row++ {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 			for col := 0; col < 3; col++ {
 				zone := row*3 + col
-				cell := myui.ButtonBase().Label("点击区域:"+clickZoneName(zone)).OnClick(func() {
+				cell := myui.ButtonBase().Label(locales.TapzoneZoneButtonLabel(clickZoneName(zone))).OnClick(func() {
 					a.tapZones.editing.Set(zone)
 				}).Style(
 					s.Grow(1),
@@ -161,14 +199,14 @@ func (a *App) tapZoneGridView() {
 		})
 	}
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-		kit.PlainButton("恢复默认").Label("恢复默认点击区域").OnClick(func() {
+		kit.PlainButton(locales.TapzoneRestoreDefaults()).Label(locales.TapzoneRestoreDefaultsLabel()).OnClick(func() {
 			a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 				p.ClickActions = defaultClickActions()
 				return p
 			})
-			a.Toast("已恢复默认点击区域", false)
+			a.Toast(locales.TapzoneRestoredDefaults(), false)
 		})
-		kit.PlainButton("关闭").Label("关闭点击区域").OnClick(func() {
+		kit.PlainButton(locales.ReaderClose()).Label(locales.TapzoneCloseLabel()).OnClick(func() {
 			a.tapZones.dialog.Set(false)
 		})
 	})
@@ -177,9 +215,9 @@ func (a *App) tapZoneGridView() {
 func (a *App) tapZoneActionListView() {
 	zone := a.tapZones.editing.Peek()
 	c := myui.Current()
-	myui.Text("选择操作").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-	myui.Text("点击区域："+clickZoneName(zone)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-	myui.ScrollView().Label("点击区域操作列表").Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
+	myui.Text(locales.TapzoneChooseAction()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+	myui.Text(locales.TapzoneZoneActionsLabel(clickZoneName(zone))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	myui.ScrollView().Label(locales.TapzoneActionListLabel()).Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
 		maxH := float32(360)
 		if c != nil {
 			if vh := c.Size().Get().Height; vh > 0 {
@@ -191,7 +229,8 @@ func (a *App) tapZoneActionListView() {
 		myui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 			for _, def := range clickActionDefs {
 				def := def
-				kit.PlainButton(def.Label).Label("操作:"+def.Label).OnClick(func() {
+				label := clickActionLabel(def.Value)
+				kit.PlainButton(label).Label(locales.TapzoneActionLabel(label)).OnClick(func() {
 					a.setClickAction(zone, def.Value)
 					a.tapZones.editing.Set(-1)
 				}).Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
@@ -204,7 +243,7 @@ func (a *App) tapZoneActionListView() {
 		})
 	})
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-		kit.PlainButton("返回").Label("返回点击区域").OnClick(func() {
+		kit.PlainButton(locales.TapzoneBack()).Label(locales.TapzoneBackLabel()).OnClick(func() {
 			a.tapZones.editing.Set(-1)
 		})
 	})
@@ -221,7 +260,7 @@ func (a *App) setClickAction(zone, action int) {
 		return p
 	})
 	if repaired {
-		a.Toast("当前没有配置菜单区域，已自动恢复中间区域为菜单", true)
+		a.Toast(locales.TapzoneMenuRepairedToast(), true)
 	}
 }
 
@@ -257,6 +296,6 @@ func (rs *readerState) runClickAction(action int, scrollViewH float32) {
 	case clickActionRefresh:
 		rs.refreshChapter()
 	default:
-		rs.app.Toast(fmt.Sprintf("点击区域对应操作（%d）当前版本不支持", action), false)
+		rs.app.Toast(locales.TapzoneUnsupportedActionToast(action), false)
 	}
 }

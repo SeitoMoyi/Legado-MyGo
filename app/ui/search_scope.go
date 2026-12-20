@@ -9,6 +9,7 @@ import (
 	"legado-mygo/app/ui/kit"
 
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 type searchScopeState struct {
@@ -52,7 +53,7 @@ func (a *App) applySearchScope(raw string, rerun bool) {
 	a.searchScope.Set(string(next))
 	if a.cfg.Store != nil {
 		if err := a.cfg.Store.SetSetting(model.SearchScopeSetting, string(next)); err != nil {
-			a.Toast("保存搜索范围失败："+formatError(err), true)
+			a.Toast(locales.SearchSaveScopeFailed(formatError(err)), true)
 		}
 	}
 	if rerun {
@@ -80,7 +81,7 @@ func (a *App) openSearchScopeDialog() {
 	}
 	sources, err := a.cfg.Store.SearchableSources()
 	if err != nil {
-		a.Toast("读取书源失败："+formatError(err), true)
+		a.Toast(locales.SearchLoadSourcesFailed(formatError(err)), true)
 		return
 	}
 	scope := model.ParseSearchScope(a.searchScope.Peek())
@@ -137,20 +138,20 @@ func (a *App) searchScopeDialogView() {
 		return
 	}
 	keyboardDialog(st.open, func(panel myui.Element) {
-		panel.Label("选择搜索范围").Style(
+		panel.Label(locales.SearchScopeTitle()).Style(
 			s.Width(460),
 			s.MaxWidth(s.Percent(92)),
 			s.Padding(16),
 			s.Gap(10),
 		)
-		myui.Text("选择搜索范围").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Segmented(st.mode, "按分组（多选）", "按书源（单选）").
+		myui.Text(locales.SearchScopeTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Segmented(st.mode, locales.SearchScopeByGroup(), locales.SearchScopeBySource()).
 			FillEqually().
-			Label("搜索范围类型")
+			Label(locales.SearchScopeTypeLabel())
 
 		myui.Show(func() bool { return st.mode.Get() == 0 }, func() {
 			if len(st.groups) == 0 {
-				myui.Text("没有可用分组（已启用且可搜索的书源没有分组）").
+				myui.Text(locales.SearchScopeNoGroups()).
 					Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(8, 0))
 				return
 			}
@@ -163,8 +164,8 @@ func (a *App) searchScopeDialogView() {
 			})
 		}, func() {
 			myui.TextInput(st.filter).
-				Label("筛选书源").
-				Placeholder("输入名称或地址筛选").
+				Label(locales.SearchScopeFilterSources()).
+				Placeholder(locales.SearchScopeFilterPlaceholder()).
 				Style(s.Width(s.Fill))
 			filtered := myui.NewMemoFunc(func() []*model.BookSource {
 				all := st.sources
@@ -188,9 +189,9 @@ func (a *App) searchScopeDialogView() {
 			myui.Show(func() bool { return len(filtered.Get()) == 0 }, func() {
 				myui.Text(func() string {
 					if strings.TrimSpace(st.filter.Get()) == "" {
-						return "没有可搜索的已启用书源"
+						return locales.SearchScopeNoEnabledSources()
 					}
-					return "没有匹配的书源"
+					return locales.SearchScopeNoMatchingSources()
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(8, 0))
 			}, func() {
 				myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(320)).Children(func() {
@@ -198,7 +199,7 @@ func (a *App) searchScopeDialogView() {
 						myui.For(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource) {
 							myui.Radio(st.selectedSource, src.URL, src.Name)
 						})
-					}).Label("搜索书源")
+					}).Label(locales.SearchScopeSourcesLabel())
 				})
 			})
 		})
@@ -210,13 +211,13 @@ func (a *App) searchScopeDialogView() {
 			s.Wrap(true),
 			s.Gap(8),
 		).Children(func() {
-			kit.PlainButton("全部书源").OnClick(func() {
+			kit.PlainButton(locales.SearchScopeAll()).OnClick(func() {
 				st.open.Set(false)
 				a.applySearchScope("", true)
 			})
 			myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.End)).Children(func() {
-				kit.PlainButton("取消").OnClick(func() { st.open.Set(false) })
-				kit.PlainPrimaryButton("确定").OnClick(func() { a.confirmSearchScopeDialog() })
+				kit.PlainButton(locales.SearchScopeCancel()).OnClick(func() { st.open.Set(false) })
+				kit.PlainPrimaryButton(locales.SearchScopeConfirm()).OnClick(func() { a.confirmSearchScopeDialog() })
 			})
 		})
 	})

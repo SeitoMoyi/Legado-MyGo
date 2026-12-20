@@ -15,6 +15,7 @@ import (
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/text"
+	"legado-mygo/locales"
 )
 
 // LoginPage is a page that the user logs in on, shown inside the window. Only
@@ -151,13 +152,13 @@ func (a *App) runLoginForm(f *loginForm, work func(context.Context) error, done 
 
 func (a *App) submitLogin(f *loginForm) {
 	if f.blank() {
-		f.err.Set("请先填写登录信息")
+		f.err.Set(locales.LoginRequired())
 		return
 	}
 	data := f.data()
 	a.runLoginForm(f, func(ctx context.Context) error { return a.cfg.Engine.Login(ctx, f.src, data) }, func() {
 		a.login.Set(nil)
-		a.loginKept(f.done, "登录信息已保存："+f.src.Name)
+		a.loginKept(f.done, locales.LoginSavedPrefix()+f.src.Name)
 	})
 }
 
@@ -178,10 +179,10 @@ func (a *App) logout(src *model.BookSource) {
 		a.post(func() {
 			a.reloadSources()
 			if err != nil {
-				a.Toast("退出登录失败："+err.Error(), true)
+				a.Toast(locales.LoginLogoutFailedPrefix()+err.Error(), true)
 				return
 			}
-			a.Toast("已退出登录："+src.Name, false)
+			a.Toast(locales.LoginLoggedOutPrefix()+src.Name, false)
 		})
 	}()
 }
@@ -189,10 +190,10 @@ func (a *App) logout(src *model.BookSource) {
 func (a *App) loginDialog() {
 	myui.DialogFor(a.login, func(f *loginForm, panel myui.Element) {
 		myui.OnCleanup(f.cancel)
-		panel.Label("登录书源").Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("登录 · "+f.src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.LoginDialogTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.LoginTitlePrefix()+f.src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		if len(f.fields) == 0 && !f.broken {
-			myui.Text("该书源用脚本登录，不需要填写账号。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.LoginScriptNoInput()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		}
 		// The return key goes through the inputs, and submits from the last.
 		inputs := make([]myui.Element, 0, len(f.fields))
@@ -224,7 +225,7 @@ func (a *App) loginDialog() {
 					inputs = append(inputs, myui.TextInput(f.values[i]).Password(x.Type == "password").
 						Capitalize(myui.CapitalizeNone).Autocorrect(false).ReturnKey(key).
 						OnSubmit(func() { next(at) }).
-						Label("输入"+x.Name).Style(s.Width(s.Fill)))
+						Label(locales.LoginInputLabelPrefix(x.Name)).Style(s.Width(s.Fill)))
 				})
 			}
 		})
@@ -232,17 +233,17 @@ func (a *App) loginDialog() {
 			myui.Text(f.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
 		})
 		if a.cfg.SecretsNote != nil && !f.broken {
-			myui.Text("登录信息"+a.cfg.SecretsNote()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.LoginInfoPrefix()+a.cfg.SecretsNote()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { a.login.Set(nil) })
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { a.login.Set(nil) })
 			if !f.broken {
 				kit.PlainPrimaryButton(func() string {
 					if f.busy.Get() {
-						return "正在登录…"
+						return locales.LoginBusy()
 					}
-					return "登录"
-				}).Label("提交登录").Disabled(f.busy).OnClick(func() { a.submitLogin(f) })
+					return locales.LoginAction()
+				}).Label(locales.LoginSubmitLabel()).Disabled(f.busy).OnClick(func() { a.submitLogin(f) })
 			}
 		})
 	})
@@ -257,7 +258,7 @@ func (a *App) loginButton(f *loginForm, x source.LoginField) {
 		if a.cfg.OpenURL != nil {
 			go func() {
 				if err := a.cfg.OpenURL(action); err != nil {
-					a.Toast("无法打开网页："+err.Error(), true)
+					a.Toast(locales.LoginOpenWebFailedPrefix()+err.Error(), true)
 				}
 			}()
 		}
@@ -269,7 +270,7 @@ func (a *App) loginButton(f *loginForm, x source.LoginField) {
 
 func (a *App) openWebLogin(src *model.BookSource, done func()) {
 	if a.cfg.OpenLoginPage == nil {
-		a.Toast("当前环境不能打开登录网页", true)
+		a.Toast(locales.LoginUnavailable(), true)
 		return
 	}
 	w := &webLogin{
@@ -295,7 +296,7 @@ func (a *App) openWebLogin(src *model.BookSource, done func()) {
 					go p.Close()
 				}
 			case err != nil:
-				w.err.Set("打开登录网页失败：" + formatError(err))
+				w.err.Set(locales.LoginOpenPageFailedPrefix() + formatError(err))
 			default:
 				w.page.Set(p)
 			}
@@ -363,7 +364,7 @@ func (a *App) finishWebLogin(w *webLogin, force bool) {
 		checked := false
 		cookies, err := p.Cookies(ctx)
 		if err == nil && cookies == "" {
-			err = errors.New("书源网站还没有留下登录信息，请先在网页里登录")
+			err = errors.New(locales.LoginNoCookies())
 		}
 		if err == nil {
 			checked, err = a.cfg.Engine.SaveWebLogin(ctx, w.src, cookies, force)
@@ -376,14 +377,14 @@ func (a *App) finishWebLogin(w *webLogin, force bool) {
 			switch {
 			case errors.Is(err, source.ErrNotLoggedIn):
 				w.doubt.Set(true)
-				w.err.Set("网站似乎仍要求登录。请确认网页里已登录成功，再点“完成登录”。")
+				w.err.Set(locales.LoginStillRequired())
 			case err != nil:
 				w.err.Set(formatError(err))
 			default:
 				a.closeWebLogin(w)
-				msg := "登录信息已保存：" + w.src.Name
+				msg := locales.LoginSavedPrefix() + w.src.Name
 				if !checked {
-					msg += "（未能确认是否有效）"
+					msg += locales.LoginUnverifiedSuffix()
 				}
 				a.loginKept(w.done, msg)
 			}
@@ -408,12 +409,12 @@ func (a *App) webLoginView() {
 			s.Padding(10, 12),
 			s.Gap(8),
 		).Children(func() {
-			kit.PlainButton("取消").Label("取消登录").OnClick(func() { a.closeWebLogin(w) })
+			kit.PlainButton(locales.KitCancel()).Label(locales.LoginCancelLabel()).OnClick(func() { a.closeWebLogin(w) })
 			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 				myui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
-					myui.Text("登录 · "+w.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
+					myui.Text(locales.LoginTitlePrefix()+w.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 					myui.Show(func() bool { return w.page.Get() != nil && w.loading.Get() && w.err.Get() == "" }, func() {
-						myui.Spinner().Label("正在加载网页").Style(s.Width(14), s.Height(14))
+						myui.Spinner().Label(locales.LoginLoadingPage()).Style(s.Width(14), s.Height(14))
 					})
 				})
 				// Where a password is about to go must be plain to see.
@@ -421,10 +422,10 @@ func (a *App) webLoginView() {
 					if u := w.url.Get(); u != "" {
 						return text.BaseURL(u)
 					}
-					return "正在打开…"
-				}).Label("当前网站").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+					return locales.LoginOpeningURL()
+				}).Label(locales.LoginCurrentSite()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			})
-			kit.PlainButton("刷新").Label("刷新网页").Disabled(func() bool { return w.page.Get() == nil }).OnClick(func() {
+			kit.PlainButton(locales.LoginRefresh()).Label(locales.LoginRefreshLabel()).Disabled(func() bool { return w.page.Get() == nil }).OnClick(func() {
 				if p := w.page.Peek(); p != nil {
 					w.err.Set("")
 					w.loading.Set(true)
@@ -433,10 +434,10 @@ func (a *App) webLoginView() {
 			})
 			kit.PlainPrimaryButton(func() string {
 				if w.busy.Get() {
-					return "正在确认…"
+					return locales.LoginConfirming()
 				}
-				return "完成登录"
-			}).Label("完成登录").Disabled(func() bool { return w.page.Get() == nil || w.busy.Get() }).OnClick(func() {
+				return locales.LoginFinish()
+			}).Label(locales.LoginFinish()).Disabled(func() bool { return w.page.Get() == nil || w.busy.Get() }).OnClick(func() {
 				a.finishWebLogin(w, false)
 			})
 		})
@@ -444,7 +445,7 @@ func (a *App) webLoginView() {
 			myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 12), s.Gap(8), s.Background(s.Palette.Surface)).Children(func() {
 				myui.Text(w.err).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Danger))
 				myui.Show(w.doubt, func() {
-					kit.PlainButton("仍然保存").OnClick(func() { a.finishWebLogin(w, true) })
+					kit.PlainButton(locales.LoginForceSave()).OnClick(func() { a.finishWebLogin(w, true) })
 				})
 			})
 		})
@@ -452,7 +453,7 @@ func (a *App) webLoginView() {
 			p := w.page.Get()
 			if p == nil {
 				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					myui.Show(func() bool { return w.err.Get() == "" }, func() { myui.Spinner().Label("正在打开登录网页") })
+					myui.Show(func() bool { return w.err.Get() == "" }, func() { myui.Spinner().Label(locales.LoginOpeningPage()) })
 				})
 				return
 			}
@@ -466,12 +467,12 @@ func (a *App) loginButtons(src *model.BookSource, saved bool) {
 	if !canLogin(src) {
 		return
 	}
-	label := "登录"
+	label := locales.LoginAction()
 	if saved {
-		label = "重新登录"
+		label = locales.LoginRelogin()
 	}
-	kit.PlainButton(label).Label("登录书源:" + src.Name).OnClick(func() { a.startLogin(src, nil) })
+	kit.PlainButton(label).Label(locales.LoginSourceLabelPrefix() + src.Name).OnClick(func() { a.startLogin(src, nil) })
 	if saved {
-		kit.PlainButton("退出登录").Label("退出登录:" + src.Name).OnClick(func() { a.logout(src) })
+		kit.PlainButton(locales.LoginLogout()).Label(locales.LoginLogoutLabelPrefix() + src.Name).OnClick(func() { a.logout(src) })
 	}
 }

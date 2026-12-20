@@ -15,13 +15,30 @@ import (
 
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 const (
-	maxSourceURLs        = 20
-	maxSourceImportDepth = 3
-	sourceImportTimeout  = 3 * importTimeout
+	maxSourceURLs           = 20
+	maxSourceImportDepth    = 3
+	sourceImportTimeout     = 3 * importTimeout
+	sourceImportStateNew    = "new"
+	sourceImportStateSame   = "same"
+	sourceImportStateUpdate = "update"
 )
+
+func sourceImportStateLabel(state string) string {
+	switch state {
+	case sourceImportStateNew:
+		return locales.SourceImportStateNew()
+	case sourceImportStateSame:
+		return locales.SourceImportStateSame()
+	case sourceImportStateUpdate:
+		return locales.SourceImportStateUpdate()
+	default:
+		return state
+	}
+}
 
 type sourceImportItem struct {
 	source   *model.BookSource
@@ -106,7 +123,7 @@ func (a *App) parseSourceImport() {
 	st := a.sourceImport
 	raw := strings.TrimSpace(st.text.Peek())
 	if raw == "" {
-		st.err.Set("请粘贴书源 JSON、输入网址，或从文件、二维码导入")
+		st.err.Set(locales.SourceImportPrompt())
 		return
 	}
 	st.run++
@@ -127,7 +144,7 @@ func (a *App) parseSourceImport() {
 		if err == nil && a.cfg.Store != nil {
 			existing, err = a.cfg.Store.Sources()
 			if err != nil {
-				err = fmt.Errorf("读取现有书源失败：%w", err)
+				err = fmt.Errorf("%s%w", locales.SourceReadExistingFailedPrefix(), err)
 			}
 		}
 		if ctx.Err() != nil {
@@ -143,7 +160,7 @@ func (a *App) parseSourceImport() {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				st.err.Set("导入书源失败：" + formatError(err))
+				st.err.Set(locales.SourceImportFailedPrefix() + formatError(err))
 				return
 			}
 			a.finishSourceImport(run, sources, existing, skipped)
@@ -165,15 +182,15 @@ func (a *App) finishSourceImport(run int, sources, existing []*model.BookSource,
 	items := make([]*sourceImportItem, 0, len(sources))
 	for _, src := range sources {
 		old := byURL[src.URL]
-		state, selected := "新增", true
+		state, selected := sourceImportStateNew, true
 		switch {
 		case old == nil:
 			newCount++
 		case sourceContentSame(src, old):
-			state, selected = "已有", false
+			state, selected = sourceImportStateSame, false
 			sameCount++
 		default:
-			state = "更新"
+			state = sourceImportStateUpdate
 			updateCount++
 		}
 		items = append(items, &sourceImportItem{
@@ -184,11 +201,11 @@ func (a *App) finishSourceImport(run int, sources, existing []*model.BookSource,
 		})
 	}
 	st.items.Set(items)
-	st.summary.Set(fmt.Sprintf("新增 %d · 更新 %d · 已有 %d · 跳过无效 %d", newCount, updateCount, sameCount, skipped))
+	st.summary.Set(locales.SourceImportSummary(newCount, updateCount, sameCount, skipped))
 	if len(items) == 0 {
-		msg := "没有可导入的有效书源"
+		msg := locales.SourceImportNothing()
 		if skipped > 0 {
-			msg += fmt.Sprintf("（已跳过 %d 条无效内容）", skipped)
+			msg += locales.SourceImportSkippedParen(skipped)
 		}
 		st.err.Set(msg)
 	}
@@ -203,7 +220,7 @@ func sourceContentSame(a, b *model.BookSource) bool {
 
 func parseSourceImportText(ctx context.Context, raw string, depth int, seen map[string]bool) ([]*model.BookSource, int, error) {
 	if depth > maxSourceImportDepth {
-		return nil, 0, fmt.Errorf("导入链接嵌套层级过深")
+		return nil, 0, fmt.Errorf("%s", locales.ImportNetLinkTooDeep())
 	}
 	body, err := resolveImportContent(ctx, raw, importKindBookSource)
 	if err != nil {
@@ -215,7 +232,7 @@ func parseSourceImportText(ctx context.Context, raw string, depth int, seen map[
 func parseSourceImportBody(ctx context.Context, body string, depth int, seen map[string]bool) ([]*model.BookSource, int, error) {
 	text := strings.TrimSpace(strings.TrimPrefix(body, "\ufeff"))
 	if text == "" {
-		return nil, 0, fmt.Errorf("导入内容为空")
+		return nil, 0, fmt.Errorf("%s", locales.ImportNetEmpty())
 	}
 	if strings.HasPrefix(text, "{") {
 		urls, isWrapper, err := parseSourceURLsWrapper(text)
@@ -224,13 +241,13 @@ func parseSourceImportBody(ctx context.Context, body string, depth int, seen map
 		}
 		if isWrapper {
 			if depth >= maxSourceImportDepth {
-				return nil, 0, fmt.Errorf("sourceUrls 嵌套层级过深")
+				return nil, 0, fmt.Errorf("%s", locales.SourceImportURLsNestTooDeep())
 			}
 			if len(urls) == 0 {
-				return nil, 0, fmt.Errorf("sourceUrls 中没有网址")
+				return nil, 0, fmt.Errorf("%s", locales.SourceImportURLsNoURL())
 			}
 			if len(urls) > maxSourceURLs {
-				return nil, 0, fmt.Errorf("sourceUrls 中的网址超过 %d 个", maxSourceURLs)
+				return nil, 0, fmt.Errorf("%s", locales.SourceImportURLsTooMany(maxSourceURLs))
 			}
 			var combined []*model.BookSource
 			skippedTotal := 0
@@ -241,26 +258,26 @@ func parseSourceImportBody(ctx context.Context, body string, depth int, seen map
 					continue
 				}
 				if !isHTTPImportURL(stripImportNoUASuffix(u)) {
-					return nil, 0, fmt.Errorf("sourceUrls 包含无效网址：%s", u)
+					return nil, 0, fmt.Errorf("%s", locales.SourceImportURLsInvalid(u))
 				}
 				seen[u] = true
 				fetched = true
 				content, err := fetchImportURL(ctx, u)
 				if err != nil {
-					return nil, 0, fmt.Errorf("获取 %s 失败：%w", u, err)
+					return nil, 0, fmt.Errorf("%s%w", locales.SourceImportFetchFailedPrefix(u), err)
 				}
 				list, skipped, err := parseSourceImportBody(ctx, content, depth+1, seen)
 				if err != nil {
-					return nil, 0, fmt.Errorf("解析 %s 返回的书源失败：%w", u, err)
+					return nil, 0, fmt.Errorf("%s%w", locales.SourceImportParseURLFailedPrefix(u), err)
 				}
 				combined = append(combined, list...)
 				skippedTotal += skipped
 			}
 			if !fetched {
-				return nil, 0, fmt.Errorf("sourceUrls 中没有可用网址")
+				return nil, 0, fmt.Errorf("%s", locales.SourceImportURLsNoUsable())
 			}
 			if len(combined) == 0 {
-				return nil, skippedTotal, fmt.Errorf("未发现有效书源")
+				return nil, skippedTotal, fmt.Errorf("%s", locales.SourceNoValid())
 			}
 			return combined, skippedTotal, nil
 		}
@@ -270,7 +287,7 @@ func parseSourceImportBody(ctx context.Context, body string, depth int, seen map
 		if parseErr != nil {
 			return nil, 0, parseErr
 		}
-		return nil, 0, fmt.Errorf("未发现有效书源")
+		return nil, 0, fmt.Errorf("%s", locales.SourceNoValid())
 	}
 	skipped := 0
 	if parseErr != nil {
@@ -305,13 +322,13 @@ func parseSourceURLsWrapper(text string) ([]string, bool, error) {
 	}
 	arr, ok := raw.([]any)
 	if !ok {
-		return nil, true, fmt.Errorf("sourceUrls 必须是网址数组")
+		return nil, true, fmt.Errorf("%s", locales.SourceImportURLsNotArray())
 	}
 	urls := make([]string, 0, len(arr))
 	for i, item := range arr {
 		u, ok := item.(string)
 		if !ok {
-			return nil, true, fmt.Errorf("sourceUrls 第 %d 项不是网址", i+1)
+			return nil, true, fmt.Errorf("%s", locales.SourceImportURLsItemNotURL(i+1))
 		}
 		urls = append(urls, u)
 	}
@@ -320,10 +337,10 @@ func parseSourceURLsWrapper(text string) ([]string, bool, error) {
 
 func (a *App) pickSourceFiles() {
 	go func() {
-		paths, err := a.cfg.PickFiles("选择书源 JSON 文件", []string{"json", "txt"})
+		paths, err := a.cfg.PickFiles(locales.SourceImportPickTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
-				a.Toast("无法打开文件选择器："+err.Error(), true)
+				a.Toast(locales.SourceImportPickFailedPrefix()+err.Error(), true)
 			}
 			return
 		}
@@ -333,7 +350,7 @@ func (a *App) pickSourceFiles() {
 		if len(paths) == 1 {
 			data, err := os.ReadFile(paths[0])
 			if err != nil {
-				msg := "读取书源文件失败：" + err.Error()
+				msg := locales.SourceImportReadFileFailedPrefix() + err.Error()
 				a.post(func() {
 					if a.sourceImport.open.Peek() {
 						a.sourceImport.err.Set(msg)
@@ -360,7 +377,7 @@ func (a *App) pickSourceFiles() {
 			data, rerr := os.ReadFile(p)
 			if rerr != nil {
 				if firstErr == nil {
-					firstErr = fmt.Errorf("读取书源文件失败：%w", rerr)
+					firstErr = fmt.Errorf("%s%w", locales.SourceImportReadFileFailedPrefix(), rerr)
 				}
 				continue
 			}
@@ -370,7 +387,7 @@ func (a *App) pickSourceFiles() {
 			list, sk, perr := parseSourceImportText(ctx, string(data), 0, seen)
 			if perr != nil {
 				if firstErr == nil {
-					firstErr = fmt.Errorf("%s：%w", filepath.Base(p), perr)
+					firstErr = fmt.Errorf("%s%s%w", filepath.Base(p), locales.SourceImportFileSeparator(), perr)
 				}
 				continue
 			}
@@ -381,15 +398,15 @@ func (a *App) pickSourceFiles() {
 		if len(sources) > 0 && a.cfg.Store != nil {
 			existing, err = a.cfg.Store.Sources()
 			if err != nil {
-				firstErr = fmt.Errorf("读取现有书源失败：%w", err)
+				firstErr = fmt.Errorf("%s%w", locales.SourceReadExistingFailedPrefix(), err)
 				sources = nil
 			}
 		}
 		if len(sources) == 0 {
 			if firstErr == nil {
-				firstErr = fmt.Errorf("未发现有效书源")
+				firstErr = fmt.Errorf("%s", locales.SourceNoValid())
 			}
-			msg := "导入书源失败：" + formatError(firstErr)
+			msg := locales.SourceImportFailedPrefix() + formatError(firstErr)
 			a.post(func() {
 				if a.sourceImport.open.Peek() {
 					a.sourceImport.err.Set(msg)
@@ -432,7 +449,7 @@ func (a *App) setSourceImportSelection(mode string) {
 		case "none":
 			item.selected.Set(false)
 		case "changed":
-			item.selected.Set(item.state != "已有")
+			item.selected.Set(item.state != sourceImportStateSame)
 		}
 	}
 }
@@ -444,11 +461,11 @@ func (a *App) confirmSourceImport() {
 	}
 	items := a.selectedSourceImportItems()
 	if len(items) == 0 {
-		a.Toast("请先勾选要导入的书源", true)
+		a.Toast(locales.SourceImportSelectFirst(), true)
 		return
 	}
 	if a.cfg.Store == nil {
-		st.err.Set("导入书源失败：数据库未初始化")
+		st.err.Set(locales.SourceImportFailedDB())
 		return
 	}
 	st.busy.Set(true)
@@ -490,7 +507,7 @@ func (a *App) confirmSourceImport() {
 			}
 			reloaded, err = store.Sources()
 			if err != nil {
-				err = fmt.Errorf("读取书源失败：%w", err)
+				err = fmt.Errorf("%s%w", locales.SourceReadFailedPrefix(), err)
 			}
 		}
 		a.post(func() {
@@ -500,7 +517,7 @@ func (a *App) confirmSourceImport() {
 			st.busy.Set(false)
 			st.cancel = nil
 			if err != nil {
-				st.err.Set("导入书源失败：" + formatError(err))
+				st.err.Set(locales.SourceImportFailedPrefix() + formatError(err))
 				return
 			}
 			st.open.Set(false)
@@ -509,12 +526,12 @@ func (a *App) confirmSourceImport() {
 			st.err.Set("")
 			st.skipped = 0
 			a.sources.Set(reloaded)
-			msg := fmt.Sprintf("已导入 %d 个书源", len(toSave))
+			msg := locales.SourceImportDoneTitle(len(toSave))
 			if unsupported > 0 {
-				msg += fmt.Sprintf("（其中 %d 个为不支持类型，不参与搜索）", unsupported)
+				msg += locales.SourceImportDoneUnsupported(unsupported)
 			}
 			if skipped > 0 {
-				msg += fmt.Sprintf("（跳过 %d 条无效内容）", skipped)
+				msg += locales.SourceImportDoneSkipped(skipped)
 			}
 			a.sourcesStatus.Set(msg)
 			a.Toast(msg, false)
@@ -528,39 +545,39 @@ func (a *App) sourceImportDialog() {
 		return
 	}
 	keyboardDialog(st.open, func(panel myui.Element) {
-		panel.Label("导入书源").Style(
+		panel.Label(locales.SourceImportTitle()).Style(
 			s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10),
 		)
-		myui.Text("导入书源").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text("粘贴书源 JSON，输入 http(s) 或 legado:// 导入链接，也可从文件、二维码导入。").Style(
+		myui.Text(locales.SourceImportTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.SourceImportDialogDesc()).Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted),
 		)
 		myui.TextArea(st.text).
-			Placeholder("粘贴书源 JSON，或输入 http(s)://、legado:// 链接").
+			Placeholder(locales.SourceImportInputPlaceholder()).
 			Lines(4, 8).
-			Label("书源 JSON 或网址").
+			Label(locales.SourceImportInputLabel()).
 			Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			kit.PlainPrimaryButton("解析预览").Disabled(st.busy).OnClick(func() {
+			kit.PlainPrimaryButton(locales.SourceImportPreview()).Disabled(st.busy).OnClick(func() {
 				a.parseSourceImport()
 			})
-			kit.PlainButton("从文件导入").OnClick(func() { a.pickSourceFiles() })
-			kit.PlainButton("从图片识别二维码").Label("从图片识别二维码").OnClick(func() {
+			kit.PlainButton(locales.SourceImportFromFile()).OnClick(func() { a.pickSourceFiles() })
+			kit.PlainButton(locales.QrPickFromImage()).Label(locales.QrPickFromImage()).OnClick(func() {
 				a.pickSourceQRImage(false)
 			})
 			if a.canScanCamera() {
-				kit.PlainButton("扫二维码").Label("用相机扫描二维码").OnClick(func() {
+				kit.PlainButton(locales.SourceImportScanQR()).Label(locales.SourceImportCameraScanLabel()).OnClick(func() {
 					a.openSourceScanner()
 				})
 			}
 			myui.Spacer()
-			kit.PlainButton("取消").OnClick(func() { a.closeSourceImport() })
-			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的书源").Disabled(func() bool {
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { a.closeSourceImport() })
+			kit.PlainPrimaryButton(locales.SourceImportConfirm()).Label(locales.SourceImportConfirmLabel()).Disabled(func() bool {
 				return st.busy.Get() || len(a.selectedSourceImportItems()) == 0
 			}).OnClick(func() { a.confirmSourceImport() })
 		})
 		myui.Show(st.busy, func() {
-			myui.Text("正在读取和解析书源...").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.SourceImportParsing()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.Show(func() bool { return st.err.Get() != "" }, func() {
 			myui.Text(st.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
@@ -569,20 +586,20 @@ func (a *App) sourceImportDialog() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10)).Children(func() {
 				myui.Text(st.summary).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Text(func() string {
-					return fmt.Sprintf("已选择 %d 个", len(a.selectedSourceImportItems()))
+					return locales.SourceImportSelectedCount(len(a.selectedSourceImportItems()))
 				}).Style(s.FontSize(12), s.FontWeight(s.Semibold))
 			})
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-				kit.PlainButton("全选").Label("全选书源").OnClick(func() { a.setSourceImportSelection("all") })
-				kit.PlainButton("取消全选").Label("取消全选书源").OnClick(func() { a.setSourceImportSelection("none") })
-				kit.PlainButton("选择新增和更新").Label("只选择新增和更新的书源").OnClick(func() {
+				kit.PlainButton(locales.SourceSelectAll()).Label(locales.SourceImportSelectAllLabel()).OnClick(func() { a.setSourceImportSelection("all") })
+				kit.PlainButton(locales.SourceImportClearAll()).Label(locales.SourceImportClearAllLabel()).OnClick(func() { a.setSourceImportSelection("none") })
+				kit.PlainButton(locales.SourceImportSelectChanged()).Label(locales.SourceImportSelectChangedLabel()).OnClick(func() {
 					a.setSourceImportSelection("changed")
 				})
 			})
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(12)).Children(func() {
-				myui.Checkbox(st.keepName, "保留原名称").Label("导入时保留原名称")
-				myui.Checkbox(st.keepGroup, "保留原分组").Label("导入时保留原分组")
-				myui.Checkbox(st.keepEnabled, "保留原启用状态").Label("导入时保留原启用状态")
+				myui.Checkbox(st.keepName, locales.SourceImportKeepName()).Label(locales.SourceImportKeepNameLabel())
+				myui.Checkbox(st.keepGroup, locales.SourceImportKeepGroup()).Label(locales.SourceImportKeepGroupLabel())
+				myui.Checkbox(st.keepEnabled, locales.SourceImportKeepEnabled()).Label(locales.SourceImportKeepEnabledLabel())
 			})
 		})
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(360), s.Grow(1)).Children(func() {
@@ -594,14 +611,14 @@ func (a *App) sourceImportDialog() {
 					s.Width(s.Fill), s.Padding(9, 10), s.Gap(3),
 					s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					label := fmt.Sprintf("[%s] %s", item.state, src.Name)
-					myui.Checkbox(item.selected, label).Label("导入书源:" + src.Name)
+					label := locales.SourceImportItemTitle(sourceImportStateLabel(item.state), src.Name)
+					myui.Checkbox(item.selected, label).Label(locales.SourceImportItemLabelPrefix() + src.Name)
 					meta := src.URL
 					if src.Group != "" {
 						meta = src.Group + " · " + meta
 					}
 					if unsup := src.Unsupported(); unsup != "" {
-						meta += " · 不支持：" + unsup
+						meta += " · " + locales.SourceImportMetaUnsupported(unsup)
 					}
 					myui.Text(meta).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				})

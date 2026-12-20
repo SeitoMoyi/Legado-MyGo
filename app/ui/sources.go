@@ -9,6 +9,7 @@ import (
 
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 func (a *App) reloadSources() {
@@ -19,21 +20,21 @@ func (a *App) reloadSources() {
 	if err == nil {
 		a.sources.Set(list)
 	} else {
-		a.sourcesStatus.Set("读取书源失败：" + err.Error())
+		a.sourcesStatus.Set(locales.SourceReadFailedPrefix() + err.Error())
 	}
 }
 
 // importSourcesToStore parses and persists sources without touching UI signals (safe from any goroutine).
 func (a *App) importSourcesToStore(raw string) (imported, unsupported int, err error) {
 	if a.cfg.Store == nil {
-		return 0, 0, fmt.Errorf("数据库未初始化")
+		return 0, 0, fmt.Errorf("%s", locales.SourceDBNotReady())
 	}
 	list, err := model.ParseSources(raw)
 	if err != nil {
-		return 0, 0, fmt.Errorf("解析书源 JSON 失败：%w", err)
+		return 0, 0, fmt.Errorf("%s%w", locales.SourceParseJSONFailedPrefix(), err)
 	}
 	if len(list) == 0 {
-		return 0, 0, fmt.Errorf("未发现有效书源")
+		return 0, 0, fmt.Errorf("%s", locales.SourceNoValid())
 	}
 	for _, src := range list {
 		if src.Unsupported() != "" {
@@ -41,7 +42,7 @@ func (a *App) importSourcesToStore(raw string) (imported, unsupported int, err e
 		}
 	}
 	if err := a.cfg.Store.SaveSources(list...); err != nil {
-		return 0, 0, fmt.Errorf("保存书源失败：%w", err)
+		return 0, 0, fmt.Errorf("%s%w", locales.SourceSaveFailedPrefix(), err)
 	}
 	return len(list), unsupported, nil
 }
@@ -94,7 +95,7 @@ func (a *App) sourcesView() {
 					s.FontSize(12),
 					s.TextColor(s.Palette.TextMuted),
 				)
-				smallIconButton(kit.X(), "关闭提示", func() {
+				smallIconButton(kit.X(), locales.SourceDismissNotice(), func() {
 					a.sourcesStatus.Set("")
 				})
 			})
@@ -102,15 +103,15 @@ func (a *App) sourcesView() {
 
 		myui.Show(func() bool { return len(filtered.Get()) == 0 }, func() {
 			myui.Show(func() bool { return len(a.sources.Get()) == 0 }, func() {
-				kit.EmptyState(kit.Layers(), "还没有书源", "支持导入安卓 Legado 格式的 JSON 文件、网址、JSON 文本或二维码。", func() {
-					kit.Button("导入书源", kit.Primary, kit.MD, func() { a.openSourceImport("") })
+				kit.EmptyState(kit.Layers(), locales.SourceEmptyTitle(), locales.SourceEmptyDesc(), func() {
+					kit.Button(locales.SourceImportTitle(), kit.Primary, kit.MD, func() { a.openSourceImport("") })
 				}, func() {
-					kit.Button("从文件导入", kit.Ghost, kit.MD, func() { a.pickSourceFiles() })
-					kit.Button("二维码导入", kit.Ghost, kit.MD, func() { a.startSourceQRImport() })
+					kit.Button(locales.SourceImportFromFile(), kit.Ghost, kit.MD, func() { a.pickSourceFiles() })
+					kit.Button(locales.SourceImportQR(), kit.Ghost, kit.MD, func() { a.startSourceQRImport() })
 				})
 			}, func() {
-				kit.EmptyState(kit.Search(), "没有匹配的书源", "换一个关键词、筛选条件或分组试试。", func() {
-					kit.Button("清除筛选", kit.Outline, kit.MD, func() {
+				kit.EmptyState(kit.Search(), locales.SourceNoMatchTitle(), locales.SourceNoMatchDesc(), func() {
+					kit.Button(locales.SourceClearFilter(), kit.Outline, kit.MD, func() {
 						a.clearSourceSearchAndFilter()
 					})
 				})
@@ -130,7 +131,7 @@ func (a *App) sourcesHeader() {
 	m := a.sourceManage
 	kit.PageHeader(func() myui.Element {
 		return myui.Row().Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0), s.NoShrink(true)).Children(func() {
-			myui.Text("书源").Style(s.FontSize(20), s.FontWeight(s.Semibold), s.SingleLine(true))
+			myui.Text(locales.TabSources()).Style(s.FontSize(20), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Dynamic(func() {
 				all := a.sources.Get()
 				enabled := 0
@@ -143,17 +144,17 @@ func (a *App) sourcesHeader() {
 			})
 		})
 	}, nil, nil, func() {
-		kit.AdaptiveButton(kit.Plus(), "导入", "导入书源", kit.Ghost, func() {
+		kit.AdaptiveButton(kit.Plus(), locales.SourceImportShort(), locales.SourceImportTitle(), kit.Ghost, func() {
 			a.openSourceImport("")
 		})
-		more := kit.IconButton(kit.MoreHorizontal(), "书源更多选项", kit.Ghost, nil)
+		more := kit.IconButton(kit.MoreHorizontal(), locales.SourceMoreOptions(), kit.Ghost, nil)
 		kit.WithMenu(more, func(menu *myui.Menu) {
-			menu.Item("从文件导入").OnClick(func() { a.pickSourceFiles() })
-			menu.Item("二维码导入").OnClick(func() { a.startSourceQRImport() })
+			menu.Item(locales.SourceImportFromFile()).OnClick(func() { a.pickSourceFiles() })
+			menu.Item(locales.SourceImportQR()).OnClick(func() { a.startSourceQRImport() })
 			menu.Separator()
-			menu.Item("排序与筛选").OnClick(func() { m.sortFilterOpen.Set(true) })
-			menu.Item("分组管理").OnClick(func() { a.openGroupManager() })
-			menu.Item("多选管理").Checked(m.selectMode.Peek()).OnClick(func() {
+			menu.Item(locales.SourceSortFilterTitle()).OnClick(func() { m.sortFilterOpen.Set(true) })
+			menu.Item(locales.SourceGroupsTitle()).OnClick(func() { a.openGroupManager() })
+			menu.Item(locales.SourceMultiSelect()).Checked(m.selectMode.Peek()).OnClick(func() {
 				if m.selectMode.Peek() {
 					a.leaveSelectionMode()
 				} else {
@@ -161,7 +162,7 @@ func (a *App) sourcesHeader() {
 				}
 			})
 			menu.Separator()
-			menu.Item("导出全部书源").Disabled(len(a.sources.Peek()) == 0).OnClick(func() {
+			menu.Item(locales.SourceExportAll()).Disabled(len(a.sources.Peek()) == 0).OnClick(func() {
 				m.exportAllOpen.Set(true)
 			})
 		}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
@@ -186,17 +187,17 @@ func (a *App) sourceSearchBar() {
 			s.Gap(4),
 		).Children(func() {
 			myui.TextInput(a.sourceFilter).
-				Placeholder("按名称、分组、网址或备注筛选书源").
-				Label("筛选书源").
+				Placeholder(locales.SourceFilterPlaceholder()).
+				Label(locales.SourceFilterLabel()).
 				Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
 			myui.Show(func() bool { return a.sourceFilter.Get() != "" }, func() {
-				smallIconButton(kit.X(), "清除搜索", func() {
+				smallIconButton(kit.X(), locales.SourceClearSearch(), func() {
 					a.sourceFilter.Set("")
 				})
 			})
 		})
 		myui.Show(func() bool { return a.sourceFilterActive() }, func() {
-			myui.ButtonBase().Label("调整排序与筛选").OnClick(func() {
+			myui.ButtonBase().Label(locales.SourceFilterAdjust()).OnClick(func() {
 				m.sortFilterOpen.Set(true)
 			}).Style(
 				s.MinHeight(32),
@@ -235,32 +236,32 @@ func (a *App) sourceSelectionBar() {
 			s.Padding(2, 16, 8, 16),
 		).Children(func() {
 			myui.Text(func() string {
-				return fmt.Sprintf("已选 %d 项", a.selectedVisibleCount())
+				return locales.SourceSelectedCount(a.selectedVisibleCount())
 			}).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.SingleLine(true), s.NoShrink(true))
 			myui.Spacer()
-			kit.Button("全选", kit.Outline, kit.XS, func() { a.selectAllVisible() })
-			kit.Button("反选", kit.Outline, kit.XS, func() { a.invertVisibleSelection() })
-			batch := kit.Button("批量操作", kit.Outline, kit.XS, nil)
+			kit.Button(locales.SourceSelectAll(), kit.Outline, kit.XS, func() { a.selectAllVisible() })
+			kit.Button(locales.SourceInvertSelection(), kit.Outline, kit.XS, func() { a.invertVisibleSelection() })
+			batch := kit.Button(locales.SourceBatchActions(), kit.Outline, kit.XS, nil)
 			kit.WithMenu(batch, func(menu *myui.Menu) {
 				empty := m.selection.PeekLen() == 0
 				disabled := m.busy.Peek() || empty
-				menu.Item("启用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(true) })
-				menu.Item("停用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(false) })
-				menu.Item("启用所选发现").Disabled(disabled).OnClick(func() { a.batchSetExplore(true) })
-				menu.Item("停用所选发现").Disabled(disabled).OnClick(func() { a.batchSetExplore(false) })
+				menu.Item(locales.SourceBatchEnable()).Disabled(disabled).OnClick(func() { a.batchSetEnabled(true) })
+				menu.Item(locales.SourceBatchDisable()).Disabled(disabled).OnClick(func() { a.batchSetEnabled(false) })
+				menu.Item(locales.SourceBatchEnableExplore()).Disabled(disabled).OnClick(func() { a.batchSetExplore(true) })
+				menu.Item(locales.SourceBatchDisableExplore()).Disabled(disabled).OnClick(func() { a.batchSetExplore(false) })
 				menu.Separator()
-				menu.Item("加入分组…").Disabled(disabled).OnClick(func() { a.openSelectionAddGroup() })
-				menu.Item("移出分组…").Disabled(disabled).OnClick(func() { a.openSelectionRemoveGroup() })
+				menu.Item(locales.SourceBatchAddGroup()).Disabled(disabled).OnClick(func() { a.openSelectionAddGroup() })
+				menu.Item(locales.SourceBatchRemoveGroup()).Disabled(disabled).OnClick(func() { a.openSelectionRemoveGroup() })
 				menu.Separator()
-				menu.Item("移到顶部").Disabled(disabled).OnClick(func() { a.batchMove(true) })
-				menu.Item("移到底部").Disabled(disabled).OnClick(func() { a.batchMove(false) })
+				menu.Item(locales.SourceBatchMoveTop()).Disabled(disabled).OnClick(func() { a.batchMove(true) })
+				menu.Item(locales.SourceBatchMoveBottom()).Disabled(disabled).OnClick(func() { a.batchMove(false) })
 				menu.Separator()
-				menu.Item("导出到剪贴板").Disabled(disabled).OnClick(func() { a.copySelectedSources() })
-				menu.Item("导出到文件").Disabled(disabled).OnClick(func() { a.saveSelectedSources() })
+				menu.Item(locales.SourceExportClipboard()).Disabled(disabled).OnClick(func() { a.copySelectedSources() })
+				menu.Item(locales.SourceExportFile()).Disabled(disabled).OnClick(func() { a.saveSelectedSources() })
 				menu.Separator()
-				menu.Item("删除所选…").Danger().Disabled(disabled).OnClick(func() { m.deleteOpen.Set(true) })
+				menu.Item(locales.SourceBatchDelete()).Danger().Disabled(disabled).OnClick(func() { m.deleteOpen.Set(true) })
 			}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
-			kit.Button("完成", kit.Primary, kit.XS, func() { a.leaveSelectionMode() })
+			kit.Button(locales.SourceDone(), kit.Primary, kit.XS, func() { a.leaveSelectionMode() })
 		})
 	})
 }
@@ -310,16 +311,16 @@ func sourceMainInfo(item *model.BookSource, unsup string, loggedIn bool) myui.El
 				kit.Badge(group, kit.Neutral)
 			}
 			if unsup != "" {
-				kit.Badge("不支持："+unsup, kit.Warning)
+				kit.Badge(locales.SourceUnsupportedPrefix()+unsup, kit.Warning)
 			}
 			if item.AllowBadCert {
-				kit.Badge("已信任非可信证书", kit.Warning)
+				kit.Badge(locales.SourceTrustedCert(), kit.Warning)
 			}
 			if loggedIn {
-				kit.Badge("已保存登录信息", kit.Success)
+				kit.Badge(locales.SourceLoginSaved(), kit.Success)
 			}
 			if unsup == "" && !item.EnabledExplore {
-				kit.Badge("发现已停用", kit.Neutral)
+				kit.Badge(locales.SourceExploreDisabledBadge(), kit.Neutral)
 			}
 		})
 		myui.Text(item.URL).Style(
@@ -377,7 +378,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 				}
 				return s.Background(transparentColor)
 			}),
-		).Label("选择书源:" + item.Name).
+		).Label(locales.SourceSelectLabelPrefix() + item.Name).
 			Role(myui.RoleCheckBox).
 			Focusable().
 			Checked(func() bool { return m.selection.Has(item.URL) }).
@@ -392,7 +393,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 				sourceMainInfo(item, unsup, loggedIn)
 				myui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					if unsup == "" {
-						kit.Switch(enabledSig, "启用").Label("启用书源").Tooltip("启用书源")
+						kit.Switch(enabledSig, locales.SourceEnableShort()).Label(locales.SourceEnableLabel()).Tooltip(locales.SourceEnableLabel())
 						// Watch also runs as the row is made, so compare with what is
 						// stored before saving.
 						saved := item.Enabled
@@ -402,55 +403,55 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 							}
 							if err := a.cfg.Store.SetSourceEnabled(item.URL, on); err != nil {
 								enabledSig.Set(saved)
-								a.Toast("保存书源状态失败："+err.Error(), true)
+								a.Toast(locales.SourceSaveStateFailedPrefix()+err.Error(), true)
 								return
 							}
 							saved = on
 							a.reloadSources()
 						})
 					}
-					more := kit.IconButton(kit.MoreHorizontal(), "书源操作:"+item.Name, kit.Ghost, nil)
+					more := kit.IconButton(kit.MoreHorizontal(), locales.SourceActionsLabelPrefix()+item.Name, kit.Ghost, nil)
 					kit.WithMenu(more, func(menu *myui.Menu) {
 						disabled := m.busy.Peek()
 						hasItem := false
 						if unsup == "" {
 							hasItem = true
 							if item.EnabledExplore {
-								menu.Item("停用发现").Disabled(disabled).OnClick(func() {
+								menu.Item(locales.SourceDisableExplore()).Disabled(disabled).OnClick(func() {
 									a.setSourceExploreEnabled(item, false)
 								})
 							} else {
-								menu.Item("启用发现").Disabled(disabled).OnClick(func() {
+								menu.Item(locales.SourceEnableExplore()).Disabled(disabled).OnClick(func() {
 									a.setSourceExploreEnabled(item, true)
 								})
 							}
 							if canLogin(item) {
-								menu.Item("登录").OnClick(func() { a.startLogin(item, nil) })
+								menu.Item(locales.SourceLoginAction()).OnClick(func() { a.startLogin(item, nil) })
 								if loggedIn {
-									menu.Item("退出登录").OnClick(func() { a.logout(item) })
+									menu.Item(locales.SourceLogoutAction()).OnClick(func() { a.logout(item) })
 								}
 							}
-							menu.Item("调试").Disabled(a.sourceDebug.busy.Peek()).OnClick(func() {
+							menu.Item(locales.SourceDebugMenu()).Disabled(a.sourceDebug.busy.Peek()).OnClick(func() {
 								a.openSourceDebug(item)
 							})
-							certLabel := "信任证书"
+							certLabel := locales.SourceTrustCert()
 							if item.AllowBadCert {
-								certLabel = "撤销证书信任"
+								certLabel = locales.SourceUntrustCert()
 							}
 							menu.Item(certLabel).OnClick(func() {
 								if a.cfg.Store == nil {
 									return
 								}
 								if err := a.cfg.Store.SetAllowBadCert(item.URL, !item.AllowBadCert); err != nil {
-									a.Toast("保存证书设置失败："+err.Error(), true)
+									a.Toast(locales.SourceSaveCertFailedPrefix()+err.Error(), true)
 									return
 								}
 								a.reloadSources()
 								a.Toast(func() string {
 									if item.AllowBadCert {
-										return "已撤销证书信任"
+										return locales.SourceCertUntrustedToast()
 									}
-									return "已信任此书源的非可信证书"
+									return locales.SourceCertTrustedToast()
 								}(), false)
 							})
 						}
@@ -461,24 +462,24 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 							hasItem = true
 							pos := row.Index()
 							count := len(a.filteredSources())
-							menu.Item("上移").Disabled(disabled || pos == 0).OnClick(func() {
+							menu.Item(locales.ActionMoveUp()).Disabled(disabled || pos == 0).OnClick(func() {
 								a.moveSourceInView(item.URL, -1, false, false)
 							})
-							menu.Item("置顶").Disabled(disabled || pos == 0).OnClick(func() {
+							menu.Item(locales.ActionMoveTop()).Disabled(disabled || pos == 0).OnClick(func() {
 								a.moveSourceInView(item.URL, 0, true, false)
 							})
-							menu.Item("下移").Disabled(disabled || pos >= count-1).OnClick(func() {
+							menu.Item(locales.ActionMoveDown()).Disabled(disabled || pos >= count-1).OnClick(func() {
 								a.moveSourceInView(item.URL, 1, false, false)
 							})
-							menu.Item("置底").Disabled(disabled || pos >= count-1).OnClick(func() {
+							menu.Item(locales.ActionMoveBottom()).Disabled(disabled || pos >= count-1).OnClick(func() {
 								a.moveSourceInView(item.URL, 0, false, true)
 							})
 						}
 						if hasItem {
 							menu.Separator()
 						}
-						menu.Item("导出 JSON").OnClick(func() { a.exportSingleSource(item) })
-						menu.Item("删除书源").Danger().Disabled(disabled).OnClick(func() {
+						menu.Item(locales.SourceExportJSON()).OnClick(func() { a.exportSingleSource(item) })
+						menu.Item(locales.SourceDeleteTitle()).Danger().Disabled(disabled).OnClick(func() {
 							a.requestDeleteSource(item)
 						})
 					}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})

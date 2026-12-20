@@ -26,6 +26,7 @@ import (
 	"legado-mygo/core/download"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 const (
@@ -40,8 +41,6 @@ const (
 	coverFailureTTL    = time.Minute
 	coverTimeout       = 25 * time.Second
 )
-
-var errCoverFailed = errors.New("封面加载失败")
 
 // coverRef identifies the bytes for one displayed cover. Address is empty for
 // an online book without a cover.
@@ -376,7 +375,7 @@ func (c *coverLoader) failure(key coverKey) error {
 	if failure.err != nil {
 		return failure.err
 	}
-	return errCoverFailed
+	return errors.New(locales.CoverLoadFailed())
 }
 
 func (c *coverLoader) markFailure(key coverKey, err error) {
@@ -499,7 +498,7 @@ func (c *coverLoader) readRaw(ctx context.Context, ref coverRef) ([]byte, error)
 			return nil, err
 		}
 		if len(data) == 0 {
-			return nil, errors.New("本地书籍没有封面")
+			return nil, errors.New(locales.CoverLocalNoCover())
 		}
 		if err := validateCoverData(data); err != nil {
 			return nil, err
@@ -514,7 +513,7 @@ func (c *coverLoader) readRaw(ctx context.Context, ref coverRef) ([]byte, error)
 	}
 	eng := c.app.cfg.Engine
 	if eng == nil {
-		return nil, errors.New("网络引擎不可用")
+		return nil, errors.New(locales.CoverNetworkUnavailable())
 	}
 	var src *model.BookSource
 	if c.app.cfg.Store != nil && strings.TrimSpace(ref.source) != "" {
@@ -540,7 +539,7 @@ func (c *coverLoader) readRaw(ctx context.Context, ref coverRef) ([]byte, error)
 func decodeCoverBitmap(data []byte, maxSide int) (bm *myui.Bitmap, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			bm, err = nil, fmt.Errorf("封面解码失败：%v", r)
+			bm, err = nil, fmt.Errorf("%s%v", locales.CoverDecodeFailedPrefix(), r)
 		}
 	}()
 	if err := validateCoverData(data); err != nil {
@@ -551,26 +550,26 @@ func decodeCoverBitmap(data []byte, maxSide int) (bm *myui.Bitmap, err error) {
 	}
 	bm, err = myui.DecodeBitmapScaled(data, maxSide)
 	if err != nil {
-		return nil, fmt.Errorf("封面解码失败：%w", err)
+		return nil, fmt.Errorf("%s%w", locales.CoverDecodeFailedPrefix(), err)
 	}
 	return bm, nil
 }
 
 func validateCoverData(data []byte) (err error) {
 	if len(data) == 0 {
-		return errors.New("封面内容为空")
+		return errors.New(locales.CoverContentEmpty())
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("封面格式有误：%v", r)
+			err = fmt.Errorf("%s%v", locales.CoverInvalidFormatPrefix(), r)
 		}
 	}()
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return fmt.Errorf("不是可识别的图片：%w", err)
+		return fmt.Errorf("%s%w", locales.CoverNotRecognizedPrefix(), err)
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > coverMaxPixels {
-		return fmt.Errorf("封面尺寸过大：%d×%d", cfg.Width, cfg.Height)
+		return errors.New(locales.CoverSizeTooLarge(cfg.Width, cfg.Height))
 	}
 	return nil
 }

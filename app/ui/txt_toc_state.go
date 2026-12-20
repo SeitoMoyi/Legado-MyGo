@@ -10,6 +10,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 type txtTocForm struct {
@@ -74,7 +75,7 @@ func (a *App) initTxtTocRules() {
 		return
 	}
 	if err := local.EnsureDefaultTxtTocRules(a.cfg.Store); err != nil {
-		a.txtTocRules.status.Set("初始化TXT目录规则失败：" + err.Error())
+		a.txtTocRules.status.Set(locales.TxtTocInitError(err.Error()))
 		return
 	}
 	a.reloadTxtTocRules()
@@ -86,7 +87,7 @@ func (a *App) reloadTxtTocRules() {
 	}
 	list, err := a.cfg.Store.TxtTocRules()
 	if err != nil {
-		msg := "读取TXT目录规则失败：" + err.Error()
+		msg := locales.TxtTocLoadError(err.Error())
 		a.txtTocRules.status.Set(msg)
 		a.Toast(msg, true)
 		return
@@ -98,7 +99,7 @@ func (a *App) mutateTxtTocRules(op func(*store.Store) error, after func(error)) 
 	st := a.cfg.Store
 	if st == nil || a.txtTocRules == nil {
 		if after != nil {
-			after(fmt.Errorf("数据库未初始化"))
+			after(fmt.Errorf("%s", locales.TxtTocErrNoDB()))
 		}
 		return
 	}
@@ -181,7 +182,7 @@ func (a *App) saveTxtTocForm() {
 	}, func(err error) {
 		f.saving.Set(false)
 		if err != nil {
-			f.err.Set("保存TXT目录规则失败：" + err.Error())
+			f.err.Set(locales.TxtTocSaveError(err.Error()))
 			return
 		}
 		if a.txtTocRules.form == f {
@@ -191,7 +192,7 @@ func (a *App) saveTxtTocForm() {
 		if f.isNew {
 			a.txtTocRules.reveal.Set(rule.ID)
 		}
-		msg := "已保存TXT目录规则"
+		msg := locales.TxtTocSaved()
 		a.txtTocRules.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -210,7 +211,7 @@ func (a *App) setTxtTocRuleEnabled(id int64, on bool) {
 		return st.SaveTxtTocRule(rule)
 	}, func(err error) {
 		if err != nil {
-			msg := "保存TXT目录规则状态失败：" + err.Error()
+			msg := locales.TxtTocStatusSaveError(err.Error())
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 		}
@@ -263,7 +264,7 @@ func (a *App) moveTxtTocRule(id int64, where string) {
 		return st.ReorderTxtTocRules(ids)
 	}, func(err error) {
 		if err != nil {
-			msg := "调整TXT目录规则顺序失败：" + err.Error()
+			msg := locales.TxtTocMoveError(err.Error())
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -287,12 +288,12 @@ func (a *App) confirmDeleteTxtTocRule() {
 		a.txtTocRules.deleteID.Set(0)
 		a.txtTocRules.deleteName.Set("")
 		if err != nil {
-			msg := "删除TXT目录规则失败：" + err.Error()
+			msg := locales.TxtTocDeleteError(err.Error())
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
 		}
-		msg := fmt.Sprintf("已删除TXT目录规则「%s」", name)
+		msg := locales.TxtTocDeleted(name)
 		a.txtTocRules.status.Set(msg)
 		a.Toast(msg, false)
 	})
@@ -301,40 +302,40 @@ func (a *App) confirmDeleteTxtTocRule() {
 func (a *App) restoreDefaultTxtTocRules() {
 	defaults := local.DefaultAndroidTxtTocRules()
 	if len(defaults) == 0 {
-		a.Toast("默认TXT目录规则不可用", true)
+		a.Toast(locales.TxtTocNoDefaults(), true)
 		return
 	}
 	a.mutateTxtTocRules(func(st *store.Store) error {
 		return st.ResetDefaultTxtTocRules(defaults)
 	}, func(err error) {
 		if err != nil {
-			msg := "恢复默认TXT目录规则失败：" + err.Error()
+			msg := locales.TxtTocRestoreError(err.Error())
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
 		}
-		a.Toast("已恢复默认TXT目录规则", false)
+		a.Toast(locales.TxtTocRestored(), false)
 	})
 }
 
 func (a *App) exportTxtTocRules() {
 	list := a.txtTocRules.rules.Peek()
 	if len(list) == 0 {
-		a.Toast("没有可导出的TXT目录规则", true)
+		a.Toast(locales.TxtTocNoExport(), true)
 		return
 	}
 	data := []byte(model.TxtTocRulesJSON(list))
-	go a.saveExport("txtTocRule.json", data, fmt.Sprintf("已导出 %d 条TXT目录规则", len(list)))
+	go a.saveExport("txtTocRule.json", data, locales.TxtTocExported(len(list)))
 }
 
 func (a *App) copyTxtTocRules() {
 	list := a.txtTocRules.rules.Peek()
 	if len(list) == 0 {
-		a.Toast("没有可复制的TXT目录规则", true)
+		a.Toast(locales.TxtTocNoCopy(), true)
 		return
 	}
 	if a.cfg.Clipboard != nil {
 		a.cfg.Clipboard(model.TxtTocRulesJSON(list))
-		a.Toast("已复制TXT目录规则到剪贴板", false)
+		a.Toast(locales.TxtTocCopied(), false)
 	}
 }

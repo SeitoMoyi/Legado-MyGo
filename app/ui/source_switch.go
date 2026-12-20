@@ -17,6 +17,7 @@ import (
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 // sourceCandidate is a matching result from another enabled text source.
@@ -136,7 +137,7 @@ func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwi
 	st.open.Set(true)
 	sources, err := a.cfg.Store.SearchableSources()
 	if err != nil {
-		st.err.Set("读取书源失败：" + err.Error())
+		st.err.Set(locales.SourceReadFailedPrefix() + err.Error())
 		return
 	}
 	var usable []*model.BookSource
@@ -146,7 +147,7 @@ func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwi
 		}
 	}
 	if len(usable) == 0 {
-		st.err.Set("没有其他可搜索的书源")
+		st.err.Set(locales.SourceSwitchNoOtherSources())
 		return
 	}
 
@@ -176,7 +177,7 @@ func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwi
 				if err != nil {
 					failed++
 					if firstErr == "" {
-						firstErr = fmt.Sprintf("[%s] %s", src.Name, formatError(err))
+						firstErr = locales.SourceSwitchSourceError(src.Name, formatError(err))
 					}
 				}
 				list := append([]*sourceCandidate(nil), st.candidates.Peek()...)
@@ -191,10 +192,10 @@ func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwi
 				st.busy.Set(false)
 				msg := ""
 				if len(list) == 0 {
-					msg = "其他书源都没有找到同名书籍"
+					msg = locales.SourceSwitchNotFound()
 				}
 				if failed > 0 {
-					msg = fmt.Sprintf("%d 个书源查找失败：%s", failed, firstErr)
+					msg = locales.SourceSwitchFailed(failed, firstErr)
 				}
 				st.err.Set(msg)
 			})
@@ -261,7 +262,7 @@ func (a *App) chooseSource(c *sourceCandidate) {
 				rs := a.reader
 				cur := rs.book.Peek()
 				if a.screen.Peek() != ScreenReader || !rs.open || cur == nil || cur.URL != oldURL {
-					err = errors.New("当前阅读位置已变化，未换源")
+					err = errors.New(locales.SourceSwitchReaderMovedBook())
 				}
 			}
 			if err == nil {
@@ -269,22 +270,22 @@ func (a *App) chooseSource(c *sourceCandidate) {
 			}
 			st.moving.Set(false)
 			if errors.Is(err, store.ErrDuplicateBook) {
-				st.err.Set("这本书在书架上已有另一条记录，没有换源")
+				st.err.Set(locales.SourceSwitchDuplicateBook())
 				return
 			}
 			if err != nil {
-				st.err.Set("换源失败，仍使用原书源：" + formatError(err))
+				st.err.Set(locales.SourceSwitchFailedPrefix() + formatError(err))
 				return
 			}
 			st.open.Set(false)
-			a.Toast("已切换到「"+c.src.Name+"」", false)
+			a.Toast(locales.SourceSwitchToasted(c.src.Name), false)
 		})
 	}()
 }
 
 func (a *App) applyBookSwitch(old, book *model.Book, chs []*model.Chapter, inShelf, fromReader bool) error {
 	if old == nil || book == nil {
-		return errors.New("书籍信息不完整")
+		return errors.New(locales.SourceSwitchIncompleteBook())
 	}
 	oldURL := old.URL
 	if inShelf && a.cfg.Store != nil {
@@ -384,7 +385,7 @@ func (a *App) chooseChapterSource(c *sourceCandidate) {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				st.err.Set("获取新书源目录失败：" + formatError(err))
+				st.err.Set(locales.SourceSwitchTocFailedPrefix() + formatError(err))
 				return
 			}
 			st.tocCand.Set(c)
@@ -455,7 +456,7 @@ func (a *App) chooseChapterContent(idx int) {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				st.err.Set("获取章节正文失败：" + formatError(err))
+				st.err.Set(locales.SourceSwitchContentFailedPrefix() + formatError(err))
 				return
 			}
 			rs := a.reader
@@ -464,13 +465,13 @@ func (a *App) chooseChapterContent(idx int) {
 			if a.screen.Peek() != ScreenReader || !rs.open || curBook == nil || curBook.URL != bookURL ||
 				curCh == nil || curCh.Index != curIdx {
 				st.moving.Set(false)
-				st.err.Set("当前阅读位置已变化，未替换正文")
+				st.err.Set(locales.SourceSwitchReaderMovedChapter())
 				return
 			}
 			if rs.inShelf && a.cfg.Store != nil {
 				if saveErr := a.cfg.Store.SaveContent(curCh, body); saveErr != nil {
 					st.moving.Set(false)
-					st.err.Set("写入本章缓存失败：" + saveErr.Error())
+					st.err.Set(locales.SourceSwitchSaveCacheFailedPrefix() + saveErr.Error())
 					return
 				}
 			}
@@ -487,7 +488,7 @@ func (a *App) chooseChapterContent(idx int) {
 			rs.receiveRaw(body, curBook, curCh)
 			st.moving.Set(false)
 			st.open.Set(false)
-			a.Toast(fmt.Sprintf("已使用「%s」替换本章正文", src.Name), false)
+			a.Toast(locales.SourceSwitchReplacedToast(src.Name), false)
 		})
 	}()
 }
@@ -501,33 +502,34 @@ func (a *App) sourceSwitchDialog() {
 		}
 	})
 	keyboardDialog(st.open, func(panel myui.Element) {
-		panel.Label("换源").Style(s.Width(520), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		heading := "换源"
+		panel.Label(locales.SourceSwitchTitle()).Style(s.Width(520), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		heading := locales.SourceSwitchTitle()
 		switch st.mode {
 		case sourceSwitchChapter:
-			heading = "单章换源"
+			heading = locales.SourceSwitchChapterTitle()
 		case sourceSwitchBook:
-			heading = "整书换源"
+			heading = locales.SourceSwitchBookTitle()
 		}
 		title := heading
 		if b := st.book; b != nil {
-			title += " · " + b.Name
 			if b.Author != "" {
-				title += "（" + b.Author + "）"
+				title = locales.SourceSwitchTitleBookAuthor(heading, b.Name, b.Author)
+			} else {
+				title = locales.SourceSwitchTitleBook(heading, b.Name)
 			}
 		}
 		myui.Text(title).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		if st.mode == sourceSwitchChapter {
-			myui.Text("当前章节："+st.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.SourceSwitchCurrentChapterPrefix()+st.chapterTitle).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		}
 
 		myui.Show(func() bool { return !st.tocOpen.Get() }, func() {
 			myui.Show(func() bool { return st.busy.Get() || st.moving.Get() }, func() {
 				myui.Text(func() string {
 					if st.moving.Get() {
-						return "正在获取新书源的目录..."
+						return locales.SourceSwitchLoadingToc()
 					}
-					return "正在其他书源中查找..."
+					return locales.SourceSwitchSearching()
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			})
 			myui.Show(func() bool { return st.err.Get() != "" }, func() {
@@ -539,43 +541,43 @@ func (a *App) sourceSwitchDialog() {
 						myui.Text(c.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 						author := c.book.Author
 						if author == "" {
-							author = "未提供作者"
+							author = locales.SourceSwitchUnknownAuthor()
 						}
 						line := c.book.Name + " · " + author
 						if c.book.LatestChapterTitle != "" {
-							line += " · 最新：" + c.book.LatestChapterTitle
+							line += locales.SourceSwitchCandidateLatest(c.book.LatestChapterTitle)
 						}
 						myui.Text(line).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 					})
-					kit.PlainButton("使用").Label("使用书源:" + c.src.Name).Disabled(st.moving).OnClick(func() { a.chooseSource(c) })
+					kit.PlainButton(locales.SourceSwitchUse()).Label(locales.SourceSwitchUseSourceLabelPrefix() + c.src.Name).Disabled(st.moving).OnClick(func() { a.chooseSource(c) })
 				})
 			}).Style(s.Width(s.Fill), s.MaxHeight(380))
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-				kit.PlainButton("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
+				kit.PlainButton(locales.SourceClose()).Label(locales.SourceClose()).OnClick(func() { st.open.Set(false) })
 			})
 		})
 
 		myui.Show(func() bool { return st.mode == sourceSwitchChapter && st.tocOpen.Get() }, func() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				kit.PlainButton("返回书源列表").Label("返回书源列表").OnClick(func() { a.backToSourceCandidates() }).Style(s.MinWidth(104))
+				kit.PlainButton(locales.SourceSwitchBackToList()).Label(locales.SourceSwitchBackToList()).OnClick(func() { a.backToSourceCandidates() }).Style(s.MinWidth(104))
 				myui.Text(func() string {
 					cand := st.tocCand.Get()
 					if cand == nil || cand.src == nil {
 						return ""
 					}
-					return "书源：" + cand.src.Name
+					return locales.SourceSwitchCandidateSourcePrefix() + cand.src.Name
 				}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			})
 			myui.Text(func() string {
 				if st.moving.Get() {
-					return "正在获取章节正文..."
+					return locales.SourceSwitchLoadingContent()
 				}
 				toc := st.toc.Get()
 				idx := st.matchIdx.Get()
 				if idx >= 0 && idx < len(toc) {
-					return fmt.Sprintf("已定位到匹配章节「%s」，可点选本章或相邻章节", toc[idx].Title)
+					return locales.SourceSwitchMatched(toc[idx].Title)
 				}
-				return "请选择要替换为的章节"
+				return locales.SourceSwitchPickChapter()
 			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			myui.Show(func() bool { return st.err.Get() != "" }, func() {
 				myui.Text(st.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
@@ -583,7 +585,7 @@ func (a *App) sourceSwitchDialog() {
 			list := myui.List(st.toc, func(ch *model.Chapter) string {
 				return fmt.Sprintf("%d\n%s\n%s", ch.Index, ch.URL, ch.Title)
 			}, func(ch *model.Chapter, _ myui.ListRow) {
-				myui.Row().Label("选择章节:"+ch.Title).OnClick(func() {
+				myui.Row().Label(locales.SourceSwitchSelectChapterLabelPrefix()+ch.Title).OnClick(func() {
 					if st.moving.Peek() {
 						return
 					}
@@ -606,7 +608,7 @@ func (a *App) sourceSwitchDialog() {
 					myui.Text(fmt.Sprintf("%d.", ch.Index+1)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 					myui.Text(ch.Title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.FontSize(14))
 					myui.Show(func() bool { return ch.Index == st.matchIdx.Get() }, func() {
-						myui.Badge("匹配")
+						myui.Badge(locales.SourceSwitchMatchBadge())
 					})
 				})
 			}).Style(s.Width(s.Fill), s.MaxHeight(380))
@@ -621,7 +623,7 @@ func (a *App) sourceSwitchDialog() {
 				}
 			})
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-				kit.PlainButton("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
+				kit.PlainButton(locales.SourceClose()).Label(locales.SourceClose()).OnClick(func() { st.open.Set(false) })
 			})
 		})
 	})

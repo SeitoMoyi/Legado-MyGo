@@ -8,6 +8,7 @@ import (
 
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 // bookResultRow is shared by search and explore results.
@@ -42,12 +43,12 @@ func (a *App) bookResultCard(sb *model.SearchBook, label, badge string, onTap fu
 						kit.Badge(sb.OriginName, kit.Neutral)
 					}
 					myui.Show(func() bool { return a.bookOnShelf(sb) }, func() {
-						kit.Badge("已在书架", kit.Success)
+						kit.Badge(locales.ResultOnShelf(), kit.Success)
 					})
 				})
 				meta := sb.Author
 				if meta == "" {
-					meta = "未知作者"
+					meta = locales.ResultUnknownAuthor()
 				}
 				if sb.Kind != "" {
 					meta += " · " + sb.Kind
@@ -57,7 +58,7 @@ func (a *App) bookResultCard(sb *model.SearchBook, label, badge string, onTap fu
 				}
 				myui.Text(meta).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				if sb.LatestChapterTitle != "" {
-					myui.Text("最新："+sb.LatestChapterTitle).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
+					myui.Text(locales.ResultLatest(sb.LatestChapterTitle)).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.SingleLine(true))
 				}
 				if intro := strings.TrimSpace(sb.Intro); intro != "" {
 					myui.Text(intro).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))

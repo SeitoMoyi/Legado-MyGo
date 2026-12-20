@@ -15,6 +15,7 @@ import (
 
 	"legado-mygo/app/ui/kit"
 
+	"legado-mygo/locales"
 	platfonts "legado-mygo/platform/fonts"
 )
 
@@ -81,7 +82,7 @@ func (fs *fontState) startOnLaunch() {
 				p.FontChoice = readerFontDefault
 				return p
 			})
-			fs.app.Toast("所选阅读字体已丢失或损坏，已恢复默认字体", true)
+			fs.app.Toast(locales.FontMissingFallback(), true)
 		}
 		return
 	}
@@ -102,15 +103,15 @@ func (fs *fontState) pickAndImport() {
 		return
 	}
 	if fs.app.fontsDir() == "" {
-		fs.setError("无法确定数据目录，不能导入字体")
+		fs.setError(locales.FontNoDataDirImport())
 		return
 	}
 	go func() { // the dialog is waited for
-		paths, err := fs.app.cfg.PickFiles("选择字体文件", []string{"ttf", "otf", "ttc"})
+		paths, err := fs.app.cfg.PickFiles(locales.FontPickTitle(), []string{"ttf", "otf", "ttc"})
 		fs.app.post(func() {
 			switch {
 			case err != nil && !strings.Contains(strings.ToLower(err.Error()), "cancel"):
-				fs.setError("选择字体文件失败：" + err.Error())
+				fs.setError(locales.FontPickFailed(err.Error()))
 			case len(paths) > 0:
 				fs.status.Set("")
 				fs.app.refreshFontsAsync(paths, "")
@@ -121,7 +122,7 @@ func (fs *fontState) pickAndImport() {
 
 func (fs *fontState) askDelete(f readerFont) {
 	fs.deleteID.Set(f.ID)
-	fs.deleteLabel.Set(f.Family + "（" + f.FileName() + "）")
+	fs.deleteLabel.Set(locales.FontDisplayWithFile(f.Family, f.FileName()))
 	fs.deleteOpen.Set(true)
 }
 
@@ -161,7 +162,7 @@ func (a *App) refreshFontsAsync(paths []string, removeID string) {
 	}
 	dir := a.fontsDir()
 	if dir == "" {
-		fs.setError("无法确定数据目录，不能读取字体")
+		fs.setError(locales.FontNoDataDirRead())
 		return
 	}
 	fs.run++
@@ -182,32 +183,32 @@ func (a *App) refreshFontsAsync(paths []string, removeID string) {
 
 			var messages []string
 			if res.removeErr != nil {
-				messages = append(messages, "删除字体失败："+fontErrorText(res.removeErr))
+				messages = append(messages, locales.FontDeleteFailed(fontErrorText(res.removeErr)))
 			}
 			messages = append(messages, res.importErrors...)
 			if res.loadErr != nil {
-				messages = append(messages, "读取字体目录失败："+fontErrorText(res.loadErr))
+				messages = append(messages, locales.FontReadDirFailed(fontErrorText(res.loadErr)))
 			}
 			if len(res.invalid) > 0 {
-				messages = append(messages, "无法解析的字体："+strings.Join(res.invalid, "、"))
+				messages = append(messages, locales.FontInvalidList(strings.Join(res.invalid, locales.FontNameSeparator())))
 			}
-			fs.status.Set(strings.Join(messages, "；"))
+			fs.status.Set(strings.Join(messages, locales.FontListSeparator()))
 
 			if res.loadErr != nil {
-				a.Toast("读取字体目录失败："+fontErrorText(res.loadErr), true)
+				a.Toast(locales.FontReadDirFailed(fontErrorText(res.loadErr)), true)
 			}
 			if len(res.importErrors) > 0 && !fs.dialog.Peek() {
-				a.Toast(strings.Join(res.importErrors, "；"), true)
+				a.Toast(strings.Join(res.importErrors, locales.FontListSeparator()), true)
 			}
 			if res.removeErr != nil {
-				a.Toast("删除字体失败："+fontErrorText(res.removeErr), true)
+				a.Toast(locales.FontDeleteFailed(fontErrorText(res.removeErr)), true)
 			}
 			if len(res.imported) > 0 {
 				names := make([]string, 0, len(res.imported))
 				for _, f := range res.imported {
 					names = append(names, f.Family)
 				}
-				a.Toast("已导入字体："+strings.Join(names, "、"), false)
+				a.Toast(locales.FontImported(strings.Join(names, locales.FontNameSeparator())), false)
 			}
 
 			current := a.prefs.Peek()
@@ -217,7 +218,7 @@ func (a *App) refreshFontsAsync(paths []string, removeID string) {
 						p.FontChoice = readerFontDefault
 						return p
 					})
-					a.Toast("所选阅读字体已丢失或损坏，已恢复默认字体", true)
+					a.Toast(locales.FontMissingFallback(), true)
 				}
 			}
 			if res.registeredAny {
@@ -242,12 +243,12 @@ func scanAndImportFonts(dir string, paths []string, removeID string) fontScanRes
 	var pending []pendingImport
 	if len(paths) > 0 {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
-			res.importErrors = append(res.importErrors, "无法创建字体目录")
+			res.importErrors = append(res.importErrors, locales.FontCreateDirFailed())
 		} else {
 			for _, path := range paths {
 				id, _, err := importFontFile(dir, path)
 				if err != nil {
-					res.importErrors = append(res.importErrors, filepath.Base(path)+"："+fontErrorText(err))
+					res.importErrors = append(res.importErrors, locales.FontFileError(filepath.Base(path), fontErrorText(err)))
 					continue
 				}
 				pending = append(pending, pendingImport{id: id, source: filepath.Base(path)})
@@ -312,7 +313,7 @@ func scanAndImportFonts(dir string, paths []string, removeID string) fontScanRes
 
 	for _, p := range pending {
 		if _, ok := findReaderFont(fonts, readerFontImportPrefix+p.id); !ok {
-			res.importErrors = append(res.importErrors, p.source+"：系统无法注册此字体文件")
+			res.importErrors = append(res.importErrors, locales.FontRegisterFailed(p.source))
 		}
 	}
 	return res
@@ -441,15 +442,15 @@ func storedFontDisplayName(id string) string {
 func fontErrorText(err error) string {
 	switch {
 	case errors.Is(err, errFontExtension):
-		return "仅支持 .ttf、.otf、.ttc 字体文件"
+		return locales.FontErrorUnsupportedExt()
 	case errors.Is(err, errFontTooLarge):
-		return "字体文件过大（最大 128 MB）"
+		return locales.FontErrorTooLarge()
 	case errors.Is(err, errFontNotFile):
-		return "不是普通文件"
+		return locales.FontErrorNotFile()
 	case errors.Is(err, errFontInvalid), errors.Is(err, platfonts.ErrInvalidFont):
-		return "不是有效的 TTF/OTF/TTC 字体文件"
+		return locales.FontErrorInvalid()
 	default:
-		return "读取或保存失败"
+		return locales.FontErrorReadWrite()
 	}
 }
 
@@ -510,18 +511,18 @@ func (a *App) readerFontFamily(prefs ReaderPrefs) string {
 func (a *App) readerFontLabel(choice string) string {
 	switch choice {
 	case readerFontSans:
-		return "系统黑体"
+		return locales.FontSystemSans()
 	case readerFontMono:
-		return "等宽"
+		return locales.FontMono()
 	case readerFontDefault, "":
-		return "默认"
+		return locales.FontDefault()
 	}
 	if strings.HasPrefix(choice, readerFontImportPrefix) {
 		if f, ok := findReaderFont(a.fonts.list.Get(), choice); ok {
 			return f.Family
 		}
 	}
-	return "默认"
+	return locales.FontDefault()
 }
 
 func (a *App) chooseReaderFont(key string) {
@@ -536,12 +537,12 @@ func (a *App) viewReaderFontDialogs() {
 	a.readerFontDialogView()
 	myui.AlertDialog(
 		a.fonts.deleteOpen,
-		"删除字体？",
+		locales.FontDeleteConfirmTitle(),
 		func() string {
-			return "将从设备删除“" + a.fonts.deleteLabel.Get() + "”。如果正在使用，阅读字体会恢复为默认。"
+			return locales.FontDeleteConfirmBody(a.fonts.deleteLabel.Get())
 		},
-		myui.AlertButton{Label: "取消"},
-		myui.AlertButton{Label: "删除字体", Destructive: true, OnClick: func() {
+		myui.AlertButton{Label: locales.KitCancel()},
+		myui.AlertButton{Label: locales.FontDeleteConfirmDelete(), Destructive: true, OnClick: func() {
 			a.fonts.confirmDelete()
 		}},
 	)
@@ -549,20 +550,20 @@ func (a *App) viewReaderFontDialogs() {
 
 func (a *App) readerFontDialogView() {
 	keyboardDialog(a.fonts.dialog, func(panel myui.Element) {
-		panel.Label("阅读字体").Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text("阅读字体").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		panel.Label(locales.FontReaderFontTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(locales.FontReaderFontTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
-			return "当前：" + a.readerFontLabel(a.prefs.Get().FontChoice)
+			return locales.FontCurrent(a.readerFontLabel(a.prefs.Get().FontChoice))
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 
-		a.fontChoiceButton(readerFontDefault, "默认", a.cfg.FontFamily())
-		a.fontChoiceButton(readerFontSans, "系统黑体", "sans-serif")
-		a.fontChoiceButton(readerFontMono, "等宽", "monospace")
+		a.fontChoiceButton(readerFontDefault, locales.FontDefault(), a.cfg.FontFamily())
+		a.fontChoiceButton(readerFontSans, locales.FontSystemSans(), "sans-serif")
+		a.fontChoiceButton(readerFontMono, locales.FontMono(), "monospace")
 
 		myui.Divider()
-		myui.Text("导入的字体").Style(s.FontSize(13), s.FontWeight(s.Semibold))
+		myui.Text(locales.FontImportedSection()).Style(s.FontSize(13), s.FontWeight(s.Semibold))
 		myui.Show(func() bool { return !a.fonts.busy.Get() && len(a.fonts.list.Get()) == 0 }, func() {
-			myui.Text("还没有导入字体").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.FontNoImported()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.List(a.fonts.list, func(f readerFont) string {
 			return f.ID
@@ -572,10 +573,10 @@ func (a *App) readerFontDialogView() {
 				myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					kit.PlainButton(func() string {
 						if a.prefs.Get().FontChoice == font.Key() {
-							return font.Family + "（使用中）"
+							return locales.FontInUseSuffix(font.Family)
 						}
 						return font.Family
-					}).Label("选择字体:"+font.Key()).OnClick(func() {
+					}).Label(locales.FontSelectLabel(font.Key())).OnClick(func() {
 						a.chooseReaderFont(font.Key())
 					}).Style(
 						s.Width(s.Fill),
@@ -591,14 +592,14 @@ func (a *App) readerFontDialogView() {
 					)
 					myui.Text(font.FileName()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				})
-				kit.PlainButton("删除").Label("删除字体:" + font.ID).Disabled(a.fonts.busy).OnClick(func() {
+				kit.PlainButton(locales.ActionDelete()).Label(locales.FontDeleteLabelWithID(font.ID)).Disabled(a.fonts.busy).OnClick(func() {
 					a.fonts.askDelete(font)
 				})
 			})
 		}).Style(s.Width(s.Fill), s.MaxHeight(300))
 
 		myui.Show(a.fonts.busy, func() {
-			myui.Text("正在载入字体...").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.FontLoading()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.Show(func() bool { return a.fonts.status.Get() != "" }, func() {
 			myui.Text(a.fonts.status).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
@@ -606,13 +607,13 @@ func (a *App) readerFontDialogView() {
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
 			kit.PlainButton(func() string {
 				if a.fonts.busy.Get() {
-					return "正在导入..."
+					return locales.FontImporting()
 				}
-				return "导入字体"
-			}).Label("导入字体").Disabled(a.fonts.busy).OnClick(func() {
+				return locales.FontImportButton()
+			}).Label(locales.FontImportButton()).Disabled(a.fonts.busy).OnClick(func() {
 				a.fonts.pickAndImport()
 			})
-			kit.PlainButton("完成").Label("关闭字体设置").OnClick(func() {
+			kit.PlainButton(locales.FontDone()).Label(locales.FontCloseLabel()).OnClick(func() {
 				a.fonts.dialog.Set(false)
 			})
 		})
@@ -622,10 +623,10 @@ func (a *App) readerFontDialogView() {
 func (a *App) fontChoiceButton(key, label, preview string) {
 	kit.PlainButton(func() string {
 		if a.prefs.Get().FontChoice == key {
-			return label + "（使用中）"
+			return locales.FontInUseSuffix(label)
 		}
 		return label
-	}).Label("选择字体:"+key).OnClick(func() {
+	}).Label(locales.FontSelectLabel(key)).OnClick(func() {
 		a.chooseReaderFont(key)
 	}).Style(
 		s.Width(s.Fill),
@@ -656,19 +657,19 @@ func (a *App) readerFontChips() {
 		return s.Of(base, s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text))
 	}
 	choice := func(key, label, family string) myui.Element {
-		return kit.PlainButton(label).Label("选择字体:" + key).OnClick(func() {
+		return kit.PlainButton(label).Label(locales.FontSelectLabel(key)).OnClick(func() {
 			a.chooseReaderFont(key)
 		}).Style(s.Dynamic(func() s.Attr {
 			return chipStyle(a.prefs.Get().FontChoice == key || (key == readerFontDefault && a.prefs.Get().FontChoice == ""), family)
 		}))
 	}
-	myui.ScrollView().Label("阅读字体列表").Style(
+	myui.ScrollView().Label(locales.FontListLabel()).Style(
 		s.Width(s.Fill), s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.MaxHeight(kit.ControlHeight),
 	).Children(func() {
 		myui.Row().Style(s.Wrap(false), s.NoWrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
-			choice(readerFontDefault, "默认", a.cfg.FontFamily())
-			choice(readerFontSans, "系统黑体", "sans-serif")
-			choice(readerFontMono, "等宽", "monospace")
+			choice(readerFontDefault, locales.FontDefault(), a.cfg.FontFamily())
+			choice(readerFontSans, locales.FontSystemSans(), "sans-serif")
+			choice(readerFontMono, locales.FontMono(), "monospace")
 			myui.Show(func() bool { return a.fonts != nil }, func() {
 				myui.For(a.fonts.list, func(f readerFont) string { return f.ID }, func(f readerFont) {
 					font := f
@@ -677,7 +678,7 @@ func (a *App) readerFontChips() {
 							return font.Family + " ·"
 						}
 						return font.Family
-					}).Label("选择字体:" + font.Key()).OnClick(func() {
+					}).Label(locales.FontSelectLabel(font.Key())).OnClick(func() {
 						a.chooseReaderFont(font.Key())
 					}).Style(s.Dynamic(func() s.Attr {
 						return chipStyle(a.prefs.Get().FontChoice == font.Key(), font.Registered)
@@ -686,17 +687,17 @@ func (a *App) readerFontChips() {
 			})
 			kit.PlainButton(func() string {
 				if a.fonts != nil && a.fonts.busy.Get() {
-					return "正在导入..."
+					return locales.FontImporting()
 				}
-				return "导入字体"
-			}).Label("导入字体").Disabled(func() bool {
+				return locales.FontImportButton()
+			}).Label(locales.FontImportButton()).Disabled(func() bool {
 				return a.fonts != nil && a.fonts.busy.Get()
 			}).OnClick(func() {
 				if a.fonts != nil {
 					a.fonts.pickAndImport()
 				}
 			}).Style(s.Of(chipStyle(false, ""), s.NoShrink(true)))
-			kit.PlainButton("管理").Label("选择阅读字体").OnClick(func() {
+			kit.PlainButton(locales.FontManage()).Label(locales.FontChooseReaderFont()).OnClick(func() {
 				if a.fonts != nil {
 					a.fonts.openDialog()
 				}

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -10,6 +9,7 @@ import (
 
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 type shelfUIState struct {
@@ -56,34 +56,34 @@ func newShelfState() *shelfUIState {
 
 var shelfLayoutOptions = []struct {
 	Value int
-	Label string
+	Label func() string
 }{
-	{model.BookshelfLayoutList, "列表"},
-	{model.BookshelfLayout3, "3列"},
-	{model.BookshelfLayout4, "4列"},
-	{model.BookshelfLayout5, "5列"},
-	{model.BookshelfLayout6, "6列"},
+	{model.BookshelfLayoutList, locales.ShelfLayoutList},
+	{model.BookshelfLayout3, locales.ShelfLayout3},
+	{model.BookshelfLayout4, locales.ShelfLayout4},
+	{model.BookshelfLayout5, locales.ShelfLayout5},
+	{model.BookshelfLayout6, locales.ShelfLayout6},
 }
 
 var shelfSortOptions = []struct {
 	Value int
-	Label string
+	Label func() string
 }{
-	{model.BookshelfSortReadTime, "按阅读时间"},
-	{model.BookshelfSortUpdateTime, "按更新时间"},
-	{model.BookshelfSortName, "按书名"},
-	{model.BookshelfSortManual, "手动排序"},
-	{model.BookshelfSortComposite, "综合排序"},
-	{model.BookshelfSortAuthor, "按作者"},
+	{model.BookshelfSortReadTime, locales.ShelfSortReadTime},
+	{model.BookshelfSortUpdateTime, locales.ShelfSortUpdateTime},
+	{model.BookshelfSortName, locales.ShelfSortName},
+	{model.BookshelfSortManual, locales.ShelfSortManual},
+	{model.BookshelfSortComposite, locales.ShelfSortComposite},
+	{model.BookshelfSortAuthor, locales.ShelfSortAuthor},
 }
 
 func shelfSortLabel(mode int) string {
 	for _, opt := range shelfSortOptions {
 		if opt.Value == mode {
-			return opt.Label
+			return opt.Label()
 		}
 	}
-	return "跟随全局"
+	return locales.ShelfSortFollowGlobal()
 }
 
 func findBookGroup(groups []*model.BookGroup, id int64) *model.BookGroup {
@@ -114,7 +114,7 @@ func activeBookGroupOf(groups []*model.BookGroup, active int64) *model.BookGroup
 	}
 	return &model.BookGroup{
 		GroupID:       model.BookGroupAll,
-		GroupName:     "全部",
+		GroupName:     locales.GroupAllFallback(),
 		Order:         -10,
 		EnableRefresh: true,
 		Show:          true,
@@ -199,7 +199,7 @@ func (a *App) moveBookGroup(groupID int64, delta int) {
 	}
 	ids[idx], ids[to] = ids[to], ids[idx]
 	if err := a.cfg.Store.ReorderBookGroups(ids); err != nil {
-		a.Toast("调整分组顺序失败："+err.Error(), true)
+		a.Toast(locales.GroupReorderFailed(err.Error()), true)
 		return
 	}
 	a.reloadBookGroups()
@@ -208,7 +208,7 @@ func (a *App) moveBookGroup(groupID int64, delta int) {
 func (a *App) setBookGroupShow(groupID int64, show bool) error {
 	g := findBookGroup(a.bookGroups.Peek(), groupID)
 	if g == nil {
-		return errors.New("分组不存在")
+		return errors.New(locales.GroupNotFound())
 	}
 	next := *g
 	next.Show = show
@@ -227,12 +227,12 @@ func (a *App) deleteCustomBookGroup(groupID int64, name string) {
 		return
 	}
 	if err := a.cfg.Store.DeleteBookGroup(groupID); err != nil {
-		a.Toast("删除分组失败："+err.Error(), true)
+		a.Toast(locales.GroupDeleteFailed(err.Error()), true)
 		return
 	}
 	a.reloadBookGroups()
 	a.reloadShelf()
-	a.Toast("已删除分组："+name, false)
+	a.Toast(locales.GroupDeleted(name), false)
 }
 
 func (a *App) askDeleteCustomBookGroup(groupID int64, name string) {
@@ -319,7 +319,7 @@ func (a *App) saveBookGroupForm() {
 	}
 	name := strings.TrimSpace(st.editName.Peek())
 	if name == "" {
-		st.editErr.Set("分组名称不能为空")
+		st.editErr.Set(locales.GroupNameEmpty())
 		return
 	}
 	sortMode := st.editSort.Peek()
@@ -339,12 +339,12 @@ func (a *App) saveBookGroupForm() {
 		st.editOpen.Set(false)
 		a.reloadBookGroups()
 		a.reloadShelf()
-		a.Toast("已新建分组："+g.GroupName, false)
+		a.Toast(locales.GroupCreated(g.GroupName), false)
 		return
 	}
 	old := findBookGroup(a.bookGroups.Peek(), st.editID)
 	if old == nil {
-		st.editErr.Set("分组不存在")
+		st.editErr.Set(locales.GroupNotFound())
 		return
 	}
 	next := *old
@@ -358,7 +358,7 @@ func (a *App) saveBookGroupForm() {
 	st.editOpen.Set(false)
 	a.reloadBookGroups()
 	a.reloadShelf()
-	a.Toast("已保存分组："+name, false)
+	a.Toast(locales.GroupSaved(name), false)
 }
 
 func (a *App) openBookGroupAssignFor(b *model.Book) {
@@ -404,7 +404,7 @@ func (a *App) confirmBookGroupAssign() {
 		}
 	}
 	if err := a.cfg.Store.UpdateBookGroupBits(book.URL, mask); err != nil {
-		a.Toast("保存书籍分组失败："+err.Error(), true)
+		a.Toast(locales.GroupAssignSaveFailed(err.Error()), true)
 		return
 	}
 	if cur := a.detailBook.Peek(); cur != nil && cur.URL == book.URL {
@@ -414,7 +414,7 @@ func (a *App) confirmBookGroupAssign() {
 	}
 	st.assignOpen.Set(false)
 	a.reloadShelf()
-	a.Toast("已更新书籍分组", false)
+	a.Toast(locales.GroupAssignSaved(), false)
 }
 
 func (a *App) bookGroupManageRow(g *model.BookGroup) {
@@ -440,7 +440,7 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 		}
 		if err := a.setBookGroupShow(item.GroupID, on); err != nil {
 			showSig.Set(saved)
-			a.Toast("保存分组失败："+err.Error(), true)
+			a.Toast(locales.GroupSaveFailed(err.Error()), true)
 			return
 		}
 		saved = on
@@ -460,33 +460,33 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			myui.Text(item.GroupName).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 			if item.GroupID < 0 {
-				myui.Badge("系统")
+				myui.Badge(locales.GroupBadgeSystem())
 			} else {
-				myui.Badge("自定义")
+				myui.Badge(locales.GroupBadgeCustom())
 			}
 			if item.BookSort >= 0 {
-				myui.Badge("排序：" + shelfSortLabel(item.BookSort))
+				myui.Badge(locales.GroupBadgeSort(shelfSortLabel(item.BookSort)))
 			}
 			if !item.EnableRefresh {
-				myui.Badge("不刷新")
+				myui.Badge(locales.GroupBadgeNoRefresh())
 			}
 			if !item.Show && !all {
-				myui.Badge("已隐藏")
+				myui.Badge(locales.GroupBadgeHidden())
 			}
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			kit.Switch(showSig, "显示").Label("显示分组:" + item.GroupName).Disabled(all)
-			kit.PlainButton("上移").Label("上移分组:" + item.GroupName).Disabled(idx <= 0).OnClick(func() {
+			kit.Switch(showSig, locales.GroupShow()).Label(locales.GroupShowA11y(item.GroupName)).Disabled(all)
+			kit.PlainButton(locales.GroupMoveUp()).Label(locales.GroupMoveUpA11y(item.GroupName)).Disabled(idx <= 0).OnClick(func() {
 				a.moveBookGroup(item.GroupID, -1)
 			}).Style(compact)
-			kit.PlainButton("下移").Label("下移分组:" + item.GroupName).Disabled(idx < 0 || idx >= len(groups)-1).OnClick(func() {
+			kit.PlainButton(locales.GroupMoveDown()).Label(locales.GroupMoveDownA11y(item.GroupName)).Disabled(idx < 0 || idx >= len(groups)-1).OnClick(func() {
 				a.moveBookGroup(item.GroupID, 1)
 			}).Style(compact)
-			kit.PlainButton("编辑").Label("编辑分组:" + item.GroupName).OnClick(func() {
+			kit.PlainButton(locales.GroupEdit()).Label(locales.GroupEditA11y(item.GroupName)).OnClick(func() {
 				a.openEditBookGroup(g)
 			}).Style(compact)
 			if item.GroupID > 0 {
-				kit.PlainButton("删除").Label("删除分组:" + item.GroupName).OnClick(func() {
+				kit.PlainButton(locales.GroupDelete()).Label(locales.GroupDeleteA11y(item.GroupName)).OnClick(func() {
 					a.askDeleteCustomBookGroup(item.GroupID, item.GroupName)
 				}).Style(compact)
 			}
@@ -499,12 +499,12 @@ func (a *App) shelfDialogs() {
 	if st == nil {
 		return
 	}
-	kit.AlertDialog(st.confirmRemoveOpen, "移出书架", func() string {
-		return fmt.Sprintf("确定要将《%s》移出书架吗？移出后书籍会从书架移除。", a.shelf.confirmRemoveName)
-	}, "确认移出", true, func() { a.confirmRemoveFromShelf() })
-	kit.AlertDialog(st.confirmDeleteOpen, "删除分组", func() string {
-		return fmt.Sprintf("确定要删除分组「%s」吗？书籍仍会保留在书架，只会失去这个分组标记。", a.shelf.confirmDeleteName)
-	}, "确认删除", true, func() { a.confirmDeleteCustomBookGroup() })
+	kit.AlertDialog(st.confirmRemoveOpen, locales.GroupRemoveDialogTitle(), func() string {
+		return locales.GroupRemoveDialogBody(a.shelf.confirmRemoveName)
+	}, locales.GroupRemoveConfirm(), true, func() { a.confirmRemoveFromShelf() })
+	kit.AlertDialog(st.confirmDeleteOpen, locales.GroupDeleteDialogTitle(), func() string {
+		return locales.GroupDeleteDialogBody(a.shelf.confirmDeleteName)
+	}, locales.GroupDeleteConfirm(), true, func() { a.confirmDeleteCustomBookGroup() })
 	a.layoutSortDialog()
 	a.bookGroupManageDialog()
 	a.bookGroupAssignDialog()
@@ -514,18 +514,19 @@ func (a *App) shelfDialogs() {
 func (a *App) layoutSortDialog() {
 	st := a.shelf
 	keyboardDialog(st.layoutOpen, func(panel myui.Element) {
-		panel.Label("书架布局与排序").Style(
+		panel.Label(locales.GroupLayoutSortTitle()).Style(
 			s.Width(440),
 			s.MaxWidth(s.Percent(94)),
 			s.Padding(16),
 			s.Gap(10),
 		)
-		myui.Text("书架布局与排序").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text("布局").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
+		myui.Text(locales.GroupLayoutSortTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.GroupLayout()).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 			for _, opt := range shelfLayoutOptions {
 				o := opt
-				kit.PlainButton(o.Label).Label("布局:" + o.Label).OnClick(func() {
+				label := o.Label()
+				kit.PlainButton(label).Label(locales.GroupLayoutOptionA11y(label)).OnClick(func() {
 					a.setShelfLayout(o.Value)
 				}).Style(s.Dynamic(func() s.Attr {
 					if a.prefs.Get().BookshelfLayout == o.Value {
@@ -535,11 +536,12 @@ func (a *App) layoutSortDialog() {
 				}))
 			}
 		})
-		myui.Text("排序").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
+		myui.Text(locales.GroupSort()).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 			for _, opt := range shelfSortOptions {
 				o := opt
-				kit.PlainButton(o.Label).Label("排序:" + o.Label).OnClick(func() {
+				label := o.Label()
+				kit.PlainButton(label).Label(locales.GroupSortOptionA11y(label)).OnClick(func() {
 					a.setShelfSort(o.Value)
 				}).Style(s.Dynamic(func() s.Attr {
 					if a.prefs.Get().BookshelfSort == o.Value {
@@ -549,12 +551,12 @@ func (a *App) layoutSortDialog() {
 				}))
 			}
 		})
-		myui.Text("全局排序对跟随全局的分组生效；可在“管理分组”中为单个分组设置排序。").Style(
+		myui.Text(locales.GroupLayoutSortNote()).Style(
 			s.FontSize(12),
 			s.TextColor(s.Palette.TextMuted),
 		)
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			kit.PlainPrimaryButton("关闭").OnClick(func() { st.layoutOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.GroupClose()).OnClick(func() { st.layoutOpen.Set(false) })
 		})
 	})
 }
@@ -562,7 +564,7 @@ func (a *App) layoutSortDialog() {
 func (a *App) bookGroupManageDialog() {
 	st := a.shelf
 	keyboardDialog(st.manageOpen, func(panel myui.Element) {
-		panel.Label("管理书架分组").Style(
+		panel.Label(locales.ShelfManageShelfGroups()).Style(
 			s.Width(540),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
@@ -570,8 +572,8 @@ func (a *App) bookGroupManageDialog() {
 			s.Gap(10),
 		)
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Wrap(true)).Children(func() {
-			myui.Text("管理书架分组").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
-			kit.PlainPrimaryButton("新建分组").Label("新建分组").OnClick(func() {
+			myui.Text(locales.ShelfManageShelfGroups()).Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
+			kit.PlainPrimaryButton(locales.GroupNew()).Label(locales.GroupNew()).OnClick(func() {
 				a.openNewBookGroup(false)
 			})
 		})
@@ -583,7 +585,7 @@ func (a *App) bookGroupManageDialog() {
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			kit.PlainButton("关闭").OnClick(func() { st.manageOpen.Set(false) })
+			kit.PlainButton(locales.GroupClose()).OnClick(func() { st.manageOpen.Set(false) })
 		})
 	})
 }
@@ -591,9 +593,9 @@ func (a *App) bookGroupManageDialog() {
 func (a *App) bookGroupEditDialog() {
 	st := a.shelf
 	keyboardDialog(st.editOpen, func(panel myui.Element) {
-		heading := "编辑分组"
+		heading := locales.GroupEditTitle()
 		if st.editIsNew {
-			heading = "新建分组"
+			heading = locales.GroupNew()
 		}
 		panel.Label(heading).Style(
 			s.Width(460),
@@ -603,23 +605,23 @@ func (a *App) bookGroupEditDialog() {
 			s.Gap(10),
 		)
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(st.editName).Label("分组名称").Placeholder("输入分组名称").Style(s.Width(s.Fill))
-		myui.Text("分组排序").Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
+		myui.TextInput(st.editName).Label(locales.GroupNameLabel()).Placeholder(locales.GroupNamePlaceholder()).Style(s.Width(s.Fill))
+		myui.Text(locales.GroupSortLabel()).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(260)).Children(func() {
 			myui.RadioGroup(func() {
-				myui.Radio(st.editSort, -1, "跟随全局")
+				myui.Radio(st.editSort, -1, locales.ShelfSortFollowGlobal())
 				for _, opt := range shelfSortOptions {
-					myui.Radio(st.editSort, opt.Value, opt.Label)
+					myui.Radio(st.editSort, opt.Value, opt.Label())
 				}
-			}).Label("分组排序")
+			}).Label(locales.GroupSortLabel())
 		})
-		myui.Checkbox(st.editRefresh, "允许刷新目录")
+		myui.Checkbox(st.editRefresh, locales.GroupAllowRefresh())
 		myui.Show(func() bool { return st.editErr.Get() != "" }, func() {
 			myui.Text(st.editErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			kit.PlainButton("取消").OnClick(func() { st.editOpen.Set(false) })
-			kit.PlainPrimaryButton("保存").OnClick(func() { a.saveBookGroupForm() })
+			kit.PlainButton(locales.GroupCancel()).OnClick(func() { st.editOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.GroupSave()).OnClick(func() { a.saveBookGroupForm() })
 		})
 	})
 }
@@ -627,14 +629,14 @@ func (a *App) bookGroupEditDialog() {
 func (a *App) bookGroupAssignDialog() {
 	st := a.shelf
 	keyboardDialog(st.assignOpen, func(panel myui.Element) {
-		panel.Label("设置书籍分组").Style(
+		panel.Label(locales.GroupAssignTitle()).Style(
 			s.Width(440),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Padding(16),
 			s.Gap(10),
 		)
-		myui.Text("设置书籍分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.Text(locales.GroupAssignTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
 			if b := st.assignBook.Get(); b != nil {
 				return b.Name
@@ -660,7 +662,7 @@ func (a *App) bookGroupAssignDialog() {
 						myui.Checkbox(sig, g.GroupName)
 					}
 					if !anyCustom {
-						myui.Text("还没有自定义分组，可点击“新建分组”创建。").Style(
+						myui.Text(locales.GroupAssignEmpty()).Style(
 							s.FontSize(12),
 							s.TextColor(s.Palette.TextMuted),
 						)
@@ -669,12 +671,12 @@ func (a *App) bookGroupAssignDialog() {
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Wrap(true), s.Gap(8)).Children(func() {
-			kit.PlainButton("新建分组").Label("新建分组").OnClick(func() {
+			kit.PlainButton(locales.GroupNew()).Label(locales.GroupNew()).OnClick(func() {
 				a.openNewBookGroup(true)
 			})
 			myui.Spacer()
-			kit.PlainButton("取消").OnClick(func() { st.assignOpen.Set(false) })
-			kit.PlainPrimaryButton("确定").OnClick(func() { a.confirmBookGroupAssign() })
+			kit.PlainButton(locales.GroupCancel()).OnClick(func() { st.assignOpen.Set(false) })
+			kit.PlainPrimaryButton(locales.GroupAssignConfirm()).OnClick(func() { a.confirmBookGroupAssign() })
 		})
 	})
 }

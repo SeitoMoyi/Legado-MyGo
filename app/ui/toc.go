@@ -10,6 +10,7 @@ import (
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 func tocIconButton(icon *myui.SVG, label string, active func() bool, onClick func()) myui.Element {
@@ -111,16 +112,16 @@ func (a *App) tocPanelView(
 					if revert != nil {
 						revert()
 					}
-					a.Toast("重新分章失败："+formatError(err), true)
+					a.Toast(locales.TocReparseFailed(formatError(err)), true)
 					return
 				}
 				if onReparsed != nil {
 					onReparsed(snap, chs)
 				}
 				if len(chs) == 0 {
-					a.Toast("没有匹配到章节，请调整目录规则", true)
+					a.Toast(locales.ReaderNoMatchingChapters(), true)
 				} else {
-					a.Toast(fmt.Sprintf("已重新分章，共 %d 章", len(chs)), false)
+					a.Toast(locales.TocReparsedCount(len(chs)), false)
 				}
 			})
 		}()
@@ -170,7 +171,7 @@ func (a *App) tocPanelView(
 		}
 		urls, err := a.cfg.Store.CachedChapterURLs(chs[0].BookURL)
 		if err != nil {
-			return cacheState{err: "读取缓存状态失败：" + err.Error()}
+			return cacheState{err: locales.TocCacheStateReadFailed(err.Error())}
 		}
 		return cacheState{urls: urls}
 	}, nil)
@@ -265,7 +266,7 @@ func (a *App) tocPanelView(
 	} else {
 		rootStyle = append(rootStyle, s.Width(s.Fill))
 	}
-	root := myui.Column().Label("目录面板")
+	root := myui.Column().Label(locales.TocPanelLabel())
 	root.Style(rootStyle...)
 	root.Children(func() {
 		// Unified header: back, 目录/书签 switch, reverse order and TXT options.
@@ -277,10 +278,10 @@ func (a *App) tocPanelView(
 			s.Gap(4),
 			s.Align(s.Center),
 		).Children(func() {
-			kit.IconButton(kit.ArrowLeft(), "关闭目录", kit.Ghost, onClose)
+			kit.IconButton(kit.ArrowLeft(), locales.TocClose(), kit.Ghost, onClose)
 			if bookSignal != nil {
 				myui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-					kit.Segmented([]string{"目录", "书签"}, tab, func(i int) {
+					kit.Segmented([]string{locales.ReaderToc(), locales.TocTabBookmarks()}, tab, func(i int) {
 						tab.Set(i)
 						txtMenuOpen.Set(false)
 						if i == 0 {
@@ -291,14 +292,14 @@ func (a *App) tocPanelView(
 			} else {
 				myui.Text(heading).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			}
-			tocIconButton(kit.ArrowUpDown(), "倒序", reversed.Get, func() {
+			tocIconButton(kit.ArrowUpDown(), locales.TocReverseOrder(), reversed.Get, func() {
 				reversed.Update(func(v bool) bool { return !v })
 			})
 			myui.Show(func() bool {
 				b := bookSignal.Get()
 				return b != nil && local.IsLocalTXT(b)
 			}, func() {
-				tocIconButton(kit.MoreHorizontal(), "TXT目录选项", txtMenuOpen.Get, func() {
+				tocIconButton(kit.MoreHorizontal(), locales.TocTxtOptions(), txtMenuOpen.Get, func() {
 					txtMenuOpen.Update(func(v bool) bool { return !v })
 				})
 			})
@@ -311,12 +312,12 @@ func (a *App) tocPanelView(
 			b := bookSignal.Get()
 			return b != nil && local.IsLocalTXT(b)
 		}, func() {
-			myui.Column().Label("TXT目录选项菜单").Style(
+			myui.Column().Label(locales.TocTxtOptionsMenuLabel()).Style(
 				s.Width(s.Fill), s.NoShrink(true), s.Padding(6, 10), s.Gap(2),
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 			).Children(func() {
-				selectBtn := myui.ButtonBase().Label("选择目录规则").Disabled(applying).OnClick(func() {
+				selectBtn := myui.ButtonBase().Label(locales.TocChooseRule()).Disabled(applying).OnClick(func() {
 					txtMenuOpen.Set(false)
 					pickerOpen.Set(true)
 				}).Style(
@@ -326,8 +327,8 @@ func (a *App) tocPanelView(
 					s.Hover(s.Background(s.Palette.SurfaceHover)),
 					s.Pressed(s.Background(s.Palette.SurfacePressed)),
 				)
-				selectBtn.Children(func() { myui.Text("选择目录规则").Style(s.FontSize(13), s.TextColor(s.Palette.Text)) })
-				splitBtn := myui.ButtonBase().Label("切换长章分割").Disabled(applying).OnClick(func() {
+				selectBtn.Children(func() { myui.Text(locales.TocChooseRule()).Style(s.FontSize(13), s.TextColor(s.Palette.Text)) })
+				splitBtn := myui.ButtonBase().Label(locales.TocToggleSplitLongChapter()).Disabled(applying).OnClick(func() {
 					splitOn.Update(func(v bool) bool { return !v })
 				}).Style(
 					s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(kit.RadiusXL),
@@ -337,32 +338,32 @@ func (a *App) tocPanelView(
 					s.Pressed(s.Background(s.Palette.SurfacePressed)),
 				)
 				splitBtn.Children(func() {
-					myui.Text("长章分割").Style(s.FontSize(13), s.TextColor(s.Palette.Text), s.Grow(1))
+					myui.Text(locales.TocSplitLongChapter()).Style(s.FontSize(13), s.TextColor(s.Palette.Text), s.Grow(1))
 					myui.Text(func() string {
 						if splitOn.Get() {
-							return "已开启"
+							return locales.TocSplitEnabled()
 						}
-						return "已关闭"
+						return locales.TocSplitDisabled()
 					}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 			})
 		})
 
 		keyboardDialog(pickerOpen, func(panel myui.Element) {
-			panel.Label("选择TXT目录规则").Style(s.Width(620), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
+			panel.Label(locales.TocChooseTxtRuleTitle()).Style(s.Width(620), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
-				myui.Text("选择TXT目录规则").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
-				kit.PlainButton("管理规则").Label("管理TXT目录规则").OnClick(func() {
+				myui.Text(locales.TocChooseTxtRuleTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
+				kit.PlainButton(locales.TocManageRules()).Label(locales.TocManageTxtRulesLabel()).OnClick(func() {
 					pickerOpen.Set(false)
 					a.manageTxtTocFromTOC()
 				})
-				kit.PlainButton("关闭").OnClick(func() { pickerOpen.Set(false) })
+				kit.PlainButton(locales.ReaderClose()).OnClick(func() { pickerOpen.Set(false) })
 			})
-			myui.Text("选择后会按该规则重新分章，当前阅读进度会尽量保留。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.TocChooseRuleHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			myui.Show(applying, func() {
 				myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
-					myui.Spinner().Label("正在重新分章")
-					myui.Text("正在重新分章...").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					myui.Spinner().Label(locales.TocReparsing())
+					myui.Text(locales.TocReparsingText()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 			})
 			itemStyle := func(selected bool) s.Attr {
@@ -376,11 +377,11 @@ func (a *App) tocPanelView(
 				return b == nil || b.TocURL == ""
 			}
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				kit.PlainButton("默认分章规则（按字数）").Label("选择目录规则:默认分章规则（按字数）").
+				kit.PlainButton(locales.TocDefaultRule()).Label(locales.TocSelectRuleLabel(locales.TocDefaultRule())).
 					Disabled(applying).
 					Style(s.Dynamic(func() s.Attr { return itemStyle(defaultSelected()) })).
 					OnClick(func() { selectRule("") })
-				myui.Show(defaultSelected, func() { myui.Badge("当前") })
+				myui.Show(defaultSelected, func() { myui.Badge(locales.TocCurrent()) })
 			})
 			myui.Show(func() bool { return a.txtTocRules != nil }, func() {
 				myui.List(a.txtTocRules.rules, func(r *model.TxtTocRule) string {
@@ -396,16 +397,16 @@ func (a *App) tocPanelView(
 						s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL),
 					).Children(func() {
 						myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
-							kit.PlainButton(rule.Name).Label("选择目录规则:" + rule.Name).
+							kit.PlainButton(rule.Name).Label(locales.TocSelectRuleLabel(rule.Name)).
 								Disabled(applying).
 								Style(s.Dynamic(func() s.Attr { return itemStyle(selected()) })).
 								OnClick(func() { selectRule(rule.Rule) })
-							myui.Show(func() bool { return !rule.Enable }, func() { myui.Badge("已停用") })
-							myui.Show(selected, func() { myui.Badge("当前") })
+							myui.Show(func() bool { return !rule.Enable }, func() { myui.Badge(locales.TocRuleDisabled()) })
+							myui.Show(selected, func() { myui.Badge(locales.TocCurrent()) })
 						})
 						ruleText := rule.Rule
 						if ruleText == "" {
-							ruleText = "（空规则，按字数分章）"
+							ruleText = locales.TocEmptyRuleHint()
 						}
 						myui.Text(ruleText).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 					})
@@ -418,11 +419,11 @@ func (a *App) tocPanelView(
 			myui.Row().Style(
 				s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 10), s.Gap(6), s.Align(s.Center),
 			).Children(func() {
-				myui.TextInput(query).Placeholder("搜索章节名").Label("搜索章节名").Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
+				myui.TextInput(query).Placeholder(locales.TocSearchChapters()).Label(locales.TocSearchChapters()).Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
 				myui.Show(func() bool { return query.Get() != "" }, func() {
-					kit.IconButton(kit.X(), "清除章节搜索", kit.Ghost, func() { query.Set("") })
+					kit.IconButton(kit.X(), locales.TocClearSearchLabel(), kit.Ghost, func() { query.Set("") })
 				})
-				tocCompactButton("定位当前章", func() {
+				tocCompactButton(locales.TocLocateCurrent(), func() {
 					query.Set("")
 					scrollRequest.Update(func(v int) int { return v + 1 })
 				})
@@ -440,26 +441,26 @@ func (a *App) tocPanelView(
 							return ""
 						}
 						if b.TocURL == "" {
-							return "当前：默认分章规则（按字数）"
+							return locales.TocCurrentRule(locales.TocDefaultRule())
 						}
 						if a.txtTocRules != nil {
 							for _, r := range a.txtTocRules.rules.Get() {
 								if r != nil && r.Rule == b.TocURL {
-									return "当前：" + r.Name
+									return locales.TocCurrentRule(r.Name)
 								}
 							}
 						}
-						return "当前：自定义规则"
+						return locales.TocCurrentRule(locales.TocCustomRule())
 					}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				})
 				myui.Show(applying, func() {
 					myui.Row().Style(s.Align(s.Center), s.Gap(4), s.NoShrink(true)).Children(func() {
-						myui.Spinner().Label("正在重新分章")
-						myui.Text("正在重新分章...").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+						myui.Spinner().Label(locales.TocReparsing())
+						myui.Text(locales.TocReparsingText()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 					})
 				})
 				myui.Text(func() string {
-					return fmt.Sprintf("共 %d 章", len(chapters.Get()))
+					return locales.TocChapterCount(len(chapters.Get()))
 				}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			})
 			myui.Show(func() bool { return cached.Get().err != "" }, func() {
@@ -468,7 +469,7 @@ func (a *App) tocPanelView(
 				)
 			})
 			myui.Show(func() bool { return len(entries.Get()) == 0 && strings.TrimSpace(query.Get()) != "" }, func() {
-				myui.Text("没有匹配的章节").Style(
+				myui.Text(locales.TocNoMatchingChapters()).Style(
 					s.Width(s.Fill), s.Padding(16), s.FontSize(13), s.TextColor(s.Palette.TextMuted),
 				)
 			})
@@ -478,7 +479,7 @@ func (a *App) tocPanelView(
 			}, func(entry tocEntry, _ myui.ListRow) {
 				item := entry.chapter
 				displayTitle := entry.title
-				myui.Row().Label("章节:"+displayTitle).OnClick(func() {
+				myui.Row().Label(locales.TocChapterItemLabel(displayTitle)).OnClick(func() {
 					onSelect(item)
 				}).Style(
 					s.Width(s.Fill),
@@ -510,7 +511,7 @@ func (a *App) tocPanelView(
 						}),
 					)
 					myui.Show(func() bool { return cached.Get().urls[item.URL] }, func() {
-						myui.Badge("已缓存")
+						myui.Badge(locales.TocCached())
 					})
 				})
 			}).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0))

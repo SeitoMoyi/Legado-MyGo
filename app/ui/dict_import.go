@@ -17,6 +17,7 @@ import (
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 type dictImportItem struct {
@@ -60,10 +61,10 @@ func (a *App) closeDictImport() {
 
 func (a *App) pickDictImportFile() {
 	go func() {
-		paths, err := a.cfg.PickFiles("选择字典规则 JSON 文件", []string{"json", "txt"})
+		paths, err := a.cfg.PickFiles(locales.DictPickFileTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
-				a.Toast("无法打开文件选择器："+err.Error(), true)
+				a.Toast(locales.DictPickFileError(err.Error()), true)
 			}
 			return
 		}
@@ -72,7 +73,7 @@ func (a *App) pickDictImportFile() {
 		}
 		data, err := os.ReadFile(paths[0])
 		if err != nil {
-			msg := "读取字典规则文件失败：" + err.Error()
+			msg := locales.DictReadFileError(err.Error())
 			a.post(func() {
 				if a.dictRules != nil {
 					a.dictRules.status.Set(msg)
@@ -92,7 +93,7 @@ func (a *App) parseDictImport() {
 	}
 	raw := strings.TrimSpace(st.importText.Peek())
 	if raw == "" {
-		st.importErr.Set("请粘贴 JSON、输入网址或选择文件")
+		st.importErr.Set(locales.DictImportEmptyInput())
 		return
 	}
 	st.importRun++
@@ -134,15 +135,15 @@ func (a *App) parseDictImport() {
 		var candidates []candidate
 		for _, r := range rules {
 			old := byName[r.Name]
-			state, selected := "新增", true
+			state, selected := locales.DictStateNew(), true
 			switch {
 			case old == nil:
 				newCount++
 			case dictRuleSame(r, old):
-				state, selected = "已有", false
+				state, selected = locales.DictStateExisting(), false
 				sameCount++
 			default:
-				state = "更新"
+				state = locales.DictStateUpdated()
 				updateCount++
 			}
 			candidates = append(candidates, candidate{r, state, selected})
@@ -157,7 +158,7 @@ func (a *App) parseDictImport() {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
-				st.importErr.Set("解析字典规则失败：" + formatError(err))
+				st.importErr.Set(locales.DictParseError(formatError(err)))
 				return
 			}
 			st.importSkipped = skipped
@@ -168,11 +169,11 @@ func (a *App) parseDictImport() {
 				})
 			}
 			st.importItems.Set(items)
-			st.importSummary.Set(fmt.Sprintf("新增 %d · 更新 %d · 已有 %d · 跳过无效 %d", newCount, updateCount, sameCount, skipped))
+			st.importSummary.Set(locales.DictImportSummary(newCount, updateCount, sameCount, skipped))
 			if len(items) == 0 {
-				msg := "没有可导入的有效字典规则"
+				msg := locales.DictImportNoValid()
 				if skipped > 0 {
-					msg += fmt.Sprintf("（已跳过 %d 条无效内容）", skipped)
+					msg += locales.DictImportSkipped(skipped)
 				}
 				st.importErr.Set(msg)
 			}
@@ -214,7 +215,7 @@ func (a *App) confirmDictImport() {
 	}
 	rules := a.selectedDictImportRules()
 	if len(rules) == 0 {
-		a.Toast("请先勾选要导入的字典规则", true)
+		a.Toast(locales.DictImportSelectFirst(), true)
 		return
 	}
 	st.importBusy.Set(true)
@@ -224,15 +225,15 @@ func (a *App) confirmDictImport() {
 	}, func(err error) {
 		st.importBusy.Set(false)
 		if err != nil {
-			st.importErr.Set("导入字典规则失败：" + err.Error())
+			st.importErr.Set(locales.DictImportError(err.Error()))
 			return
 		}
 		st.importOpen.Set(false)
 		st.importItems.Set(nil)
 		st.importCancel = nil
-		msg := fmt.Sprintf("已导入 %d 条字典规则", len(rules))
+		msg := locales.DictImported(len(rules))
 		if skipped > 0 {
-			msg += fmt.Sprintf("（跳过 %d 条无效内容）", skipped)
+			msg += locales.DictImportSkippedInline(skipped)
 		}
 		st.status.Set(msg)
 		a.Toast(msg, false)
@@ -245,20 +246,20 @@ func (a *App) dictImportDialog() {
 		return
 	}
 	keyboardDialog(st.importOpen, func(panel myui.Element) {
-		panel.Label("导入字典规则").Style(s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
-		myui.Text("导入字典规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextArea(st.importText).Placeholder("粘贴 JSON 对象/数组，或输入 http(s) 网址").Lines(4, 8).Label("字典规则 JSON 或网址").Style(s.Width(s.Fill))
+		panel.Label(locales.DictImportTitle()).Style(s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
+		myui.Text(locales.DictImportTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		myui.TextArea(st.importText).Placeholder(locales.DictImportPlaceholder()).Lines(4, 8).Label(locales.DictImportInputLabel()).Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			kit.PlainPrimaryButton("解析预览").Disabled(st.importBusy).OnClick(func() { a.parseDictImport() })
-			kit.PlainButton("从文件导入").OnClick(func() { a.pickDictImportFile() })
+			kit.PlainPrimaryButton(locales.DictImportPreview()).Disabled(st.importBusy).OnClick(func() { a.parseDictImport() })
+			kit.PlainButton(locales.DictImportFromFile()).OnClick(func() { a.pickDictImportFile() })
 			myui.Spacer()
-			kit.PlainButton("取消").OnClick(func() { a.closeDictImport() })
-			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的字典规则").Disabled(func() bool {
+			kit.PlainButton(locales.KitCancel()).OnClick(func() { a.closeDictImport() })
+			kit.PlainPrimaryButton(locales.DictConfirmImport()).Label(locales.DictConfirmImportLabel()).Disabled(func() bool {
 				return st.importBusy.Get() || len(a.selectedDictImportRules()) == 0
 			}).OnClick(func() { a.confirmDictImport() })
 		})
 		myui.Show(st.importBusy, func() {
-			myui.Text("正在读取和解析字典规则...").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Text(locales.DictImportBusy()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.Show(func() bool { return st.importErr.Get() != "" }, func() {
 			myui.Text(st.importErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
@@ -267,7 +268,7 @@ func (a *App) dictImportDialog() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10)).Children(func() {
 				myui.Text(st.importSummary).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Text(func() string {
-					return fmt.Sprintf("已选择 %d 条", len(a.selectedDictImportRules()))
+					return locales.DictSelectedCount(len(a.selectedDictImportRules()))
 				}).Style(s.FontSize(12), s.FontWeight(s.Semibold))
 			})
 		})
@@ -280,7 +281,7 @@ func (a *App) dictImportDialog() {
 					s.Width(s.Fill), s.Padding(9, 10), s.Gap(3),
 					s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					myui.Checkbox(item.selected, fmt.Sprintf("[%s] %s", item.state, r.Name)).Label("导入字典规则:" + r.Name)
+					myui.Checkbox(item.selected, fmt.Sprintf("[%s] %s", item.state, r.Name)).Label(locales.DictImportItemA11y(r.Name))
 					myui.Text(r.URLRule).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				})
 			})

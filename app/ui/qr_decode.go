@@ -13,6 +13,8 @@ import (
 	"github.com/makiuchi-d/gozxing"
 	"github.com/makiuchi-d/gozxing/qrcode"
 	_ "golang.org/x/image/webp"
+
+	"legado-mygo/locales"
 )
 
 const maxQRImagePixels = 64_000_000
@@ -20,25 +22,25 @@ const maxQRImagePixels = 64_000_000
 func decodeQRFromFile(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "", fmt.Errorf("读取二维码图片失败：%w", err)
+		return "", fmt.Errorf("%s%w", locales.QrReadImageFailedPrefix(), err)
 	}
 	return decodeQRFromBytes(data)
 }
 
 func decodeQRFromBytes(data []byte) (string, error) {
 	if len(data) == 0 {
-		return "", fmt.Errorf("图片内容为空")
+		return "", fmt.Errorf("%s", locales.QrImageEmpty())
 	}
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		return "", fmt.Errorf("无法读取图片，请确认是有效的 PNG、JPEG、WebP 或 GIF 文件")
+		return "", fmt.Errorf("%s", locales.QrImageDecodeFailed())
 	}
 	b := img.Bounds()
 	if b.Empty() {
-		return "", fmt.Errorf("图片尺寸为空")
+		return "", fmt.Errorf("%s", locales.QrImageEmptySize())
 	}
 	if b.Dx()*b.Dy() > maxQRImagePixels {
-		return "", fmt.Errorf("图片尺寸过大，无法识别二维码")
+		return "", fmt.Errorf("%s", locales.QrImageTooLarge())
 	}
 	reader := qrcode.NewQRCodeReader()
 	src := gozxing.NewLuminanceSourceFromImage(img)
@@ -56,7 +58,7 @@ func decodeQRFromBytes(data []byte) (string, error) {
 			return text, nil
 		}
 	}
-	return "", fmt.Errorf("未在图片中找到二维码")
+	return "", fmt.Errorf("%s", locales.QrNotFound())
 }
 
 func decodeQRLuminance(reader gozxing.Reader, src gozxing.LuminanceSource) (string, bool) {
