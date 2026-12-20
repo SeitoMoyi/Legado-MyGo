@@ -127,17 +127,20 @@ type App struct {
 	explore           *exploreState
 
 	// Book detail
-	detailBook     *myui.Signal[*model.Book]
-	detailChapters *myui.Signal[[]*model.Chapter]
-	detailInShelf  *myui.Signal[bool]
-	detailBusy     *myui.Signal[bool]
-	detailErr      *myui.Signal[string]
-	detailCertErr  *myui.Signal[bool]
-	detailShowTOC  *myui.Signal[bool]
-	detailSource   *myui.Signal[*model.BookSource]
-	detailReadTime *myui.Signal[int64]
-	detailCancel   context.CancelFunc
-	detailRun      uint64
+	detailBook        *myui.Signal[*model.Book]
+	detailChapters    *myui.Signal[[]*model.Chapter]
+	detailInShelf     *myui.Signal[bool]
+	detailBusy        *myui.Signal[bool]
+	detailErr         *myui.Signal[string]
+	detailCertErr     *myui.Signal[bool]
+	detailShowTOC     *myui.Signal[bool]
+	detailSource      *myui.Signal[*model.BookSource]
+	detailReadTime    *myui.Signal[int64]
+	detailCancel      context.CancelFunc
+	detailRun         uint64
+	detailTitles      *myui.Signal[map[string]string]
+	detailTitleCancel context.CancelFunc
+	detailTitleRun    uint64
 
 	// Source switching
 	sourceSwitchOpen       *myui.Signal[bool]
@@ -164,6 +167,8 @@ type App struct {
 	// Reader overlays for tap regions and reading fonts.
 	tapZones *tapZoneState
 	fonts    *fontState
+	// Replacement rules and their management screen.
+	replace *replaceState
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -214,6 +219,7 @@ func New(cfg Config) *App {
 		detailShowTOC:          myui.NewSignal(false),
 		detailSource:           myui.NewSignalFunc[*model.BookSource](nil, nil),
 		detailReadTime:         myui.NewSignal(int64(0)),
+		detailTitles:           myui.NewSignalFunc(map[string]string(nil), nil),
 		sourceSwitchOpen:       myui.NewSignal(false),
 		sourceSwitchBusy:       myui.NewSignal(false),
 		sourceSwitchMoving:     myui.NewSignal(false),
@@ -236,9 +242,11 @@ func New(cfg Config) *App {
 		a.cfg.Engine.Host.Browser = a.verify
 	}
 	a.fonts.startOnLaunch()
+	a.replace = newReplaceState(a)
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
+	a.reloadReplaceRules()
 	return a
 }
 
@@ -413,6 +421,7 @@ func (a *App) View() {
 	a.verifyDialog()
 	a.viewTapZoneDialog()
 	a.viewReaderFontDialogs()
+	a.replaceDialogs()
 }
 
 func (a *App) mainShellView() {
@@ -624,6 +633,15 @@ func cloneBook(b *model.Book) *model.Book {
 	if b == nil {
 		return nil
 	}
+	var readConfig *model.ReadConfig
+	if b.ReadConfig != nil {
+		rc := *b.ReadConfig
+		if rc.UseReplaceRule != nil {
+			v := *rc.UseReplaceRule
+			rc.UseReplaceRule = &v
+		}
+		readConfig = &rc
+	}
 	cp := &model.Book{
 		URL:                b.URL,
 		TocURL:             b.TocURL,
@@ -653,7 +671,7 @@ func cloneBook(b *model.Book) *model.Book {
 		CanUpdate:          b.CanUpdate,
 		Order:              b.Order,
 		OriginOrder:        b.OriginOrder,
-		ReadConfig:         b.ReadConfig,
+		ReadConfig:         readConfig,
 		SyncTime:           b.SyncTime,
 		Extra:              b.Extra,
 		InfoHTML:           b.InfoHTML,

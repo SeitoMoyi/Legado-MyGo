@@ -14,6 +14,7 @@ const (
 	clickActionPrevPage    = 2
 	clickActionNextChapter = 3
 	clickActionPrevChapter = 4
+	clickActionReplace     = 9
 	clickActionChapterList = 10
 	clickActionRefresh     = 100 // not Android's, whose numbers go on from 13
 	clickZoneCount         = 9
@@ -33,6 +34,7 @@ var clickActionDefs = [...]clickActionDef{
 	{clickActionNextChapter, "下一章"},
 	{clickActionPrevChapter, "上一章"},
 	{clickActionChapterList, "目录"},
+	{clickActionReplace, "切换替换净化"},
 	{clickActionRefresh, "刷新本章"},
 }
 
@@ -231,6 +233,8 @@ func (rs *readerState) runClickAction(action int, scrollViewH float32) {
 	case clickActionChapterList:
 		rs.showMenu.Set(false)
 		rs.showTOC.Set(true)
+	case clickActionReplace:
+		rs.app.toggleReaderUseReplace()
 	case clickActionRefresh:
 		rs.refreshChapter()
 	default:

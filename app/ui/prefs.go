@@ -73,20 +73,21 @@ func LookupReaderTheme(id string) ReaderTheme {
 
 // ReaderPrefs stores persisted reader typography, mode, and day/night choices.
 type ReaderPrefs struct {
-	FontSize      float32 `json:"fontSize"`
-	LineHeight    float32 `json:"lineHeight"`
-	MarginX       float32 `json:"marginX"`
-	MarginY       float32 `json:"marginY"`
-	ParaGap       float32 `json:"paraGap"`
-	ScrollMode    bool    `json:"scrollMode"`
-	ThemeID       string  `json:"themeId"`
-	LightTheme    string  `json:"lightTheme"` // remembered non-night theme when toggling night off
-	DarkUI        bool    `json:"darkUi"`
-	ClickActions  [9]int  `json:"clickActions"`
-	FontChoice    string  `json:"fontChoice"`
-	FontBold      bool    `json:"fontBold"`
-	LetterSpacing float32 `json:"letterSpacing"`
-	extra         string  // unknown fields kept for forward compatibility
+	FontSize         float32 `json:"fontSize"`
+	LineHeight       float32 `json:"lineHeight"`
+	MarginX          float32 `json:"marginX"`
+	MarginY          float32 `json:"marginY"`
+	ParaGap          float32 `json:"paraGap"`
+	ScrollMode       bool    `json:"scrollMode"`
+	ThemeID          string  `json:"themeId"`
+	LightTheme       string  `json:"lightTheme"` // remembered non-night theme when toggling night off
+	DarkUI           bool    `json:"darkUi"`
+	ClickActions     [9]int  `json:"clickActions"`
+	FontChoice       string  `json:"fontChoice"`
+	FontBold         bool    `json:"fontBold"`
+	LetterSpacing    float32 `json:"letterSpacing"`
+	ChineseConverter int     `json:"chineseConverterType"`
+	extra            string  // unknown fields kept for forward compatibility
 }
 
 func DefaultPrefs() ReaderPrefs {
@@ -154,6 +155,9 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 		p.FontChoice = readerFontDefault
 	}
 	p.ClickActions, _ = normalizeClickActions(p.ClickActions)
+	if p.ChineseConverter < 0 || p.ChineseConverter > 2 {
+		p.ChineseConverter = 0
+	}
 	return p
 }
 
