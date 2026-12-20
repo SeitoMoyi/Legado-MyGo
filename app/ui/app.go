@@ -139,6 +139,10 @@ type App struct {
 
 	// Reader
 	reader *readerState
+
+	// Reader overlays for tap regions and reading fonts.
+	tapZones *tapZoneState
+	fonts    *fontState
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -188,7 +192,10 @@ func New(cfg Config) *App {
 		login:                  myui.NewSignal[*loginForm](nil),
 		web:                    myui.NewSignal[*webLogin](nil),
 	}
+	a.tapZones = newTapZoneState()
+	a.fonts = newFontState(a)
 	a.reader = newReaderState(a)
+	a.fonts.startOnLaunch()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -356,6 +363,8 @@ func (a *App) View() {
 	})
 	a.loginDialog()
 	a.sourceSwitchDialog()
+	a.viewTapZoneDialog()
+	a.viewReaderFontDialogs()
 }
 
 func (a *App) mainShellView() {

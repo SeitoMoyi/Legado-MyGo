@@ -14,14 +14,16 @@ import (
 
 // Config controls how a chapter is shaped and laid out.
 type Config struct {
-	Width       float32 // body text width in DIPs
-	Height      float32 // body text height per page in DIPs
-	FontSize    float32 // body font size in DIPs
-	LineHeight  float32 // line height multiplier (e.g. 1.7)
-	ParaGap     float32 // extra vertical gap between paragraphs in DIPs
-	IndentChars float32 // first-line indent in ems (typically 2)
-	Font        string  // font fallback chain
-	SplitDash   bool    // split "——" into separate spans (Android Noto Serif workaround)
+	Width         float32 // body text width in DIPs
+	Height        float32 // body text height per page in DIPs
+	FontSize      float32 // body font size in DIPs
+	LineHeight    float32 // line height multiplier (e.g. 1.7)
+	ParaGap       float32 // extra vertical gap between paragraphs in DIPs
+	IndentChars   float32 // first-line indent in ems (typically 2)
+	Font          string  // font fallback chain
+	Bold          bool    // use a bold body font instead of regular
+	LetterSpacing float32 // extra spacing between characters in DIPs
+	SplitDash     bool    // split "——" into separate spans (Android Noto Serif workaround)
 }
 
 // Line represents a single shaped visual line either on a Page or in Continuous Scroll.
@@ -161,6 +163,7 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			s.FontWeight(s.Bold),
 			s.LineHeight(1.35),
 			s.Font(c.Font),
+			s.LetterSpacing(c.LetterSpacing),
 		)
 		tl := ui.ShapeRichTextWith(BuildSpans(out.Title, c.SplitDash), titleAttrs, ui.TextShape{
 			Width: c.Width,
@@ -181,10 +184,16 @@ func Layout(title, body string, c Config) *ChapterLayout {
 		scrollY += titleGap
 	}
 
+	bodyWeight := s.Regular
+	if c.Bold {
+		bodyWeight = s.Bold
+	}
 	bodyAttrs := s.Of(
 		s.FontSize(c.FontSize),
 		s.LineHeight(c.LineHeight),
 		s.Font(c.Font),
+		s.FontWeight(bodyWeight),
+		s.LetterSpacing(c.LetterSpacing),
 	)
 
 	runeOff := 0

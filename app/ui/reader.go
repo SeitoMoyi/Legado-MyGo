@@ -343,14 +343,16 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	contentH := max(viewH-2*prefs.MarginY-54, 80)
 
 	lay := typeset.Layout(title, body, typeset.Config{
-		Width:       contentW,
-		Height:      contentH,
-		FontSize:    prefs.FontSize,
-		LineHeight:  prefs.LineHeight,
-		ParaGap:     prefs.ParaGap,
-		IndentChars: 2,
-		Font:        rs.app.cfg.FontFamily(),
-		SplitDash:   rs.app.cfg.SplitDash,
+		Width:         contentW,
+		Height:        contentH,
+		FontSize:      prefs.FontSize,
+		LineHeight:    prefs.LineHeight,
+		ParaGap:       prefs.ParaGap,
+		IndentChars:   2,
+		Font:          rs.app.readerFontFamily(prefs),
+		Bold:          prefs.FontBold,
+		LetterSpacing: prefs.LetterSpacing,
+		SplitDash:     rs.app.cfg.SplitDash,
 	})
 
 	rs.layoutMu.Lock()
@@ -702,25 +704,19 @@ func (a *App) readerPagedSurface() {
 				rs.showConfig.Set(false)
 				return
 			}
+			if e.Button != 0 {
+				return
+			}
 			dx := e.X - downX
 			dy := e.Y - downY
-			w := c.Size().Peek().Width
-			if w <= 0 {
-				w = 400
-			}
 			switch {
 			case dx < -40 && math.Abs(float64(dx)) > math.Abs(float64(dy)):
 				rs.turnPage(1)
 			case dx > 40 && math.Abs(float64(dx)) > math.Abs(float64(dy)):
 				rs.turnPage(-1)
 			case math.Abs(float64(dx)) < 14 && math.Abs(float64(dy)) < 14:
-				switch {
-				case e.X < w/3:
-					rs.turnPage(-1)
-				case e.X > w*2/3:
-					rs.turnPage(1)
-				default:
-					rs.showMenu.Update(func(v bool) bool { return !v })
+				if zone := readingTapZone(e, c.Size().Peek(), c.SafeArea().Peek()); zone >= 0 {
+					rs.runClickAction(a.prefs.Peek().ClickActions[zone], 0)
 				}
 			}
 		}
@@ -777,6 +773,8 @@ func (a *App) readerScrollSurface() {
 	c := myui.Current()
 	rs := a.reader
 	var scrollCanvas myui.Element
+	var downX, downY, downScrollY float32
+	var dragged bool
 
 	myui.Effect(func() {
 		rs.layoutVer.Get()
@@ -786,7 +784,34 @@ func (a *App) readerScrollSurface() {
 		scrollCanvas.Repaint()
 	})
 
-	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").Style(
+	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnPointer(func(e myui.PointerEvent) {
+		switch e.Kind {
+		case myui.PointerPress:
+			downX, downY = e.X, e.Y
+			downScrollY = rs.scrollState.Y()
+			dragged = false
+		case myui.PointerMove:
+			if math.Hypot(float64(e.X-downX), float64(e.Y-downY)) >= 10 {
+				dragged = true
+			}
+		case myui.PointerCancel:
+			dragged = true
+		case myui.PointerRelease:
+			if rs.showMenu.Peek() {
+				rs.showMenu.Set(false)
+				rs.showConfig.Set(false)
+				return
+			}
+			if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
+				return
+			}
+			size := c.Size().Peek()
+			ins := c.SafeArea().Peek()
+			if zone := readingTapZone(e, size, ins); zone >= 0 {
+				rs.runClickAction(a.prefs.Peek().ClickActions[zone], max(size.Height-ins.Top-ins.Bottom, 0))
+			}
+		}
+	}).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).Children(func() {
@@ -811,9 +836,7 @@ func (a *App) readerScrollSurface() {
 			})
 
 			// Custom-drawn virtualized scroll text block
-			myui.Box().Ref(&scrollCanvas).Label("滚动内容区").OnClick(func() {
-				rs.showMenu.Update(func(v bool) bool { return !v })
-			}).Style(
+			myui.Box().Ref(&scrollCanvas).Label("滚动内容区").Style(
 				s.Width(s.Fill),
 				s.Dynamic(func() s.Attr {
 					rs.layoutVer.Get()
@@ -870,6 +893,7 @@ func (a *App) readerScrollSurface() {
 }
 
 func (a *App) readerOverlaysView() {
+	c := myui.Current()
 	rs := a.reader
 	sliderVal := myui.NewSignal(float64(rs.chapterIdx.Peek()))
 
@@ -932,8 +956,16 @@ func (a *App) readerOverlaysView() {
 	).Children(func() {
 		// Settings sheet when toggled open
 		myui.Show(rs.showConfig, func() {
-			a.readerTypographyControls()
-			myui.Divider()
+			myui.ScrollView().Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
+				h := c.Size().Get().Height * 0.55
+				if h < 220 {
+					h = 220
+				}
+				return s.MaxHeight(h)
+			})).Children(func() {
+				a.readerTypographyControls()
+				myui.Divider()
+			})
 		})
 
 		// Chapter progress bar
@@ -1087,5 +1119,8 @@ func (a *App) readerTypographyControls() {
 				)
 			}
 		})
+
+		a.readerFontControls()
+		a.readerTapControls()
 	})
 }
