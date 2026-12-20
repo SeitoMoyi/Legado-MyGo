@@ -17,8 +17,7 @@ import (
 const coverMaxBytes = 8 << 20
 
 // FetchCover downloads raw cover bytes through the book source. URL options,
-// source headers, cookies and rate limits apply as they do to other requests,
-// but web-view steps are never run. When src is nil the address is fetched
+// source headers and cookies apply as they do to other requests, but web-view steps are never run. When src is nil the address is fetched
 // plainly, so books whose source was removed can still show their cover.
 func (e *Engine) FetchCover(ctx context.Context, src *model.BookSource, b *model.Book, raw string, maxBytes int64) ([]byte, error) {
 	if e == nil || e.Net == nil {
@@ -62,6 +61,11 @@ func (e *Engine) FetchCover(ctx context.Context, src *model.BookSource, b *model
 		return res.Body, nil
 	}
 
+	// As on Android, covers do not count against the source's rate limit: a
+	// screen of them would hold back the chapter the reader waits for.
+	unlimited := *src
+	unlimited.ConcurrentRate = ""
+	src = &unlimited
 	t := e.task(ctx, src)
 	addr, err := t.address(raw, withBase(base), withData(b))
 	if err != nil {

@@ -43,11 +43,16 @@ func TestEPUBCoverSelectionAndLimit(t *testing.T) {
 		packageXML string
 	}{
 		{"epub3", `<package version="3.0"><metadata/><manifest><item id="front" href="images/front.png" media-type="image/png" properties="cover-image"/><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch"/></spine></package>`},
+		{"guide page, back cover listed", `<package version="2.0"><metadata/><manifest><item id="b" href="images/back_cover.png" media-type="image/png"/><item id="f" href="images/cover.png" media-type="image/png"/><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch"/></spine><guide><reference type="cover" href="chapter.xhtml"/></guide></package>`},
 		{"epub2", `<package version="2.0"><metadata><meta name="cover" content="front"/></metadata><manifest><item id="front" href="images/front.png" media-type="image/png"/><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch"/></spine></package>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(dir, tc.name+".epub")
-			writeCoverEPUB(t, path, tc.packageXML, "OEBPS/images/front.png", cover)
+			at := "OEBPS/images/front.png"
+			if strings.HasPrefix(tc.name, "guide") {
+				at = "OEBPS/images/cover.png"
+			}
+			writeCoverEPUB(t, path, tc.packageXML, at, cover)
 			got, err := Cover(path, 0)
 			if err != nil || !bytes.Equal(got, cover) {
 				t.Fatalf("Cover = %q, %v", got, err)

@@ -233,7 +233,10 @@ func (a *epubArchive) parsePackage() error {
 	}
 	for _, ref := range pkg.Guide.References {
 		if strings.EqualFold(ref.Type, "cover") {
-			guideCover, _ = resolveZipPath(a.opfDir, ref.Href)
+			// It is often a page rather than the picture.
+			if at, _ := resolveZipPath(a.opfDir, ref.Href); imageName(at) {
+				guideCover = at
+			}
 		}
 	}
 	for _, it := range a.manifest {
@@ -256,14 +259,14 @@ func (a *epubArchive) parsePackage() error {
 		a.cover = guideCover
 	}
 	if a.cover == "" {
+		// The shortest name wins: cover.jpg before back_cover.jpg.
 		for _, it := range a.manifest {
-			if !strings.HasPrefix(strings.ToLower(it.MediaType), "image/") {
+			if !strings.HasPrefix(strings.ToLower(it.MediaType), "image/") ||
+				!strings.Contains(strings.ToLower(it.ID+" "+it.Href), "cover") {
 				continue
 			}
-			label := strings.ToLower(it.ID + " " + it.Href)
-			if strings.Contains(label, "cover") {
+			if a.cover == "" || len(it.Href) < len(a.cover) || len(it.Href) == len(a.cover) && it.Href < a.cover {
 				a.cover = it.Href
-				break
 			}
 		}
 	}
@@ -731,4 +734,13 @@ func nodeText(n *html.Node) string {
 	}
 	walk(n)
 	return b.String()
+}
+
+// imageName tells by its extension whether a file in the archive is a picture.
+func imageName(name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
+		return true
+	}
+	return false
 }

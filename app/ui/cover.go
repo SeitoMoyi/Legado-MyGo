@@ -37,7 +37,7 @@ const (
 	coverDiskLimit     = 64 << 20
 	coverFetchWorkers  = 4
 	coverDecodeWorkers = 1
-	coverFailureTTL    = 15 * time.Second
+	coverFailureTTL    = time.Minute
 	coverTimeout       = 25 * time.Second
 )
 
@@ -133,14 +133,27 @@ func coverRefForBook(b *model.Book) coverRef {
 	if b == nil {
 		return coverRef{}
 	}
+	// A backup from Android may name a picture file on the other phone, which
+	// is no address here and must not hide a cover that can be shown.
 	address := strings.TrimSpace(b.CustomCoverURL)
-	if address == "" {
+	if !remoteCover(address) {
 		address = strings.TrimSpace(b.CoverURL)
 	}
-	if address == "" && local.IsLocal(b) {
+	if local.IsLocal(b) && !remoteCover(address) {
 		return coverRef{source: model.LocalOrigin, address: b.URL, bookURL: b.URL, local: true}
 	}
 	return coverRef{source: b.Origin, address: address, bookURL: b.URL}
+}
+
+// remoteCover tells an http or data: address from a file path or nothing.
+func remoteCover(address string) bool {
+	low := strings.ToLower(address)
+	for _, scheme := range []string{"http://", "https://", "data:"} {
+		if strings.HasPrefix(low, scheme) {
+			return true
+		}
+	}
+	return false
 }
 
 func (r coverRef) key() coverKey { return coverKey{source: r.source, address: r.address} }
@@ -241,16 +254,13 @@ func (c *coverLoader) watch(parent context.Context, ref coverRef, maxSide int, d
 			if ctx.Err() != nil {
 				return
 			}
-			timer := time.NewTimer(c.retryDelay(key.coverKey))
+			// A failed cover is asked for again only on a refresh, or when it
+			// is shown anew: not over and over while it is on the screen.
 			select {
 			case <-ctx.Done():
-				stopCoverTimer(timer)
 				return
 			case <-wake:
-				stopCoverTimer(timer)
-			case <-timer.C:
 			}
-			c.clearFailure(key.coverKey)
 		}
 	}()
 	stop := func() {
@@ -258,15 +268,6 @@ func (c *coverLoader) watch(parent context.Context, ref coverRef, maxSide int, d
 		c.removeRetry(key.coverKey, wake)
 	}
 	return stop
-}
-
-func stopCoverTimer(timer *time.Timer) {
-	if !timer.Stop() {
-		select {
-		case <-timer.C:
-		default:
-		}
-	}
 }
 
 func drainCoverWake(ch chan struct{}) {
@@ -299,28 +300,6 @@ func (c *coverLoader) removeRetry(key coverKey, ch chan struct{}) {
 			delete(c.retries, key)
 		}
 	}
-}
-
-func (c *coverLoader) retryDelay(key coverKey) time.Duration {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	wait := c.failureTTL
-	if wait <= 0 {
-		wait = coverFailureTTL
-	}
-	if failure, ok := c.failures[key]; ok {
-		wait -= c.now().Sub(failure.at)
-	}
-	if wait < time.Millisecond {
-		wait = time.Millisecond
-	}
-	return wait
-}
-
-func (c *coverLoader) clearFailure(key coverKey) {
-	c.mu.Lock()
-	delete(c.failures, key)
-	c.mu.Unlock()
 }
 
 func (c *coverLoader) retryKey(key coverKey) {
@@ -770,6 +749,8 @@ func (c *coverLoader) Clear() error {
 	c.memBytes = 0
 	c.failures = map[coverKey]coverFailure{}
 	c.mu.Unlock()
+	// What is on the screen loads again once the files are gone.
+	defer c.retryAll()
 	dir := c.coverDir()
 	if dir == "" {
 		return nil

@@ -24,6 +24,7 @@ import (
 	"github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 )
 
@@ -406,5 +407,40 @@ func TestCoverLoaderRejectsBrokenAndHugePictures(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(cacheDir, "covers")); !os.IsNotExist(err) {
 		t.Fatalf("invalid pictures created a disk cache: %v", err)
+	}
+}
+
+func TestShownCoverIsNotPolledAfterFailure(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+	loader, _ := testCoverLoader("")
+	loader.failureTTL = 10 * time.Millisecond
+	ref := coverRef{address: srv.URL + "/gone.png"}
+	stop := loader.watch(context.Background(), ref, coverListMaxSide, func(*myui.Bitmap) {})
+	defer stop()
+	time.Sleep(250 * time.Millisecond)
+	if n := hits.Load(); n != 1 {
+		t.Fatalf("a failed cover on the screen was asked for %d times", n)
+	}
+	loader.retryKey(ref.key())
+	for deadline := time.Now().Add(2 * time.Second); hits.Load() < 2; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("a refresh did not ask again")
+		}
+	}
+}
+
+func TestCoverRefSkipsPathsOfAnotherDevice(t *testing.T) {
+	b := &model.Book{URL: "https://a.test/1", Origin: "https://a.test", CustomCoverURL: "/storage/emulated/0/c.jpg", CoverURL: "/img/1.jpg"}
+	if ref := coverRefForBook(b); ref.address != "/img/1.jpg" || ref.local {
+		t.Fatalf("online book: %+v", ref)
+	}
+	b = &model.Book{URL: "/books/a.epub", Origin: model.LocalOrigin, CoverURL: "/data/user/0/io.legado.app/files/covers/1.jpg"}
+	if ref := coverRefForBook(b); !ref.local || ref.address != b.URL {
+		t.Fatalf("local book: %+v", ref)
 	}
 }

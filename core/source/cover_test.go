@@ -182,3 +182,20 @@ func TestFetchCoverNeverPrompts(t *testing.T) {
 		t.Fatalf("browser calls=%d silent=%v", browser.calls.Load(), browser.silent.Load())
 	}
 }
+
+func TestFetchCoverIgnoresRateLimit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("x")) }))
+	defer srv.Close()
+	eng := newCoverTestEngine(t)
+	src := &model.BookSource{URL: srv.URL, Name: "限速源", Enabled: true, ConcurrentRate: "1/60000"}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for i := range 5 {
+		if _, err := eng.FetchCover(ctx, src, nil, srv.URL+"/c", 0); err != nil {
+			t.Fatalf("cover %d waited for the source's rate limit: %v", i, err)
+		}
+	}
+	if src.ConcurrentRate != "1/60000" {
+		t.Fatal("the source was changed")
+	}
+}

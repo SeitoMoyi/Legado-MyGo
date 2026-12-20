@@ -279,7 +279,7 @@ func (a *App) shelfBookRow(b *model.Book) {
 		progress = fmt.Sprintf("读至：%s (%d/%d章)", chTitle, b.DurChapterIndex+1, b.TotalChapterNum)
 	}
 
-	myui.Column().Style(
+	myui.Row().Style(
 		s.Width(s.Fill),
 		s.Padding(12, 14),
 		s.Margin(0, 0, 8, 0),
@@ -288,12 +288,13 @@ func (a *App) shelfBookRow(b *model.Book) {
 		s.BorderColor(s.Palette.Border),
 		s.Radius(10),
 		s.Gap(8),
+		s.Align(s.Center),
 	).Children(func() {
 		// The cover and metadata open the reader directly; row actions stay
 		// outside this target so their clicks do not bubble into it.
 		myui.Row().Label("打开书籍:"+b.Name).OnClick(func() {
 			a.openReaderFromShelf(b)
-		}).Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Start), s.Reverse(true)).Children(func() {
+		}).Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Start), s.Reverse(true)).Children(func() {
 			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
 				myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
 					myui.Text(b.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
@@ -312,13 +313,15 @@ func (a *App) shelfBookRow(b *model.Book) {
 			a.bookCoverView(b, shelfCoverWidth, shelfCoverHeight, coverListMaxSide)
 		})
 
-		myui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
+		// One above the other, they leave a phone's width to the text.
+		action := s.Of(s.Padding(5, 10), s.FontSize(12))
+		myui.Column().Style(s.Gap(6), s.NoShrink(true)).Children(func() {
 			myui.Button("详情").Label("详情:" + b.Name).OnClick(func() {
 				a.openDetail(b, true)
-			})
+			}).Style(action)
 			myui.Button("移出").Label("移出:" + b.Name).OnClick(func() {
 				a.removeFromShelf(b)
-			})
+			}).Style(action)
 		})
 	})
 }

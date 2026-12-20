@@ -363,8 +363,8 @@ func TestLocalEPUBExtractsCoverAndTXTUsesDefault(t *testing.T) {
 }
 
 func TestCoverRefPrefersCustomCover(t *testing.T) {
-	b := &model.Book{Origin: "source", CoverURL: "cover", CustomCoverURL: "custom"}
-	if got := coverRefForBook(b).address; got != "custom" {
+	b := &model.Book{Origin: "source", CoverURL: "cover", CustomCoverURL: "https://img.test/custom.jpg"}
+	if got := coverRefForBook(b).address; got != "https://img.test/custom.jpg" {
 		t.Fatalf("display cover = %q, want custom", got)
 	}
 }
