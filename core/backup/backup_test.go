@@ -938,3 +938,170 @@ func TestExactRestoreUndoesAWrongRestore(t *testing.T) {
 		}
 	}
 }
+
+func TestAndroidThemeModeRoundTrip(t *testing.T) {
+	cases := []struct {
+		xmlValue   string
+		wantMode   string
+		wantDarkUI bool
+		wantExport string
+	}{
+		{"0", "system", false, "0"},
+		{"1", "light", false, "1"},
+		{"2", "dark", true, "2"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.xmlValue, func(t *testing.T) {
+			s, _ := openTestStore(t)
+			xmlIn := []byte(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="themeMode">` + tc.xmlValue + `</string>
+</map>`)
+			parsed, err := backup.Parse(makeZip(t, map[string][]byte{"config.xml": xmlIn}))
+			if err != nil {
+				t.Fatalf("Parse failed: %v", err)
+			}
+			if _, err := backup.Restore(s, parsed, backup.RestoreOptions{
+				DeviceID:    "dev-1",
+				SnapshotDir: filepath.Join(t.TempDir(), "backups"),
+			}); err != nil {
+				t.Fatalf("Restore failed: %v", err)
+			}
+			raw, ok, err := s.Setting("reader_prefs_v1")
+			if err != nil || !ok {
+				t.Fatalf("reader prefs missing: %q %v %v", raw, ok, err)
+			}
+			var prefs map[string]any
+			if err := json.Unmarshal([]byte(raw), &prefs); err != nil {
+				t.Fatalf("reader prefs JSON invalid: %v (%s)", err, raw)
+			}
+			if prefs["themeMode"] != tc.wantMode {
+				t.Errorf("themeMode = %#v, want %q", prefs["themeMode"], tc.wantMode)
+			}
+			if prefs["darkUi"] != tc.wantDarkUI {
+				t.Errorf("darkUi = %#v, want %v", prefs["darkUi"], tc.wantDarkUI)
+			}
+			outData, err := backup.Build(s, backup.BuildOptions{DeviceID: "dev-1"})
+			if err != nil {
+				t.Fatalf("Build failed: %v", err)
+			}
+			outXML := string(readZipEntries(t, outData)["config.xml"])
+			want := `<string name="themeMode">` + tc.wantExport + `</string>`
+			if !strings.Contains(outXML, want) {
+				t.Errorf("config.xml missing %s:\n%s", want, outXML)
+			}
+		})
+	}
+}
+
+func TestAndroidEInkThemeModePreservedUntilChanged(t *testing.T) {
+	s, _ := openTestStore(t)
+	snapDir := filepath.Join(t.TempDir(), "backups")
+	restoreXML := func(xml string) {
+		t.Helper()
+		parsed, err := backup.Parse(makeZip(t, map[string][]byte{"config.xml": []byte(xml)}))
+		if err != nil {
+			t.Fatalf("Parse failed: %v", err)
+		}
+		if _, err := backup.Restore(s, parsed, backup.RestoreOptions{
+			DeviceID:    "dev-1",
+			SnapshotDir: snapDir,
+		}); err != nil {
+			t.Fatalf("Restore failed: %v", err)
+		}
+	}
+	buildXML := func() string {
+		t.Helper()
+		outData, err := backup.Build(s, backup.BuildOptions{DeviceID: "dev-1"})
+		if err != nil {
+			t.Fatalf("Build failed: %v", err)
+		}
+		return string(readZipEntries(t, outData)["config.xml"])
+	}
+
+	restoreXML(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="themeMode">3</string>
+</map>`)
+	raw, _, _ := s.Setting("reader_prefs_v1")
+	var prefs map[string]any
+	if err := json.Unmarshal([]byte(raw), &prefs); err != nil {
+		t.Fatalf("reader prefs JSON invalid: %v (%s)", err, raw)
+	}
+	if prefs["themeMode"] != "light" || prefs["darkUi"] != false {
+		t.Fatalf("E-Ink restore prefs = %s, want light appearance", raw)
+	}
+	if xml := buildXML(); !strings.Contains(xml, `<string name="themeMode">3</string>`) {
+		t.Fatalf("untouched E-Ink themeMode was not preserved:\n%s", xml)
+	}
+	if xml := buildXML(); !strings.Contains(xml, `<string name="themeMode">3</string>`) {
+		t.Fatalf("second untouched build changed E-Ink themeMode:\n%s", xml)
+	}
+
+	// Changing the mode away from light must overwrite the preserved E-Ink value.
+	if err := s.SetSetting("reader_prefs_v1", `{"themeMode":"dark","darkUi":true}`); err != nil {
+		t.Fatal(err)
+	}
+	if xml := buildXML(); !strings.Contains(xml, `<string name="themeMode">2</string>`) {
+		t.Fatalf("changed theme mode did not override E-Ink value:\n%s", xml)
+	}
+
+	// Restoring a normal mode clears the E-Ink marker.
+	restoreXML(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="themeMode">0</string>
+</map>`)
+	if xml := buildXML(); !strings.Contains(xml, `<string name="themeMode">0</string>`) {
+		t.Fatalf("restored follow-system mode was not exported:\n%s", xml)
+	}
+}
+
+func TestIgnoreThemeModePreservesLocalModeOnOwnBackup(t *testing.T) {
+	from, _ := openTestStore(t)
+	if err := from.SetSetting("reader_prefs_v1",
+		`{"themeMode":"dark","themeId":"night","lightTheme":"green","darkUi":true,"fontSize":30}`); err != nil {
+		t.Fatal(err)
+	}
+	data, err := backup.Build(from, backup.BuildOptions{DeviceID: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := backup.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	to, _ := openTestStore(t)
+	if err := to.SetSetting("reader_prefs_v1",
+		`{"themeMode":"system","themeId":"green","lightTheme":"green","darkUi":false,"fontSize":18}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(to, parsed, backup.RestoreOptions{
+		DeviceID: "b", Ignore: backup.IgnoreOptions{ThemeMode: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ := to.Setting("reader_prefs_v1")
+	var got map[string]any
+	if err := json.Unmarshal([]byte(raw), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["themeMode"] != "system" || got["themeId"] != "green" || got["lightTheme"] != "green" || got["darkUi"] != false {
+		t.Errorf("ignored theme settings were overwritten: %s", raw)
+	}
+	if got["fontSize"] != 30.0 {
+		t.Errorf("font size was not restored: %s", raw)
+	}
+
+	outData, err := backup.Build(to, backup.BuildOptions{DeviceID: "b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outXML := string(readZipEntries(t, outData)["config.xml"])
+	if !strings.Contains(outXML, `<string name="themeMode">0</string>`) {
+		t.Errorf("local follow-system mode should remain in export:\n%s", outXML)
+	}
+	if strings.Contains(outXML, `<string name="themeMode">2</string>`) {
+		t.Errorf("ignored incoming dark theme leaked into export:\n%s", outXML)
+	}
+}

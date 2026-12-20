@@ -87,13 +87,17 @@ func main() {
 			UserDataDir: dataDir,
 			SplitDash:   fonts.NeedsDashSplit(),
 			FontFamily:  fonts.ReaderFont,
-			OnTheme: func(dark bool) {
-				if dark {
-					mygo.Theme.SetSource(mygo.ThemeDark)
-				} else {
+			SetThemeSource: func(mode string) {
+				switch mode {
+				case appui.ThemeModeLight:
 					mygo.Theme.SetSource(mygo.ThemeLight)
+				case appui.ThemeModeDark:
+					mygo.Theme.SetSource(mygo.ThemeDark)
+				default:
+					mygo.Theme.SetSource(mygo.ThemeSystem)
 				}
 			},
+			SystemDark: mygo.Theme.IsDark,
 			SecretsNote: func() string {
 				if secrets.MemoryOnly() {
 					return "系统未提供凭据服务，登录信息仅在本次运行期间保留在内存中"
@@ -131,6 +135,10 @@ func main() {
 				return p, nil
 			},
 		})
+		mygo.Theme.OnUpdated(func() {
+			app.NotifySystemThemeChanged(mygo.Theme.IsDark())
+		})
+		app.NotifySystemThemeChanged(mygo.Theme.IsDark())
 		notifier.SetHandler(app.Toast)
 		secrets.OnMemoryFallback = func() {
 			app.Toast("未检测到系统凭据服务，登录凭据仅在本次运行中临时保留", true)

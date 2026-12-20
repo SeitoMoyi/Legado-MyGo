@@ -59,8 +59,11 @@ type Config struct {
 	PickFiles   func(title string, exts []string) ([]string, error)
 	Clipboard   func(text string)
 	// SaveFile asks where to put a new file and returns "" when canceled.
-	SaveFile    func(name string, data []byte) (string, error)
-	OnTheme     func(dark bool)
+	SaveFile func(name string, data []byte) (string, error)
+	// SetThemeSource asks the platform to follow the saved theme mode.
+	SetThemeSource func(mode string)
+	// SystemDark reports whether the platform currently prefers dark mode.
+	SystemDark  func() bool
 	SplitDash   bool
 	FontFamily  func() string
 	SecretsNote func() string
@@ -91,6 +94,7 @@ type App struct {
 
 	// Preferences & fonts
 	prefs       *myui.Signal[ReaderPrefs]
+	systemDark  *myui.Signal[bool]
 	fontVersion *myui.Signal[int]
 
 	// Bookshelf
@@ -200,11 +204,20 @@ func New(cfg Config) *App {
 	if cfg.FontFamily == nil {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
 	}
+	systemDark := false
+	if cfg.SystemDark != nil {
+		systemDark = cfg.SystemDark()
+	}
+	initialPrefs := loadPrefs(cfg.Store)
+	if initialPrefs.DarkUI != initialPrefs.EffectiveDark(systemDark) {
+		initialPrefs.DarkUI = initialPrefs.EffectiveDark(systemDark)
+	}
 	a := &App{
 		cfg:                    cfg,
 		tab:                    myui.NewSignal(TabShelf),
 		screen:                 myui.NewSignal(ScreenMain),
-		prefs:                  myui.NewSignal(loadPrefs(cfg.Store)),
+		prefs:                  myui.NewSignal(initialPrefs),
+		systemDark:             myui.NewSignal(systemDark),
 		fontVersion:            myui.NewSignal(0),
 		books:                  myui.NewSignalFunc([]*model.Book(nil), nil),
 		shelfBusy:              myui.NewSignal(false),
@@ -244,6 +257,16 @@ func New(cfg Config) *App {
 		login:                  myui.NewSignal[*loginForm](nil),
 		web:                    myui.NewSignal[*webLogin](nil),
 		readRecords:            newReadRecordState(cfg.Store),
+	}
+	if a.cfg.SetThemeSource != nil {
+		a.cfg.SetThemeSource(initialPrefs.ThemeMode)
+	}
+	if initialPrefs.ThemeMode == ThemeModeSystem && a.cfg.SystemDark != nil {
+		if dark := a.cfg.SystemDark(); dark != systemDark {
+			a.systemDark.Set(dark)
+			initialPrefs.DarkUI = initialPrefs.EffectiveDark(dark)
+			a.prefs.Set(initialPrefs)
+		}
 	}
 	a.readTime = newReadTimeTracker(cfg.Store, a.readRecords.enabled.Peek(), a.readDeviceID, a.readTimeError)
 	if cfg.Engine != nil {
@@ -364,31 +387,92 @@ func (a *App) post(fn func()) {
 }
 
 func (a *App) updatePrefs(fn func(p ReaderPrefs) ReaderPrefs) {
-	next := fn(a.prefs.Peek()).clamped()
+	a.applyPrefs(fn(a.prefs.Peek()), true)
+}
+
+func (a *App) applyPrefs(next ReaderPrefs, persist bool) {
+	next = next.clamped()
+	if a.cfg.SetThemeSource != nil {
+		a.cfg.SetThemeSource(next.ThemeMode)
+	}
+	if next.ThemeMode == ThemeModeSystem && a.cfg.SystemDark != nil {
+		dark := a.cfg.SystemDark()
+		if a.systemDark.Peek() != dark {
+			a.systemDark.Set(dark)
+		}
+	}
+	next.DarkUI = next.EffectiveDark(a.systemDark.Peek())
 	a.prefs.Set(next)
-	savePrefs(a.cfg.Store, next)
+	if persist {
+		savePrefs(a.cfg.Store, next)
+	}
 	if a.download != nil {
 		a.download.SetThreads(next.ThreadCount)
 	}
 	a.applyTheme(next.DarkUI)
 }
 
-func (a *App) toggleDayNight() {
-	a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-		if p.DarkUI || p.ThemeID == "night" {
-			p.DarkUI = false
-			if p.LightTheme == "" || p.LightTheme == "night" {
-				p.LightTheme = "paper"
-			}
-			p.ThemeID = p.LightTheme
-		} else {
-			if p.ThemeID != "" && p.ThemeID != "night" {
-				p.LightTheme = p.ThemeID
-			}
-			p.DarkUI = true
-			p.ThemeID = "night"
+// NotifySystemThemeChanged tells the UI the platform day/night appearance
+// changed. It is safe to call from any goroutine.
+func (a *App) NotifySystemThemeChanged(dark bool) {
+	a.post(func() {
+		if a.systemDark.Peek() == dark {
+			return
 		}
-		return p
+		a.systemDark.Set(dark)
+		p := a.prefs.Peek()
+		if p.ThemeMode == ThemeModeSystem {
+			next := p
+			next.DarkUI = next.EffectiveDark(dark)
+			if next != p {
+				a.prefs.Set(next)
+				savePrefs(a.cfg.Store, next)
+			}
+		}
+	})
+}
+
+func applyThemeMode(p ReaderPrefs, mode string) ReaderPrefs {
+	if p.ThemeID != "" && p.ThemeID != "night" {
+		p.LightTheme = p.ThemeID
+	}
+	if p.LightTheme == "" || p.LightTheme == "night" {
+		p.LightTheme = "paper"
+	}
+	switch mode {
+	case ThemeModeDark:
+		p.ThemeMode = ThemeModeDark
+		p.ThemeID = "night"
+	case ThemeModeLight:
+		p.ThemeMode = ThemeModeLight
+		p.ThemeID = p.LightTheme
+	default:
+		p.ThemeMode = ThemeModeSystem
+		p.ThemeID = p.LightTheme
+	}
+	return p
+}
+
+func (a *App) clearRawThemeMode() {
+	if a.cfg.Store != nil {
+		_ = a.cfg.Store.SetSetting("backup_raw_themeMode", "")
+	}
+}
+
+func (a *App) setThemeMode(mode string) {
+	a.clearRawThemeMode()
+	a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+		return applyThemeMode(p, mode)
+	})
+}
+
+func (a *App) toggleDayNight() {
+	a.clearRawThemeMode()
+	a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+		if p.EffectiveDark(a.systemDark.Peek()) {
+			return applyThemeMode(p, ThemeModeLight)
+		}
+		return applyThemeMode(p, ThemeModeDark)
 	})
 }
 
@@ -399,9 +483,6 @@ func (a *App) applyTheme(dark bool) {
 		} else {
 			c.SetTheme(myui.LightTheme())
 		}
-	}
-	if a.cfg.OnTheme != nil {
-		a.cfg.OnTheme(dark)
 	}
 }
 
@@ -417,23 +498,25 @@ func (a *App) View() {
 		c.Post(fn)
 	}
 
-	// Apply saved day/night theme immediately on mount.
-	a.applyTheme(a.prefs.Peek().DarkUI)
+	// Apply the effective day/night theme immediately on mount.
+	p := a.prefs.Peek()
+	a.applyTheme(p.EffectiveDark(a.systemDark.Peek()))
 	myui.Effect(func() {
 		screen := a.screen.Get()
 		prefs := a.prefs.Get()
+		systemDark := a.systemDark.Get()
 		if screen == ScreenReader {
 			base := myui.LightTheme()
-			if prefs.DarkUI {
+			if prefs.EffectiveDark(systemDark) {
 				base = myui.DarkTheme()
 			}
-			rt := LookupReaderTheme(prefs.ThemeID)
+			rt := prefs.EffectiveReaderTheme(systemDark)
 			windowTheme := *base
 			windowTheme.Background = rt.BG
 			c.SetTheme(&windowTheme)
 			return
 		}
-		if prefs.DarkUI {
+		if prefs.EffectiveDark(systemDark) {
 			c.SetTheme(myui.DarkTheme())
 		} else {
 			c.SetTheme(myui.LightTheme())
@@ -465,7 +548,8 @@ func (a *App) View() {
 		s.Height(s.Fill),
 		s.Dynamic(func() s.Attr {
 			if a.screen.Get() == ScreenReader {
-				return s.Of(s.Background(LookupReaderTheme(a.prefs.Get().ThemeID).BG), s.TextColor(LookupReaderTheme(a.prefs.Get().ThemeID).FG))
+				rt := a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get())
+				return s.Of(s.Background(rt.BG), s.TextColor(rt.FG))
 			}
 			return s.Of(s.Background(s.Palette.Background), s.TextColor(s.Palette.Text))
 		}),
@@ -566,7 +650,7 @@ func (a *App) sidebarView() {
 			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 
 			myui.Button(func() string {
-				if a.prefs.Get().DarkUI {
+				if a.prefs.Get().EffectiveDark(a.systemDark.Get()) {
 					return "切换日间模式"
 				}
 				return "切换夜间模式"

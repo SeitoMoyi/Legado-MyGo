@@ -10,6 +10,12 @@ import (
 
 const prefsSettingKey = "reader_prefs_v1"
 
+const (
+	ThemeModeSystem = "system"
+	ThemeModeLight  = "light"
+	ThemeModeDark   = "dark"
+)
+
 // ReaderTheme defines background, text, muted and accent colors for the reader surface.
 type ReaderTheme struct {
 	ID    string
@@ -81,6 +87,7 @@ type ReaderPrefs struct {
 	ScrollMode       bool    `json:"scrollMode"`
 	ThemeID          string  `json:"themeId"`
 	LightTheme       string  `json:"lightTheme"` // remembered non-night theme when toggling night off
+	ThemeMode        string  `json:"themeMode"`
 	DarkUI           bool    `json:"darkUi"`
 	ClickActions     [9]int  `json:"clickActions"`
 	FontChoice       string  `json:"fontChoice"`
@@ -102,6 +109,7 @@ func DefaultPrefs() ReaderPrefs {
 		ScrollMode:     false,
 		ThemeID:        "paper",
 		LightTheme:     "paper",
+		ThemeMode:      ThemeModeSystem,
 		DarkUI:         false,
 		ClickActions:   defaultClickActions(),
 		FontChoice:     readerFontDefault,
@@ -167,6 +175,17 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	if p.LightTheme == "" || p.LightTheme == "night" {
 		p.LightTheme = "paper"
 	}
+	switch p.ThemeMode {
+	case ThemeModeSystem, ThemeModeLight, ThemeModeDark:
+	case "":
+		if p.DarkUI {
+			p.ThemeMode = ThemeModeDark
+		} else {
+			p.ThemeMode = ThemeModeLight
+		}
+	default:
+		p.ThemeMode = ThemeModeSystem
+	}
 	if p.FontChoice == "" {
 		p.FontChoice = readerFontDefault
 	}
@@ -175,6 +194,46 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 		p.ChineseConverter = 0
 	}
 	return p
+}
+
+// EffectiveDark reports whether the app should use its dark appearance.
+func (p ReaderPrefs) EffectiveDark(systemDark bool) bool {
+	switch p.ThemeMode {
+	case ThemeModeDark:
+		return true
+	case ThemeModeLight:
+		return false
+	default:
+		return systemDark
+	}
+}
+
+func (p ReaderPrefs) lightReaderTheme() ReaderTheme {
+	if p.LightTheme != "" && p.LightTheme != "night" {
+		return LookupReaderTheme(p.LightTheme)
+	}
+	return LookupReaderTheme("paper")
+}
+
+// EffectiveReaderTheme returns the reading palette for the current mode.
+func (p ReaderPrefs) EffectiveReaderTheme(systemDark bool) ReaderTheme {
+	switch p.ThemeMode {
+	case ThemeModeDark:
+		if rt := LookupReaderTheme(p.ThemeID); rt.Dark {
+			return rt
+		}
+		return LookupReaderTheme("night")
+	case ThemeModeLight:
+		if p.ThemeID != "" && p.ThemeID != "night" {
+			return LookupReaderTheme(p.ThemeID)
+		}
+		return p.lightReaderTheme()
+	default:
+		if systemDark {
+			return LookupReaderTheme("night")
+		}
+		return p.lightReaderTheme()
+	}
 }
 
 // UnmarshalJSON keeps fields written by newer versions while filling missing
@@ -188,6 +247,13 @@ func (p *ReaderPrefs) UnmarshalJSON(data []byte) error {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
+	}
+	if _, ok := raw["themeMode"]; !ok {
+		if next.DarkUI {
+			next.ThemeMode = ThemeModeDark
+		} else {
+			next.ThemeMode = ThemeModeLight
+		}
 	}
 	knownJSON, err := json.Marshal(plain(next))
 	if err != nil {

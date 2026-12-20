@@ -670,12 +670,7 @@ func (st *backupState) confirmRestore() {
 
 func (st *backupState) reloadAfterRestore() {
 	a := st.app
-	nextPrefs := loadPrefs(a.cfg.Store)
-	a.prefs.Set(nextPrefs)
-	if a.download != nil {
-		a.download.SetThreads(nextPrefs.ThreadCount)
-	}
-	a.applyTheme(nextPrefs.DarkUI)
+	a.applyPrefs(loadPrefs(a.cfg.Store), false)
 	a.reloadShelf()
 	sort := loadSourceSort(a.cfg.Store)
 	a.sourceManage.sortBy.Set(sort.By)

@@ -38,6 +38,7 @@ const (
 
 	settingRawThreadCount    = "backup_raw_threadCount"
 	settingRawPreDownloadNum = "backup_raw_preDownloadNum"
+	settingRawThemeMode      = "backup_raw_themeMode"
 	settingReaderPrefs       = "reader_prefs_v1"
 )
 
@@ -578,7 +579,7 @@ var mappedSettings = []string{
 	"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup",
 	"web_dav_url", "web_dav_account", "webDavDir",
 	SettingSourceSort, SettingReadRecordSort,
-	settingReaderPrefs, settingRawThreadCount, settingRawPreDownloadNum,
+	settingReaderPrefs, settingRawThreadCount, settingRawPreDownloadNum, settingRawThemeMode,
 }
 
 func clearForExact(tx *store.BackupTx, b *Backup) error {
@@ -691,6 +692,9 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		_ = json.Unmarshal([]byte(existing), &prefsRaw)
 	}
 	prefsChanged := false
+	mygoHasPrefs := false
+	mygoHasThemeMode := false
+	mygoDarkUI := false
 
 	if !opts.Ignore.ReadingConfig {
 		if rawMygo, ok := incoming.getString("mygo_reader_prefs"); ok && rawMygo != "" {
@@ -699,7 +703,17 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 				// This JSON also carries settings that have ignore options of their own.
 				if opts.Ignore.ThemeMode {
 					delete(mp, "darkUi")
+					delete(mp, "themeMode")
 					delete(mp, "themeId") // the reader theme goes with day or night
+					delete(mp, "lightTheme")
+				} else {
+					if _, ok := mp["themeMode"]; ok {
+						mygoHasThemeMode = true
+					}
+					if dark, ok := mp["darkUi"].(bool); ok {
+						mygoDarkUI = dark
+					}
+					mygoHasPrefs = true
 				}
 				if opts.Ignore.ThreadCount {
 					delete(mp, "threadCount")
@@ -747,11 +761,15 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 	}
 	if !opts.Ignore.ThemeMode {
 		if tm, ok := incoming.getString("themeMode"); ok {
-			if tm == "2" {
-				prefsRaw["darkUi"] = true
-				prefsChanged = true
-			} else if tm == "1" {
-				prefsRaw["darkUi"] = false
+			localMode, rawKeep := androidThemeModeToLocal(tm)
+			_ = tx.SetSetting(settingRawThemeMode, rawKeep)
+			// Older MyGo backups lack themeMode in mygo_reader_prefs; when its
+			// darkUi agrees with config.xml, leave the raw JSON unchanged.
+			legacyMatch := mygoHasPrefs && !mygoHasThemeMode &&
+				((localMode == "light" && !mygoDarkUI) || (localMode == "dark" && mygoDarkUI))
+			if !legacyMatch {
+				prefsRaw["themeMode"] = localMode
+				prefsRaw["darkUi"] = localMode == "dark"
 				prefsChanged = true
 			}
 		}
@@ -1025,6 +1043,32 @@ func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func androidThemeModeToLocal(tm string) (mode, rawKeep string) {
+	switch strings.TrimSpace(tm) {
+	case "0":
+		return "system", ""
+	case "1":
+		return "light", ""
+	case "2":
+		return "dark", ""
+	case "3":
+		return "light", "3"
+	default:
+		return "system", ""
+	}
+}
+
+func localThemeModeToAndroid(mode string) string {
+	switch mode {
+	case "light":
+		return "1"
+	case "dark":
+		return "2"
+	default:
+		return "0"
+	}
+}
+
 func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 	// Boolean mapped settings (only write if present in settings).
 	for _, k := range []string{"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup"} {
@@ -1051,12 +1095,31 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 	if rawPrefs, ok := settings[settingReaderPrefs]; ok && rawPrefs != "" {
 		var prefs map[string]any
 		if err := json.Unmarshal([]byte(rawPrefs), &prefs); err == nil {
-			if dark, ok := prefs["darkUi"].(bool); ok {
-				if dark {
-					cm.setString("themeMode", "2")
+			mode := ""
+			if rawMode, ok := prefs["themeMode"]; ok {
+				if m, ok := rawMode.(string); ok {
+					switch m {
+					case "system", "light", "dark":
+						mode = m
+					default:
+						mode = "system"
+					}
 				} else {
-					cm.setString("themeMode", "1")
+					mode = "system"
 				}
+			} else if dark, ok := prefs["darkUi"].(bool); ok {
+				if dark {
+					mode = "dark"
+				} else {
+					mode = "light"
+				}
+			}
+			if mode != "" {
+				outMode := localThemeModeToAndroid(mode)
+				if mode == "light" && strings.TrimSpace(settings[settingRawThemeMode]) == "3" {
+					outMode = "3"
+				}
+				cm.setString("themeMode", outMode)
 			}
 			if v, ok := prefs["chineseConverterType"].(float64); ok {
 				cm.setInt("chineseConverterType", int(v))

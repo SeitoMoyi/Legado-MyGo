@@ -112,19 +112,48 @@ func (a *App) settingsView() {
 				s.Gap(12),
 			).Children(func() {
 				myui.Text("阅读与外观").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween)).Children(func() {
-					myui.Text("应用日夜主题").Style(s.FontSize(14))
-					myui.Button(func() string {
-						if a.prefs.Get().DarkUI {
-							return "当前：夜间（点此切日间）"
-						}
-						return "当前：日间（点此切夜间）"
-					}).Label("设置页切换日夜").OnClick(func() {
-						a.toggleDayNight()
-					})
+				myui.Text("应用外观 · 日夜模式").Style(s.FontSize(14), s.FontWeight(s.Semibold))
+				myui.Row().Style(s.Width(s.Fill), s.MaxWidth(420), s.Wrap(true), s.Gap(8)).Children(func() {
+					for _, item := range []struct {
+						mode  string
+						label string
+					}{
+						{ThemeModeSystem, "跟随系统"},
+						{ThemeModeLight, "日间"},
+						{ThemeModeDark, "夜间"},
+					} {
+						mode, label := item.mode, item.label
+						myui.Button(label).Label("主题模式:"+label).OnClick(func() {
+							a.setThemeMode(mode)
+						}).Style(
+							s.Grow(1),
+							s.MinWidth(84),
+							s.Dynamic(func() s.Attr {
+								if a.prefs.Get().ThemeMode == mode {
+									return selectedButtonStyle()
+								}
+								return s.Of()
+							}),
+						)
+					}
 				})
+				myui.Text(func() string {
+					prefs := a.prefs.Get()
+					systemDark := a.systemDark.Get()
+					switch prefs.ThemeMode {
+					case ThemeModeLight:
+						return "当前：固定日间"
+					case ThemeModeDark:
+						return "当前：固定夜间"
+					default:
+						if prefs.EffectiveDark(systemDark) {
+							return "当前：跟随系统（夜间），设备切换外观时自动调整"
+						}
+						return "当前：跟随系统（日间），设备切换外观时自动调整"
+					}
+				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				myui.Divider()
-				a.readerTypographyControls()
+				a.readerTypographyControls(false)
 				myui.Divider()
 				a.cache.settingsControls()
 			})

@@ -687,7 +687,7 @@ func (a *App) readerView() {
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 		s.Dynamic(func() s.Attr {
-			rt := LookupReaderTheme(a.prefs.Get().ThemeID)
+			rt := a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get())
 			return s.Of(s.Background(rt.BG), s.TextColor(rt.FG))
 		}),
 	).Children(func() {
@@ -793,6 +793,7 @@ func (a *App) readerPagedSurface() {
 		rs.layoutVer.Get()
 		rs.pageIdx.Get()
 		a.prefs.Get()
+		a.systemDark.Get()
 		a.fontVersion.Get()
 		canvas.Repaint()
 	})
@@ -852,7 +853,7 @@ func (a *App) readerPagedSurface() {
 		return true
 	}).Draw(func(p *myui.Painter, r myui.Rect) {
 		prefs := a.prefs.Peek()
-		rt := LookupReaderTheme(prefs.ThemeID)
+		rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
 		p.Fill(r, rt.BG, 0)
 
 		lay := rs.currentLayout()
@@ -904,6 +905,7 @@ func (a *App) readerScrollSurface() {
 	myui.Effect(func() {
 		rs.layoutVer.Get()
 		a.prefs.Get()
+		a.systemDark.Get()
 		a.fontVersion.Get()
 		rs.scrollState.Y()
 		scrollCanvas.Repaint()
@@ -969,7 +971,7 @@ func (a *App) readerScrollSurface() {
 			// Chapter header bar in scroll mode
 			myui.Row().Style(s.Width(s.Fill), s.Height(scrollHeaderHeight), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				myui.Text(rs.chapterTitle).Style(s.FontSize(12), s.Dynamic(func() s.Attr {
-					return s.TextColor(LookupReaderTheme(a.prefs.Get().ThemeID).Muted)
+					return s.TextColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).Muted)
 				}))
 				// The buttons in the text take no focus: it would scroll to
 				// them, losing the reader's place, and then take Space.
@@ -992,7 +994,7 @@ func (a *App) readerScrollSurface() {
 				}),
 			).Draw(func(p *myui.Painter, r myui.Rect) {
 				prefs := a.prefs.Peek()
-				rt := LookupReaderTheme(prefs.ThemeID)
+				rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
 				lay := rs.currentLayout()
 				if lay == nil {
 					return
@@ -1084,7 +1086,7 @@ func (a *App) readerOverlaysView() {
 			})
 		}
 		myui.Button(func() string {
-			if LookupReaderTheme(a.prefs.Get().ThemeID).Dark {
+			if a.prefs.Get().EffectiveDark(a.systemDark.Get()) {
 				return "日间"
 			}
 			return "夜间"
@@ -1116,7 +1118,7 @@ func (a *App) readerOverlaysView() {
 				}
 				return s.MaxHeight(h)
 			})).Children(func() {
-				a.readerTypographyControls()
+				a.readerTypographyControls(true)
 				myui.Divider()
 				a.readerContentControls()
 				myui.Divider()
@@ -1212,7 +1214,7 @@ func (a *App) readerOverlaysView() {
 }
 
 // readerTypographyControls is shared between the reader settings sheet and the global Settings tab.
-func (a *App) readerTypographyControls() {
+func (a *App) readerTypographyControls(showSystemToggle bool) {
 	myui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 		// Font size
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
@@ -1289,10 +1291,13 @@ func (a *App) readerTypographyControls() {
 			for _, th := range ReaderThemes {
 				theme := th
 				myui.Button(theme.Label).Label("配色:"+theme.Label).OnClick(func() {
+					a.clearRawThemeMode()
 					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 						p.ThemeID = theme.ID
-						p.DarkUI = theme.Dark
-						if !theme.Dark {
+						if theme.Dark {
+							p.ThemeMode = ThemeModeDark
+						} else {
+							p.ThemeMode = ThemeModeLight
 							p.LightTheme = theme.ID
 						}
 						return p
@@ -1304,12 +1309,22 @@ func (a *App) readerTypographyControls() {
 					s.Pressed(s.Background(theme.BG)),
 					s.BorderWidth(2),
 					s.Dynamic(func() s.Attr {
-						if a.prefs.Get().ThemeID == theme.ID {
+						if a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).ID == theme.ID {
 							return s.BorderColor(s.Palette.Accent)
 						}
 						return s.BorderColor(s.Palette.Border)
 					}),
 				)
+			}
+			if showSystemToggle {
+				myui.Button("跟随系统").Label("配色:跟随系统").OnClick(func() {
+					a.setThemeMode(ThemeModeSystem)
+				}).Style(s.Dynamic(func() s.Attr {
+					if a.prefs.Get().ThemeMode == ThemeModeSystem {
+						return selectedButtonStyle()
+					}
+					return s.Of()
+				}))
 			}
 		})
 
