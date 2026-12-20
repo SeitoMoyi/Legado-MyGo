@@ -75,11 +75,17 @@ func setShelfSortUI(t *testing.T, tt *myui.Tester, label string) {
 	tt.Frame()
 }
 
-func openBookAction(t *testing.T, tt *myui.Tester, name, action string) {
+func longPressBook(t *testing.T, tt *myui.Tester, name string) {
 	t.Helper()
-	click(t, tt, "书籍操作:"+name)
-	click(t, tt, action)
-	tt.Frame()
+	r, ok := tt.Find("打开书籍:" + name)
+	if !ok {
+		t.Fatalf("book %q not shown; texts=%q", name, tt.Texts())
+	}
+	p := r.Center()
+	tt.FingerDown(p)
+	tt.Advance(600 * time.Millisecond)
+	tt.FingerUp(p)
+	settle(tt)
 }
 
 func TestShelfListAndGridLayoutsResponsive(t *testing.T) {
@@ -347,7 +353,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	tt.Frame()
 
 	// Assign 书一 from Detail using the checklist dialog.
-	openBookAction(t, tt, "书一", "书籍详情")
+	longPressBook(t, tt, "书一")
 	waitUntil(t, tt, 3*time.Second, "detail shown", func() bool { return tt.HasText("未分组") })
 	click(t, tt, "详情更多选项")
 	click(t, tt, "设置分组")
@@ -456,7 +462,7 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 	tt.Frame()
 
 	// Quick-create a group from inside the assignment dialog; it stays checked.
-	openBookAction(t, tt, "书二", "书籍详情")
+	longPressBook(t, tt, "书二")
 	waitUntil(t, tt, 3*time.Second, "detail book2", func() bool { return tt.HasText("书二") })
 	click(t, tt, "详情更多选项")
 	click(t, tt, "设置分组")

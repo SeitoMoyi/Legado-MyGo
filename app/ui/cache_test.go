@@ -402,14 +402,21 @@ func TestReaderCacheRangeAndTOCUpdatesLive(t *testing.T) {
 	}
 	f.app.reloadShelf()
 	f.tt.Frame()
-	click(t, f.tt, "书籍操作:缓存测试书")
-	waitUntil(t, f.tt, 3*time.Second, "shelf book menu", func() bool { return f.tt.HasText("离线缓存") })
+	longPressBook(t, f.tt, "缓存测试书")
+	waitUntil(t, f.tt, 3*time.Second, "detail shown", func() bool {
+		return f.app.screen.Peek() == ScreenDetail && !f.app.detailBusy.Peek()
+	})
+	click(t, f.tt, "详情更多选项")
+	waitUntil(t, f.tt, 3*time.Second, "detail overflow menu", func() bool { return f.tt.HasText("离线缓存") })
 	click(t, f.tt, "离线缓存")
 	waitUntil(t, f.tt, 3*time.Second, "choices", func() bool { return f.tt.HasText("后面 50 章") && f.tt.HasText("指定范围") })
 	click(t, f.tt, "指定范围")
 	replaceField(t, f.tt, "输入起始章", "2")
 	replaceField(t, f.tt, "输入结束章", "3")
 	click(t, f.tt, "开始缓存")
+	waitUntil(t, f.tt, 2*time.Second, "cache choice closed", func() bool { return !f.tt.HasText("选择缓存范围") })
+	click(t, f.tt, "返回")
+	waitUntil(t, f.tt, 2*time.Second, "back to shelf", func() bool { return f.app.screen.Peek() == ScreenMain })
 	// Open the reader and TOC before the delayed requests finish, then watch badges appear.
 	click(t, f.tt, "打开书籍:缓存测试书")
 	waitUntil(t, f.tt, 5*time.Second, "reader chapter", func() bool {
@@ -424,12 +431,18 @@ func TestReaderCacheRangeAndTOCUpdatesLive(t *testing.T) {
 	waitUntil(t, f.tt, 6*time.Second, "live cached badges", func() bool {
 		return countVisibleText(f.tt, "已缓存") >= before+2
 	})
+	// Detail refreshes the TOC, so its stored relative chapter URLs replace the
+	// fixture's initial absolute ones.
+	stored, err := f.db.Chapters(f.book.URL)
+	if err != nil || len(stored) != 4 {
+		t.Fatalf("stored chapters = %d, %v", len(stored), err)
+	}
 	for _, i := range []int{1, 2} {
-		if _, ok, err := f.db.Content(f.chapters[i]); err != nil || !ok {
+		if _, ok, err := f.db.Content(stored[i]); err != nil || !ok {
 			t.Fatalf("chapter %d not cached: %v, %v", i+1, ok, err)
 		}
 	}
-	if _, ok, _ := f.db.Content(f.chapters[3]); ok {
+	if _, ok, _ := f.db.Content(stored[3]); ok {
 		t.Fatal("range download cached a chapter outside the range")
 	}
 	assertCleanTester(t, f.tt)
@@ -438,7 +451,7 @@ func TestReaderCacheRangeAndTOCUpdatesLive(t *testing.T) {
 func TestDetailCacheAfter50(t *testing.T) {
 	f := newCacheFixture(t, 4, nil)
 	f.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThreadCount = 2; return p })
-	openBookAction(t, f.tt, "缓存测试书", "书籍详情")
+	longPressBook(t, f.tt, "缓存测试书")
 	waitUntil(t, f.tt, 6*time.Second, "detail", func() bool {
 		return f.app.screen.Peek() == ScreenDetail && !f.app.detailBusy.Peek() && f.tt.HasText("共 4 章")
 	})

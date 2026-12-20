@@ -91,13 +91,6 @@ func (a *App) openSourceSwitch() {
 	a.openSourceSwitchFor(a.detailBook.Peek(), a.detailInShelf.Peek(), sourceSwitchBook, false, 0, "", 0)
 }
 
-func (a *App) openShelfBookSourceSwitch(b *model.Book) {
-	if b == nil || local.IsLocal(b) {
-		return
-	}
-	a.openSourceSwitchFor(cloneBook(b), true, sourceSwitchBook, false, 0, "", 0)
-}
-
 func (a *App) openReaderBookSourceSwitch() {
 	rs := a.reader
 	book := rs.book.Peek()

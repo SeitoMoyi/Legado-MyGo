@@ -480,14 +480,23 @@ func TestShelfOverflowHoldsWholeBookActions(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if err := db.ReplaceChapters(online.URL, []*model.Chapter{{
+		BookURL: online.URL, URL: "https://example.test/ch/1", Title: "第一章", Index: 0,
+	}}); err != nil {
+		t.Fatal(err)
+	}
 	app.reloadShelf()
 	tt := myui.NewTester(app.View, 360, 760)
 	t.Cleanup(tt.Close)
 	waitUntil(t, tt, 2*time.Second, "shelf books", func() bool {
 		return tt.HasText("在线书") && tt.HasText("本地书")
 	})
-	click(t, tt, "书籍操作:在线书")
-	waitUntil(t, tt, 2*time.Second, "shelf overflow menu", func() bool {
+	longPressBook(t, tt, "在线书")
+	waitUntil(t, tt, 2*time.Second, "detail shown", func() bool {
+		return app.screen.Peek() == ScreenDetail && app.detailBook.Peek() != nil && app.detailBook.Peek().Name == "在线书"
+	})
+	click(t, tt, "详情更多选项")
+	waitUntil(t, tt, 2*time.Second, "detail overflow menu", func() bool {
 		return tt.HasText("整书换源") && tt.HasText("离线缓存")
 	})
 	click(t, tt, "离线缓存")
@@ -496,8 +505,8 @@ func TestShelfOverflowHoldsWholeBookActions(t *testing.T) {
 	})
 	click(t, tt, "取消")
 	waitUntil(t, tt, 2*time.Second, "cache dialog closed", func() bool { return !tt.HasText("选择缓存范围") })
-	click(t, tt, "书籍操作:在线书")
-	waitUntil(t, tt, 2*time.Second, "shelf overflow reopened", func() bool { return tt.HasText("整书换源") })
+	click(t, tt, "详情更多选项")
+	waitUntil(t, tt, 2*time.Second, "detail overflow reopened", func() bool { return tt.HasText("整书换源") })
 	click(t, tt, "整书换源")
 	waitUntil(t, tt, 3*time.Second, "whole-book source switch opens", func() bool {
 		return app.sourceSwitchOpen.Peek() && tt.HasText("整书换源")

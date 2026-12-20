@@ -257,10 +257,6 @@ func (a *App) confirmDeleteCustomBookGroup() {
 	}
 }
 
-func (a *App) askRemoveFromShelf(b *model.Book) {
-	a.askRemoveBook(b, false)
-}
-
 func (a *App) askDetailRemoveFromShelf(b *model.Book) {
 	a.askRemoveBook(b, true)
 }

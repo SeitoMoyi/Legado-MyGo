@@ -113,12 +113,14 @@ type App struct {
 	fontVersion *myui.Signal[int]
 
 	// Bookshelf
-	books       *myui.Signal[[]*model.Book]
-	bookGroups  *myui.Signal[[]*model.BookGroup]
-	shelf       *shelfUIState
-	shelfBusy   *myui.Signal[bool]
-	shelfStatus *myui.Signal[string]
-	shelfReveal *myui.Signal[string]
+	books            *myui.Signal[[]*model.Book]
+	bookGroups       *myui.Signal[[]*model.BookGroup]
+	shelf            *shelfUIState
+	shelfBusy        *myui.Signal[bool]
+	shelfRefreshBusy *myui.Signal[bool]
+	shelfRefreshing  *myui.Signal[map[string]bool]
+	shelfStatus      *myui.Signal[string]
+	shelfReveal      *myui.Signal[string]
 
 	// Sources
 	sources       *myui.Signal[[]*model.BookSource]
@@ -256,6 +258,8 @@ func New(cfg Config) *App {
 		books:              myui.NewSignalFunc([]*model.Book(nil), nil),
 		bookGroups:         myui.NewSignalFunc([]*model.BookGroup(nil), nil),
 		shelfBusy:          myui.NewSignal(false),
+		shelfRefreshBusy:   myui.NewSignal(false),
+		shelfRefreshing:    myui.NewSignalFunc(map[string]bool{}, nil),
 		shelfStatus:        myui.NewSignal(""),
 		shelfReveal:        myui.NewSignal(""),
 		sources:            myui.NewSignalFunc([]*model.BookSource(nil), nil),

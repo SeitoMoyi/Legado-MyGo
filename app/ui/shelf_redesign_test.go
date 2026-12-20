@@ -237,14 +237,24 @@ func TestShelfBookOverflowMenuAndDestructiveConfirmations(t *testing.T) {
 			t.Fatalf("book row still shows removed inline action %q", old)
 		}
 	}
+	for _, b := range []*model.Book{online, failed, localBook} {
+		if _, ok := tt.Find("书籍操作:" + b.Name); ok {
+			t.Fatalf("book row still shows per-book overflow button for %q", b.Name)
+		}
+	}
 	if !tt.HasText("更新失败") || !tt.HasText("本地") {
 		t.Fatalf("row badges missing update error or local tag: %q", tt.Texts())
 	}
 
-	click(t, tt, "书籍操作:在线书")
-	for _, item := range []string{"书籍详情", "设置分组", "整书换源", "离线缓存", "移出书架"} {
+	// Long-press opens detail; its overflow holds the shelf book actions.
+	longPressBook(t, tt, "在线书")
+	waitUntil(t, tt, 3*time.Second, "detail open", func() bool {
+		return app.screen.Peek() == ScreenDetail && app.detailBook.Peek() != nil && app.detailBook.Peek().Name == "在线书"
+	})
+	click(t, tt, "详情更多选项")
+	for _, item := range []string{"整书换源", "离线缓存", "设置分组", "移出书架"} {
 		if _, ok := tt.Find(item); !ok {
-			t.Fatalf("online book menu missing %q: %q", item, tt.Texts())
+			t.Fatalf("detail overflow missing %q for online shelf book: %q", item, tt.Texts())
 		}
 	}
 	click(t, tt, "整书换源")
@@ -252,33 +262,43 @@ func TestShelfBookOverflowMenuAndDestructiveConfirmations(t *testing.T) {
 		return tt.HasText("整书换源 · 在线书")
 	})
 	click(t, tt, "关闭")
-	tt.Frame()
-
-	click(t, tt, "书籍操作:在线书")
+	waitUntil(t, tt, 2*time.Second, "source switch closed", func() bool { return !app.sourceSwitchOpen.Peek() })
+	click(t, tt, "详情更多选项")
 	click(t, tt, "离线缓存")
 	waitUntil(t, tt, 2*time.Second, "shelf offline cache choices", func() bool {
 		return tt.HasText("离线缓存 · 在线书") && tt.HasText("共 10 章，当前进度按第 2 章计算")
 	})
 	click(t, tt, "取消")
-	tt.Frame()
+	waitUntil(t, tt, 2*time.Second, "cache choice closed", func() bool { return !tt.HasText("选择缓存范围") })
+	click(t, tt, "返回")
+	waitUntil(t, tt, 2*time.Second, "back to shelf", func() bool { return app.screen.Peek() == ScreenMain })
 
-	click(t, tt, "书籍操作:本地书")
+	longPressBook(t, tt, "本地书")
+	waitUntil(t, tt, 3*time.Second, "local detail open", func() bool {
+		return app.screen.Peek() == ScreenDetail && app.detailBook.Peek() != nil && app.detailBook.Peek().Name == "本地书"
+	})
+	click(t, tt, "详情更多选项")
 	if _, ok := tt.Find("整书换源"); ok {
 		t.Fatalf("local book should not offer source switch: %q", tt.Texts())
 	}
 	if _, ok := tt.Find("离线缓存"); ok {
 		t.Fatalf("local book should not offer offline cache download: %q", tt.Texts())
 	}
-	for _, item := range []string{"书籍详情", "设置分组", "移出书架"} {
+	for _, item := range []string{"设置分组", "移出书架"} {
 		if _, ok := tt.Find(item); !ok {
-			t.Fatalf("local book menu missing %q: %q", item, tt.Texts())
+			t.Fatalf("local detail overflow missing %q: %q", item, tt.Texts())
 		}
 	}
 	tt.Key(0, myui.KeyEscape)
 	tt.Frame()
+	click(t, tt, "返回")
+	waitUntil(t, tt, 2*time.Second, "back to shelf after local", func() bool { return app.screen.Peek() == ScreenMain })
 
 	// Removing from shelf needs confirmation; cancel leaves the book untouched.
-	click(t, tt, "书籍操作:在线书")
+	longPressBook(t, tt, "在线书")
+	waitUntil(t, tt, 3*time.Second, "detail open for remove", func() bool {
+		return app.screen.Peek() == ScreenDetail && app.detailBook.Peek() != nil && app.detailBook.Peek().Name == "在线书"
+	})
 	click(t, tt, "移出书架")
 	tt.Frame()
 	if !tt.HasText("确定要将《在线书》移出书架吗？") {
@@ -292,17 +312,25 @@ func TestShelfBookOverflowMenuAndDestructiveConfirmations(t *testing.T) {
 	if b, _ := db.Book(online.URL); b == nil {
 		t.Fatal("cancelled remove deleted book")
 	}
+	click(t, tt, "返回")
+	waitUntil(t, tt, 2*time.Second, "back to shelf after cancel", func() bool { return app.screen.Peek() == ScreenMain })
 	if _, ok := tt.Find("打开书籍:在线书"); !ok {
 		t.Fatalf("cancelled remove hid book row: %q", tt.Texts())
 	}
-	click(t, tt, "书籍操作:在线书")
+	longPressBook(t, tt, "在线书")
+	waitUntil(t, tt, 3*time.Second, "detail open for remove confirm", func() bool {
+		return app.screen.Peek() == ScreenDetail && app.detailBook.Peek() != nil && app.detailBook.Peek().Name == "在线书"
+	})
 	click(t, tt, "移出书架")
+	tt.Frame()
 	click(t, tt, "确认移出")
 	waitUntil(t, tt, 2*time.Second, "book removed after confirm", func() bool {
 		b, _ := db.Book(online.URL)
 		return b == nil
 	})
 	tt.Frame()
+	click(t, tt, "返回")
+	waitUntil(t, tt, 2*time.Second, "back to shelf after remove", func() bool { return app.screen.Peek() == ScreenMain })
 	if _, ok := tt.Find("打开书籍:在线书"); ok {
 		t.Fatal("removed book row still shown")
 	}
@@ -311,8 +339,10 @@ func TestShelfBookOverflowMenuAndDestructiveConfirmations(t *testing.T) {
 	detailBook := shelfBookForTest("详情书", "http://menu.test/detail", "http://menu.test", model.BookText)
 	saveShelfBook(t, app, db, detailBook)
 	tt.Frame()
-	openBookAction(t, tt, "详情书", "书籍详情")
-	waitUntil(t, tt, 2*time.Second, "detail open", func() bool { return app.screen.Peek() == ScreenDetail })
+	longPressBook(t, tt, "详情书")
+	waitUntil(t, tt, 2*time.Second, "detail open", func() bool {
+		return app.screen.Peek() == ScreenDetail && app.detailBook.Peek() != nil && app.detailBook.Peek().Name == "详情书"
+	})
 	click(t, tt, "移出书架")
 	tt.Frame()
 	if !tt.HasText("确定要将《详情书》移出书架吗？") {
@@ -459,9 +489,8 @@ func TestShelfGridCoverMetricsAndReveal(t *testing.T) {
 		if open.X < 0 || open.X+open.W > 360.5 {
 			t.Errorf("grid card %q outside window: %+v", name, open)
 		}
-		menu, ok := tt.Find("书籍操作:" + name)
-		if !ok || menu.X < 0 || menu.X+menu.W > 360.5 {
-			t.Errorf("grid menu %q missing or outside window: %+v ok=%v", name, menu, ok)
+		if menu, ok := tt.Find("书籍操作:" + name); ok {
+			t.Errorf("grid card %q still shows per-book menu: %+v", name, menu)
 		}
 	}
 	assertCleanTester(t, tt)

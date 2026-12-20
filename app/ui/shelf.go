@@ -212,18 +212,44 @@ func (a *App) pickLocalBookFiles() {
 }
 
 func (a *App) refreshShelfTOC() {
+	a.startShelfRefresh()
+}
+
+func (a *App) pullRefreshShelf() {
+	if !a.startShelfRefresh() {
+		a.shelfRefreshBusy.Set(false)
+	}
+}
+
+func (a *App) setShelfBookRefreshing(url string, on bool) {
+	a.post(func() {
+		cur := a.shelfRefreshing.Peek()
+		next := make(map[string]bool, len(cur)+1)
+		for u, v := range cur {
+			next[u] = v
+		}
+		if on {
+			next[url] = true
+		} else {
+			delete(next, url)
+		}
+		a.shelfRefreshing.Set(next)
+	})
+}
+
+func (a *App) startShelfRefresh() bool {
 	if a.covers != nil {
 		a.covers.retryAll()
 	}
 	if a.shelfBusy.Peek() || a.cfg.Store == nil || a.cfg.Engine == nil {
-		return
+		return false
 	}
 	active := a.activeBookGroup()
 	if !active.EnableRefresh {
 		msg := fmt.Sprintf("当前分组「%s」已关闭目录刷新", active.GroupName)
 		a.shelfStatus.Set(msg)
 		a.Toast(msg, false)
-		return
+		return false
 	}
 	groups := a.bookGroups.Peek()
 	mask := customGroupMask(groups)
@@ -240,9 +266,11 @@ func (a *App) refreshShelfTOC() {
 			msg = fmt.Sprintf("分组「%s」中没有可更新的在线书籍", active.GroupName)
 		}
 		a.Toast(msg, false)
-		return
+		return false
 	}
 	a.shelfBusy.Set(true)
+	a.shelfRefreshBusy.Set(true)
+	a.shelfRefreshing.Set(map[string]bool{})
 	a.shelfStatus.Set(fmt.Sprintf("正在更新 %d 本书目录...", len(online)))
 	go func() {
 		updated, failed := 0, 0
@@ -250,10 +278,12 @@ func (a *App) refreshShelfTOC() {
 		ctx = host.WithSilent(ctx)
 		defer cancel()
 		for _, b := range online {
+			a.setShelfBookRefreshing(b.URL, true)
 			src, err := a.cfg.Store.Source(b.Origin)
 			if err != nil || src == nil {
 				b.Type |= model.BookUpdateError
 				_ = a.cfg.Store.SaveBook(b)
+				a.setShelfBookRefreshing(b.URL, false)
 				failed++
 				continue
 			}
@@ -261,6 +291,7 @@ func (a *App) refreshShelfTOC() {
 			if err != nil || len(chs) == 0 {
 				b.Type |= model.BookUpdateError
 				_ = a.cfg.Store.SaveBook(b)
+				a.setShelfBookRefreshing(b.URL, false)
 				failed++
 				continue
 			}
@@ -274,11 +305,14 @@ func (a *App) refreshShelfTOC() {
 			b.LastCheckTime = time.Now().UnixMilli()
 			_ = a.cfg.Store.SaveBook(b)
 			_ = a.cfg.Store.ReplaceChapters(b.URL, chs)
+			a.setShelfBookRefreshing(b.URL, false)
 			updated++
 		}
 		list, _ := a.cfg.Store.Books()
 		a.post(func() {
 			a.shelfBusy.Set(false)
+			a.shelfRefreshBusy.Set(false)
+			a.shelfRefreshing.Set(map[string]bool{})
 			a.books.Set(list)
 			msg := fmt.Sprintf("目录更新完成：成功 %d 本", updated)
 			if failed > 0 {
@@ -288,6 +322,7 @@ func (a *App) refreshShelfTOC() {
 			a.Toast(msg, failed > 0)
 		})
 	}()
+	return true
 }
 
 func (a *App) removeFromShelf(b *model.Book) {
@@ -571,6 +606,7 @@ func (a *App) shelfView() {
 						a.shelfGridRow(r, sortMode)
 					})
 					gridList.TrackScroll(a.shelfScroll)
+					gridList.PullToRefresh(a.shelfRefreshBusy, a.pullRefreshShelf)
 					gridList.Style(s.Grow(1), s.Width(s.Fill), s.Padding(10, shelfGridPadX))
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
 						if url == "" {
@@ -589,6 +625,7 @@ func (a *App) shelfView() {
 						a.shelfBookRow(b, sortMode)
 					})
 					list.TrackScroll(a.shelfScroll)
+					list.PullToRefresh(a.shelfRefreshBusy, a.pullRefreshShelf)
 					list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(2, 6, 12, 6))
 					// Show a book just imported: the list keeps its place as it grows.
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
@@ -645,31 +682,6 @@ func shelfGridBadge(b *model.Book) (string, kit.Tone, bool) {
 	return "", kit.Neutral, false
 }
 
-func (a *App) shelfBookMenu(m *myui.Menu, b *model.Book) {
-	if m == nil || b == nil {
-		return
-	}
-	m.Item("书籍详情").OnClick(func() {
-		a.openDetail(b, true)
-	})
-	m.Item("设置分组").OnClick(func() {
-		a.openBookGroupAssignFor(b)
-	})
-	if !local.IsLocal(b) {
-		m.Separator()
-		m.Item("整书换源").OnClick(func() {
-			a.openShelfBookSourceSwitch(b)
-		})
-		m.Item("离线缓存").OnClick(func() {
-			a.cache.openBookDownload(b)
-		})
-	}
-	m.Separator()
-	m.Item("移出书架").Danger().OnClick(func() {
-		a.askRemoveFromShelf(b)
-	})
-}
-
 func (a *App) shelfManualSortControls(b *model.Book, size float32, compact bool) {
 	if b == nil {
 		return
@@ -709,6 +721,8 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			myui.Row().Label("打开书籍:"+b.Name).OnClick(func() {
 				a.openReaderFromShelf(b)
+			}).OnLongPress(func() {
+				a.openDetail(b, true)
 			}).Style(
 				s.Grow(1),
 				s.MinWidth(0),
@@ -737,10 +751,19 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 				})
 				a.bookCoverView(b, shelfCoverWidth, shelfCoverHeight, coverListMaxSide)
 			})
-			menuBtn := kit.IconMenuButton(kit.MoreHorizontal(), "书籍操作:"+b.Name, kit.Ghost, func(m *myui.Menu) {
-				a.shelfBookMenu(m, b)
-			}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
-			menuBtn.Style(s.Margin(0, 2, 0, 0))
+			myui.Row().Style(
+				s.Width(32),
+				s.MinWidth(32),
+				s.Height(32),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Margin(0, 2, 0, 0),
+			).Children(func() {
+				myui.Show(func() bool { return a.shelfRefreshing.Get()[b.URL] }, func() {
+					sp := myui.Spinner().Label("正在刷新:" + b.Name)
+					sp.Style(s.Width(16), s.Height(16))
+				})
+			})
 		})
 		myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
 			myui.Row().Style(
@@ -792,6 +815,8 @@ func (a *App) shelfGridCard(b *model.Book, row shelfGridRow, sortMode *myui.Memo
 		myui.Column().Style(s.Width(s.Fill), s.Padding(pad), s.Gap(3)).Children(func() {
 			myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
 				a.openReaderFromShelf(b)
+			}).OnLongPress(func() {
+				a.openDetail(b, true)
 			}).Style(
 				s.Width(s.Fill),
 				s.Gap(3),
@@ -820,11 +845,11 @@ func (a *App) shelfGridCard(b *model.Book, row shelfGridRow, sortMode *myui.Memo
 					s.LineHeight(1.15),
 				)
 			})
-			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.End)).Children(func() {
-				menuBtn := kit.IconMenuButton(kit.MoreHorizontal(), "书籍操作:"+b.Name, kit.Ghost, func(m *myui.Menu) {
-					a.shelfBookMenu(m, b)
-				}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
-				menuBtn.Style(s.Width(btnSize), s.Height(btnSize), s.MinWidth(btnSize), s.MinHeight(btnSize))
+			myui.Row().Style(s.Width(s.Fill), s.Height(btnSize), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+				myui.Show(func() bool { return a.shelfRefreshing.Get()[b.URL] }, func() {
+					sp := myui.Spinner().Label("正在刷新:" + b.Name)
+					sp.Style(s.Width(16), s.Height(16))
+				})
 			})
 			myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
 				myui.Row().Style(
