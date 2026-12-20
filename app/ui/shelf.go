@@ -182,12 +182,16 @@ func (a *App) shelfView() {
 			s.BorderColor(s.Palette.Border),
 			s.Padding(12, 16),
 			s.Gap(8),
+			s.Wrap(true),
 		).Children(func() {
 			myui.Text("书架").Style(s.FontSize(18), s.FontWeight(s.Bold))
 			myui.Text(func() string {
 				return fmt.Sprintf("(%d)", len(a.books.Get()))
 			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			myui.Spacer()
+			myui.Button("离线缓存").Label("打开离线缓存管理").OnClick(func() {
+				a.cache.openScreen()
+			})
 			myui.Button("刷新目录").Disabled(a.shelfBusy).OnClick(func() {
 				a.refreshShelfTOC()
 			})

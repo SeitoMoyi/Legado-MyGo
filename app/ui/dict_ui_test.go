@@ -234,14 +234,16 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 	})
 
 	// Export and copy.
-	var savedName string
-	var savedData []byte
+	saved := make(chan []byte, 1)
 	app.cfg.SaveFile = func(name string, data []byte) (string, error) {
-		savedName, savedData = name, append([]byte(nil), data...)
+		if name != "exportDictRule.json" {
+			t.Errorf("exported as %q", name)
+		}
+		saved <- data
 		return "/tmp/" + name, nil
 	}
 	click(t, tt, "导出全部字典规则")
-	waitUntil(t, tt, 2*time.Second, "dict exported", func() bool { return savedName == "exportDictRule.json" })
+	savedData := <-saved
 	var exported []model.DictRule
 	if err := json.Unmarshal(savedData, &exported); err != nil {
 		t.Fatalf("export JSON: %v (%s)", err, savedData)

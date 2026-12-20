@@ -124,6 +124,11 @@ func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapt
 				return ErrDuplicateBook
 			}
 		}
+		for _, url := range []string{oldURL, b.URL} {
+			if err := bumpCacheVersion(tx, url); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.Exec("DELETE FROM books WHERE url = ?", oldURL); err != nil {
 			return err
 		}
@@ -168,8 +173,13 @@ func (s *Store) MoveLocalBook(oldURL, newURL, name, originName string) error {
 
 // DeleteBook removes a book with its chapters and their text.
 func (s *Store) DeleteBook(url string) error {
-	_, err := s.db.Exec("DELETE FROM books WHERE url = ?", url)
-	return err
+	return s.tx(func(tx *sql.Tx) error {
+		if err := bumpCacheVersion(tx, url); err != nil {
+			return err
+		}
+		_, err := tx.Exec("DELETE FROM books WHERE url = ?", url)
+		return err
+	})
 }
 
 // SaveProgress stores where the reader is; pos counts UTF-16 units.
@@ -259,12 +269,6 @@ func (s *Store) Content(c *model.Chapter) (text string, ok bool, err error) {
 func (s *Store) SaveContent(c *model.Chapter, text string) error {
 	_, err := s.db.Exec(`INSERT INTO chapter_contents (book_url, url, content, time) VALUES (?, ?, ?, ?)
 		ON CONFLICT(book_url, url) DO UPDATE SET content = excluded.content, time = excluded.time`, c.BookURL, c.URL, text, now())
-	return err
-}
-
-// ClearContents drops all saved text of a book.
-func (s *Store) ClearContents(bookURL string) error {
-	_, err := s.db.Exec("DELETE FROM chapter_contents WHERE book_url = ?", bookURL)
 	return err
 }
 

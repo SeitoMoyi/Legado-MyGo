@@ -336,14 +336,8 @@ func (a *App) exportDictRules() {
 		a.Toast("没有可导出的字典规则", true)
 		return
 	}
-	path, err := a.cfg.SaveFile("exportDictRule.json", []byte(model.DictRulesJSON(list)))
-	if err != nil {
-		a.Toast("导出字典规则失败："+err.Error(), true)
-		return
-	}
-	if path != "" {
-		a.Toast("已导出到："+path, false)
-	}
+	data := []byte(model.DictRulesJSON(list))
+	go a.saveExport("exportDictRule.json", data, fmt.Sprintf("已导出 %d 条字典规则", len(list)))
 }
 
 func (a *App) copyDictRules() {

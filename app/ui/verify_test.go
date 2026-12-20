@@ -850,11 +850,17 @@ func TestPrefetchUsesSilentVerificationContext(t *testing.T) {
 	book := &model.Book{URL: srv.URL + "/book", Origin: srv.URL, OriginName: src.Name, Name: "测试书", Type: model.BookText}
 	chs := []*model.Chapter{
 		{URL: srv.URL + "/current", BaseURL: srv.URL, Title: "第一章"},
-		{URL: srv.URL + "/content", BaseURL: srv.URL, Title: "第二章"},
+		{URL: srv.URL + "/content", BaseURL: srv.URL, Title: "第二章", Index: 1},
+	}
+	if err := app.cfg.Store.SaveBook(book); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.cfg.Store.ReplaceChapters(book.URL, chs); err != nil {
+		t.Fatal(err)
 	}
 	tt := myui.NewTester(app.View, 400, 760)
 	defer tt.Close()
-	app.reader.prefetchNext(book, chs, 0)
+	app.reader.prefetchAhead(book, chs, 0)
 	select {
 	case <-fetched:
 	case <-time.After(3 * time.Second):

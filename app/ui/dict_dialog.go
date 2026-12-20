@@ -82,11 +82,8 @@ func (a *App) dictDialogView() {
 						for _, blk := range blocks.Get() {
 							block := blk
 							myui.RichText(func() {
-								for i, run := range block.runs {
+								for _, run := range block.runs {
 									r := run
-									if i > 0 {
-										myui.Text(" ")
-									}
 									if r.url != "" && myui.SafeToOpen(r.url) {
 										myui.Link(r.text, r.url)
 									} else {

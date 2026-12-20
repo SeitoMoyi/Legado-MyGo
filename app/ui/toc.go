@@ -21,6 +21,25 @@ func (a *App) tocPanelView(
 ) {
 	reversed := myui.NewSignal(false)
 	tab := myui.NewSignal(0)
+	type cacheState struct {
+		urls map[string]bool
+		err  string
+	}
+	cached := myui.NewMemoFunc(func() cacheState {
+		_ = a.cache.revision.Get()
+		chs := chapters.Get()
+		if len(chs) == 0 || chs[0] == nil || chs[0].BookURL == "" {
+			return cacheState{}
+		}
+		if a.cfg.Store == nil {
+			return cacheState{}
+		}
+		urls, err := a.cfg.Store.CachedChapterURLs(chs[0].BookURL)
+		if err != nil {
+			return cacheState{err: "读取缓存状态失败：" + err.Error()}
+		}
+		return cacheState{urls: urls}
+	}, nil)
 	type tocEntry struct {
 		chapter *model.Chapter
 		title   string
@@ -97,6 +116,11 @@ func (a *App) tocPanelView(
 				}))
 			})
 		})
+		myui.Show(func() bool { return cached.Get().err != "" }, func() {
+			myui.Text(func() string { return cached.Get().err }).Style(
+				s.Width(s.Fill), s.Padding(6, 16), s.FontSize(12), s.TextColor(s.Palette.Danger),
+			)
+		})
 
 		myui.List(ordered, func(entry tocEntry) string {
 			return fmt.Sprintf("%d:%s", entry.chapter.Index, entry.chapter.URL)
@@ -104,10 +128,6 @@ func (a *App) tocPanelView(
 			item := entry.chapter
 			displayTitle := entry.title
 			isCurrent := item.Index == currentIdx
-			cached := false
-			if a.cfg.Store != nil && item.BookURL != "" && item.URL != "" {
-				_, cached, _ = a.cfg.Store.Content(item)
-			}
 			myui.Row().Label("章节:"+displayTitle).OnClick(func() {
 				onSelect(item)
 			}).Style(
@@ -139,9 +159,9 @@ func (a *App) tocPanelView(
 						return s.TextColor(s.Palette.Text)
 					}),
 				)
-				if cached {
+				myui.Show(func() bool { return cached.Get().urls[item.URL] }, func() {
 					myui.Badge("已缓存")
-				}
+				})
 			})
 		}).Style(s.Grow(1), s.Width(s.Fill))
 

@@ -27,21 +27,30 @@ var htmlBlockTags = map[string]bool{
 	"th": true, "thead": true, "tr": true, "ul": true,
 }
 
-func collapseHTMLText(s string) string {
-	var b strings.Builder
+// collapseRuns squeezes the white space of a paragraph as a browser does: runs
+// of it become one space, also across tags, and none is left at the edges.
+// Text in different tags is joined without adding any, as in <b>你</b>好.
+func collapseRuns(runs []htmlRun) []htmlRun {
+	var out []htmlRun
 	space := false
-	for _, r := range s {
-		if unicode.IsSpace(r) {
-			space = true
-			continue
+	for _, run := range runs {
+		var b strings.Builder
+		for _, r := range run.text {
+			if unicode.IsSpace(r) {
+				space = true
+				continue
+			}
+			if space && (b.Len() > 0 || len(out) > 0) {
+				b.WriteByte(' ')
+			}
+			space = false
+			b.WriteRune(r)
 		}
-		if space && b.Len() > 0 {
-			b.WriteByte(' ')
+		if b.Len() > 0 {
+			out = append(out, htmlRun{text: b.String(), url: run.url})
 		}
-		space = false
-		b.WriteRune(r)
 	}
-	return b.String()
+	return out
 }
 
 // readableHTML turns dictionary HTML (or plain text) into paragraphs of text
@@ -60,13 +69,7 @@ func readableHTML(src string) []htmlBlock {
 	var out []htmlBlock
 	var cur []htmlRun
 	flush := func() {
-		// Trim spaces at the edges of a paragraph.
-		for len(cur) > 0 && strings.TrimSpace(cur[0].text) == "" {
-			cur = cur[1:]
-		}
-		for len(cur) > 0 && strings.TrimSpace(cur[len(cur)-1].text) == "" {
-			cur = cur[:len(cur)-1]
-		}
+		cur = collapseRuns(cur)
 		if len(cur) > 0 {
 			out = append(out, htmlBlock{runs: cur})
 		}
@@ -85,7 +88,6 @@ func readableHTML(src string) []htmlBlock {
 	z := html.NewTokenizer(strings.NewReader(src))
 	skip := 0
 	linkURL := ""
-	var linkText strings.Builder
 	for {
 		tt := z.Next()
 		if tt == html.ErrorToken {
@@ -96,21 +98,7 @@ func readableHTML(src string) []htmlBlock {
 			if skip > 0 {
 				continue
 			}
-			text := collapseHTMLText(string(z.Text()))
-			if text == "" {
-				continue
-			}
-			if linkURL != "" {
-				if linkText.Len() > 0 && !strings.HasSuffix(linkText.String(), " ") {
-					linkText.WriteByte(' ')
-				}
-				linkText.WriteString(text)
-			} else {
-				if len(cur) > 0 && !strings.HasSuffix(cur[len(cur)-1].text, " ") {
-					text = " " + text
-				}
-				appendRun(text, "")
-			}
+			appendRun(string(z.Text()), linkURL)
 		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
 			name, hasAttr := z.TagName()
 			tag := string(name)
@@ -126,31 +114,13 @@ func readableHTML(src string) []htmlBlock {
 				continue
 			}
 			if tag == "a" {
-				if tt == html.StartTagToken && hasAttr {
-					linkURL = ""
-					linkText.Reset()
-					for {
-						k, v, more := z.TagAttr()
-						if strings.EqualFold(string(k), "href") {
-							linkURL = strings.TrimSpace(string(v))
-						}
-						if !more {
-							break
-						}
+				linkURL = ""
+				for tt == html.StartTagToken && hasAttr {
+					var k, v []byte
+					k, v, hasAttr = z.TagAttr()
+					if string(k) == "href" {
+						linkURL = strings.TrimSpace(string(v))
 					}
-					if linkURL == "" {
-						linkText.Reset()
-					}
-				} else if tt != html.StartTagToken && linkURL != "" {
-					text := strings.TrimSpace(linkText.String())
-					if text != "" {
-						if len(cur) > 0 && !strings.HasSuffix(cur[len(cur)-1].text, " ") {
-							cur[len(cur)-1].text += " "
-						}
-						appendRun(text, linkURL)
-					}
-					linkURL = ""
-					linkText.Reset()
 				}
 				continue
 			}
@@ -160,10 +130,5 @@ func readableHTML(src string) []htmlBlock {
 		}
 	}
 	flush()
-	if len(out) == 0 {
-		if text := strings.TrimSpace(collapseHTMLText(src)); text != "" {
-			out = append(out, htmlBlock{runs: []htmlRun{{text: text}}})
-		}
-	}
 	return out
 }

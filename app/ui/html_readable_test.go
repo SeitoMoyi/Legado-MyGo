@@ -39,3 +39,14 @@ func TestReadableHTMLBlocksLinksAndPlainText(t *testing.T) {
 		t.Errorf("plain text blocks = %+v", plain)
 	}
 }
+
+func TestReadableHTMLKeepsInlineTextTogether(t *testing.T) {
+	blocks := readableHTML("<p><b>你</b>好，<a href='https://a.test'>世<i>界</i></a>\n <i>big</i>\n word </p>")
+	got := ""
+	for _, r := range blocks[0].runs {
+		got += r.text + "|"
+	}
+	if len(blocks) != 1 || got != "你好，|世界| big word|" {
+		t.Fatalf("blocks = %+v", blocks)
+	}
+}

@@ -13,6 +13,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/typeset"
+	"legado-mygo/core/download"
 	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
@@ -60,6 +61,7 @@ type readerState struct {
 	// A bookmark whose quoted text should refine its place once the chapter
 	// text has been processed and laid out again.
 	pendingBookmark *model.Bookmark
+	prefetchCancel  context.CancelFunc
 }
 
 func newReaderState(app *App) *readerState {
@@ -193,9 +195,13 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		rs.loadCancel()
 		rs.loadCancel = nil
 	}
+	rs.cancelPrefetch()
 	rs.loadRun++
 	run := rs.loadRun
 	rs.clearSelection()
+	if bm := rs.pendingBookmark; bm != nil && bm.ChapterIndex != idx {
+		rs.pendingBookmark = nil
+	}
 	rs.chapterIdx.Set(idx)
 	rs.charPos.Set(pos)
 	rs.pageIdx.Set(0)
@@ -221,7 +227,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
 			rs.fromCache.Set(true)
 			rs.receiveRaw(cached, book, ch)
-			rs.prefetchNext(book, chs, idx)
+			rs.prefetchAhead(book, chs, idx)
 			return
 		}
 	}
@@ -239,8 +245,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	go func() {
 		defer cancel()
 		var (
-			body string
-			err  error
+			body    string
+			saveErr error
+			err     error
 		)
 		if local.IsLocal(bookSnap) {
 			body, err = local.Content(bookSnap, chSnap)
@@ -252,9 +259,15 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 				if serr != nil || src == nil {
 					err = errors.New("找不到该书对应的书源，无法在线加载未缓存章节")
 				} else {
-					body, err = rs.app.cfg.Engine.Content(ctx, src, bookSnap, chSnap, nextURL)
-					if err == nil && strings.TrimSpace(body) != "" {
-						_ = rs.app.cfg.Store.SaveContent(chSnap, body)
+					if rs.app.download != nil {
+						var res download.ContentResult
+						res, err = rs.app.download.ReaderContent(ctx, src, bookSnap, chSnap, nextURL)
+						body, saveErr = res.Text, res.SaveErr
+					} else {
+						body, err = rs.app.cfg.Engine.Content(ctx, src, bookSnap, chSnap, nextURL)
+						if err == nil && strings.TrimSpace(body) != "" {
+							saveErr = rs.app.cfg.Store.SaveContent(chSnap, body)
+						}
 					}
 				}
 			}
@@ -274,41 +287,43 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 				return
 			}
 			rs.receiveRaw(body, bookSnap, chSnap)
-			rs.prefetchNext(bookSnap, chs, idx)
+			if saveErr != nil {
+				rs.app.Toast("章节已读取，但写入离线缓存失败："+saveErr.Error(), true)
+			}
+			rs.prefetchAhead(bookSnap, chs, idx)
 		})
 	}()
 }
 
-// prefetchNext silently caches the next chapter for smoother offline reading.
-func (rs *readerState) prefetchNext(book *model.Book, chs []*model.Chapter, curIdx int) {
-	if local.IsLocal(book) || rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil {
+// prefetchAhead silently caches the next chapters. The manager makes this
+// cancellable and shares work with active downloads.
+func (rs *readerState) prefetchAhead(book *model.Book, chs []*model.Chapter, curIdx int) {
+	if local.IsLocal(book) || rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil || rs.app.download == nil {
 		return
 	}
-	nextIdx := curIdx + 1
-	if nextIdx >= len(chs) {
+	count := rs.app.prefs.Peek().PreDownloadNum
+	if count <= 0 || curIdx+1 >= len(chs) {
 		return
 	}
-	nextCh := cloneChapter(chs[nextIdx])
-	if _, ok, _ := rs.app.cfg.Store.Content(nextCh); ok {
-		return
+	rs.cancelPrefetch()
+	ctx, cancel := context.WithCancel(context.Background())
+	rs.prefetchCancel = cancel
+	rs.app.download.Prefetch(ctx, cloneBook(book), chs, curIdx, count)
+}
+
+func (rs *readerState) cancelPrefetch() {
+	if rs.prefetchCancel != nil {
+		rs.prefetchCancel()
+		rs.prefetchCancel = nil
 	}
-	afterNextURL := ""
-	if nextIdx+1 < len(chs) {
-		afterNextURL = chs[nextIdx+1].URL
+}
+
+func (rs *readerState) cancelBackground() {
+	if rs.loadCancel != nil {
+		rs.loadCancel()
+		rs.loadCancel = nil
 	}
-	bookSnap := cloneBook(book)
-	go func() {
-		src, err := rs.app.cfg.Store.Source(bookSnap.Origin)
-		if err != nil || src == nil {
-			return
-		}
-		ctx, cancel := host.WithTimeout(context.Background(), 20*time.Second)
-		ctx = host.WithSilent(ctx)
-		defer cancel()
-		if body, err := rs.app.cfg.Engine.Content(ctx, src, bookSnap, nextCh, afterNextURL); err == nil && strings.TrimSpace(body) != "" {
-			_ = rs.app.cfg.Store.SaveContent(nextCh, body)
-		}
-	}()
+	rs.cancelPrefetch()
 }
 
 func (rs *readerState) persistProgress() {
@@ -488,10 +503,7 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 
 func (rs *readerState) closeReader() {
 	rs.clearSelection()
-	if rs.loadCancel != nil {
-		rs.loadCancel()
-		rs.loadCancel = nil
-	}
+	rs.cancelBackground()
 	rs.stopContentWork()
 	rs.persistProgress()
 	rs.app.readTime.leave()
@@ -583,7 +595,7 @@ func (a *App) readerView() {
 			rs.turnPage(-1)
 		}
 	})
-	myui.Shortcut(0, myui.KeyEscape, func() {
+	back := func() {
 		rs.noteReaderInput()
 		if rs.sel.active.Peek() {
 			rs.clearSelection()
@@ -602,12 +614,9 @@ func (a *App) readerView() {
 		default:
 			rs.closeReader()
 		}
-	})
-	myui.Shortcut(0, myui.KeyBack, func() {
-		if rs.sel.active.Peek() {
-			rs.clearSelection()
-		}
-	})
+	}
+	myui.Shortcut(0, myui.KeyEscape, back)
+	myui.Shortcut(0, myui.KeyBack, back)
 	myui.Shortcut(myui.Cmd, myui.KeyC, func() {
 		if rs.sel.active.Peek() {
 			if text := rs.selectionText(); text != "" {
@@ -1133,6 +1142,20 @@ func (a *App) readerOverlaysView() {
 				rs.noteReaderInput()
 				rs.showConfig.Update(func(v bool) bool { return !v })
 			}).Style(s.Grow(1), s.MinWidth(72))
+
+			myui.Show(func() bool {
+				b := rs.book.Get()
+				return rs.inShelf && b != nil && !local.IsLocal(b) && len(rs.chapters.Get()) > 0
+			}, func() {
+				myui.Button("离线缓存").Label("缓存这本书").OnClick(func() {
+					b := rs.book.Peek()
+					chs := rs.chapters.Peek()
+					if b != nil && len(chs) > 0 {
+						rs.showMenu.Set(false)
+						a.cache.openChoices(b.URL, b.Name, rs.chapterIdx.Peek(), len(chs))
+					}
+				}).Style(s.Grow(1))
+			})
 		})
 	})
 }

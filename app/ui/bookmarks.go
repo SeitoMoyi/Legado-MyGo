@@ -345,6 +345,10 @@ func (rs *readerState) jumpToBookmark(bm *model.Bookmark) {
 	if bm == nil {
 		return
 	}
+	if bm.ChapterIndex < 0 || bm.ChapterIndex >= len(rs.chapters.Peek()) {
+		rs.app.Toast("目录里已经没有这个书签的章节", true)
+		return
+	}
 	rs.pendingBookmark = bm
 	if rs.chapterIdx.Peek() != bm.ChapterIndex || rs.chapterBody.Peek() == "" {
 		rs.loadChapter(bm.ChapterIndex, bm.ChapterPos, false)
@@ -617,15 +621,19 @@ func (a *App) exportBookmarks(ext string, encode func([]*model.Bookmark) []byte)
 			return
 		}
 		data := encode(list)
-		a.post(func() {
-			path, err := a.cfg.SaveFile(bookmarkFileName(ext), data)
-			if err != nil {
-				a.Toast("导出书签失败："+err.Error(), true)
-				return
-			}
-			if path != "" {
-				a.Toast("已导出到："+path, false)
-			}
-		})
+		a.saveExport(bookmarkFileName(ext), data, fmt.Sprintf("已导出 %d 条书签", len(list)))
 	}()
+}
+
+// saveExport asks where to put a finished file. It waits for the user, so it
+// is not called on the UI goroutine. The place is not told: on a phone it is
+// not a path the user knows.
+func (a *App) saveExport(name string, data []byte, done string) {
+	path, err := a.cfg.SaveFile(name, data)
+	switch {
+	case err != nil:
+		a.Toast("导出失败："+err.Error(), true)
+	case path != "":
+		a.Toast(done, false)
+	}
 }

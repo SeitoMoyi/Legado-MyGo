@@ -104,8 +104,8 @@ func (l *listing) load(url string, opts ...addressOption) ([]*model.SearchBook, 
 	return out, err
 }
 
-// StatusError says that a page without books came with an error status. Some
-// sites send good pages with one, so the books in a page count for more.
+// StatusError says that a page without books or text came with an error status.
+// Some sites send good pages with one, so what is in a page counts for more.
 type StatusError struct{ Code int }
 
 func (e *StatusError) Error() string { return fmt.Sprintf("网站返回错误 %d", e.Code) }

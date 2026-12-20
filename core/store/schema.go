@@ -115,5 +115,13 @@ CREATE TABLE dict_rules (
 );
 CREATE TABLE backup_passthrough (name TEXT PRIMARY KEY, data BLOB NOT NULL, time INTEGER NOT NULL DEFAULT 0);
 `, `
+-- Internal generations for guarded offline-cache writes. The rows are kept
+-- after a book is deleted so a late write cannot match a new book at the same
+-- address.
+CREATE TABLE cache_versions (
+	book_url TEXT PRIMARY KEY,
+	version INTEGER NOT NULL DEFAULT 0
+);
+`, `
 ALTER TABLE dict_rules ADD COLUMN extra TEXT NOT NULL DEFAULT '';
 `}

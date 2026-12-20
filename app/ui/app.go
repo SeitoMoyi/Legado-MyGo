@@ -14,6 +14,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/download"
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
@@ -45,6 +46,7 @@ const (
 	ScreenWebLogin
 	ScreenReadRecords
 	ScreenSourceDebug
+	ScreenCache
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -161,6 +163,8 @@ type App struct {
 	// Reader
 	reader *readerState
 
+	download *download.Manager
+	cache    *cacheUI
 	// Reading records
 	readRecords *readRecordState
 	readTime    *readTimeTracker
@@ -247,6 +251,15 @@ func New(cfg Config) *App {
 	}
 	a.fonts.startOnLaunch()
 	a.replace = newReplaceState(a)
+	a.download = download.New(cfg.Store, cfg.Engine, download.Options{
+		Threads: a.prefs.Peek().ThreadCount,
+		OnChange: func(state download.BookState) {
+			if a.cache != nil {
+				a.cache.changed(state.BookURL)
+			}
+		},
+	})
+	a.cache = newCacheUI(a)
 	a.bookmarks = newBookmarkState()
 	a.dictRules = newDictState()
 	a.seedDictRulesOnce()
@@ -287,6 +300,10 @@ func (a *App) SaveOnClose() {
 	}
 	if a.reader != nil {
 		a.reader.persistProgress()
+		a.reader.cancelBackground()
+	}
+	if a.download != nil {
+		a.download.Close()
 	}
 }
 
@@ -312,6 +329,9 @@ func (a *App) updatePrefs(fn func(p ReaderPrefs) ReaderPrefs) {
 	next := fn(a.prefs.Peek()).clamped()
 	a.prefs.Set(next)
 	savePrefs(a.cfg.Store, next)
+	if a.download != nil {
+		a.download.SetThreads(next.ThreadCount)
+	}
 	a.applyTheme(next.DarkUI)
 }
 
@@ -420,6 +440,8 @@ func (a *App) View() {
 				a.detailView()
 			case ScreenWebLogin:
 				a.webLoginView()
+			case ScreenCache:
+				a.cache.screenView()
 			case ScreenReadRecords:
 				a.readRecordsView()
 			case ScreenSourceDebug:
@@ -431,6 +453,9 @@ func (a *App) View() {
 	})
 	a.loginDialog()
 	a.sourceSwitchDialog()
+	if a.cache != nil {
+		a.cache.dialogs()
+	}
 	a.verifyDialog()
 	a.viewTapZoneDialog()
 	a.viewReaderFontDialogs()

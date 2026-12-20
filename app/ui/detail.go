@@ -439,6 +439,19 @@ func (a *App) detailView() {
 							}).OnClick(func() {
 								a.detailShowTOC.Set(true)
 							})
+
+							myui.Show(func() bool {
+								b := a.detailBook.Get()
+								return b != nil && a.detailInShelf.Get() && !local.IsLocal(b) && len(a.detailChapters.Get()) > 0
+							}, func() {
+								myui.Button("离线缓存").Label("缓存这本书").OnClick(func() {
+									b := a.detailBook.Peek()
+									chs := a.detailChapters.Peek()
+									if b != nil && len(chs) > 0 {
+										a.cache.openChoices(b.URL, b.Name, b.DurChapterIndex, len(chs))
+									}
+								})
+							})
 						})
 					})
 

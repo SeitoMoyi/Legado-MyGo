@@ -216,16 +216,32 @@ func TestAllBookmarksGroupSearchExportAndOpen(t *testing.T) {
 		return tt.HasText("关键字备注") && !tt.HasText("起点备注")
 	})
 	// Export JSON and Markdown.
-	var savedName string
-	var savedData []byte
+	type export struct {
+		name string
+		data []byte
+	}
+	saved := make(chan export, 1)
 	app.cfg.SaveFile = func(name string, data []byte) (string, error) {
-		savedName, savedData = name, append([]byte(nil), data...)
+		saved <- export{name, data}
 		return "/tmp/" + name, nil
+	}
+	nextExport := func(ext string) []byte {
+		t.Helper()
+		select {
+		case e := <-saved:
+			if !strings.HasSuffix(e.name, ext) {
+				t.Fatalf("exported %q, want %s", e.name, ext)
+			}
+			return e.data
+		case <-time.After(2 * time.Second):
+			t.Fatalf("no %s export", ext)
+		}
+		return nil
 	}
 	setReplaceField(t, tt, "搜索全部书签", "")
 	waitUntil(t, tt, 2*time.Second, "all restored", func() bool { return tt.HasText("起点备注") })
 	click(t, tt, "导出书签 JSON")
-	waitUntil(t, tt, 2*time.Second, "json exported", func() bool { return strings.HasSuffix(savedName, ".json") })
+	savedData := nextExport(".json")
 	var arr []map[string]any
 	if err := json.Unmarshal(savedData, &arr); err != nil {
 		t.Fatalf("exported JSON: %v (%s)", err, savedData)
@@ -238,10 +254,8 @@ func TestAllBookmarksGroupSearchExportAndOpen(t *testing.T) {
 			t.Errorf("exported JSON missing %q: %v", key, arr[0])
 		}
 	}
-	savedName = ""
 	click(t, tt, "导出书签 Markdown")
-	waitUntil(t, tt, 2*time.Second, "markdown exported", func() bool { return strings.HasSuffix(savedName, ".md") })
-	md := string(savedData)
+	md := string(nextExport(".md"))
 	if !strings.Contains(md, "## 另一本 乙作者") || !strings.Contains(md, "#### 楔子") || !strings.Contains(md, "###### 原文\n 关键内容") || !strings.Contains(md, "###### 摘要\n 关键字备注") {
 		t.Fatalf("markdown export = %q", md)
 	}
@@ -278,5 +292,34 @@ func TestResolveBookmarkPosFindsQuotedTextAfterRulesChange(t *testing.T) {
 	pos := typeset.UTF16Len(body[:second])
 	if got := resolveBookmarkPos(body, "重复句。", pos); got != pos {
 		t.Fatalf("nearest repeated quote = %d, want %d", got, pos)
+	}
+}
+
+func TestBackClosesTheBookmarkDialogBeforeTheReader(t *testing.T) {
+	for _, key := range []myui.Key{myui.KeyEscape, myui.KeyBack} {
+		app, tt := openDesktopReader(t)
+		app.openBookmarkEditorAt(0, "")
+		settle(tt)
+		tt.Key(0, myui.KeyEscape)
+		settle(tt)
+		if app.bookmarks.dialogOpen.Peek() || app.screen.Peek() != ScreenReader {
+			t.Fatalf("escape: dialog open %v, screen %v", app.bookmarks.dialogOpen.Peek(), app.screen.Peek())
+		}
+		tt.Key(0, key)
+		settle(tt)
+		if app.screen.Peek() == ScreenReader {
+			t.Fatalf("key %v did not leave the reader", key)
+		}
+	}
+}
+
+func TestBookmarkOfAMissingChapterStaysPut(t *testing.T) {
+	app, tt := openDesktopReader(t)
+	rs := app.reader
+	at := rs.chapterIdx.Peek()
+	rs.jumpToBookmark(model.NewBookmark("书", "", 9999, 0, "没了", "没了"))
+	waitUntil(t, tt, 2*time.Second, "missing chapter notice", func() bool { return tt.HasText("目录里已经没有这个书签的章节") })
+	if rs.pendingBookmark != nil || rs.chapterIdx.Peek() != at {
+		t.Fatalf("pending %+v, chapter %d", rs.pendingBookmark, rs.chapterIdx.Peek())
 	}
 }
