@@ -182,4 +182,10 @@ func TestBooksChaptersContentsAndValues(t *testing.T) {
 	if len(kws) != 2 || kws[0] != "轻小说" {
 		t.Errorf("Keywords = %v", kws)
 	}
+	if err := s.ClearKeywords(); err != nil {
+		t.Fatal(err)
+	}
+	if kws, _ := s.Keywords(); len(kws) != 0 {
+		t.Errorf("Keywords after ClearKeywords = %v", kws)
+	}
 }

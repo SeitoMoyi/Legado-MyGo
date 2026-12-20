@@ -141,6 +141,13 @@ type App struct {
 	searchFollows     *myui.Signal[bool] // there is more to load without asking the user
 	searchScope       *myui.Signal[string]
 	searchScopeDlg    *searchScopeState
+	searchAggregate   *myui.Signal[bool]
+	searchErrorsOpen  *myui.Signal[bool]
+	searchErrDismiss  *myui.Signal[bool]
+	searchClearOpen   *myui.Signal[bool]
+	searchPickOpen    *myui.Signal[bool]
+	searchPickName    string
+	searchPickItems   []*model.SearchBook
 	searchSources     []*searchSourceState
 	searchSeen        map[string]bool
 	searchKey         string          // what the results are for, whatever the box says now
@@ -267,6 +274,11 @@ func New(cfg Config) *App {
 		searchFollows:     myui.NewSignal(false),
 		searchScope:       myui.NewSignal(""),
 		searchScopeDlg:    newSearchScopeState(),
+		searchAggregate:   myui.NewSignal(true),
+		searchErrorsOpen:  myui.NewSignal(false),
+		searchErrDismiss:  myui.NewSignal(false),
+		searchClearOpen:   myui.NewSignal(false),
+		searchPickOpen:    myui.NewSignal(false),
 		detailBook:        myui.NewSignalFunc[*model.Book](nil, nil),
 		detailChapters:    myui.NewSignalFunc([]*model.Chapter(nil), nil),
 		detailInShelf:     myui.NewSignal(false),
@@ -613,6 +625,9 @@ func (a *App) View() {
 	a.loginDialog()
 	a.sourceSwitchDialog()
 	a.searchScopeDialogView()
+	a.searchSourcePickerView()
+	a.searchErrorDialogView()
+	a.searchClearHistoryDialog()
 	if a.cache != nil {
 		a.cache.dialogs()
 	}

@@ -90,3 +90,8 @@ func (s *Store) DeleteKeyword(word string) error {
 	_, err := s.db.Exec("DELETE FROM search_keywords WHERE word = ?", word)
 	return err
 }
+
+func (s *Store) ClearKeywords() error {
+	_, err := s.db.Exec("DELETE FROM search_keywords")
+	return err
+}

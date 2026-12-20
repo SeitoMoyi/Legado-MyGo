@@ -254,6 +254,27 @@ func Card(dark bool, children func()) myui.Element {
 	).Children(children)
 }
 
+// ClickableCard wraps children in a coss card that reacts to hover and press.
+func ClickableCard(label string, onClick func(), children func()) myui.Element {
+	if label == "" {
+		label = "打开卡片"
+	}
+	return myui.Row().Label(label).OnClick(onClick).Style(
+		s.Width(s.Fill),
+		s.Margin(0, 0, 10, 0),
+		s.Background(s.Palette.Surface),
+		s.TextColor(s.Palette.Text),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Radius(Radius2XL),
+		s.Overflow(s.Clip),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		adaptiveCardShadow,
+	).Children(children)
+}
+
 // Badge returns a subtle tinted pill.
 func Badge(label string, tone Tone) myui.Element {
 	bg, fg := badgeNeutralBg, badgeNeutralFg

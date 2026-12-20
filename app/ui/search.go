@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
@@ -27,6 +28,45 @@ func (a *App) reloadKeywords() {
 		}
 		a.keywords.Set(list)
 	}
+}
+
+func (a *App) deleteKeyword(word string) {
+	if a.cfg.Store == nil {
+		return
+	}
+	if err := a.cfg.Store.DeleteKeyword(word); err != nil {
+		a.Toast("删除搜索历史失败："+formatError(err), true)
+		return
+	}
+	a.reloadKeywords()
+}
+
+func (a *App) clearKeywords() {
+	if a.cfg.Store == nil {
+		return
+	}
+	if err := a.cfg.Store.ClearKeywords(); err != nil {
+		a.Toast("清空搜索历史失败："+formatError(err), true)
+		return
+	}
+	a.reloadKeywords()
+	a.searchClearOpen.Set(false)
+}
+
+func (a *App) toggleSearchAggregate() {
+	a.searchAggregate.Set(!a.searchAggregate.Peek())
+	if a.searchScroll != nil {
+		a.searchScroll.ScrollTo(0, 0)
+	}
+}
+
+func (a *App) openSearchSourcePicker(items []*model.SearchBook) {
+	if len(items) == 0 {
+		return
+	}
+	a.searchPickItems = append([]*model.SearchBook(nil), items...)
+	a.searchPickName = items[0].Name
+	a.searchPickOpen.Set(true)
 }
 
 const (
@@ -69,6 +109,9 @@ func (a *App) StartSearch(rawKey string) {
 	a.searchErrors.Set(nil)
 	a.searchCanLoadMore.Set(false)
 	a.searchFollows.Set(false)
+	a.searchErrDismiss.Set(false)
+	a.searchErrorsOpen.Set(false)
+	a.searchPickOpen.Set(false)
 	a.searchKey = key
 	a.searchSkipped = 0
 
@@ -268,6 +311,9 @@ func (a *App) stopSearch() {
 
 func (a *App) searchView() {
 	var searchHeader myui.Element
+	items := myui.NewMemoFunc(func() []searchResultItem {
+		return groupSearchResults(a.searchResults.Get(), a.searchAggregate.Get())
+	}, nil)
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Search header
 		myui.Row().Ref(&searchHeader).Style(
@@ -276,21 +322,58 @@ func (a *App) searchView() {
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(s.Palette.Border),
-			s.Padding(12, 16),
+			s.Padding(10, 16),
 			s.Gap(8),
+			s.Align(s.Center),
 		).Children(func() {
-			myui.TextInput(a.searchQuery).
-				Placeholder("输入书名或作者").
-				OnSubmit(func() {
-					searchHeader.Focus()
-					a.StartSearch(a.searchQuery.Peek())
-				}).
-				Label("搜索关键词").
-				Style(s.Grow(1), s.MinWidth(0))
+			myui.Row().Style(
+				s.Grow(1),
+				s.MinWidth(0),
+				s.MinHeight(40),
+				s.Padding(0, 4, 0, 10),
+				s.Gap(2),
+				s.Align(s.Center),
+				s.Background(s.Palette.Background),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Radius(kit.RadiusLG),
+				s.FocusWithin(s.BorderColor(s.Palette.Accent)),
+			).Children(func() {
+				myui.Icon(kit.Search()).Style(
+					s.Width(16),
+					s.Height(16),
+					s.TextColor(s.Palette.TextMuted),
+					s.NoShrink(true),
+					s.Margin(0, 4, 0, 0),
+				)
+				myui.TextInput(a.searchQuery).
+					Placeholder("输入书名或作者").
+					OnSubmit(func() {
+						searchHeader.Focus()
+						a.StartSearch(a.searchQuery.Peek())
+					}).
+					Label("搜索关键词").
+					Style(
+						s.Grow(1),
+						s.MinWidth(0),
+						s.MinHeight(36),
+						s.Padding(6, 0),
+						s.BorderWidth(0),
+						s.Background(transparentColor),
+						s.Radius(0),
+					)
+				myui.Show(func() bool { return a.searchQuery.Get() != "" }, func() {
+					kit.IconButton(kit.X(), "清空搜索词", kit.Ghost, func() {
+						a.searchQuery.Set("")
+					})
+				})
+			})
 			myui.Show(a.searchBusy, func() {
-				myui.Button("停止").OnClick(func() { a.stopSearch() })
+				kit.AdaptiveButton(kit.X(), "停止", "停止", kit.Outline, func() {
+					a.stopSearch()
+				})
 			}, func() {
-				myui.PrimaryButton("搜索").OnClick(func() {
+				kit.AdaptiveButton(kit.Search(), "搜索", "搜索", kit.Primary, func() {
 					searchHeader.Focus()
 					a.StartSearch(a.searchQuery.Peek())
 				})
@@ -304,23 +387,73 @@ func (a *App) searchView() {
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(s.Palette.Border),
-			s.Padding(6, 16),
-			s.Gap(6),
-			s.Wrap(true),
+			s.Padding(2, 16),
+			s.Gap(4),
 			s.Align(s.Center),
 		).Children(func() {
-			myui.Text(func() string {
-				return "范围：" + model.ParseSearchScope(a.searchScope.Get()).Description()
-			}).Style(s.Grow(1), s.MinWidth(120), s.FontSize(12), s.TextColor(s.Palette.Accent))
-			myui.Button("搜索范围").Label("选择搜索范围").OnClick(func() {
+			scopeBtn := myui.ButtonBase().Label("选择搜索范围").OnClick(func() {
 				a.openSearchScopeDialog()
-			}).Style(s.Padding(4, 10), s.FontSize(12))
+			}).Style(
+				kit.ButtonStyle(kit.Ghost, kit.SM),
+				s.Grow(1),
+				s.MinWidth(0),
+				s.MinHeight(36),
+				s.Padding(4, 8),
+				s.Gap(6),
+				s.Justify(s.Start),
+			)
+			scopeBtn.Children(func() {
+				myui.Icon(kit.Filter()).Style(
+					s.Width(14),
+					s.Height(14),
+					s.TextColor(s.Palette.Accent),
+					s.NoShrink(true),
+				)
+				myui.Text(func() string {
+					return "范围：" + model.ParseSearchScope(a.searchScope.Get()).Description()
+				}).Style(
+					s.FontSize(12),
+					s.TextColor(s.Palette.Text),
+					s.SingleLine(true),
+					s.MinWidth(0),
+					s.Grow(1),
+				)
+			})
 			myui.Show(func() bool {
 				return !model.ParseSearchScope(a.searchScope.Get()).IsAll()
 			}, func() {
-				myui.Button("全部").Label("搜索全部书源").OnClick(func() {
+				kit.IconButton(kit.X(), "搜索全部书源", kit.Ghost, func() {
 					a.applySearchScope("", true)
-				}).Style(s.Padding(4, 10), s.FontSize(12))
+				})
+			})
+			toggle := myui.ButtonBase().Label("聚合同名").OnClick(func() {
+				a.toggleSearchAggregate()
+			}).Style(
+				kit.ButtonStyle(kit.Ghost, kit.SM),
+				s.MinHeight(36),
+				s.Padding(4, 8),
+				s.Gap(5),
+				s.NoShrink(true),
+				s.Dynamic(func() s.Attr {
+					if a.searchAggregate.Get() {
+						return s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Accent))
+					}
+					return s.Of(s.Background(transparentColor), s.TextColor(s.Palette.TextMuted))
+				}),
+			)
+			toggle.Children(func() {
+				myui.Box().Style(
+					s.Width(7),
+					s.Height(7),
+					s.Radius(999),
+					s.Dynamic(func() s.Attr {
+						if a.searchAggregate.Get() {
+							return s.Of(s.Background(s.Palette.Accent))
+						}
+						return s.Of(s.BorderWidth(1), s.BorderColor(s.Palette.BorderStrong))
+					}),
+				)
+				myui.Text("聚合同名").Style(s.FontSize(12))
 			})
 		})
 
@@ -328,15 +461,56 @@ func (a *App) searchView() {
 		myui.Show(func() bool {
 			return len(a.keywords.Get()) > 0 && len(a.searchResults.Get()) == 0 && !a.searchBusy.Get()
 		}, func() {
-			myui.Column().Style(s.Width(s.Fill), s.Padding(10, 16, 4, 16), s.Gap(6)).Children(func() {
-				myui.Text("最近搜索").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			myui.Column().Style(s.Width(s.Fill), s.Padding(10, 16, 4, 16), s.Gap(8)).Children(func() {
+				myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+					myui.Text("最近搜索").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
+					kit.Button("清空历史", kit.Ghost, kit.XS, func() {
+						a.searchClearOpen.Set(true)
+					})
+				})
 				myui.Row().Style(s.Wrap(true), s.GapX(6), s.GapY(6)).Children(func() {
 					myui.For(a.keywords, func(k string) string { return k }, func(k string) {
 						kw := k
-						myui.Button(kw).OnClick(func() {
-							a.searchQuery.Set(kw)
-							a.StartSearch(kw)
-						}).Style(s.Padding(4, 10), s.FontSize(12))
+						myui.Row().Style(
+							s.Background(s.Palette.Surface),
+							s.BorderWidth(1),
+							s.BorderColor(s.Palette.Border),
+							s.Radius(999),
+							s.Align(s.Center),
+							s.Overflow(s.Clip),
+						).Children(func() {
+							myui.ButtonBase().Label(kw).OnClick(func() {
+								a.searchQuery.Set(kw)
+								a.StartSearch(kw)
+							}).Style(
+								s.MinHeight(34),
+								s.Padding(4, 10),
+								s.FontSize(12),
+								s.Cursor(s.CursorPointer),
+								s.Justify(s.Center),
+								s.SingleLine(true),
+								s.Hover(s.Background(s.Palette.SurfaceHover)),
+							).Children(func() {
+								myui.Text(kw)
+							})
+							myui.ButtonBase().Label("删除搜索历史:"+kw).OnClick(func() {
+								a.deleteKeyword(kw)
+							}).Style(
+								s.Width(32),
+								s.Height(34),
+								s.MinWidth(32),
+								s.MinHeight(34),
+								s.Padding(0),
+								s.Align(s.Center),
+								s.Justify(s.Center),
+								s.Cursor(s.CursorPointer),
+								s.TextColor(s.Palette.TextMuted),
+								s.Hover(s.Background(s.Palette.SurfaceHover)),
+								s.Pressed(s.Background(s.Palette.SurfacePressed)),
+							).Children(func() {
+								myui.Icon(kit.X()).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted))
+							})
+						})
 					})
 				})
 			})
@@ -356,57 +530,87 @@ func (a *App) searchView() {
 		})
 
 		// Error summary banner (clearly explains offline/timeout/cert issues)
-		myui.Show(func() bool { return len(a.searchErrors.Get()) > 0 }, func() {
-			myui.Column().Style(
+		myui.Show(func() bool {
+			return len(a.searchErrors.Get()) > 0 && !a.searchErrDismiss.Get()
+		}, func() {
+			myui.Row().Style(
 				s.Width(s.Fill),
+				s.NoShrink(true),
 				s.Padding(8, 16),
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(s.Palette.Border),
-				s.Gap(2),
+				s.Gap(6),
+				s.Align(s.Center),
 			).Children(func() {
-				myui.Text(func() string {
-					errs := a.searchErrors.Get()
-					if len(errs) == 0 {
-						return ""
-					}
-					if len(errs) == 1 {
-						return "提示：" + errs[0]
-					}
-					return fmt.Sprintf("提示：%s（另有 %d 个书源出错）", errs[0], len(errs)-1)
-				}).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
+				myui.Row().OnClick(func() {
+					a.searchErrorsOpen.Set(true)
+				}).Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					myui.Text(func() string {
+						errs := a.searchErrors.Get()
+						if len(errs) == 0 {
+							return ""
+						}
+						if len(errs) == 1 {
+							return "提示：" + errs[0]
+						}
+						return fmt.Sprintf("提示：%s（另有 %d 个书源出错）", errs[0], len(errs)-1)
+					}).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.MaxLines(2))
+				})
+				kit.Button("查看全部错误", kit.Ghost, kit.XS, func() {
+					a.searchErrorsOpen.Set(true)
+				})
+				closeBtn := kit.IconButton(kit.X(), "关闭错误提示", kit.Ghost, func() {
+					a.searchErrDismiss.Set(true)
+				})
+				closeBtn.Style(s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36))
 			})
 		})
 
-		// Results list
-		myui.Show(func() bool { return len(a.searchResults.Get()) == 0 && !a.searchBusy.Get() }, func() {
+		// Loading state before the first results arrive
+		myui.Show(func() bool {
+			return len(a.searchResults.Get()) == 0 && a.searchBusy.Get()
+		}, func() {
 			myui.Column().Style(
 				s.Grow(1),
 				s.Width(s.Fill),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 				s.Padding(32),
-				s.Gap(10),
+				s.Gap(12),
 			).Children(func() {
-				myui.Show(func() bool {
-					scope := model.ParseSearchScope(a.searchScope.Get())
-					return !scope.IsAll() && a.searchKey != ""
-				}, func() {
-					myui.Text("当前搜索范围内没有找到书籍").Style(s.FontSize(15), s.TextColor(s.Palette.TextMuted))
-					myui.PrimaryButton("在全部书源中搜索").OnClick(func() {
+				myui.Spinner().Label("正在搜索书源")
+				myui.Text("正在搜索书源...").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
+			})
+		})
+
+		// Empty states
+		myui.Show(func() bool {
+			return len(a.searchResults.Get()) == 0 && !a.searchBusy.Get()
+		}, func() {
+			myui.Show(func() bool {
+				scope := model.ParseSearchScope(a.searchScope.Get())
+				return !scope.IsAll() && a.searchKey != ""
+			}, func() {
+				kit.EmptyState(kit.Search(), "当前搜索范围内没有找到书籍", "可以切换到全部书源再搜索一次。", func() {
+					kit.Button("在全部书源中搜索", kit.Primary, kit.SM, func() {
 						a.applySearchScope("", true)
 					})
-				}, func() {
-					myui.Text("输入关键词搜索书源").Style(s.FontSize(15), s.TextColor(s.Palette.TextMuted))
-					myui.Button("前往书源管理").OnClick(func() {
+				})
+			}, func() {
+				kit.EmptyState(kit.Search(), "输入关键词搜索书源", "输入书名或作者，多个书源会同时搜索。", func() {
+					kit.Button("前往书源管理", kit.Outline, kit.SM, func() {
 						a.tab.Set(TabSources)
 					})
 				})
 			})
-		}, func() {
+		})
+
+		// Results list
+		myui.Show(func() bool { return len(a.searchResults.Get()) > 0 }, func() {
 			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-				list := myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
-					a.searchResultRow(sb)
+				list := myui.List(items, func(item searchResultItem) string { return item.key }, func(item searchResultItem, _ myui.ListRow) {
+					a.searchResultRow(item)
 				}).NearEnd(3).EndReached(func(int) { a.searchEndReached() })
 				list.TrackScroll(a.searchScroll)
 				list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
@@ -422,6 +626,210 @@ func (a *App) searchView() {
 	})
 }
 
-func (a *App) searchResultRow(sb *model.SearchBook) {
-	a.bookResultRow(sb, "搜索结果:")
+type searchResultItem struct {
+	key     string
+	book    *model.SearchBook
+	sources []*model.SearchBook
+}
+
+func normalizeSearchText(v string) string {
+	return strings.ToLower(strings.TrimSpace(v))
+}
+
+func searchSourceKey(sb *model.SearchBook) string {
+	if sb == nil {
+		return ""
+	}
+	if sb.Origin != "" {
+		return sb.Origin
+	}
+	if sb.OriginName != "" {
+		return "name:" + sb.OriginName
+	}
+	return "url:" + sb.URL
+}
+
+func groupSearchResults(results []*model.SearchBook, aggregate bool) []searchResultItem {
+	if !aggregate {
+		out := make([]searchResultItem, 0, len(results))
+		for i, sb := range results {
+			if sb == nil {
+				continue
+			}
+			key := sb.URL
+			if key == "" {
+				key = fmt.Sprintf("%s\x00%s\x00%d", normalizeSearchText(sb.Name), normalizeSearchText(sb.Author), i)
+			}
+			out = append(out, searchResultItem{key: key, book: sb, sources: []*model.SearchBook{sb}})
+		}
+		return out
+	}
+	index := make(map[string]int)
+	seenSource := make(map[int]map[string]bool)
+	out := make([]searchResultItem, 0, len(results))
+	for _, sb := range results {
+		if sb == nil {
+			continue
+		}
+		key := normalizeSearchText(sb.Name) + "\x00" + normalizeSearchText(sb.Author)
+		if i, ok := index[key]; ok {
+			sk := searchSourceKey(sb)
+			if seenSource[i] == nil || !seenSource[i][sk] {
+				if seenSource[i] == nil {
+					seenSource[i] = map[string]bool{}
+				}
+				seenSource[i][sk] = true
+				out[i].sources = append(out[i].sources, sb)
+			}
+			continue
+		}
+		i := len(out)
+		index[key] = i
+		seenSource[i] = map[string]bool{}
+		seenSource[i][searchSourceKey(sb)] = true
+		out = append(out, searchResultItem{key: key, book: sb, sources: []*model.SearchBook{sb}})
+	}
+	return out
+}
+
+func (a *App) searchResultRow(item searchResultItem) {
+	if item.book == nil {
+		return
+	}
+	if len(item.sources) <= 1 {
+		a.bookResultRow(item.book, "搜索结果:")
+		return
+	}
+	a.bookResultCard(item.book, "搜索结果:"+item.book.Name, fmt.Sprintf("来自 %d 个书源", len(item.sources)), func() {
+		a.openSearchSourcePicker(item.sources)
+	})
+}
+
+func (a *App) searchSourcePickerView() {
+	if a.searchPickOpen == nil {
+		return
+	}
+	kit.CompactSheet(a.searchPickOpen, 0.72, func() {
+		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+				myui.Text("选择书源").Style(s.FontSize(16), s.FontWeight(s.Semibold), s.SingleLine(true))
+				if a.searchPickName != "" {
+					myui.Text(a.searchPickName).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				}
+			})
+			closeBtn := kit.IconButton(kit.X(), "关闭书源选择", kit.Ghost, func() {
+				a.searchPickOpen.Set(false)
+			})
+			closeBtn.Style(s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36))
+		})
+		if len(a.searchPickItems) == 0 {
+			myui.Text("没有可用的书源").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+			return
+		}
+		myui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+			myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				for _, sb := range a.searchPickItems {
+					item := sb
+					if item == nil {
+						continue
+					}
+					name := strings.TrimSpace(item.OriginName)
+					if name == "" {
+						name = "未知书源"
+					}
+					latest := strings.TrimSpace(item.LatestChapterTitle)
+					if latest == "" {
+						latest = "暂无最新章节"
+					} else {
+						latest = "最新：" + latest
+					}
+					kit.ClickableCard("选择书源:"+name, func() {
+						a.searchPickOpen.Set(false)
+						a.openDetail(item.Book(), false)
+					}, func() {
+						myui.Row().Style(s.Width(s.Fill), s.Padding(12, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+							myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+								myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+									myui.Text(name).Style(
+										s.FontSize(14),
+										s.FontWeight(s.Medium),
+										s.SingleLine(true),
+										s.MinWidth(0),
+										s.Grow(1),
+									)
+									myui.Icon(kit.ChevronRight()).Style(
+										s.Width(16),
+										s.Height(16),
+										s.TextColor(s.Palette.TextMuted),
+										s.NoShrink(true),
+									)
+								})
+								myui.Text(latest).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+							})
+						})
+					})
+				}
+			})
+		})
+	})
+}
+
+func (a *App) searchErrorDialogView() {
+	if a.searchErrorsOpen == nil {
+		return
+	}
+	myui.Dialog(a.searchErrorsOpen, func(panel myui.Element) {
+		panel.Style(
+			s.Width(460),
+			s.MaxWidth(s.Percent(92)),
+			s.MaxHeight(s.Percent(82)),
+			s.Padding(16),
+			s.Gap(10),
+		)
+		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+			myui.Text("搜索错误").Style(s.Grow(1), s.FontSize(17), s.FontWeight(s.Bold))
+			closeBtn := kit.IconButton(kit.X(), "关闭错误详情", kit.Ghost, func() {
+				a.searchErrorsOpen.Set(false)
+			})
+			closeBtn.Style(s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36))
+		})
+		myui.Text(func() string {
+			return fmt.Sprintf("%d 个书源加载失败", len(a.searchErrors.Get()))
+		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		myui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(340)).Children(func() {
+			myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				myui.For(a.searchErrors, func(errText string) string { return errText }, func(errText string) {
+					myui.Text(errText).Style(
+						s.Width(s.Fill),
+						s.Padding(8, 10),
+						s.Background(s.Palette.Background),
+						s.BorderWidth(1),
+						s.BorderColor(s.Palette.Border),
+						s.Radius(kit.RadiusMD),
+						s.FontSize(12),
+						s.TextColor(s.Palette.Danger),
+					)
+				})
+			})
+		})
+		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
+			kit.Button("关闭", kit.Outline, kit.SM, func() {
+				a.searchErrorsOpen.Set(false)
+			})
+		})
+	})
+}
+
+func (a *App) searchClearHistoryDialog() {
+	if a.searchClearOpen == nil {
+		return
+	}
+	kit.AlertDialog(
+		a.searchClearOpen,
+		"清空搜索历史？",
+		"将删除全部最近搜索记录。",
+		"清空",
+		true,
+		func() { a.clearKeywords() },
+	)
 }

@@ -303,6 +303,7 @@ func TestExplorePagesUntilNoNewBooksAndRetriesErrors(t *testing.T) {
 		return hits["2"] == 1
 	})
 	waitUntil(t, tt, 5*time.Second, "page error", func() bool { return tt.HasText("加载失败：网站返回错误 500") && tt.HasText("重试") })
+	scrollExploreUntil(t, tt, func() bool { return tt.HasText("分页-1-11") })
 	if !tt.HasText("分页-1-11") || len(app.explore.results.books.Peek()) != 12 {
 		t.Fatal("the failed page dropped the books already shown")
 	}
@@ -376,7 +377,7 @@ func TestExploreDetailBackKeepsScrollAndExpandedSource(t *testing.T) {
 	}
 	click(t, tt, "返回")
 	waitUntil(t, tt, 5*time.Second, "expanded source restored", func() bool {
-		return tt.HasText("发现分类:最新") && tt.HasText("已展开 · 点击收起")
+		return tt.HasText("发现分类:最新") && tt.HasText("发现源已展开:详情源")
 	})
 	assertCleanTester(t, tt)
 }

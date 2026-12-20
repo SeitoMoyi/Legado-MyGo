@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
@@ -133,18 +134,16 @@ func (a *App) exploreSourcesView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(12, 16),
-			s.Gap(8),
-		).Children(func() {
-			myui.Text("发现").Style(s.FontSize(18), s.FontWeight(s.Bold), s.SingleLine(true), s.NoShrink(true))
-			myui.Text(func() string { return fmt.Sprintf("%d 个书源", len(filtered.Get())) }).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-		})
+		kit.PageHeader(
+			"发现",
+			func() string { return fmt.Sprintf("%d 个书源", len(filtered.Get())) },
+			nil,
+			func() {
+				kit.AdaptiveButton(kit.RefreshCw(), "刷新", "刷新", kit.Outline, func() {
+					a.refreshExploreSources()
+				})
+			},
+		)
 
 		myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Padding(10, 16, 6, 16), s.Gap(8)).Children(func() {
 			myui.TextInput(a.explore.nameFilter).
@@ -159,21 +158,29 @@ func (a *App) exploreSourcesView() {
 		})
 
 		myui.Show(func() bool { return len(eligible.Get()) == 0 }, func() {
-			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(32), s.Gap(10)).Children(func() {
-				myui.Text("没有可用的发现书源").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-				myui.Text("请在书源管理中导入并启用文本书源，并填写发现地址（exploreUrl）。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-				myui.PrimaryButton("管理书源").OnClick(func() { a.tab.Set(TabSources) })
-			})
+			kit.EmptyState(
+				kit.Compass(),
+				"没有可用的发现书源",
+				"请在书源管理中导入并启用文本书源，并填写发现地址（exploreUrl）。",
+				func() {
+					kit.Button("管理书源", kit.Primary, kit.MD, func() {
+						a.tab.Set(TabSources)
+					})
+				},
+			)
 		}, func() {
 			myui.Show(func() bool { return len(filtered.Get()) == 0 }, func() {
-				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(32), s.Gap(10)).Children(func() {
-					myui.Text("没有符合条件的书源").Style(s.FontSize(16), s.FontWeight(s.Semibold))
-					myui.Text("请调整名称或分组筛选。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-					myui.Button("清除筛选").OnClick(func() {
-						a.explore.nameFilter.Set("")
-						a.explore.groupFilter.Set(exploreAllGroups)
-					})
-				})
+				kit.EmptyState(
+					kit.Search(),
+					"没有符合条件的书源",
+					"请调整名称或分组筛选。",
+					func() {
+						kit.Button("清除筛选", kit.Outline, kit.SM, func() {
+							a.explore.nameFilter.Set("")
+							a.explore.groupFilter.Set(exploreAllGroups)
+						})
+					},
+				)
 			}, func() {
 				list := myui.List(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource, _ myui.ListRow) {
 					a.exploreSourceRow(src)
@@ -186,51 +193,73 @@ func (a *App) exploreSourcesView() {
 
 func (a *App) exploreSourceRow(src *model.BookSource) {
 	item := src
-	myui.Column().Style(
-		s.Width(s.Fill),
-		s.Margin(0, 0, 8, 0),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(10),
-	).Children(func() {
-		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(4)).Children(func() {
-			myui.Column().
-				Label("发现书源:"+item.Name).
-				OnClick(func() { a.toggleExploreSource(item) }).
-				Style(s.Grow(1), s.MinWidth(0), s.Padding(12, 12), s.Gap(4)).Children(func() {
-				myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
-					myui.Text(item.Name).Style(s.FontSize(15), s.FontWeight(s.Semibold))
-					if item.Group != "" {
-						myui.Badge(item.Group)
-					}
-				})
-				myui.Text(func() string {
-					if a.explore.expanded.Get() == item.URL {
-						return "已展开 · 点击收起"
-					}
-					return "点击查看发现分类"
-				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			})
-			myui.PopoverMenuButton("更多", func(m *myui.Menu) {
-				m.Item("刷新分类").OnClick(func() { a.refreshExploreKinds(item) })
-				m.Item("置顶").OnClick(func() { a.moveExploreSourceToTop(item) })
-				if canLogin(item) {
-					m.Item("登录").OnClick(func() {
-						a.startLogin(item, func() {
-							a.explore.expanded.Set(item.URL)
-							a.loadExploreKinds(item, true)
+	expanded := func() bool { return a.explore.expanded.Get() == item.URL }
+	myui.Column().Style(s.Width(s.Fill), s.Margin(0, 0, 8, 0)).Children(func() {
+		kit.Card(false, func() {
+			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				toggle := myui.ButtonBase().Label("发现书源:"+item.Name).OnClick(func() {
+					a.toggleExploreSource(item)
+				}).Style(
+					s.Grow(1),
+					s.MinWidth(0),
+					s.Padding(12, 12),
+					s.Gap(8),
+					s.Align(s.Center),
+					s.Justify(s.Start),
+					s.Background(transparentColor),
+					s.Cursor(s.CursorPointer),
+					s.Hover(s.Background(s.Palette.SurfaceHover)),
+					s.Pressed(s.Background(s.Palette.SurfacePressed)),
+				)
+				toggle.Children(func() {
+					myui.Box().Label(func() string {
+						if expanded() {
+							return "发现源已展开:" + item.Name
+						}
+						return "发现源已收起:" + item.Name
+					}).Style(
+						s.Width(18),
+						s.Height(18),
+						s.Align(s.Center),
+						s.Justify(s.Center),
+						s.NoShrink(true),
+					).Children(func() {
+						myui.Icon(func() *myui.SVG {
+							if expanded() {
+								return kit.ChevronDown()
+							}
+							return kit.ChevronRight()
+						}).Style(s.Width(17), s.Height(17), s.TextColor(s.Palette.TextMuted))
+					})
+					myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+						myui.Row().Style(s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
+							myui.Text(item.Name).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
+							if item.Group != "" {
+								kit.Badge(item.Group, kit.Neutral)
+							}
 						})
 					})
-				}
-				if strings.TrimSpace(item.SearchURL) != "" {
-					m.Item("仅搜此书源").OnClick(func() { a.openExploreSearch(item) })
-				}
-			}).Label("书源菜单:"+item.Name).Tooltip("书源操作").Style(s.NoShrink(true), s.Margin(0, 8, 0, 0))
-		})
-
-		myui.Show(func() bool { return a.explore.expanded.Get() == item.URL }, func() {
-			a.exploreKindsPanel(item)
+				})
+				menu := myui.PopoverMenuButton("更多", func(m *myui.Menu) {
+					m.Item("刷新分类").OnClick(func() { a.refreshExploreKinds(item) })
+					m.Item("置顶").OnClick(func() { a.moveExploreSourceToTop(item) })
+					if canLogin(item) {
+						m.Item("登录").OnClick(func() {
+							a.startLogin(item, func() {
+								a.explore.expanded.Set(item.URL)
+								a.loadExploreKinds(item, true)
+							})
+						})
+					}
+					if strings.TrimSpace(item.SearchURL) != "" {
+						m.Item("仅搜此书源").OnClick(func() { a.openExploreSearch(item) })
+					}
+				})
+				menu.Label("书源菜单:"+item.Name).Tooltip("书源操作").Style(s.NoShrink(true), s.Margin(0, 8, 0, 0))
+			})
+			myui.Show(expanded, func() {
+				a.exploreKindsPanel(item)
+			})
 		})
 	})
 }
@@ -256,9 +285,9 @@ func (a *App) exploreKindsPanel(src *model.BookSource) {
 						return "发现分类"
 					}
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
-				myui.Button("刷新分类").Disabled(loading).OnClick(func() {
-					a.loadExploreKinds(src, true)
-				}).Style(s.Padding(4, 10), s.FontSize(12))
+				if loading {
+					myui.Spinner().Label("正在加载发现分类")
+				}
 			})
 			if errMsg != "" {
 				myui.Row().Style(
@@ -267,11 +296,12 @@ func (a *App) exploreKindsPanel(src *model.BookSource) {
 					s.Background(s.Palette.Background),
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Danger),
-					s.Radius(8),
+					s.Radius(kit.RadiusMD),
 					s.Gap(8),
+					s.Align(s.Center),
 				).Children(func() {
 					myui.Text("加载发现分类失败："+errMsg).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Danger))
-					myui.Button("重试").OnClick(func() { a.loadExploreKinds(src, true) }).Style(s.Padding(4, 10), s.FontSize(12))
+					kit.Button("重试", kit.Outline, kit.XS, func() { a.loadExploreKinds(src, true) })
 				})
 			}
 			if loaded && len(kinds) == 0 {
@@ -290,25 +320,37 @@ func (a *App) exploreKindsFlow(src *model.BookSource, kinds []source.ExploreKind
 			if kind.Style != nil && kind.Style.LayoutWrapBefore && i > 0 {
 				myui.Box().Style(s.Width(s.Percent(100)), s.Height(0))
 			}
-			attrs := []s.Attr{s.Padding(6, 12), s.Radius(8), s.FontSize(13)}
+			attrs := []s.Attr{
+				s.MinHeight(36),
+				s.Padding(6, 10),
+				s.Radius(kit.RadiusMD),
+				s.FontSize(13),
+				s.FontWeight(s.Medium),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.SingleLine(true),
+			}
+			var widthAttr s.Attr
+			hasWidth := false
 			if kind.Style != nil {
 				if pct := kind.Style.LayoutFlexBasisPercent; pct > 0 && pct <= 1 {
 					width := pct * 100
 					if width < 100 {
 						width -= 2 // leave room for the gap between wrapped controls
 					}
-					attrs = append(attrs, s.Width(s.Percent(max(width, float32(5)))))
+					widthAttr = s.Width(s.Percent(max(width, float32(5))))
+					hasWidth = true
+					attrs = append(attrs, widthAttr)
 					if pct < 0.3 {
-						// Narrow cells, as in a source's grid of tags, need
-						// the room for their text.
-						attrs = append(attrs, s.Padding(6, 2), s.FontSize(12))
+						// Narrow grid cells still keep comfortable height and padding.
+						attrs = append(attrs, s.Padding(6, 8), s.FontSize(12))
 					}
 				}
 			}
 			if strings.TrimSpace(kind.URL) == "" {
 				if strings.TrimSpace(kind.Title) == "" {
-					if kind.Style != nil && kind.Style.LayoutFlexBasisPercent > 0 && kind.Style.LayoutFlexBasisPercent <= 1 {
-						myui.Box().Style(attrs...).Style(s.Height(1))
+					if hasWidth {
+						myui.Box().Style(widthAttr, s.Height(1))
 					}
 					continue
 				}
@@ -321,9 +363,19 @@ func (a *App) exploreKindsFlow(src *model.BookSource, kinds []source.ExploreKind
 			if title == "" {
 				title = "未命名"
 			}
+			buttonAttrs := append(attrs,
+				s.Cursor(s.CursorPointer),
+				s.Background(s.Palette.Surface),
+				s.TextColor(s.Palette.Text),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Overflow(s.Clip),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			)
 			myui.Button(title).Label("发现分类:" + title).OnClick(func() {
 				a.openExploreKind(src, k)
-			}).Style(attrs...)
+			}).Style(buttonAttrs...)
 		}
 	})
 }
@@ -340,6 +392,19 @@ func (a *App) toggleExploreSource(src *model.BookSource) {
 func (a *App) refreshExploreKinds(src *model.BookSource) {
 	a.explore.expanded.Set(src.URL)
 	a.loadExploreKinds(src, true)
+}
+
+func (a *App) refreshExploreSources() {
+	a.reloadSources()
+	if expanded := strings.TrimSpace(a.explore.expanded.Peek()); expanded != "" {
+		for _, src := range a.sources.Peek() {
+			if src != nil && src.URL == expanded {
+				a.loadExploreKinds(src, true)
+				break
+			}
+		}
+	}
+	a.Toast("已刷新发现书源", false)
 }
 
 func (a *App) loadExploreKinds(src *model.BookSource, refresh bool) {
@@ -421,6 +486,9 @@ func (a *App) openExploreSearch(src *model.BookSource) {
 	a.cancelSearch()
 	a.searchResults.Set(nil)
 	a.searchErrors.Set(nil)
+	a.searchErrDismiss.Set(false)
+	a.searchErrorsOpen.Set(false)
+	a.searchPickOpen.Set(false)
 	a.searchStatus.Set("")
 	a.searchCanLoadMore.Set(false)
 	a.searchFollows.Set(false)
@@ -532,26 +600,22 @@ func (a *App) exploreResultsView() {
 	myui.Shortcut(0, myui.KeyEscape, a.closeExploreResults)
 	myui.Shortcut(0, myui.KeyBack, a.closeExploreResults)
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(12, 16),
-			s.Gap(10),
-		).Children(func() {
-			myui.Button("返回").OnClick(a.closeExploreResults)
-			kindTitle := strings.TrimSpace(r.kind.Title)
-			if kindTitle == "" {
-				kindTitle = "未命名"
-			}
-			title := "发现"
-			if r.src != nil {
-				title = r.src.Name + " · " + kindTitle
-			}
-			myui.Text(func() string { return title }).Style(s.Grow(1), s.MinWidth(0), s.FontSize(17), s.FontWeight(s.Semibold), s.SingleLine(true))
-		})
+		kindTitle := strings.TrimSpace(r.kind.Title)
+		if kindTitle == "" {
+			kindTitle = "未命名"
+		}
+		title := "发现"
+		if r.src != nil {
+			title = r.src.Name + " · " + kindTitle
+		}
+		kit.PageHeader(
+			title,
+			nil,
+			func() {
+				kit.Button("返回", kit.Outline, kit.SM, a.closeExploreResults)
+			},
+			nil,
+		)
 
 		myui.Show(func() bool { return r.err.Get() != "" }, func() {
 			myui.Row().Style(
@@ -562,14 +626,23 @@ func (a *App) exploreResultsView() {
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(s.Palette.Danger),
 				s.Gap(8),
+				s.Align(s.Center),
 			).Children(func() {
 				myui.Text(func() string { return "加载失败：" + r.err.Get() }).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Danger))
-				myui.Button("重试").OnClick(a.retryExploreResults)
+				kit.Button("重试", kit.Outline, kit.XS, a.retryExploreResults)
 			})
 		})
 
 		myui.Show(func() bool { return len(r.books.Get()) == 0 && r.loading.Get() }, func() {
-			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(32)).Children(func() {
+			myui.Column().Style(
+				s.Grow(1),
+				s.Width(s.Fill),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Padding(32),
+				s.Gap(12),
+			).Children(func() {
+				myui.Spinner().Label("正在加载发现书籍")
 				myui.Text("正在加载发现书籍...").Style(s.FontSize(14), s.TextColor(s.Palette.TextMuted))
 			})
 		})
@@ -577,9 +650,12 @@ func (a *App) exploreResultsView() {
 		myui.Show(func() bool {
 			return len(r.books.Get()) == 0 && !r.loading.Get() && r.err.Get() == "" && r.done.Get()
 		}, func() {
-			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(32)).Children(func() {
-				myui.Text("该分类没有书籍").Style(s.FontSize(15), s.TextColor(s.Palette.TextMuted))
-			})
+			kit.EmptyState(
+				kit.Compass(),
+				"该分类没有书籍",
+				"可以返回选择其他分类，或稍后重试。",
+				nil,
+			)
 		})
 
 		myui.Show(func() bool { return len(r.books.Get()) > 0 }, func() {
@@ -589,19 +665,29 @@ func (a *App) exploreResultsView() {
 				})
 				list.NearEnd(3).EndReached(func(int) { a.loadMoreExploreResults() })
 				list.TrackScroll(r.scroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
-				myui.Text(func() string {
-					n := len(r.books.Get())
-					switch {
-					case r.loading.Get():
-						return fmt.Sprintf("已加载 %d 本 · 正在加载第 %d 页...", n, r.page)
-					case r.done.Get():
-						return fmt.Sprintf("已加载 %d 本 · 没有更多了", n)
-					case r.err.Get() != "":
-						return fmt.Sprintf("已加载 %d 本 · 加载失败，可重试", n)
-					default:
-						return fmt.Sprintf("已加载 %d 本 · 继续下滑加载", n)
-					}
-				}).Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 16), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Background(s.Palette.Surface), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border))
+				myui.Show(func() bool {
+					return r.loading.Get() || r.done.Get()
+				}, func() {
+					myui.Row().Style(
+						s.Width(s.Fill),
+						s.NoShrink(true),
+						s.Justify(s.Center),
+						s.Align(s.Center),
+						s.Padding(10, 16),
+						s.Gap(8),
+					).Children(func() {
+						myui.Show(r.loading, func() {
+							myui.Spinner().Label("正在加载更多发现书籍")
+							myui.Text(func() string {
+								return fmt.Sprintf("正在加载第 %d 页...", r.page)
+							}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						}, func() {
+							myui.Text(func() string {
+								return fmt.Sprintf("已加载 %d 本 · 没有更多了", len(r.books.Get()))
+							}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						})
+					})
+				})
 				myui.AfterFrame(func() {
 					if !r.loading.Peek() && !r.done.Peek() && r.err.Peek() == "" && list.AtEnd() {
 						a.loadMoreExploreResults()
