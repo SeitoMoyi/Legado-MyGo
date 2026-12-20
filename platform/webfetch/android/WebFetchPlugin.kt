@@ -69,6 +69,7 @@ class WebFetchPlugin : MyGoPlugin {
                 }
             }
             "loginCookies" -> main.post {
+                jar.flush()
                 val out = JSONArray()
                 for (u in parseStringList(args.optJSONArray("urls"))) out.put(jar.getCookie(u) ?: "")
                 reply.success(out)
@@ -121,13 +122,22 @@ class WebFetchPlugin : MyGoPlugin {
         }
     }
 
+    /** Clears cookies and storage before a login starts without creating a throwaway WebView. */
+    private fun prepareLogin(then: () -> Unit) {
+        WebStorage.getInstance().deleteAllData()
+        val jar = CookieManager.getInstance()
+        jar.removeAllCookies {
+            jar.setAcceptCookie(true)
+            then()
+        }
+    }
+
     private fun pump() {
         if (active != null || login) return
         loginWaiting?.let { reply ->
             loginWaiting = null
             login = true
-            wipe {
-                CookieManager.getInstance().setAcceptCookie(true)
+            prepareLogin {
                 reply.success(null)
             }
             return

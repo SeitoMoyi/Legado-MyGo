@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
@@ -271,5 +272,61 @@ func TestLoginMarkFollowsSecrets(t *testing.T) {
 	}
 	if New(e.Store).LoginSaved(src) {
 		t.Error("the mark outlived the secrets")
+	}
+}
+
+func TestSaveWebLoginAntiBotAndSlowCheck(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/cf-header":
+			w.Header().Set("cf-mitigated", "challenge")
+			http.Error(w, "challenge", http.StatusForbidden)
+		case "/cf-body":
+			w.Header().Set("Server", "cloudflare")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("<html><title>Just a moment...</title></html>"))
+		case "/plain-403":
+			http.Error(w, "forbidden", http.StatusForbidden)
+		case "/slow":
+			select {
+			case <-r.Context().Done():
+			case <-time.After(2 * time.Second):
+			}
+			_, _ = w.Write([]byte("<h1>profile</h1>"))
+		}
+	}))
+	defer srv.Close()
+
+	e, _ := newTestEngine(t)
+	ctx := context.Background()
+
+	for _, p := range []string{"/cf-header", "/cf-body"} {
+		src := &model.BookSource{URL: srv.URL + "/", Name: "CF", LoginURL: p}
+		ok, err := e.SaveWebLogin(ctx, src, "ews_key=abc; e_key=xyz", false)
+		if err != nil || ok {
+			t.Fatalf("%s: got checked=%v err=%v; want checked=false err=nil", p, ok, err)
+		}
+		if !e.LoginSaved(src) || !strings.Contains(e.Net.Cookies.Get(src.URL), "e_key=xyz") {
+			t.Fatalf("%s: cookies were not kept", p)
+		}
+		_ = e.Logout(src)
+	}
+
+	plain := &model.BookSource{URL: srv.URL + "/", Name: "Plain", LoginURL: "/plain-403"}
+	if _, err := e.SaveWebLogin(ctx, plain, "sid=bad", false); !errors.Is(err, ErrNotLoggedIn) {
+		t.Fatalf("plain 403: got %v, want ErrNotLoggedIn", err)
+	}
+
+	prev := webLoginCheckTimeout
+	webLoginCheckTimeout = 80 * time.Millisecond
+	defer func() { webLoginCheckTimeout = prev }()
+
+	slow := &model.BookSource{URL: srv.URL + "/", Name: "Slow", LoginURL: "/slow"}
+	ok, err := e.SaveWebLogin(ctx, slow, "ews_key=abc", false)
+	if err != nil || ok {
+		t.Fatalf("slow check: got checked=%v err=%v; want checked=false err=nil", ok, err)
+	}
+	if !e.LoginSaved(slow) || !strings.Contains(e.Net.Cookies.Get(slow.URL), "ews_key=abc") {
+		t.Fatal("slow check: cookies were not kept")
 	}
 }

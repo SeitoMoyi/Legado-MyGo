@@ -121,6 +121,7 @@ func main() {
 					UserAgent:    w.UserAgent,
 					AllowBadCert: w.AllowBadCert,
 					OnURL:        ev.OnURL,
+					OnFinish:     ev.OnFinish,
 					OnFail:       ev.OnFail,
 				})
 				if err != nil {
@@ -136,6 +137,7 @@ func main() {
 					Cookies:      o.Cookies,
 					AllowBadCert: o.AllowBadCert,
 					OnURL:        ev.OnURL,
+					OnFinish:     ev.OnFinish,
 					OnFail:       ev.OnFail,
 				})
 				if err != nil {

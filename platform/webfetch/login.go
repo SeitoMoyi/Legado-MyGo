@@ -25,10 +25,11 @@ type PageOptions struct {
 	// stay private, as before.
 	Cookies      string
 	AllowBadCert bool
-	// OnURL hears where the page is, OnFail why it did not load. Both run on
-	// the main thread.
-	OnURL  func(url string)
-	OnFail func(msg string)
+	// OnURL hears where the page is, OnFinish when a load completes, and OnFail
+	// why it did not load. All run on the main thread.
+	OnURL    func(url string)
+	OnFinish func()
+	OnFail   func(msg string)
 }
 
 // LoginOptions is kept for callers of OpenLogin.
@@ -111,6 +112,11 @@ func OpenPage(ctx context.Context, win *mygo.Window, o PageOptions) (*LoginPage,
 		l.visit(url)
 		if o.OnURL != nil && isWeb(url) {
 			o.OnURL(url)
+		}
+	})
+	p.OnDidFinishLoad(func() {
+		if o.OnFinish != nil {
+			o.OnFinish()
 		}
 	})
 	p.OnDidFailLoad(func(e *mygo.LoadError) {

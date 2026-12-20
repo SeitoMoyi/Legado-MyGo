@@ -29,8 +29,9 @@ type LoginPage interface {
 
 // LoginPageEvents may be called on any thread.
 type LoginPageEvents struct {
-	OnURL  func(url string)
-	OnFail func(msg string)
+	OnURL    func(url string)
+	OnFinish func()
+	OnFail   func(msg string)
 }
 
 // loginForm is the dialog for the fields of one source.
@@ -48,16 +49,17 @@ type loginForm struct {
 
 // webLogin is the screen that shows the login page of one source.
 type webLogin struct {
-	src    *model.BookSource
-	page   *myui.Signal[LoginPage]
-	url    *myui.Signal[string]
-	err    *myui.Signal[string]
-	doubt  *myui.Signal[bool] // the site still asks for a login
-	busy   *myui.Signal[bool]
-	ctx    context.Context
-	cancel context.CancelFunc
-	back   Screen
-	done   func()
+	src     *model.BookSource
+	page    *myui.Signal[LoginPage]
+	url     *myui.Signal[string]
+	loading *myui.Signal[bool]
+	err     *myui.Signal[string]
+	doubt   *myui.Signal[bool] // the site still asks for a login
+	busy    *myui.Signal[bool]
+	ctx     context.Context
+	cancel  context.CancelFunc
+	back    Screen
+	done    func()
 }
 
 func canLogin(src *model.BookSource) bool {
@@ -271,14 +273,15 @@ func (a *App) openWebLogin(src *model.BookSource, done func()) {
 		return
 	}
 	w := &webLogin{
-		src:   src,
-		page:  myui.NewSignalFunc[LoginPage](nil, nil),
-		url:   myui.NewSignal(""),
-		err:   myui.NewSignal(""),
-		doubt: myui.NewSignal(false),
-		busy:  myui.NewSignal(false),
-		back:  a.screen.Peek(),
-		done:  done,
+		src:     src,
+		page:    myui.NewSignalFunc[LoginPage](nil, nil),
+		url:     myui.NewSignal(""),
+		loading: myui.NewSignal(true),
+		err:     myui.NewSignal(""),
+		doubt:   myui.NewSignal(false),
+		busy:    myui.NewSignal(false),
+		back:    a.screen.Peek(),
+		done:    done,
 	}
 	w.ctx, w.cancel = context.WithCancel(context.Background())
 	a.web.Set(w)
@@ -313,7 +316,8 @@ func (a *App) newLoginPage(w *webLogin) (LoginPage, error) {
 				w.doubt.Set(false)
 			})
 		},
-		OnFail: func(msg string) { a.post(func() { w.err.Set(msg) }) },
+		OnFinish: func() { a.post(func() { w.loading.Set(false) }) },
+		OnFail:   func(msg string) { a.post(func() { w.loading.Set(false); w.err.Set(msg) }) },
 	})
 }
 
@@ -406,7 +410,12 @@ func (a *App) webLoginView() {
 		).Children(func() {
 			kit.PlainButton("取消").Label("取消登录").OnClick(func() { a.closeWebLogin(w) })
 			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-				myui.Text("登录 · "+w.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
+				myui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+					myui.Text("登录 · "+w.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
+					myui.Show(func() bool { return w.page.Get() != nil && w.loading.Get() && w.err.Get() == "" }, func() {
+						myui.Spinner().Label("正在加载网页").Style(s.Width(14), s.Height(14))
+					})
+				})
 				// Where a password is about to go must be plain to see.
 				myui.Text(func() string {
 					if u := w.url.Get(); u != "" {
@@ -418,6 +427,7 @@ func (a *App) webLoginView() {
 			kit.PlainButton("刷新").Label("刷新网页").Disabled(func() bool { return w.page.Get() == nil }).OnClick(func() {
 				if p := w.page.Peek(); p != nil {
 					w.err.Set("")
+					w.loading.Set(true)
 					go p.Reload()
 				}
 			})

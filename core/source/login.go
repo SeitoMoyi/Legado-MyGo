@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
@@ -181,6 +182,10 @@ func (e *Engine) WebLogin(ctx context.Context, src *model.BookSource) (*WebLogin
 // ErrNotLoggedIn means that the site still asks for a login.
 var ErrNotLoggedIn = errors.New("网站仍然要求登录")
 
+// webLoginCheckTimeout caps how long SaveWebLogin waits to verify cookies
+// against a slow site before saving them as unverified.
+var webLoginCheckTimeout = 10 * time.Second
+
 // SaveWebLogin keeps the cookies that a login page left, in place of the ones
 // kept before. Unless it is forced it then asks the site whether they work, and
 // puts the old ones back with ErrNotLoggedIn if they clearly do not. checked is
@@ -192,7 +197,9 @@ func (e *Engine) SaveWebLogin(ctx context.Context, src *model.BookSource, cookie
 	old := e.Net.Cookies.Get(src.URL)
 	e.Net.Cookies.Assign(src.URL, cookies)
 	if !force {
-		in, err := e.webLoggedIn(ctx, src)
+		checkCtx, cancel := context.WithTimeout(ctx, webLoginCheckTimeout)
+		in, err := e.webLoggedIn(checkCtx, src)
+		cancel()
 		if err == nil && !in {
 			err = ErrNotLoggedIn
 		} else {
@@ -224,6 +231,9 @@ func (e *Engine) webLoggedIn(ctx context.Context, src *model.BookSource) (bool, 
 		return false, err
 	}
 	if r.res != nil && (r.res.Status == 401 || r.res.Status == 403) {
+		if r.res.Status == 403 && isAntiBotChallenge(r) {
+			return false, errors.New("网站启用了人机验证，无法自动确认登录状态")
+		}
 		return false, nil
 	}
 	at := r.url
@@ -231,6 +241,26 @@ func (e *Engine) webLoggedIn(ctx context.Context, src *model.BookSource) (bool, 
 		at = text.AbsURL(at, next)
 	}
 	return strings.EqualFold(at, w.URL) || !loginAddress.Contains(at), nil
+}
+
+// isAntiBotChallenge reports whether a 403 response is an anti-bot challenge
+// (such as Cloudflare) rather than the site rejecting the user's login.
+func isAntiBotChallenge(r *response) bool {
+	if r == nil || r.res == nil {
+		return false
+	}
+	if r.res.Header.Get("cf-mitigated") != "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(r.res.Header.Get("Server")), "cloudflare") {
+		lower := strings.ToLower(r.body)
+		for _, mark := range []string{"challenge-platform", "cf-browser-verification", "just a moment", "attention required"} {
+			if strings.Contains(lower, mark) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 var (

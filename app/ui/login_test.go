@@ -330,3 +330,31 @@ func TestLoginPageThatDoesNotOpen(t *testing.T) {
 	})
 	assertCleanTester(t, tt)
 }
+
+func TestWebLoginLoadingIndicator(t *testing.T) {
+	srv := newLoginServer(t)
+	app, _ := newTestApp(t, filepath.Join(t.TempDir(), "a.db"), nil)
+	if _, _, err := app.ImportSourcesJSON(loginSourceJSON(srv.URL, "/profile", "")); err != nil {
+		t.Fatal(err)
+	}
+	var finish func()
+	app.cfg.OpenLoginPage = func(_ context.Context, _ *source.WebLogin, ev LoginPageEvents) (LoginPage, error) {
+		finish = ev.OnFinish
+		ev.OnURL(srv.URL + "/my/login")
+		return &fakeLoginPage{}, nil
+	}
+	tt := myui.NewTester(app.View, 400, 760)
+	defer tt.Close()
+	click(t, tt, "底部:书源")
+	sourceMore(t, tt, "会员站", "登录")
+	waitUntil(t, tt, 3*time.Second, "loading spinner", func() bool {
+		return app.web.Peek() != nil && app.web.Peek().page.Peek() != nil && tt.HasText("正在加载网页")
+	})
+	finish()
+	waitUntil(t, tt, 3*time.Second, "loading finished", func() bool {
+		return !tt.HasText("正在加载网页")
+	})
+	click(t, tt, "取消登录")
+	waitUntil(t, tt, 3*time.Second, "closed", func() bool { return app.web.Peek() == nil })
+	assertCleanTester(t, tt)
+}
