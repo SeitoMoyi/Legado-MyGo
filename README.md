@@ -9,7 +9,7 @@ A novel reader for Android and Linux, written in Go with the [MyGo](https://gith
 - **Book sources:** runs Legado rules (CSS, XPath, JSONPath, regex, JavaScript with `java.*` methods), with login, human verification, grouping, batch actions and a debug page
 - **Finding books:** search across sources, explore pages, and switching a book to another source
 - **Reading:** page turning or continuous scrolling, fonts, spacing, day and night themes, tap zones, replacement rules, Simplified/Traditional conversion, bookmarks, dictionary
-- **Local books:** TXT and EPUB (text only; pictures show as a placeholder)
+- **Local books:** TXT (with custom TOC rules and long-chapter splitting) and EPUB (including embedded illustrations with tap-to-preview)
 - **Offline:** download chapters for reading without a network
 - **Sync:** back up and restore through WebDAV or a file, and sync reading progress with the Android app
 
