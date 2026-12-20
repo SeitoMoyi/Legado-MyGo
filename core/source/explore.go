@@ -122,14 +122,9 @@ func parseExploreKinds(ctx context.Context, s string) (out []ExploreKind, err er
 				return nil, fmt.Errorf("发现规则第 %d 项不是对象", i+1)
 			}
 			kind := ExploreKind{Title: exploreKindField(o, "title"), URL: exploreKindField(o, "url")}
-			if raw, ok := o.Get("style"); ok && raw != nil {
-				so, ok := raw.(*jre.Object)
-				if !ok {
-					return nil, fmt.Errorf("发现规则第 %d 项 style 不是对象", i+1)
-				}
-				kind.Style, err = parseExploreKindStyle(so)
-				if err != nil {
-					return nil, fmt.Errorf("发现规则第 %d 项样式有误：%w", i+1, err)
+			if raw, _ := o.Get("style"); raw != nil {
+				if so, ok := raw.(*jre.Object); ok {
+					kind.Style = parseExploreKindStyle(so)
 				}
 			}
 			out = append(out, kind)
@@ -159,54 +154,29 @@ func exploreKindField(o *jre.Object, key string) string {
 	return strings.TrimSpace(toText(v))
 }
 
-func parseExploreKindStyle(o *jre.Object) (*ExploreKindStyle, error) {
-	style := &ExploreKindStyle{LayoutFlexShrink: 1, LayoutAlignSelf: "auto", LayoutFlexBasisPercent: -1}
-	for _, field := range []struct {
-		name string
-		set  func(any) error
-	}{
-		{"layout_flexGrow", func(v any) error { return setExploreFloat(&style.LayoutFlexGrow, v) }},
-		{"layout_flexShrink", func(v any) error { return setExploreFloat(&style.LayoutFlexShrink, v) }},
-		{"layout_flexBasisPercent", func(v any) error { return setExploreFloat(&style.LayoutFlexBasisPercent, v) }},
-		{"layout_alignSelf", func(v any) error { style.LayoutAlignSelf = strings.TrimSpace(toText(v)); return nil }},
-		{"layout_wrapBefore", func(v any) error {
-			b, ok := v.(bool)
-			if !ok {
-				return errors.New("layout_wrapBefore 应为布尔值")
-			}
-			style.LayoutWrapBefore = b
-			return nil
-		}},
-	} {
-		if v, ok := o.Get(field.name); ok && v != nil {
-			if err := field.set(v); err != nil {
-				return nil, fmt.Errorf("%s：%w", field.name, err)
-			}
+// parseExploreKindStyle reads how an entry is laid out. A value it cannot read
+// keeps its default: the entries matter more than their looks.
+func parseExploreKindStyle(o *jre.Object) *ExploreKindStyle {
+	number := func(name string, or float32) float32 {
+		v, ok := o.Get(name)
+		if !ok || v == nil {
+			return or
 		}
+		f, err := strconv.ParseFloat(strings.TrimSpace(toText(v)), 32)
+		if err != nil {
+			return or
+		}
+		return float32(f)
 	}
-	return style, nil
-}
-
-func setExploreFloat(dst *float32, v any) error {
-	var s string
-	switch x := v.(type) {
-	case float64:
-		*dst = float32(x)
-		return nil
-	case int64:
-		*dst = float32(x)
-		return nil
-	case jre.BigNumber:
-		s = string(x)
-	case string:
-		s = strings.TrimSpace(x)
-	default:
-		return errors.New("应为数字")
+	style := &ExploreKindStyle{
+		LayoutFlexGrow:         number("layout_flexGrow", 0),
+		LayoutFlexShrink:       number("layout_flexShrink", 1),
+		LayoutAlignSelf:        exploreKindField(o, "layout_alignSelf"),
+		LayoutFlexBasisPercent: number("layout_flexBasisPercent", -1),
+		LayoutWrapBefore:       strings.EqualFold(exploreKindField(o, "layout_wrapBefore"), "true"),
 	}
-	f, err := strconv.ParseFloat(s, 32)
-	if err != nil {
-		return err
+	if style.LayoutAlignSelf == "" {
+		style.LayoutAlignSelf = "auto"
 	}
-	*dst = float32(f)
-	return nil
+	return style
 }

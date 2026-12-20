@@ -190,3 +190,19 @@ func TestExploreKindsErrorsAndCancellation(t *testing.T) {
 		t.Fatalf("cancelled kinds took %v", time.Since(start))
 	}
 }
+
+func TestExploreKindsSurviveBadStyles(t *testing.T) {
+	list, err := parseExploreKinds(context.Background(), `[
+		{"title":"A","url":"/a","style":"wide"},
+		{"title":"B","url":"/b","style":{"layout_flexBasisPercent":"x","layout_wrapBefore":"true"}},
+		{"title":"C","url":"/c","style":{"layout_flexBasisPercent":"0.5","layout_wrapBefore":1}}]`)
+	if err != nil || len(list) != 3 {
+		t.Fatalf("got %v, %v", list, err)
+	}
+	if list[0].Style != nil || list[1].Style.LayoutFlexBasisPercent != -1 || !list[1].Style.LayoutWrapBefore {
+		t.Errorf("bad styles: %+v %+v", list[0].Style, list[1].Style)
+	}
+	if list[2].Style.LayoutFlexBasisPercent != 0.5 || list[2].Style.LayoutWrapBefore {
+		t.Errorf("third style: %+v", list[2].Style)
+	}
+}
