@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f8a9e"/><stop offset="1" stop-color="#0f5566"/>
+    </linearGradient>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e4e8"/>
+    </linearGradient>
+    <linearGradient id="r" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e4e8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- cover -->
+  <path d="M130 330 Q320 290 512 360 Q704 290 894 330 L894 770 Q704 730 512 800 Q320 730 130 770 Z" fill="#0b3f4c"/>
+  <!-- pages -->
+  <path d="M175 285 Q335 255 512 330 L512 745 Q335 680 175 710 Z" fill="url(#l)"/>
+  <path d="M849 285 Q689 255 512 330 L512 745 Q689 680 849 710 Z" fill="url(#r)"/>
+  <!-- text lines -->
+  <g stroke="#8aa5ad" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M250 400 Q340 385 440 430"/><path d="M250 470 Q340 455 440 500"/>
+    <path d="M250 540 Q340 525 440 570"/><path d="M250 610 Q340 595 380 615"/>
+    <path d="M584 430 Q684 385 774 400"/><path d="M584 500 Q684 455 774 470"/>
+    <path d="M584 570 Q684 525 774 540"/>
+  </g>
+  <!-- bookmark -->
+  <path d="M650 262 L760 276 L760 520 L705 468 L650 520 Z" fill="#ff6a5f"/>
+</svg>

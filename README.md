@@ -65,6 +65,7 @@ Tests use local fake websites and need no network.
 | `platform/` | Hidden web pages, fonts and other parts that differ by system |
 | `cmd/legado` | Command-line rule debugger |
 | `cmd/webfetch-e2e` | App that tests hidden web pages on a device |
+| `assets/` | App icon (`icon.svg` is the source of `icon.png`) |
 | `testdata/` | Sample books and sources, and answers from the original Java libraries |
 | `locales/` | zh-Hans and English UI text catalogs (MyGo i18n) |
 | `docs/` | Progress and differences from Android |
