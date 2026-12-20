@@ -41,6 +41,7 @@ const (
 	ScreenDetail
 	ScreenReader
 	ScreenWebLogin
+	ScreenReadRecords
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -121,6 +122,7 @@ type App struct {
 	detailCertErr  *myui.Signal[bool]
 	detailShowTOC  *myui.Signal[bool]
 	detailSource   *myui.Signal[*model.BookSource]
+	detailReadTime *myui.Signal[int64]
 	detailCancel   context.CancelFunc
 	detailRun      uint64
 
@@ -139,6 +141,10 @@ type App struct {
 
 	// Reader
 	reader *readerState
+
+	// Reading records
+	readRecords *readRecordState
+	readTime    *readTimeTracker
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -180,6 +186,7 @@ func New(cfg Config) *App {
 		detailCertErr:          myui.NewSignal(false),
 		detailShowTOC:          myui.NewSignal(false),
 		detailSource:           myui.NewSignalFunc[*model.BookSource](nil, nil),
+		detailReadTime:         myui.NewSignal(int64(0)),
 		sourceSwitchOpen:       myui.NewSignal(false),
 		sourceSwitchBusy:       myui.NewSignal(false),
 		sourceSwitchMoving:     myui.NewSignal(false),
@@ -187,7 +194,9 @@ func New(cfg Config) *App {
 		sourceSwitchCandidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
 		login:                  myui.NewSignal[*loginForm](nil),
 		web:                    myui.NewSignal[*webLogin](nil),
+		readRecords:            newReadRecordState(cfg.Store),
 	}
+	a.readTime = newReadTimeTracker(cfg.Store, a.readRecords.enabled.Peek(), a.readDeviceID, a.readTimeError)
 	a.reader = newReaderState(a)
 	a.reloadShelf()
 	a.reloadSources()
@@ -219,6 +228,9 @@ func (a *App) Toast(msg string, long bool) {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.readTime != nil {
+		a.readTime.close()
+	}
 	if a.reader != nil {
 		a.reader.persistProgress()
 	}
@@ -349,6 +361,8 @@ func (a *App) View() {
 				a.detailView()
 			case ScreenWebLogin:
 				a.webLoginView()
+			case ScreenReadRecords:
+				a.readRecordsView()
 			default:
 				a.mainShellView()
 			}
