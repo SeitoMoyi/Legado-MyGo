@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 )
@@ -159,7 +160,7 @@ func (a *App) openSourceDebug(src *model.BookSource) {
 	a.screen.Set(ScreenSourceDebug)
 
 	run := d.presetRun
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(host.WithSilent(context.Background()), 15*time.Second)
 	d.presetCancel = cancel
 	go func() {
 		defer cancel()

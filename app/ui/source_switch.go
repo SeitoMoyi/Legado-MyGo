@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
@@ -49,6 +50,7 @@ func (a *App) openSourceSwitch() {
 
 	a.sourceSwitchBusy.Set(true)
 	ctx, cancel := context.WithCancel(context.Background())
+	ctx = host.WithPromptScope(ctx, host.NewPromptScope())
 	a.sourceSwitchCancel = cancel
 	run, name := a.sourceSwitchRun, book.Name
 	answered, failed, firstErr := 0, 0, ""
@@ -60,7 +62,7 @@ func (a *App) openSourceSwitch() {
 			case <-ctx.Done():
 				return
 			}
-			one, done := context.WithTimeout(ctx, searchTimeout)
+			one, done := host.WithTimeout(ctx, searchTimeout)
 			found, err := a.cfg.Engine.FindByName(one, src, name)
 			done()
 			<-sem
@@ -119,7 +121,7 @@ func (a *App) chooseSource(c *sourceCandidate) {
 	a.cancelSourceSwitch()
 	a.sourceSwitchErr.Set("")
 	a.sourceSwitchMoving.Set(true)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
 	a.sourceSwitchCancel = cancel
 	run, book := a.sourceSwitchRun, c.book.Book()
 	go func() {

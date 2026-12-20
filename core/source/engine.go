@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
@@ -47,6 +48,8 @@ type Engine struct {
 	CacheDir string
 	// Threads is how many pages of one book are loaded at a time.
 	Threads int
+	// ScriptBudget overrides the JavaScript CPU budget when positive.
+	ScriptBudget time.Duration
 	// Debug gets the debug log. It is called by one goroutine at a time.
 	Debug func(Message)
 
@@ -156,6 +159,9 @@ func (t *task) js() (*script.Runtime, error) {
 		return t.rt, nil
 	}
 	rt := script.New(t.ctx)
+	if t.e.ScriptBudget > 0 {
+		rt.SetBudget(t.e.ScriptBudget)
+	}
 	rt.Log = func(s string) { t.log("%s", s) }
 	rt.Fetch = func(_ context.Context, q *net.Request) (*net.Response, error) { return t.fetch(q) }
 	for _, lib := range t.library() {

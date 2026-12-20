@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 )
@@ -354,7 +355,7 @@ func (a *App) loadExploreKinds(src *model.BookSource, refresh bool) {
 
 	a.explore.kindRun++
 	run := a.explore.kindRun
-	ctx, cancel := context.WithTimeout(context.Background(), exploreTimeout)
+	ctx, cancel := host.WithTimeout(context.Background(), exploreTimeout)
 	next := &exploreKindsEntry{loading: true, run: run, cancel: cancel}
 	if refresh && old != nil {
 		next.kinds = append([]source.ExploreKind(nil), old.kinds...)
@@ -475,7 +476,7 @@ func (a *App) loadMoreExploreResults() {
 		return
 	}
 	r.loading.Set(true)
-	ctx, cancel := context.WithTimeout(context.Background(), exploreTimeout)
+	ctx, cancel := host.WithTimeout(context.Background(), exploreTimeout)
 	r.cancel = cancel
 	run, src, kind, page := r.run, r.src, r.kind, r.page
 	go func() {

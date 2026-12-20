@@ -14,6 +14,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
 	"legado-mygo/core/source"
@@ -63,6 +64,9 @@ type Config struct {
 	// OpenLoginPage shows a web page for logging in. It is not called on the
 	// UI thread, and nil turns web logins off.
 	OpenLoginPage func(context.Context, *source.WebLogin, LoginPageEvents) (LoginPage, error)
+	// OpenBrowserPage shows a source verification page. It is not called on
+	// the UI thread, and nil turns source verification pages off.
+	OpenBrowserPage func(context.Context, BrowserPageOptions, LoginPageEvents) (BrowserPage, error)
 	// OpenURL shows an address in the system's browser.
 	OpenURL func(url string) error
 }
@@ -119,6 +123,7 @@ type App struct {
 	searchRun         uint64          // tells the answers of this search from older ones
 	searchCtx         context.Context // nil while nothing loads
 	searchSlots       chan struct{}
+	searchPrompts     *host.PromptScope // the sources whose checks the user canceled
 	explore           *exploreState
 
 	// Book detail
@@ -146,6 +151,9 @@ type App struct {
 	// Logins; nil while none is going on
 	login *myui.Signal[*loginForm]
 	web   *myui.Signal[*webLogin]
+
+	// Source verification, proof-of-work pages and external links
+	verify *verifyManager
 
 	// Reader
 	reader *readerState
@@ -218,6 +226,10 @@ func New(cfg Config) *App {
 		cfg.Engine.SetDebug(a.sourceDebug.dispatch)
 	}
 	a.reader = newReaderState(a)
+	a.verify = newVerifyManager(a)
+	if a.cfg.Engine != nil {
+		a.cfg.Engine.Host.Browser = a.verify
+	}
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -392,6 +404,7 @@ func (a *App) View() {
 	})
 	a.loginDialog()
 	a.sourceSwitchDialog()
+	a.verifyDialog()
 }
 
 func (a *App) mainShellView() {

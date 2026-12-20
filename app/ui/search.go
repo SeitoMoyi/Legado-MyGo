@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 )
@@ -60,6 +61,7 @@ func (a *App) StartSearch(rawKey string) {
 	a.cancelSearch()
 	a.searchSources = nil
 	a.searchSeen = map[string]bool{}
+	a.searchPrompts = host.NewPromptScope()
 	a.searchResults.Set(nil)
 	a.searchErrors.Set(nil)
 	a.searchCanLoadMore.Set(false)
@@ -116,6 +118,7 @@ func (a *App) StartSearch(rawKey string) {
 func (a *App) loadMoreSearch() {
 	if a.searchCtx == nil { // a new search, or going on after a stop
 		ctx, cancel := context.WithCancel(context.Background())
+		ctx = host.WithPromptScope(ctx, a.searchPrompts)
 		a.searchCancel = cancel
 		a.searchCtx, a.searchSlots = ctx, make(chan struct{}, searchThreads)
 	}
@@ -132,7 +135,7 @@ func (a *App) loadMoreSearch() {
 			case <-ctx.Done():
 				return
 			}
-			one, done := context.WithTimeout(ctx, searchTimeout)
+			one, done := host.WithTimeout(ctx, searchTimeout)
 			found, err := a.cfg.Engine.Search(one, src, key, page)
 			done()
 			<-slots
