@@ -8,6 +8,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/ui/kit"
+	"legado-mygo/locales"
 )
 
 type settingsPage int
@@ -40,11 +41,11 @@ func (a *App) closeSettingsSubpage() {
 func (a *App) themeModeLabel() string {
 	switch a.prefs.Get().ThemeMode {
 	case ThemeModeLight:
-		return "日间"
+		return locales.ThemeModeLight()
 	case ThemeModeDark:
-		return "夜间"
+		return locales.ThemeModeDark()
 	default:
-		return "跟随系统"
+		return locales.ThemeModeSystem()
 	}
 }
 
@@ -60,11 +61,11 @@ func (a *App) themeModeIcon() *myui.SVG {
 }
 
 func (a *App) settingsBackButton() myui.Element {
-	return kit.IconButton(kit.ArrowLeft(), "返回设置", kit.Ghost, func() { a.closeSettingsSubpage() })
+	return kit.IconButton(kit.ArrowLeft(), locales.SettingsBack(), kit.Ghost, func() { a.closeSettingsSubpage() })
 }
 
 func (a *App) quickThemeButton() myui.Element {
-	btn := myui.ButtonBase().Label("快速切换主题").OnClick(func() {
+	btn := myui.ButtonBase().Label(locales.SettingsQuickTheme()).OnClick(func() {
 		a.toggleDayNight()
 	}).Style(
 		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40),
@@ -130,7 +131,7 @@ func (a *App) settingsSection(title string, rows func()) {
 
 func (a *App) settingsHomeView() {
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		kit.PageHeader("设置", nil, nil, func() { a.quickThemeButton() })
+		kit.PageHeader(locales.TabSettings(), nil, nil, func() { a.quickThemeButton() })
 		myui.ScrollView().TrackScroll(a.settingsScroll).Style(
 			s.Grow(1),
 			s.Width(s.Fill),
@@ -142,117 +143,117 @@ func (a *App) settingsHomeView() {
 				s.Margin(0, s.AutoMargin),
 				s.Gap(12),
 			).Children(func() {
-				a.settingsSection("阅读与外观", func() {
+				a.settingsSection(locales.SettingsSectionReadingAppearance(), func() {
 					kit.ListRowLabeled(
 						kit.Palette(),
-						"外观与主题",
-						"应用外观 · 日夜模式",
+						locales.SettingsAppearance(),
+						locales.SettingsAppearanceDesc(),
 						func() string { return a.themeModeLabel() },
-						"打开外观与主题",
+						locales.SettingsOpenAppearance(),
 						func() { a.openSettingsPage(settingsAppearance) },
 					)
 					kit.ListRowLabeled(
 						kit.Type(),
-						"默认阅读排版",
+						locales.SettingsTypography(),
 						func() string {
 							p := a.prefs.Get()
-							mode := "左右翻页"
+							mode := locales.SettingsPageModeSwipe()
 							if p.ScrollMode {
-								mode = "连续滚动"
+								mode = locales.SettingsPageModeScroll()
 							}
-							return fmt.Sprintf("字号 %.0f · 行距 %.1f · %s", p.FontSize, p.LineHeight, mode)
+							return locales.SettingsTypographySummary(fmt.Sprintf("%.0f", p.FontSize), fmt.Sprintf("%.1f", p.LineHeight), mode)
 						},
 						nil,
-						"打开默认阅读排版",
+						locales.SettingsOpenTypography(),
 						func() { a.openSettingsPage(settingsTypography) },
 					)
 				})
 
-				a.settingsSection("内容处理", func() {
+				a.settingsSection(locales.SettingsSectionContent(), func() {
 					kit.ListRowLabeled(
 						kit.Wand2(),
-						"替换净化",
+						locales.SettingsReplace(),
 						func() string {
-							return fmt.Sprintf("净化正文与标题 · %d 条规则", len(a.replace.rules.Get()))
+							return locales.SettingsReplaceSummary(len(a.replace.rules.Get()))
 						},
 						nil,
-						"打开替换净化管理",
+						locales.SettingsOpenReplace(),
 						func() { a.openReplaceManage() },
 					)
 					kit.ListRowLabeled(
 						kit.Library(),
-						"字典规则",
+						locales.SettingsDict(),
 						func() string {
-							return fmt.Sprintf("查词词典 · %d 条规则", len(a.dictRules.rules.Get()))
+							return locales.SettingsDictSummary(len(a.dictRules.rules.Get()))
 						},
 						nil,
-						"打开字典规则管理",
+						locales.SettingsOpenDict(),
 						func() { a.openDictManage() },
 					)
 					kit.ListRowLabeled(
 						kit.FileText(),
-						"TXT 目录规则",
+						locales.SettingsTxtToc(),
 						func() string {
 							if a.txtTocRules == nil {
-								return "本地 TXT 章节标题识别"
+								return locales.SettingsTxtTocDesc()
 							}
-							return fmt.Sprintf("本地 TXT 章节标题识别 · %d 条规则", len(a.txtTocRules.rules.Get()))
+							return locales.SettingsTxtTocSummary(len(a.txtTocRules.rules.Get()))
 						},
 						nil,
-						"打开TXT目录规则管理",
+						locales.SettingsOpenTxtToc(),
 						func() { a.openTxtTocManage() },
 					)
 				})
 
-				a.settingsSection("书架与记录", func() {
+				a.settingsSection(locales.SettingsSectionShelfRecords(), func() {
 					kit.ListRowLabeled(
 						kit.BookMarked(),
-						"全部书签",
-						"跨书搜索与导出",
+						locales.SettingsAllBookmarks(),
+						locales.SettingsAllBookmarksDesc(),
 						nil,
-						"打开全部书签",
+						locales.SettingsOpenAllBookmarks(),
 						func() { a.openAllBookmarks() },
 					)
 					kit.ListRowLabeled(
 						kit.Clock(),
-						"阅读记录",
-						"查看各本书的阅读时长与最近阅读日期",
+						locales.SettingsReadRecords(),
+						locales.SettingsReadRecordsDesc(),
 						nil,
-						"打开阅读记录",
+						locales.SettingsOpenReadRecords(),
 						func() { a.openReadRecords() },
 					)
 					kit.ListRowLabeled(
 						kit.HardDrive(),
-						"离线缓存",
-						"章节下载与缓存管理",
+						locales.SettingsOfflineCache(),
+						locales.SettingsOfflineCacheDesc(),
 						nil,
-						"打开离线缓存管理",
+						locales.SettingsOpenOfflineCache(),
 						func() { a.cache.openScreen() },
 					)
 				})
 
-				a.settingsSection("数据与关于", func() {
+				a.settingsSection(locales.SettingsSectionDataAbout(), func() {
 					if a.backup != nil {
 						kit.ListRowLabeled(
 							kit.Cloud(),
-							"WebDAV 备份与同步",
+							locales.SettingsBackup(),
 							func() string {
 								if a.backup.configured.Get() {
-									return "WebDAV 已配置 · " + a.backup.account.Get()
+									return locales.SettingsBackupConfigured(a.backup.account.Get())
 								}
-								return "WebDAV 未配置 · 支持备份恢复与阅读进度同步"
+								return locales.SettingsBackupUnconfigured()
 							},
 							nil,
-							"打开备份与恢复",
+							locales.SettingsOpenBackup(),
 							func() { a.backup.openScreen() },
 						)
 					}
 					kit.ListRowLabeled(
 						kit.Shield(),
-						"关于与数据安全",
-						"数据目录、安全说明与版本信息",
+						locales.SettingsAbout(),
+						locales.SettingsAboutDesc(),
 						nil,
-						"打开关于与数据安全",
+						locales.SettingsOpenAbout(),
 						func() { a.openSettingsPage(settingsAbout) },
 					)
 				})
@@ -293,16 +294,23 @@ func (a *App) settingsCard(title string, gap float32, children func()) myui.Elem
 }
 
 func (a *App) settingsAppearanceView() {
-	a.settingsSubpage("外观与主题", func() {
-		a.settingsCard("应用外观 · 日夜模式", 12, func() {
-			myui.Text("选择整个应用的日间或夜间外观；跟随系统会随设备外观自动切换。阅读配色请在阅读器或“默认阅读排版”中单独设置。").Style(
+	a.settingsSubpage(locales.SettingsAppearance(), func() {
+		a.settingsCard(locales.SettingsAppearanceCardTitle(), 12, func() {
+			myui.Text(locales.SettingsAppearanceCardDesc()).Style(
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 			)
 			modes := []string{ThemeModeSystem, ThemeModeLight, ThemeModeDark}
+			sysLbl := locales.ThemeModeSystem()
+			lightLbl := locales.ThemeModeLight()
+			darkLbl := locales.ThemeModeDark()
 			kit.SegmentedLabeled(
-				[]string{"跟随系统", "日间", "夜间"},
-				[]string{"主题模式:跟随系统", "主题模式:日间", "主题模式:夜间"},
+				[]string{sysLbl, lightLbl, darkLbl},
+				[]string{
+					locales.SettingsThemeModeA11y(sysLbl),
+					locales.SettingsThemeModeA11y(lightLbl),
+					locales.SettingsThemeModeA11y(darkLbl),
+				},
 				func() int { return slices.Index(modes, a.prefs.Get().ThemeMode) },
 				func(i int) { a.setThemeMode(modes[i]) },
 			)
@@ -311,28 +319,68 @@ func (a *App) settingsAppearanceView() {
 				systemDark := a.systemDark.Get()
 				switch prefs.ThemeMode {
 				case ThemeModeLight:
-					return "当前：固定日间"
+					return locales.SettingsThemeCurrentLight()
 				case ThemeModeDark:
-					return "当前：固定夜间"
+					return locales.SettingsThemeCurrentDark()
 				default:
 					if prefs.EffectiveDark(systemDark) {
-						return "当前：跟随系统（夜间），设备切换外观时自动调整"
+						return locales.SettingsThemeCurrentSystemDark()
 					}
-					return "当前：跟随系统（日间），设备切换外观时自动调整"
+					return locales.SettingsThemeCurrentSystemLight()
 				}
 			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 
+		a.settingsCard(locales.SettingsLanguage(), 12, func() {
+			myui.Text(locales.SettingsLanguageDesc()).Style(
+				s.FontSize(12),
+				s.TextColor(s.Palette.TextMuted),
+			)
+			tags := []string{"", "zh-Hans", "en"}
+			sysLbl := locales.LangSystem()
+			zhLbl := locales.LangZhHans()
+			enLbl := locales.LangEn()
+			kit.SegmentedLabeled(
+				[]string{sysLbl, zhLbl, enLbl},
+				[]string{
+					locales.SettingsLanguageA11y(sysLbl),
+					locales.SettingsLanguageA11y(zhLbl),
+					locales.SettingsLanguageA11y(enLbl),
+				},
+				func() int {
+					idx := slices.Index(tags, a.chosenLocale.Get())
+					if idx < 0 {
+						return 0
+					}
+					return idx
+				},
+				func(i int) { a.setLocale(tags[i]) },
+			)
+			myui.Text(func() string {
+				switch a.chosenLocale.Get() {
+				case "zh-Hans":
+					return locales.SettingsLangCurrentFixed(locales.LangZhHans())
+				case "en":
+					return locales.SettingsLangCurrentFixed(locales.LangEn())
+				default:
+					active := locales.LangZhHans()
+					if c := myui.Current(); c != nil && normalizeChosenLocale(c.Locale()) == "en" {
+						active = locales.LangEn()
+					}
+					return locales.SettingsLangCurrentSystem(active)
+				}
+			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
 	})
 }
 
 func (a *App) settingsTypographyView() {
-	a.settingsSubpage("默认阅读排版", func() {
-		a.settingsCard("缓存与预读", 10, func() {
+	a.settingsSubpage(locales.SettingsTypography(), func() {
+		a.settingsCard(locales.SettingsCachePrefetch(), 10, func() {
 			a.cache.settingsControls()
 		})
 		if a.cfg.CanVolumeKeyPage {
-			a.settingsCard("翻页控制", 10, func() {
+			a.settingsCard(locales.SettingsPageControl(), 10, func() {
 				volSig := myui.NewSignal(a.prefs.Peek().VolumeKeyPage)
 				myui.Effect(func() {
 					v := a.prefs.Get().VolumeKeyPage
@@ -342,10 +390,10 @@ func (a *App) settingsTypographyView() {
 				})
 				myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
 					myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-						myui.Text("音量键翻页").Style(s.FontSize(14), s.FontWeight(s.Medium))
-						myui.Text("阅读正文时按音量上键上一页、下键下一页").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						myui.Text(locales.SettingsVolumeKeyPage()).Style(s.FontSize(14), s.FontWeight(s.Medium))
+						myui.Text(locales.SettingsVolumeKeyPageDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					})
-					kit.Switch(volSig, "").Label("音量键翻页").OnChange(func() {
+					kit.Switch(volSig, "").Label(locales.SettingsVolumeKeyPage()).OnChange(func() {
 						on := volSig.Peek()
 						a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 							p.VolumeKeyPage = on
@@ -355,8 +403,8 @@ func (a *App) settingsTypographyView() {
 				})
 			})
 		}
-		a.settingsCard("阅读排版", 12, func() {
-			myui.Text("以下设置会作为新打开章节的默认排版，并可在阅读器内随时调整。").Style(
+		a.settingsCard(locales.SettingsReaderTypography(), 12, func() {
+			myui.Text(locales.SettingsReaderTypographyDesc()).Style(
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 			)
@@ -366,28 +414,28 @@ func (a *App) settingsTypographyView() {
 }
 
 func (a *App) settingsAboutView() {
-	a.settingsSubpage("关于与数据安全", func() {
-		a.settingsCard("数据与安全", 8, func() {
+	a.settingsSubpage(locales.SettingsAbout(), func() {
+		a.settingsCard(locales.SettingsDataSecurity(), 8, func() {
 			if a.cfg.DBPath != "" {
-				myui.Text("数据库位置："+a.cfg.DBPath).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				myui.Text(locales.SettingsDbPath(a.cfg.DBPath)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			}
 			if a.cfg.UserDataDir != "" {
-				myui.Text("数据目录："+a.cfg.UserDataDir).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				myui.Text(locales.SettingsDataDir(a.cfg.UserDataDir)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			}
 			myui.Text(func() string {
-				return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
+				return locales.ShelfSourceSummary(len(a.books.Get()), len(a.sources.Get()))
 			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			if a.cfg.SecretsNote != nil {
 				if note := a.cfg.SecretsNote(); note != "" {
-					myui.Text("凭据存储："+note).Style(s.FontSize(12), s.TextColor(s.Palette.Warning))
+					myui.Text(locales.SettingsSecretsStorage(note)).Style(s.FontSize(12), s.TextColor(s.Palette.Warning))
 				}
 			}
-			myui.Text("HTTPS 坏证书默认拦截，可在书籍详情中针对单个书源放行。").Style(
+			myui.Text(locales.SettingsCertPolicy()).Style(
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 			)
 		})
-		a.settingsCard("关于", 6, func() {
+		a.settingsCard(locales.SettingsAboutCard(), 6, func() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
 				myui.Row().Style(
 					s.Width(36), s.Height(36), s.MinWidth(36),
@@ -399,8 +447,8 @@ func (a *App) settingsAboutView() {
 					myui.Icon(kit.BookOpen()).Style(s.Width(19), s.Height(19))
 				})
 				myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-					myui.Text("Legado MyGo 阅读器").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
-					myui.Text("版本 "+appVersion).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					myui.Text(locales.AppFullTitle()).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
+					myui.Text(locales.AppVersion(appVersion)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 			})
 		})

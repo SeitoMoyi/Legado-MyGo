@@ -7,6 +7,7 @@ import (
 
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 const prefsSettingKey = "reader_prefs_v1"
@@ -20,7 +21,7 @@ const (
 // ReaderTheme defines background, text, muted and accent colors for the reader surface.
 type ReaderTheme struct {
 	ID    string
-	Label string
+	label func() string
 	BG    s.Color
 	FG    s.Color
 	Muted s.Color
@@ -28,11 +29,19 @@ type ReaderTheme struct {
 	Dark  bool
 }
 
+// DisplayLabel returns the localized theme name.
+func (t ReaderTheme) DisplayLabel() string {
+	if t.label != nil {
+		return t.label()
+	}
+	return t.ID
+}
+
 // ReaderThemes are the built-in day/night reading color palettes.
 var ReaderThemes = []ReaderTheme{
 	{
 		ID:    "paper",
-		Label: "米纸",
+		label: locales.ReaderThemePaper,
 		BG:    s.Hex("#f5ecd9"),
 		FG:    s.Hex("#3b3226"),
 		Muted: s.Hex("#7a6c58"),
@@ -41,7 +50,7 @@ var ReaderThemes = []ReaderTheme{
 	},
 	{
 		ID:    "day",
-		Label: "日间",
+		label: locales.ReaderThemeDay,
 		BG:    s.Hex("#ffffff"),
 		FG:    s.Hex("#1f2329"),
 		Muted: s.Hex("#646a73"),
@@ -50,7 +59,7 @@ var ReaderThemes = []ReaderTheme{
 	},
 	{
 		ID:    "green",
-		Label: "护眼",
+		label: locales.ReaderThemeGreen,
 		BG:    s.Hex("#dcebd8"),
 		FG:    s.Hex("#243322"),
 		Muted: s.Hex("#586e56"),
@@ -59,7 +68,7 @@ var ReaderThemes = []ReaderTheme{
 	},
 	{
 		ID:    "night",
-		Label: "夜间",
+		label: locales.ReaderThemeNight,
 		BG:    s.Hex("#16181c"),
 		FG:    s.Hex("#b5bac2"),
 		Muted: s.Hex("#717782"),

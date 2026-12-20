@@ -16,6 +16,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 	_ "legado-mygo/platform/cleartext"
 	"legado-mygo/platform/fonts"
 	platHost "legado-mygo/platform/host"
@@ -99,12 +100,14 @@ func main() {
 					mygo.Theme.SetSource(mygo.ThemeSystem)
 				}
 			},
-			SystemDark: mygo.Theme.IsDark,
+			SystemDark:   mygo.Theme.IsDark,
+			ChosenLocale: mygo.App.ChosenLocale,
+			SetLocale:    mygo.App.SetLocale,
 			SecretsNote: func() string {
 				if secrets.MemoryOnly() {
-					return "系统未提供凭据服务，登录信息仅在本次运行期间保留在内存中"
+					return locales.MainSecretsMemoryOnly()
 				}
-				return "由系统凭据服务加密保管（不写入数据库）"
+				return locales.MainSecretsKeyring()
 			},
 			OpenURL:       mygo.Shell.OpenExternal,
 			CanScanCamera: qrscan.Supported(),
@@ -156,7 +159,7 @@ func main() {
 		volumekeys.SetHandler(app.HandleVolumeKey)
 		notifier.SetHandler(app.Toast)
 		secrets.OnMemoryFallback = func() {
-			app.Toast("未检测到系统凭据服务，登录凭据仅在本次运行中临时保留", true)
+			app.Toast(locales.MainSecretsFallbackToast(), true)
 		}
 
 		// File associations and command-line arguments can describe the same file.
@@ -200,7 +203,7 @@ func main() {
 			case strings.HasSuffix(lower, ".json"):
 				if raw, err := os.ReadFile(path); err == nil {
 					if n, _, err := app.ImportSourcesJSON(string(raw)); err == nil {
-						app.Toast("已导入书源文件", false)
+						app.Toast(locales.MainImportedSourceFile(), false)
 						_ = n
 					}
 				}
@@ -210,12 +213,16 @@ func main() {
 		})
 
 		win = mygo.NewWindow(mygo.WindowOptions{
-			Title:     "Legado",
+			Title:     locales.AppName(),
 			Width:     1040,
 			Height:    740,
 			MinWidth:  360,
 			MinHeight: 540,
 			Content:   myui.View(app.View),
+		})
+		mygo.App.OnLocaleChanged(func(lang string) {
+			app.NotifyLocaleChanged(lang)
+			win.SetTitle(locales.AppName())
 		})
 		win.OnClose(func(_ *mygo.CloseEvent) {
 			if app != nil {

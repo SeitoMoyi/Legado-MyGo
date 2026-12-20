@@ -4,7 +4,6 @@ package ui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"strings"
 	"sync"
@@ -21,6 +20,7 @@ import (
 	corenet "legado-mygo/core/net"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 )
 
 // Tab identifies a top-level section of the app.
@@ -65,7 +65,12 @@ type Config struct {
 	// SetThemeSource asks the platform to follow the saved theme mode.
 	SetThemeSource func(mode string)
 	// SystemDark reports whether the platform currently prefers dark mode.
-	SystemDark  func() bool
+	SystemDark func() bool
+	// ChosenLocale reports the user's explicit language tag ("zh-Hans", "en"),
+	// or "" when following the system language.
+	ChosenLocale func() string
+	// SetLocale changes and persists the app language ("" to follow system).
+	SetLocale   func(tag string)
 	SplitDash   bool
 	FontFamily  func() string
 	SecretsNote func() string
@@ -112,9 +117,10 @@ type App struct {
 	settingsSubScroll *myui.ScrollState
 
 	// Preferences & fonts
-	prefs       *myui.Signal[ReaderPrefs]
-	systemDark  *myui.Signal[bool]
-	fontVersion *myui.Signal[int]
+	prefs        *myui.Signal[ReaderPrefs]
+	systemDark   *myui.Signal[bool]
+	chosenLocale *myui.Signal[string]
+	fontVersion  *myui.Signal[int]
 
 	// Bookshelf
 	books            *myui.Signal[[]*model.Book]
@@ -241,6 +247,10 @@ func New(cfg Config) *App {
 	if cfg.SystemDark != nil {
 		systemDark = cfg.SystemDark()
 	}
+	initialLocale := ""
+	if cfg.ChosenLocale != nil {
+		initialLocale = normalizeChosenLocale(cfg.ChosenLocale())
+	}
 	initialPrefs := loadPrefs(cfg.Store)
 	if initialPrefs.DarkUI != initialPrefs.EffectiveDark(systemDark) {
 		initialPrefs.DarkUI = initialPrefs.EffectiveDark(systemDark)
@@ -257,6 +267,7 @@ func New(cfg Config) *App {
 		settingsSubScroll:  myui.NewScrollState(),
 		prefs:              myui.NewSignal(initialPrefs),
 		systemDark:         myui.NewSignal(systemDark),
+		chosenLocale:       myui.NewSignal(initialLocale),
 		fontVersion:        myui.NewSignal(0),
 		books:              myui.NewSignalFunc([]*model.Book(nil), nil),
 		bookGroups:         myui.NewSignalFunc([]*model.BookGroup(nil), nil),
@@ -494,6 +505,42 @@ func (a *App) NotifySystemThemeChanged(dark bool) {
 	})
 }
 
+func normalizeChosenLocale(tag string) string {
+	switch strings.ToLower(strings.TrimSpace(tag)) {
+	case "":
+		return ""
+	case "en", "en-us", "en-gb":
+		return "en"
+	case "zh", "zh-cn", "zh-hans", "zh-sg":
+		return "zh-Hans"
+	default:
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(tag)), "en-") {
+			return "en"
+		}
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(tag)), "zh-") {
+			return "zh-Hans"
+		}
+		return ""
+	}
+}
+
+// NotifyLocaleChanged syncs the UI's chosen locale signal when the app locale changes.
+func (a *App) NotifyLocaleChanged(_ string) {
+	a.post(func() {
+		if a.cfg.ChosenLocale != nil {
+			a.chosenLocale.Set(normalizeChosenLocale(a.cfg.ChosenLocale()))
+		}
+	})
+}
+
+func (a *App) setLocale(tag string) {
+	norm := normalizeChosenLocale(tag)
+	a.chosenLocale.Set(norm)
+	if a.cfg.SetLocale != nil {
+		a.cfg.SetLocale(norm)
+	}
+}
+
 // applyThemeMode changes only the app UI appearance, never the reader palette.
 func applyThemeMode(p ReaderPrefs, mode string) ReaderPrefs {
 	switch mode {
@@ -729,16 +776,16 @@ var (
 
 type navEntry struct {
 	tab   Tab
-	label string
+	label func() string
 	icon  *myui.SVG
 }
 
 var navEntries = []navEntry{
-	{TabShelf, "书架", kit.BookOpen()},
-	{TabExplore, "发现", kit.Compass()},
-	{TabSearch, "搜索", kit.Search()},
-	{TabSources, "书源", kit.Layers()},
-	{TabSettings, "设置", kit.Settings()},
+	{TabShelf, locales.TabShelf, kit.BookOpen()},
+	{TabExplore, locales.TabExplore, kit.Compass()},
+	{TabSearch, locales.TabSearch, kit.Search()},
+	{TabSources, locales.TabSources, kit.Layers()},
+	{TabSettings, locales.TabSettings, kit.Settings()},
 }
 
 func (a *App) sidebarView() {
@@ -763,8 +810,8 @@ func (a *App) sidebarView() {
 				myui.Icon(kit.BookOpen()).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Text))
 			})
 			myui.Column().Style(s.MinWidth(0), s.Gap(1)).Children(func() {
-				myui.Text("Legado").Style(s.FontSize(17), s.FontWeight(s.Bold), s.SingleLine(true))
-				myui.Text("MyGo 阅读器").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				myui.Text(locales.AppName()).Style(s.FontSize(17), s.FontWeight(s.Bold), s.SingleLine(true))
+				myui.Text(locales.AppSubtitle()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			})
 		})
 
@@ -777,10 +824,10 @@ func (a *App) sidebarView() {
 
 		myui.Column().Style(s.Gap(8), s.Padding(8, 4, 0, 4)).Children(func() {
 			myui.Text(func() string {
-				return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
+				return locales.ShelfSourceSummary(len(a.books.Get()), len(a.sources.Get()))
 			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 
-			themeBtn := myui.ButtonBase().Label("切换主题").OnClick(func() {
+			themeBtn := myui.ButtonBase().Label(locales.ToggleTheme()).OnClick(func() {
 				a.toggleDayNight()
 			}).Style(
 				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36),
@@ -803,7 +850,7 @@ func (a *App) sidebarView() {
 
 func (a *App) navButton(entry navEntry) {
 	active := func() bool { return a.tab.Get() == entry.tab }
-	btn := myui.ButtonBase().Label("导航:"+entry.label).OnClick(func() {
+	btn := myui.ButtonBase().Label(locales.NavPrefix(entry.label())).OnClick(func() {
 		a.tab.Set(entry.tab)
 	}).Style(
 		s.Width(s.Fill),
@@ -866,7 +913,7 @@ func (a *App) bottomNavView() {
 		for _, item := range navEntries {
 			entry := item
 			active := func() bool { return a.tab.Get() == entry.tab }
-			btn := myui.ButtonBase().Label("底部:"+entry.label).OnClick(func() {
+			btn := myui.ButtonBase().Label(locales.BottomNavPrefix(entry.label())).OnClick(func() {
 				a.tab.Set(entry.tab)
 			}).Style(
 				s.Grow(1),
@@ -940,39 +987,39 @@ func (a *App) activeTabView() {
 	})
 }
 
-// formatError turns technical network/engine errors into understandable Chinese messages.
+// formatError turns technical network/engine errors into user-friendly localized messages.
 func formatError(err error) string {
 	if err == nil {
 		return ""
 	}
 	if errors.Is(err, context.Canceled) {
-		return "操作已取消"
+		return locales.ErrCanceled()
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "网络请求超时，请检查网络连接或稍后重试"
+		return locales.ErrTimeout()
 	}
 	if errors.Is(err, corenet.ErrCertificate) {
-		return "网站 HTTPS 证书不受信任（已默认拦截，可在详情或书源管理中单独放行）"
+		return locales.ErrCertificate()
 	}
 	if errors.Is(err, source.ErrUnsupported) {
-		return "该书源为音频、图片或下载类型，当前版本不支持"
+		return locales.ErrUnsupportedSource()
 	}
 	if errors.Is(err, source.ErrNoChapters) {
-		return "未能解析到目录章节，请检查书源规则"
+		return locales.ErrNoChapters()
 	}
 	if errors.Is(err, source.ErrNoContent) {
-		return "本章正文为空，可能已失效或需要登录"
+		return locales.ErrNoContent()
 	}
 	var netErr net.Error
 	if errors.As(err, &netErr) {
 		if netErr.Timeout() {
-			return "网络连接超时，请检查网络状态后重试"
+			return locales.ErrNetTimeout()
 		}
-		return "网络连接失败，当前可能处于离线状态或目标站不可达"
+		return locales.ErrNetFailed()
 	}
 	msg := err.Error()
 	if strings.Contains(msg, "connection refused") || strings.Contains(msg, "no such host") || strings.Contains(msg, "network is unreachable") {
-		return "无法连接到服务器（请检查网络或确认本地测试服务已启动）"
+		return locales.ErrConnectFailed()
 	}
 	return msg
 }

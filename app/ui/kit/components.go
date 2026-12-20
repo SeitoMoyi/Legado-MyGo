@@ -5,6 +5,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/locales"
 )
 
 // ButtonVariant selects the coss button look.
@@ -192,7 +194,7 @@ func Button(label string, variant ButtonVariant, size ButtonSize, onClick func()
 // IconButton returns a fixed 40x40 icon-only button with an accessible label.
 func IconButton(icon *myui.SVG, a11yLabel string, variant ButtonVariant, onClick func()) myui.Element {
 	if a11yLabel == "" {
-		a11yLabel = "按钮"
+		a11yLabel = locales.KitButton()
 	}
 	el := myui.ButtonBase().Label(a11yLabel).OnClick(onClick).Style(
 		ButtonStyle(variant, MD),
@@ -210,7 +212,7 @@ func IconButton(icon *myui.SVG, a11yLabel string, variant ButtonVariant, onClick
 // opens a popover menu.
 func IconMenuButton(icon *myui.SVG, a11yLabel string, variant ButtonVariant, build func(m *myui.Menu), options ...myui.PopoverMenuButtonOptions) myui.Element {
 	if a11yLabel == "" {
-		a11yLabel = "更多"
+		a11yLabel = locales.KitMore()
 	}
 	el := myui.ButtonBase().Label(a11yLabel).Style(
 		ButtonStyle(variant, MD),
@@ -263,7 +265,7 @@ func AdaptiveButton(icon *myui.SVG, label, a11yLabel string, variant ButtonVaria
 		accessible = label
 	}
 	if accessible == "" {
-		accessible = "按钮"
+		accessible = locales.KitButton()
 	}
 	wide := func() bool {
 		c := myui.Current()
@@ -319,7 +321,7 @@ func FlatRow(children func()) myui.Element {
 // ClickableRow wraps children in a borderless row that reacts to hover and press.
 func ClickableRow(label string, onClick func(), children func()) myui.Element {
 	if label == "" {
-		label = "打开"
+		label = locales.KitOpen()
 	}
 	return myui.Row().Label(label).OnClick(onClick).Style(
 		s.Width(s.Fill),
@@ -402,7 +404,7 @@ func ListRowLabeled(icon *myui.SVG, title, subtitle, trailing any, label string,
 
 func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClick func()) myui.Element {
 	if label == "" {
-		label = "打开列表项"
+		label = locales.KitOpenListItem()
 	}
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
 		s.Width(s.Fill),
@@ -463,10 +465,10 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 // description accept plain or reactive strings.
 func AlertDialog[T, M myui.StringValue](open *myui.Signal[bool], title T, description M, confirmLabel string, destructive bool, onConfirm func()) {
 	if confirmLabel == "" {
-		confirmLabel = "确认"
+		confirmLabel = locales.KitConfirm()
 	}
 	myui.AlertDialog(open, title, description,
-		myui.AlertButton{Label: "取消"},
+		myui.AlertButton{Label: locales.KitCancel()},
 		myui.AlertButton{Label: confirmLabel, Destructive: destructive, OnClick: onConfirm},
 	)
 }
@@ -738,7 +740,7 @@ func Stepper(label, decLabel, incLabel string, value func() string, onDec, onInc
 				s.Grow(1), s.MinWidth(0), s.Height(stepperCapsuleHeight),
 				s.Align(s.Center), s.Justify(s.Center),
 			).Children(func() {
-				myui.Text(value).Label(label+"值").Style(
+				myui.Text(value).Label(locales.KitStepperValue(label)).Style(
 					s.FontSize(14), s.FontWeight(s.Semibold),
 					s.SingleLine(true), s.NoShrink(true),
 				)

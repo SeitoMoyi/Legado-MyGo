@@ -321,7 +321,7 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 	current := func() ReaderTheme { return readerThemeGet(a) }
 	return myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 		for _, theme := range ReaderThemes {
-			myui.ButtonBase().Label("配色:"+theme.Label).OnClick(func() {
+			myui.ButtonBase().Label("配色:"+theme.DisplayLabel()).OnClick(func() {
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 					p.ThemeID = theme.ID
 					if !theme.Dark {
@@ -337,7 +337,7 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 					}
 					return s.BorderColor(theme.Muted.Alpha(0.25))
 				}),
-			).Children(func() { myui.Text(theme.Label).Style(s.FontSize(12)) })
+			).Children(func() { myui.Text(theme.DisplayLabel()).Style(s.FontSize(12)) })
 		}
 		if withSystem {
 			myui.ButtonBase().Label("配色:跟随系统").OnClick(func() {

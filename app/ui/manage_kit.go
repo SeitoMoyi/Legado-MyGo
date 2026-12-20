@@ -5,6 +5,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/ui/kit"
+	"legado-mygo/locales"
 )
 
 // subpageHeader is the header of a screen opened from another: a back arrow,
@@ -25,13 +26,13 @@ func overflowMenu(label string, build func(m *myui.Menu)) myui.Element {
 // top, up, down or bottom.
 func ruleRowMenu(label string, edit func(), move func(string), remove func()) myui.Element {
 	return overflowMenu(label, func(m *myui.Menu) {
-		m.Item("编辑").OnClick(edit)
+		m.Item(locales.ActionEdit()).OnClick(edit)
 		m.Separator()
-		m.Item("置顶").OnClick(func() { move("top") })
-		m.Item("上移").OnClick(func() { move("up") })
-		m.Item("下移").OnClick(func() { move("down") })
-		m.Item("置底").OnClick(func() { move("bottom") })
+		m.Item(locales.ActionMoveTop()).OnClick(func() { move("top") })
+		m.Item(locales.ActionMoveUp()).OnClick(func() { move("up") })
+		m.Item(locales.ActionMoveDown()).OnClick(func() { move("down") })
+		m.Item(locales.ActionMoveBottom()).OnClick(func() { move("bottom") })
 		m.Separator()
-		m.Item("删除").Danger().OnClick(remove)
+		m.Item(locales.ActionDelete()).Danger().OnClick(remove)
 	})
 }
