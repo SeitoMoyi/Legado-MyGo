@@ -35,15 +35,17 @@ type RuleSet struct {
 type Options struct {
 	UseReplaceRule   bool
 	ChineseConverter int
+	KeepSameTitle    bool
 	DisableRule      func(*model.ReplaceRule) error
 	Notify           func(string)
 }
 
 // Result is the text and title to show, plus the rules that changed them.
 type Result struct {
-	Title   string
-	Text    string
-	Applied []*model.ReplaceRule
+	Title            string
+	Text             string
+	Applied          []*model.ReplaceRule
+	SameTitleRemoved bool
 }
 
 // Process prepares one chapter for display. Errors returned by this function
@@ -78,11 +80,13 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 	}
 
 	if raw != "null" {
-		if book != nil && chapter != nil {
-			result.Text = removeRepeatedTitle(result.Text, book.Name, chapter.Title)
-			if result.Text == raw && opts.UseReplaceRule && titleNoConvert != chapter.Title {
-				result.Text = removeRepeatedTitle(result.Text, book.Name, titleNoConvert)
+		if book != nil && chapter != nil && !opts.KeepSameTitle {
+			text, removed := removeRepeatedTitle(result.Text, book.Name, chapter.Title, false)
+			if !removed && opts.UseReplaceRule && titleNoConvert != chapter.Title {
+				text, removed = removeRepeatedTitle(text, book.Name, titleNoConvert, true)
 			}
+			result.Text = text
+			result.SameTitleRemoved = removed
 		}
 		result.Text = convertChinese(result.Text, opts.ChineseConverter)
 		if opts.UseReplaceRule && len(rules.Content) > 0 {
@@ -317,20 +321,27 @@ func trimLines(s string) string {
 	return strings.Join(lines, "\n")
 }
 
-func removeRepeatedTitle(content, bookName, title string) string {
-	if content == "" || title == "" {
-		return content
+func removeRepeatedTitle(content, bookName, title string, literal bool) (string, bool) {
+	if content == "" || strings.TrimSpace(title) == "" {
+		return content, false
 	}
-	pattern := `^(\s|\p{P}|` + regexp.QuoteMeta(bookName) + `)*` + titlePattern(title) + `\s*`
-	re, err := jre.CompileRegex(pattern)
+	prefix := `^(\s|\p{P})*`
+	if bookName != "" {
+		prefix = `^(\s|\p{P}|` + regexp.QuoteMeta(bookName) + `)*`
+	}
+	titleExpr := titlePattern(title)
+	if literal {
+		titleExpr = regexp.QuoteMeta(title)
+	}
+	re, err := jre.CompileRegex(prefix + titleExpr + `\s*`)
 	if err != nil {
-		return content
+		return content, false
 	}
 	m, err := re.Find(content)
 	if err != nil || m == nil || m.End == 0 {
-		return content
+		return content, false
 	}
-	return content[m.End:]
+	return content[m.End:], true
 }
 
 func titlePattern(s string) string {

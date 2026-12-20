@@ -160,3 +160,67 @@ func TestTitleConvertsBeforeRules(t *testing.T) {
 		t.Fatalf("res = %+v, %v", res, err)
 	}
 }
+
+func TestRemoveDuplicateTitleDefaultKeepAndEdges(t *testing.T) {
+	book := &model.Book{Name: "书名"}
+	chapter := &model.Chapter{Title: "第一章 雨夜"}
+	raw := "书名 第一章 雨夜\n正文"
+	res, err := Process(context.Background(), raw, book, chapter, RuleSet{}, Options{})
+	if err != nil || res.Text != "正文" || !res.SameTitleRemoved {
+		t.Fatalf("default res = %+v, %v", res, err)
+	}
+
+	res, err = Process(context.Background(), raw, book, chapter, RuleSet{}, Options{KeepSameTitle: true})
+	if err != nil || res.Text != raw || res.SameTitleRemoved {
+		t.Fatalf("keep res = %+v, %v", res, err)
+	}
+
+	// An empty book name must not leave an empty alternative inside the star.
+	res, err = Process(context.Background(), "第一章 雨夜\n正文", &model.Book{}, chapter, RuleSet{}, Options{})
+	if err != nil || res.Text != "正文" || !res.SameTitleRemoved {
+		t.Fatalf("empty book name res = %+v, %v", res, err)
+	}
+
+	// Spaces inside the chapter title match any run of whitespace.
+	spaced := &model.Chapter{Title: "第一章   雨夜"}
+	res, err = Process(context.Background(), "第一章 雨夜\n正文", book, spaced, RuleSet{}, Options{})
+	if err != nil || res.Text != "正文" || !res.SameTitleRemoved {
+		t.Fatalf("spaced title res = %+v, %v", res, err)
+	}
+
+	for _, title := range []string{"", "  \t"} {
+		ch := &model.Chapter{Title: title}
+		res, err = Process(context.Background(), "  正文", book, ch, RuleSet{}, Options{})
+		if err != nil || res.Text != "  正文" || res.SameTitleRemoved {
+			t.Fatalf("title %q res = %+v, %v", title, res, err)
+		}
+	}
+
+	res, err = Process(context.Background(), "null", book, chapter, RuleSet{}, Options{})
+	if err != nil || res.Text != "null" || res.SameTitleRemoved {
+		t.Fatalf("null res = %+v, %v", res, err)
+	}
+}
+
+func TestReplacedTitleFallbackMatchesLiteralText(t *testing.T) {
+	rule := testReplaceRule(1, "title", "旧标题", "a+b", false, false, true)
+	book := &model.Book{Name: "书"}
+	chapter := &model.Chapter{Title: "第一章 旧标题"}
+	raw := "第一章 a+b\n正文"
+	opts := Options{UseReplaceRule: true}
+	res, err := Process(context.Background(), raw, book, chapter, RuleSet{Title: []*model.ReplaceRule{rule}}, opts)
+	if err != nil || res.Title != "第一章 a+b" || res.Text != "正文" || !res.SameTitleRemoved {
+		t.Fatalf("fallback res = %+v, %v", res, err)
+	}
+
+	res, err = Process(context.Background(), raw, book, chapter, RuleSet{Title: []*model.ReplaceRule{rule}}, Options{UseReplaceRule: true, KeepSameTitle: true})
+	if err != nil || res.Text != raw || res.SameTitleRemoved {
+		t.Fatalf("fallback kept res = %+v, %v", res, err)
+	}
+
+	// Without replacement rules the second pass does not look for the replaced title.
+	res, err = Process(context.Background(), raw, book, chapter, RuleSet{Title: []*model.ReplaceRule{rule}}, Options{})
+	if err != nil || res.Text != raw || res.SameTitleRemoved {
+		t.Fatalf("rules off res = %+v, %v", res, err)
+	}
+}

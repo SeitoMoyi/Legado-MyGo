@@ -54,6 +54,58 @@ func (rs *readerState) beginChapter(ch *model.Chapter) {
 	cs.rawBody = ""
 	cs.currentTitle.Set(ch.Title)
 	rs.content.effective.Set(nil)
+	rs.sameTitleRemoved.Set(false)
+	rs.sameTitleDisabled.Set(rs.sameTitleDisabledFor(rs.book.Peek(), ch))
+}
+
+func sameTitleMemKey(bookURL string, ch *model.Chapter) string {
+	return bookURL + "\x00" + chapterTitleKey(ch)
+}
+
+func (rs *readerState) sameTitleDisabledFor(book *model.Book, ch *model.Chapter) bool {
+	if book == nil || ch == nil {
+		return false
+	}
+	if rs.inShelf && rs.app.cfg.Store != nil {
+		disabled, err := rs.app.cfg.Store.SameTitleDisabled(book.URL, chapterTitleKey(ch))
+		if err != nil {
+			rs.app.Toast("读取重复标题设置失败："+err.Error(), true)
+			return false
+		}
+		return disabled
+	}
+	return rs.sameTitleMem[sameTitleMemKey(book.URL, ch)]
+}
+
+func (a *App) toggleReaderSameTitle() {
+	rs := a.reader
+	book := rs.book.Peek()
+	ch := rs.currentChapter()
+	if book == nil || ch == nil || rs.content.rawBody == "" {
+		return
+	}
+	removed := rs.sameTitleRemoved.Peek()
+	disabled := rs.sameTitleDisabled.Peek()
+	if !removed && !disabled {
+		a.Toast("未找到可移除的重复标题", false)
+		return
+	}
+	next := !disabled
+	if rs.inShelf && a.cfg.Store != nil {
+		if err := a.cfg.Store.SetSameTitleDisabled(book.URL, chapterTitleKey(ch), next); err != nil {
+			a.Toast("保存重复标题设置失败："+err.Error(), true)
+			return
+		}
+	} else {
+		key := sameTitleMemKey(book.URL, ch)
+		if next {
+			rs.sameTitleMem[key] = true
+		} else {
+			delete(rs.sameTitleMem, key)
+		}
+	}
+	rs.sameTitleDisabled.Set(next)
+	rs.reprocessCurrent()
 }
 
 func (rs *readerState) receiveRaw(body string, book *model.Book, ch *model.Chapter) {
@@ -94,6 +146,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 	cs.processCancel = cancel
 	raw := cs.rawBody
 	converter := rs.app.prefs.Peek().ChineseConverter
+	keepSameTitle := rs.sameTitleDisabled.Peek()
 
 	type outcome struct {
 		res content.Result
@@ -106,6 +159,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 		opts := content.Options{
 			UseReplaceRule:   book.UseReplaceRule(),
 			ChineseConverter: converter,
+			KeepSameTitle:    keepSameTitle,
 		}
 		if rs.app.cfg.Store != nil {
 			opts.DisableRule = func(rule *model.ReplaceRule) error {
@@ -158,6 +212,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 		rs.chapterBody.Set(res.Text)
 		rs.content.currentTitle.Set(res.Title)
 		rs.content.effective.Set(res.Applied)
+		rs.sameTitleRemoved.Set(res.SameTitleRemoved)
 		rs.loading.Set(false)
 		rs.errMsg.Set("")
 		rs.textVersion.Update(func(v int) int { return v + 1 })
@@ -388,6 +443,21 @@ func (a *App) readerContentControls() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			myui.Text("替换净化").Style(s.Width(72), s.FontSize(13))
 			myui.Switch(cs.useReplace, "本书使用替换净化")
+		})
+
+		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
+			myui.Text("重复标题").Style(s.Width(72), s.FontSize(13))
+			myui.Button(func() string {
+				if rs.sameTitleDisabled.Get() {
+					return "移除重复标题：已保留"
+				}
+				if rs.sameTitleRemoved.Get() {
+					return "移除重复标题：已移除"
+				}
+				return "移除重复标题：未找到"
+			}).Label("切换移除重复标题").OnClick(func() {
+				a.toggleReaderSameTitle()
+			})
 		})
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {

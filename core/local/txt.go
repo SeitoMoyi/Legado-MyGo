@@ -399,12 +399,7 @@ func ReadTXTChapter(book *model.Book, ch *model.Chapter) (string, error) {
 	raw := strings.ReplaceAll(cs.Decode(buf), "\r\n", "\n")
 	raw = strings.ReplaceAll(raw, "\r", "\n")
 
-	// Strip the leading title line if it matches the chapter title.
-	lines := strings.Split(raw, "\n")
-	if len(lines) > 0 && strings.TrimSpace(lines[0]) == strings.TrimSpace(ch.Title) {
-		lines = lines[1:]
-	}
-	return normalizeChapterParagraphs(lines), nil
+	return normalizeChapterParagraphs(strings.Split(raw, "\n")), nil
 }
 
 // normalizeChapterParagraphs cleans extra leading/trailing blank lines and leading indentation

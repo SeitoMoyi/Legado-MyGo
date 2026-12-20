@@ -578,10 +578,6 @@ func ReadEPUBChapter(book *model.Book, ch *model.Chapter) (string, error) {
 
 	joined := strings.Join(parts, "\n")
 	lines := strings.Split(joined, "\n")
-	// Remove duplicate leading title line if identical to chapter title.
-	if len(lines) > 0 && strings.TrimSpace(lines[0]) == strings.TrimSpace(ch.Title) {
-		lines = lines[1:]
-	}
 	res := normalizeChapterParagraphs(lines)
 	if utf8.RuneCountInString(res) == 0 && len(parts) > 0 {
 		return normalizeChapterParagraphs(strings.Split(joined, "\n")), nil

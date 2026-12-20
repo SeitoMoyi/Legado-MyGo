@@ -56,6 +56,12 @@ type readerState struct {
 	loadRun    uint64
 	content    *readerContentState
 
+	// Whether duplicate-title removal applied to the current chapter and
+	// whether it is turned off for it. Unshelved books keep this in memory.
+	sameTitleRemoved  *myui.Signal[bool]
+	sameTitleDisabled *myui.Signal[bool]
+	sameTitleMem      map[string]bool
+
 	// Text selection in the reading surface.
 	sel *selectionState
 
@@ -86,6 +92,10 @@ func newReaderState(app *App) *readerState {
 		scrollState: myui.NewScrollState(),
 		content:     newReaderContentState(app),
 		sel:         newSelectionState(),
+
+		sameTitleRemoved:  myui.NewSignal(false),
+		sameTitleDisabled: myui.NewSignal(false),
+		sameTitleMem:      map[string]bool{},
 	}
 }
 

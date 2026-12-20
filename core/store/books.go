@@ -246,6 +246,10 @@ func replaceChapters(tx *sql.Tx, bookURL string, list []*model.Chapter) error {
 		}
 	}
 	_, err = tx.Exec("DELETE FROM chapter_contents WHERE book_url = ? AND url NOT IN (SELECT url FROM chapters WHERE book_url = ?)", bookURL, bookURL)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec("DELETE FROM chapter_same_title_disabled WHERE book_url = ? AND chapter_url NOT IN (SELECT url FROM chapters WHERE book_url = ?)", bookURL, bookURL)
 	return err
 }
 

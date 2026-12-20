@@ -124,4 +124,11 @@ CREATE TABLE cache_versions (
 );
 `, `
 ALTER TABLE dict_rules ADD COLUMN extra TEXT NOT NULL DEFAULT '';
+`, `
+CREATE TABLE chapter_same_title_disabled (
+	book_url TEXT NOT NULL,
+	chapter_url TEXT NOT NULL,
+	PRIMARY KEY (book_url, chapter_url),
+	FOREIGN KEY (book_url) REFERENCES books(url) ON DELETE CASCADE ON UPDATE CASCADE
+);
 `}

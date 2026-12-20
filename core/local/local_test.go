@@ -2,6 +2,7 @@ package local
 
 import (
 	"archive/zip"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"golang.org/x/text/encoding/simplifiedchinese"
 
+	"legado-mygo/core/content"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
@@ -43,8 +45,22 @@ func TestTXTUTF8AndGBK(t *testing.T) {
 	if !strings.Contains(body, "雨落在青石板上") || !strings.Contains(body, "渡口见——别带旁人") {
 		t.Fatalf("unexpected chapter 1 body: %q", body)
 	}
-	if strings.HasPrefix(body, "第一章") {
-		t.Fatalf("chapter body should strip duplicate title line: %q", body)
+	if !strings.HasPrefix(body, "第一章 江南夜雨\n") {
+		t.Fatalf("raw chapter body should keep the title line: %q", body)
+	}
+	processed, err := content.Process(context.Background(), body, book, chs[1], content.RuleSet{}, content.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !processed.SameTitleRemoved || strings.HasPrefix(processed.Text, "第一章") || !strings.Contains(processed.Text, "雨落在青石板上") {
+		t.Fatalf("default processing should strip duplicate title: %+v", processed)
+	}
+	kept, err := content.Process(context.Background(), body, book, chs[1], content.RuleSet{}, content.Options{KeepSameTitle: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kept.SameTitleRemoved || kept.Text != body {
+		t.Fatalf("KeepSameTitle should keep raw text: %+v", kept)
 	}
 
 	// 2. GBK encoded TXT
@@ -215,6 +231,23 @@ func TestEPUB2And3WithImagePlaceholdersAndStore(t *testing.T) {
 			}
 			if !strings.Contains(c0, "山风拂过竹林") || !strings.Contains(c0, "[插图：竹林月夜]") {
 				t.Fatalf("ch0 unexpected content: %q", c0)
+			}
+			if !strings.HasPrefix(c0, "第一回 初见\n") {
+				t.Fatalf("raw EPUB chapter should keep the title line: %q", c0)
+			}
+			processed, err := content.Process(context.Background(), c0, book, chs[0], content.RuleSet{}, content.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !processed.SameTitleRemoved || strings.HasPrefix(processed.Text, "第一回") || !strings.Contains(processed.Text, "山风拂过竹林") {
+				t.Fatalf("default processing should strip duplicate title: %+v", processed)
+			}
+			kept, err := content.Process(context.Background(), c0, book, chs[0], content.RuleSet{}, content.Options{KeepSameTitle: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if kept.SameTitleRemoved || kept.Text != c0 {
+				t.Fatalf("KeepSameTitle should keep raw EPUB text: %+v", kept)
 			}
 			if strings.Contains(c0, "云开见月") {
 				t.Fatalf("ch0 leaked into #s2 fragment: %q", c0)
