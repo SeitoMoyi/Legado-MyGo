@@ -15,6 +15,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/download"
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
 	"legado-mygo/core/source"
@@ -26,6 +27,7 @@ type Tab int
 
 const (
 	TabShelf Tab = iota
+	TabExplore
 	TabSearch
 	TabSources
 	TabSettings
@@ -42,6 +44,8 @@ const (
 	ScreenDetail
 	ScreenReader
 	ScreenWebLogin
+	ScreenReadRecords
+	ScreenSourceDebug
 	ScreenCache
 )
 
@@ -52,6 +56,9 @@ type Config struct {
 	DBPath      string
 	UserDataDir string
 	PickFiles   func(title string, exts []string) ([]string, error)
+	Clipboard   func(text string)
+	// SaveFile asks where to put a new file and returns "" when canceled.
+	SaveFile    func(name string, data []byte) (string, error)
 	OnTheme     func(dark bool)
 	SplitDash   bool
 	FontFamily  func() string
@@ -59,6 +66,9 @@ type Config struct {
 	// OpenLoginPage shows a web page for logging in. It is not called on the
 	// UI thread, and nil turns web logins off.
 	OpenLoginPage func(context.Context, *source.WebLogin, LoginPageEvents) (LoginPage, error)
+	// OpenBrowserPage shows a source verification page. It is not called on
+	// the UI thread, and nil turns source verification pages off.
+	OpenBrowserPage func(context.Context, BrowserPageOptions, LoginPageEvents) (BrowserPage, error)
 	// OpenURL shows an address in the system's browser.
 	OpenURL func(url string) error
 }
@@ -94,6 +104,8 @@ type App struct {
 	pasteOpen     *myui.Signal[bool]
 	pasteText     *myui.Signal[string]
 	sourcesStatus *myui.Signal[string]
+	sourceManage  *sourceListState
+	sourceDebug   *sourceDebugState
 
 	// Search
 	searchQuery       *myui.Signal[string]
@@ -113,18 +125,24 @@ type App struct {
 	searchRun         uint64          // tells the answers of this search from older ones
 	searchCtx         context.Context // nil while nothing loads
 	searchSlots       chan struct{}
+	searchPrompts     *host.PromptScope // the sources whose checks the user canceled
+	explore           *exploreState
 
 	// Book detail
-	detailBook     *myui.Signal[*model.Book]
-	detailChapters *myui.Signal[[]*model.Chapter]
-	detailInShelf  *myui.Signal[bool]
-	detailBusy     *myui.Signal[bool]
-	detailErr      *myui.Signal[string]
-	detailCertErr  *myui.Signal[bool]
-	detailShowTOC  *myui.Signal[bool]
-	detailSource   *myui.Signal[*model.BookSource]
-	detailCancel   context.CancelFunc
-	detailRun      uint64
+	detailBook        *myui.Signal[*model.Book]
+	detailChapters    *myui.Signal[[]*model.Chapter]
+	detailInShelf     *myui.Signal[bool]
+	detailBusy        *myui.Signal[bool]
+	detailErr         *myui.Signal[string]
+	detailCertErr     *myui.Signal[bool]
+	detailShowTOC     *myui.Signal[bool]
+	detailSource      *myui.Signal[*model.BookSource]
+	detailReadTime    *myui.Signal[int64]
+	detailCancel      context.CancelFunc
+	detailRun         uint64
+	detailTitles      *myui.Signal[map[string]string]
+	detailTitleCancel context.CancelFunc
+	detailTitleRun    uint64
 
 	// Source switching
 	sourceSwitchOpen       *myui.Signal[bool]
@@ -139,17 +157,34 @@ type App struct {
 	login *myui.Signal[*loginForm]
 	web   *myui.Signal[*webLogin]
 
+	// Source verification, proof-of-work pages and external links
+	verify *verifyManager
+
 	// Reader
 	reader *readerState
 
 	download *download.Manager
 	cache    *cacheUI
+	// Reading records
+	readRecords *readRecordState
+	readTime    *readTimeTracker
+	// Reader overlays for tap regions and reading fonts.
+	tapZones *tapZoneState
+	fonts    *fontState
+	// Replacement rules and their management screen.
+	replace *replaceState
 }
 
 // New constructs an App initialized from cfg.Store.
 func New(cfg Config) *App {
 	if cfg.PickFiles == nil {
 		cfg.PickFiles = defaultPickFiles
+	}
+	if cfg.Clipboard == nil {
+		cfg.Clipboard = mygo.Clipboard.WriteText
+	}
+	if cfg.SaveFile == nil {
+		cfg.SaveFile = defaultSaveFile
 	}
 	if cfg.FontFamily == nil {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
@@ -169,6 +204,8 @@ func New(cfg Config) *App {
 		pasteOpen:              myui.NewSignal(false),
 		pasteText:              myui.NewSignal(""),
 		sourcesStatus:          myui.NewSignal(""),
+		sourceManage:           newSourceListState(cfg.Store),
+		sourceDebug:            newSourceDebugState(),
 		searchQuery:            myui.NewSignal(""),
 		searchResults:          myui.NewSignalFunc([]*model.SearchBook(nil), nil),
 		searchBusy:             myui.NewSignal(false),
@@ -185,15 +222,31 @@ func New(cfg Config) *App {
 		detailCertErr:          myui.NewSignal(false),
 		detailShowTOC:          myui.NewSignal(false),
 		detailSource:           myui.NewSignalFunc[*model.BookSource](nil, nil),
+		detailReadTime:         myui.NewSignal(int64(0)),
+		detailTitles:           myui.NewSignalFunc(map[string]string(nil), nil),
 		sourceSwitchOpen:       myui.NewSignal(false),
 		sourceSwitchBusy:       myui.NewSignal(false),
 		sourceSwitchMoving:     myui.NewSignal(false),
 		sourceSwitchErr:        myui.NewSignal(""),
 		sourceSwitchCandidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
+		explore:                newExploreState(),
 		login:                  myui.NewSignal[*loginForm](nil),
 		web:                    myui.NewSignal[*webLogin](nil),
+		readRecords:            newReadRecordState(cfg.Store),
 	}
+	a.readTime = newReadTimeTracker(cfg.Store, a.readRecords.enabled.Peek(), a.readDeviceID, a.readTimeError)
+	if cfg.Engine != nil {
+		cfg.Engine.SetDebug(a.sourceDebug.dispatch)
+	}
+	a.tapZones = newTapZoneState()
+	a.fonts = newFontState(a)
 	a.reader = newReaderState(a)
+	a.verify = newVerifyManager(a)
+	if a.cfg.Engine != nil {
+		a.cfg.Engine.Host.Browser = a.verify
+	}
+	a.fonts.startOnLaunch()
+	a.replace = newReplaceState(a)
 	a.download = download.New(cfg.Store, cfg.Engine, download.Options{
 		Threads: a.prefs.Peek().ThreadCount,
 		OnChange: func(state download.BookState) {
@@ -206,6 +259,7 @@ func New(cfg Config) *App {
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
+	a.reloadReplaceRules()
 	return a
 }
 
@@ -233,6 +287,9 @@ func (a *App) Toast(msg string, long bool) {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.readTime != nil {
+		a.readTime.close()
+	}
 	if a.reader != nil {
 		a.reader.persistProgress()
 		a.reader.cancelBackground()
@@ -372,6 +429,10 @@ func (a *App) View() {
 				a.webLoginView()
 			case ScreenCache:
 				a.cache.screenView()
+			case ScreenReadRecords:
+				a.readRecordsView()
+			case ScreenSourceDebug:
+				a.sourceDebugView()
 			default:
 				a.mainShellView()
 			}
@@ -382,6 +443,10 @@ func (a *App) View() {
 	if a.cache != nil {
 		a.cache.dialogs()
 	}
+	a.verifyDialog()
+	a.viewTapZoneDialog()
+	a.viewReaderFontDialogs()
+	a.replaceDialogs()
 }
 
 func (a *App) mainShellView() {
@@ -426,6 +491,7 @@ func (a *App) sidebarView() {
 		})
 
 		a.navItem(TabShelf, "书架")
+		a.navItem(TabExplore, "发现")
 		a.navItem(TabSearch, "搜索")
 		a.navItem(TabSources, "书源")
 		a.navItem(TabSettings, "设置")
@@ -497,6 +563,7 @@ func (a *App) bottomNavView() {
 			label string
 		}{
 			{TabShelf, "书架"},
+			{TabExplore, "发现"},
 			{TabSearch, "搜索"},
 			{TabSources, "书源"},
 			{TabSettings, "设置"},
@@ -525,6 +592,8 @@ func (a *App) bottomNavView() {
 func (a *App) activeTabView() {
 	myui.Dynamic(func() {
 		switch a.tab.Get() {
+		case TabExplore:
+			a.exploreView()
 		case TabSearch:
 			a.searchView()
 		case TabSources:
@@ -589,6 +658,15 @@ func cloneBook(b *model.Book) *model.Book {
 	if b == nil {
 		return nil
 	}
+	var readConfig *model.ReadConfig
+	if b.ReadConfig != nil {
+		rc := *b.ReadConfig
+		if rc.UseReplaceRule != nil {
+			v := *rc.UseReplaceRule
+			rc.UseReplaceRule = &v
+		}
+		readConfig = &rc
+	}
 	cp := &model.Book{
 		URL:                b.URL,
 		TocURL:             b.TocURL,
@@ -618,7 +696,7 @@ func cloneBook(b *model.Book) *model.Book {
 		CanUpdate:          b.CanUpdate,
 		Order:              b.Order,
 		OriginOrder:        b.OriginOrder,
-		ReadConfig:         b.ReadConfig,
+		ReadConfig:         readConfig,
 		SyncTime:           b.SyncTime,
 		Extra:              b.Extra,
 		InfoHTML:           b.InfoHTML,

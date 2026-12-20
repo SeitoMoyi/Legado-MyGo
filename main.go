@@ -115,6 +115,21 @@ func main() {
 				}
 				return p, nil
 			},
+			OpenBrowserPage: func(ctx context.Context, o appui.BrowserPageOptions, ev appui.LoginPageEvents) (appui.BrowserPage, error) {
+				p, err := webfetch.OpenPage(ctx, win, webfetch.PageOptions{
+					SourceURL:    o.SourceURL,
+					URL:          o.URL,
+					UserAgent:    o.UserAgent,
+					Cookies:      o.Cookies,
+					AllowBadCert: o.AllowBadCert,
+					OnURL:        ev.OnURL,
+					OnFail:       ev.OnFail,
+				})
+				if err != nil {
+					return nil, err
+				}
+				return p, nil
+			},
 		})
 		notifier.SetHandler(app.Toast)
 		secrets.OnMemoryFallback = func() {
@@ -184,6 +199,12 @@ func main() {
 				app.SaveOnClose()
 			}
 		})
+		win.OnFocus(func() { app.SetWindowFocused(true) })
+		win.OnBlur(func() { app.SetWindowFocused(false) })
+		mygo.App.OnDidBecomeActive(func() { app.SetAppActive(true) })
+		mygo.App.OnDidResignActive(func() { app.SetAppActive(false) })
+		mygo.Power.OnSuspend(func() { app.SetSuspended(true) })
+		mygo.Power.OnResume(func() { app.SetSuspended(false) })
 
 		// Optional initial files from CLI args for convenience.
 		var initBooks []string

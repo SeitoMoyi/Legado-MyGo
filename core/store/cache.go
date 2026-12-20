@@ -7,8 +7,9 @@ import (
 	"legado-mygo/core/model"
 )
 
-// CacheToken identifies the version of a book and its chapter list for which
-// offline text may be saved.
+// CacheToken identifies the book that offline text was fetched for. Deleting or
+// switching the book or clearing its cache makes a token obsolete; refreshing
+// its chapter list does not.
 type CacheToken struct {
 	BookURL  string
 	Origin   string
@@ -39,6 +40,13 @@ func (s *Store) CacheToken(bookURL string) (CacheToken, bool, error) {
 		return CacheToken{}, false, nil
 	}
 	return t, err == nil, err
+}
+
+// HasChapter tells whether the chapter is still in its book's chapter list.
+func (s *Store) HasChapter(c *model.Chapter) (bool, error) {
+	var ok bool
+	err := s.db.QueryRow("SELECT EXISTS (SELECT 1 FROM chapters WHERE book_url = ? AND url = ?)", c.BookURL, c.URL).Scan(&ok)
+	return ok, err
 }
 
 // SaveCachedContent writes chapter text only if the book still has the same
@@ -187,7 +195,7 @@ func (s *Store) CachedChapterURLs(bookURL string) (map[string]bool, error) {
 // CacheSize returns the bytes of cached chapter text.
 func (s *Store) CacheSize() (int64, error) {
 	var n int64
-	err := s.db.QueryRow("SELECT COALESCE(SUM(LENGTH(CAST(content AS BLOB))), 0) FROM chapter_contents").Scan(&n)
+	err := s.db.QueryRow("SELECT COALESCE(SUM(OCTET_LENGTH(content)), 0) FROM chapter_contents").Scan(&n)
 	return n, err
 }
 

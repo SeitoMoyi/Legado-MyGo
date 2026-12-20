@@ -104,8 +104,8 @@ func (l *listing) load(url string, opts ...addressOption) ([]*model.SearchBook, 
 	return out, err
 }
 
-// StatusError says that a page without books came with an error status. Some
-// sites send good pages with one, so the books in a page count for more.
+// StatusError says that a page without books or text came with an error status.
+// Some sites send good pages with one, so what is in a page counts for more.
 type StatusError struct{ Code int }
 
 func (e *StatusError) Error() string { return fmt.Sprintf("网站返回错误 %d", e.Code) }
@@ -304,76 +304,4 @@ func (l *listing) item(item any, r *itemRules, show bool) (*model.SearchBook, er
 	}
 	t.say(show, "└%s", b.URL)
 	return b, nil
-}
-
-// ExploreKind is one entry of the explore page; URL may be "" for a heading.
-type ExploreKind struct {
-	Title string `json:"title"`
-	URL   string `json:"url"`
-}
-
-// ExploreKinds lists the explore addresses. A script that makes them runs once
-// until Refresh is set.
-func (e *Engine) ExploreKinds(ctx context.Context, src *model.BookSource, refresh bool) ([]ExploreKind, error) {
-	rule := src.ExploreURL
-	if jre.IsBlank(rule) {
-		return nil, nil
-	}
-	key := src.URL + rule
-	e.kindsMu.Lock()
-	l, ok := e.kinds[key]
-	e.kindsMu.Unlock()
-	if ok && !refresh {
-		return l, nil
-	}
-	if code, ok := scriptIn(rule); ok {
-		v, err := sourceOf(e.task(ctx, src)).evalJS(code, nil)
-		if err != nil {
-			return nil, fmt.Errorf("发现规则出错：%w", err)
-		}
-		rule = jre.Trim(toText(orNull(v)))
-	}
-	l, err := parseKinds(rule)
-	if err != nil {
-		return nil, err
-	}
-	e.kindsMu.Lock()
-	e.kinds[key] = l
-	e.kindsMu.Unlock()
-	return l, nil
-}
-
-var kindSplit = jre.MustRegex(`(&&|\n)+`)
-
-func parseKinds(s string) (out []ExploreKind, err error) {
-	if text.IsJSONArray(s) {
-		v, err := jre.ParseJSON(s)
-		if err != nil {
-			return nil, fmt.Errorf("发现规则不是正确的 JSON：%w", err)
-		}
-		l, _ := v.([]any)
-		for _, x := range l {
-			o, ok := x.(*jre.Object)
-			if !ok {
-				continue
-			}
-			field := func(k string) string {
-				if v, _ := o.Get(k); v != nil {
-					return toText(v)
-				}
-				return ""
-			}
-			out = append(out, ExploreKind{field("title"), field("url")})
-		}
-		return out, nil
-	}
-	for _, k := range kindSplit.Split(s) {
-		l := strings.Split(k, "::")
-		x := ExploreKind{Title: l[0]}
-		if len(l) > 1 {
-			x.URL = l[1]
-		}
-		out = append(out, x)
-	}
-	return out, nil
 }

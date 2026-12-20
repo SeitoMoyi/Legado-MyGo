@@ -73,6 +73,22 @@ class WebFetchPlugin : MyGoPlugin {
                 for (u in parseStringList(args.optJSONArray("urls"))) out.put(jar.getCookie(u) ?: "")
                 reply.success(out)
             }
+            "loginSetCookies" -> main.post {
+                val url = args.getString("url")
+                val domain = args.optString("domain")
+                val secure = if (url.startsWith("https:", true)) "; Secure" else ""
+                val cookies = parseStringList(args.optJSONArray("cookies"))
+                fun seed(index: Int) {
+                    if (index >= cookies.size) {
+                        jar.flush()
+                        reply.success(null)
+                        return
+                    }
+                    val value = if (domain.isEmpty()) cookies[index] else "${cookies[index]}; Domain=$domain; Path=/$secure"
+                    jar.setCookie(url, value) { seed(index + 1) }
+                }
+                seed(0)
+            }
             "loginEnd" -> main.post {
                 loginWaiting?.failure(PluginFailure("Canceled", "登录已取消"))
                 loginWaiting = null

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
@@ -47,6 +48,8 @@ type Engine struct {
 	CacheDir string
 	// Threads is how many pages of one book are loaded at a time.
 	Threads int
+	// ScriptBudget overrides the JavaScript CPU budget when positive.
+	ScriptBudget time.Duration
 	// Debug gets the debug log. It is called by one goroutine at a time.
 	Debug func(Message)
 
@@ -64,12 +67,26 @@ func New(db *store.Store) *Engine {
 }
 
 func (e *Engine) message(source, s string, state int) {
+	e.debugMu.Lock()
+	defer e.debugMu.Unlock()
 	if e.Debug == nil {
 		return
 	}
-	e.debugMu.Lock()
-	defer e.debugMu.Unlock()
 	e.Debug(Message{source, s, state})
+}
+
+// SetDebug replaces the debug callback for one run and returns a function
+// that restores the callback that was there before.
+func (e *Engine) SetDebug(fn func(Message)) func() {
+	e.debugMu.Lock()
+	prev := e.Debug
+	e.Debug = fn
+	e.debugMu.Unlock()
+	return func() {
+		e.debugMu.Lock()
+		e.Debug = prev
+		e.debugMu.Unlock()
+	}
 }
 
 // DeviceID stands for Settings.Secure.ANDROID_ID: random, made once.
@@ -142,6 +159,9 @@ func (t *task) js() (*script.Runtime, error) {
 		return t.rt, nil
 	}
 	rt := script.New(t.ctx)
+	if t.e.ScriptBudget > 0 {
+		rt.SetBudget(t.e.ScriptBudget)
+	}
 	rt.Log = func(s string) { t.log("%s", s) }
 	rt.Fetch = func(_ context.Context, q *net.Request) (*net.Response, error) { return t.fetch(q) }
 	for _, lib := range t.library() {

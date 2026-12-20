@@ -24,6 +24,13 @@ type cacheBookRow struct {
 	HasState bool
 }
 
+// Counting a big shelf takes a while, and adding up the sizes longer, so a
+// running download refreshes them only this often.
+const (
+	cacheRefreshInterval = 500 * time.Millisecond
+	cacheSizeInterval    = 5 * time.Second
+)
+
 type cacheUI struct {
 	app *App
 
@@ -51,8 +58,10 @@ type cacheUI struct {
 
 	mu        sync.Mutex
 	scheduled bool
+	changedAt time.Time
 	refreshMu sync.Mutex
 	refreshID uint64
+	sizedAt   time.Time
 }
 
 func newCacheUI(app *App) *cacheUI {
@@ -89,15 +98,18 @@ func (c *cacheUI) changed(string) {
 		return
 	}
 	c.scheduled = true
+	// The first change after a pause shows at once, so buttons feel immediate.
+	wait := max(20*time.Millisecond, cacheRefreshInterval-time.Since(c.changedAt))
 	c.mu.Unlock()
-	time.AfterFunc(75*time.Millisecond, func() {
+	time.AfterFunc(wait, func() {
 		c.mu.Lock()
 		c.scheduled = false
+		c.changedAt = time.Now()
 		c.mu.Unlock()
 		c.app.post(func() {
 			c.revision.Update(func(v int) int { return v + 1 })
 			if c.app.screen.Peek() == ScreenCache {
-				c.refresh()
+				c.refresh(time.Since(c.sizedAt) > cacheSizeInterval)
 			}
 		})
 	})
@@ -105,10 +117,10 @@ func (c *cacheUI) changed(string) {
 
 func (c *cacheUI) openScreen() {
 	c.app.screen.Set(ScreenCache)
-	c.refresh()
+	c.refresh(true)
 }
 
-func (c *cacheUI) refresh() {
+func (c *cacheUI) refresh(sizes bool) {
 	storeDB, eng := c.app.cfg.Store, c.app.cfg.Engine
 	if storeDB == nil {
 		return
@@ -118,6 +130,9 @@ func (c *cacheUI) refresh() {
 	run := c.refreshID
 	c.refreshMu.Unlock()
 	c.loading.Set(true)
+	if sizes {
+		c.sizedAt = time.Now()
+	}
 	cacheDir := ""
 	if eng != nil {
 		cacheDir = eng.CacheDir
@@ -132,13 +147,17 @@ func (c *cacheUI) refresh() {
 		if err != nil {
 			errs = append(errs, "统计缓存失败："+err.Error())
 		}
-		dbSize, err := storeDB.CacheSize()
-		if err != nil {
-			errs = append(errs, "统计缓存大小失败："+err.Error())
-		}
-		fileSize, err := download.DirSize(cacheDir)
-		if err != nil {
-			errs = append(errs, "统计缓存文件失败："+err.Error())
+		var size int64
+		if sizes {
+			dbSize, err := storeDB.CacheSize()
+			if err != nil {
+				errs = append(errs, "统计缓存大小失败："+err.Error())
+			}
+			fileSize, err := download.DirSize(cacheDir)
+			if err != nil {
+				errs = append(errs, "统计缓存文件失败："+err.Error())
+			}
+			size = dbSize + fileSize
 		}
 		states := c.app.download.States()
 		rows := make([]cacheBookRow, 0, len(books))
@@ -157,7 +176,9 @@ func (c *cacheUI) refresh() {
 				return
 			}
 			c.rows.Set(rows)
-			c.totalSize.Set(dbSize + fileSize)
+			if sizes {
+				c.totalSize.Set(size)
+			}
 			c.loadErr.Set(strings.Join(errs, "；"))
 			c.loading.Set(false)
 		})
@@ -310,7 +331,7 @@ func (c *cacheUI) confirmClear() {
 				}
 			}
 			c.revision.Update(func(v int) int { return v + 1 })
-			c.refresh()
+			c.refresh(true)
 		})
 	}()
 }

@@ -148,7 +148,7 @@ func TestCacheScreenProgressPauseResumeAndClearBook(t *testing.T) {
 	var hits atomic.Int32
 	f := newCacheFixture(t, 4, func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		time.Sleep(70 * time.Millisecond)
+		time.Sleep(300 * time.Millisecond) // slower than the screen refreshes twice
 		fmt.Fprintf(w, `<div id="content">正文 %s</div>`, filepath.Base(r.URL.Path))
 	})
 	f.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
@@ -442,7 +442,13 @@ func TestCacheSettingsPersistAndReaderPrefetchesConfiguredCount(t *testing.T) {
 	if f.app.prefs.Peek().ThreadCount != 8 || f.app.prefs.Peek().PreDownloadNum != 1 || !f.tt.HasExactText("8") || !f.tt.HasText("1 章") {
 		t.Fatalf("defaults not shown: %+v texts=%q", f.app.prefs.Peek(), f.tt.Texts())
 	}
-	click(t, f.tt, "增加下载线程")
+	for i := 0; f.tt.Click("增加下载线程") != nil; i++ {
+		if i == 30 {
+			t.Fatalf("download threads never came into view: %q", f.tt.Texts())
+		}
+		f.tt.Scroll(myui.Point{X: 30, Y: 400}, 0, 100)
+		f.tt.Frame()
+	}
 	click(t, f.tt, "增加预读章数")
 	waitUntil(t, f.tt, 3*time.Second, "settings changed", func() bool {
 		p := f.app.prefs.Peek()

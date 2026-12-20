@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
@@ -361,7 +362,7 @@ func TestPauseResumeAndCancel(t *testing.T) {
 }
 
 func TestDeleteSwitchAndTOCRefreshDropOldWrites(t *testing.T) {
-	for _, mode := range []string{"delete", "switch", "refresh"} {
+	for _, mode := range []string{"delete", "switch", "removed"} {
 		t.Run(mode, func(t *testing.T) {
 			started := make(chan struct{}, 1)
 			release := make(chan struct{})
@@ -383,8 +384,8 @@ func TestDeleteSwitchAndTOCRefreshDropOldWrites(t *testing.T) {
 				if err := site.db.DeleteBook(site.book.URL); err != nil {
 					t.Fatal(err)
 				}
-			case "refresh":
-				chs, _ := site.db.Chapters(site.book.URL)
+			case "removed":
+				chs := []*model.Chapter{{BookURL: site.book.URL, URL: site.book.URL + "/ch/new", Title: "新章"}}
 				if err := site.db.ReplaceChapters(site.book.URL, chs); err != nil {
 					t.Fatal(err)
 				}
@@ -415,20 +416,18 @@ func TestDeleteSwitchAndTOCRefreshDropOldWrites(t *testing.T) {
 	}
 }
 
-func TestRestartAfterTOCRefreshWhileOldRequestUnwinds(t *testing.T) {
-	started := make(chan struct{}, 2)
+// Opening a book or updating the shelf reloads the chapter list. That must not
+// end a running download, and chapters no longer listed are left out.
+func TestDownloadGoesOnWhenTOCIsRefreshed(t *testing.T) {
+	started := make(chan struct{}, 8)
 	release := make(chan struct{})
-	var first atomic.Bool
-	first.Store(true)
 	var hits atomic.Int32
 	site := newDownloadSite(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		if first.CompareAndSwap(true, false) {
-			started <- struct{}{}
-			<-release
-		}
-		fmt.Fprint(w, `<div id="content">new body</div>`)
-	}), 1)
+		started <- struct{}{}
+		<-release
+		fmt.Fprint(w, `<div id="content">body</div>`)
+	}), 4)
 	m := New(site.db, site.engine, Options{Threads: 1, PerSource: 1, RetryDelay: time.Millisecond})
 	defer m.Close()
 	m.StartRange(site.book.URL, 0, -1)
@@ -438,18 +437,90 @@ func TestRestartAfterTOCRefreshWhileOldRequestUnwinds(t *testing.T) {
 		t.Fatal("first request did not start")
 	}
 	chs, _ := site.db.Chapters(site.book.URL)
-	if err := site.db.ReplaceChapters(site.book.URL, chs); err != nil {
+	if err := site.db.ReplaceChapters(site.book.URL, chs[:len(chs)-1]); err != nil {
 		t.Fatal(err)
 	}
-	// Queue the refreshed TOC while the old request still owns the only slot.
-	m.StartRange(site.book.URL, 0, -1)
 	close(release)
 	waitStatus(t, m, site.book.URL, StatusDone)
-	if cached := cachedCount(t, site.db); cached != 1 {
-		t.Fatalf("refreshed download cached %d chapters", cached)
+	if cached := cachedCount(t, site.db); cached != 3 || hits.Load() != 3 {
+		t.Fatalf("cached %d chapters with %d requests, want 3 and 3", cached, hits.Load())
 	}
-	if hits.Load() != 2 {
-		t.Fatalf("hits = %d, want old + refreshed request", hits.Load())
+}
+
+type askingBrowser struct {
+	host.Browser
+	asked atomic.Int32
+}
+
+func (b *askingBrowser) OpenAwait(ctx context.Context, _, _, _ string, _ bool) (string, error) {
+	if host.IsSilent(ctx) {
+		return "", host.ErrPromptSilent
+	}
+	b.asked.Add(1)
+	return "passed", nil
+}
+
+// A download cannot show a verification page and says so; the reader can.
+func TestOnlyTheReaderMayAskForVerification(t *testing.T) {
+	site := newDownloadSite(t, nil, 3)
+	browser := &askingBrowser{}
+	site.engine.Host.Browser = browser
+	site.src.Content = &model.ContentRule{Content: `<js>java.startBrowserAwait("` + site.srv.URL + `/check", "验证", false).body()</js>`}
+	if err := site.db.SaveSources(site.src); err != nil {
+		t.Fatal(err)
+	}
+	m := New(site.db, site.engine, Options{Threads: 1, RetryDelay: time.Millisecond})
+	defer m.Close()
+	m.StartRange(site.book.URL, 0, -1)
+	if st := waitStatus(t, m, site.book.URL, StatusFailed); !strings.Contains(st.Error, "验证") || browser.asked.Load() != 0 {
+		t.Fatalf("state = %+v, asked %d", st, browser.asked.Load())
+	}
+	ctx, cancel := host.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	res, err := m.ReaderContent(ctx, site.src, site.book, site.chs[1], "")
+	if err != nil || !strings.Contains(res.Text, "passed") || browser.asked.Load() != 1 {
+		t.Fatalf("reader = %+v, %v, asked %d", res, err, browser.asked.Load())
+	}
+}
+
+// The reader joining a background fetch that fails tries once more by itself.
+func TestReaderRetriesAfterJoinedBackgroundFailure(t *testing.T) {
+	started := make(chan struct{}, 4)
+	release := make(chan struct{})
+	var hits atomic.Int32
+	site := newDownloadSite(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1) == 1 {
+			started <- struct{}{}
+			<-release
+			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		fmt.Fprint(w, `<div id="content">good</div>`)
+	}), 1)
+	m := New(site.db, site.engine, Options{Threads: 1, RetryDelay: time.Hour})
+	defer m.Close()
+	m.StartRange(site.book.URL, 0, -1)
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("download did not start")
+	}
+	go func() {
+		waitFor(t, 3*time.Second, "reader to join", func() bool {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			for _, c := range m.inflight {
+				return c.refs == 2
+			}
+			return false
+		})
+		close(release)
+	}()
+	ctx, cancel := host.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	res, err := m.ReaderContent(ctx, site.src, site.book, site.chs[1], "")
+	if err != nil || !strings.Contains(res.Text, "good") {
+		t.Fatalf("reader = %+v, %v", res, err)
 	}
 }
 

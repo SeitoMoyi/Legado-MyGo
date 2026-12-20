@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 )
@@ -123,7 +124,8 @@ func (a *App) refreshShelfTOC() {
 	a.shelfStatus.Set(fmt.Sprintf("正在更新 %d 本书目录...", len(online)))
 	go func() {
 		updated, failed := 0, 0
-		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		ctx, cancel := host.WithTimeout(context.Background(), 45*time.Second)
+		ctx = host.WithSilent(ctx)
 		defer cancel()
 		for _, b := range online {
 			src, err := a.cfg.Store.Source(b.Origin)

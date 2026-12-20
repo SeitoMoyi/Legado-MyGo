@@ -5,10 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
 	"legado-mygo/core/source"
@@ -57,9 +59,15 @@ type Options struct {
 
 const maxAttempts = 3
 
+// fetchTimeout limits one chapter, with all its pages, in the background. The
+// reader brings its own limit.
+const fetchTimeout = 2 * time.Minute
+
 var (
 	errStaleCache = errors.New("书籍或目录已更新，缓存已停止")
 	errNoEngine   = errors.New("下载引擎未就绪")
+	// errChapterGone ends one job: a new chapter list does not have it any more.
+	errChapterGone = errors.New("章节已不在目录中")
 )
 
 type sourceStopError struct{ reason string }
@@ -124,6 +132,7 @@ type fetchCall struct {
 	cancel   context.CancelFunc
 	refs     int
 	finished bool
+	silent   bool
 	result   fetchResult
 }
 
@@ -184,7 +193,8 @@ func New(db *store.Store, eng *source.Engine, opts Options) *Manager {
 	if opts.RetryDelay <= 0 {
 		opts.RetryDelay = 500 * time.Millisecond
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	// Downloads and prefetches never open a verification page by themselves.
+	ctx, cancel := context.WithCancel(host.WithSilent(context.Background()))
 	m := &Manager{
 		store:        db,
 		engine:       eng,
@@ -424,7 +434,7 @@ func (m *Manager) runDownload(ctx context.Context, r *jobRun) {
 		}
 		return
 	}
-	if r.interrupted {
+	if r.interrupted && (err != nil || j.kind == jobPrepare) {
 		if t.status == StatusRunning || t.status == StatusPaused {
 			t.pending = append(t.pending, j)
 		}
@@ -442,7 +452,9 @@ func (m *Manager) runDownload(ctx context.Context, r *jobRun) {
 	}
 	if err != nil {
 		j.attempts++
-		if isStale(err) {
+		if errors.Is(err, errChapterGone) {
+			m.finalizeTaskLocked(t)
+		} else if isStale(err) {
 			// A queued StartRange reloads the current token; let that load
 			// replace this obsolete request instead of cancelling its queue.
 			if t.loading == 0 {
@@ -458,7 +470,7 @@ func (m *Manager) runDownload(ctx context.Context, r *jobRun) {
 			} else {
 				reason := err.Error()
 				t.failed[j.chapter.URL] = Failure{Index: j.chapter.Index, Title: j.chapter.Title, URL: j.chapter.URL, Reason: reason, Attempts: j.attempts}
-				m.stopTaskLocked(t, StatusFailed, "证书或登录失效，已停止缓存："+reason)
+				m.stopTaskLocked(t, StatusFailed, "需要登录、验证或证书有问题，已停止缓存："+reason)
 			}
 		} else if j.attempts < maxAttempts {
 			j.notBefore = time.Now().Add(m.retryDelay)
@@ -468,8 +480,6 @@ func (m *Manager) runDownload(ctx context.Context, r *jobRun) {
 			t.failed[j.chapter.URL] = Failure{Index: j.chapter.Index, Title: j.chapter.Title, URL: j.chapter.URL, Reason: reason, Attempts: j.attempts}
 			m.finalizeTaskLocked(t)
 		}
-	} else if res.stale {
-		m.stopTaskLocked(t, StatusCancelled, errStaleCache.Error())
 	} else if res.saveErr != nil {
 		j.attempts++
 		if j.attempts < maxAttempts {
@@ -515,15 +525,20 @@ func (m *Manager) downloadOne(ctx context.Context, j *job) (fetchResult, error) 
 	if why := src.Unsupported(); why != "" {
 		return fetchResult{}, &sourceStopError{reason: why}
 	}
+	if ok, err := m.store.HasChapter(j.chapter); err != nil {
+		return fetchResult{}, err
+	} else if !ok {
+		return fetchResult{}, errChapterGone
+	}
 	res := m.fetchShared(ctx, src, j.book, j.chapter, j.nextURL, j.token, false)
 	if res.err != nil {
 		return res, res.err
 	}
 	if res.stale {
+		if now, ok, err := m.store.CacheToken(j.book.URL); err == nil && ok && now == j.token {
+			return res, errChapterGone
+		}
 		return res, errStaleCache
-	}
-	if res.saveErr != nil {
-		return res, nil
 	}
 	return res, nil
 }
@@ -596,7 +611,7 @@ func (m *Manager) finishPrepareLocked(t *bookTask, j *job, prep *preparedTOC, er
 			j.notBefore = time.Now().Add(m.retryDelay)
 			t.pending = append(t.pending, j)
 		case authFailure(err):
-			m.stopTaskLocked(t, StatusFailed, "证书或登录失效，已停止缓存："+err.Error())
+			m.stopTaskLocked(t, StatusFailed, "需要登录、验证或证书有问题，已停止缓存："+err.Error())
 		default:
 			m.stopTaskLocked(t, StatusFailed, "获取目录失败："+err.Error())
 		}
@@ -642,7 +657,9 @@ func (m *Manager) runPrefetch(ctx context.Context, j *job, r *jobRun) {
 	if err != nil || src == nil || !src.Enabled || src.Unsupported() != "" {
 		return
 	}
-	m.fetchShared(j.ctx, src, j.book, j.chapter, j.nextURL, token, true)
+	// The reader's context only drops chapters still waiting. One being fetched
+	// goes on, as it is likely the chapter the reader just turned to.
+	m.fetchShared(ctx, src, j.book, j.chapter, j.nextURL, token, true)
 }
 
 func (m *Manager) fetchShared(ctx context.Context, src *model.BookSource, book *model.Book, ch *model.Chapter, nextURL string, token store.CacheToken, skipCached bool) fetchResult {
@@ -664,8 +681,8 @@ func (m *Manager) fetchShared(ctx context.Context, src *model.BookSource, book *
 	}
 	c := m.inflight[key]
 	if c == nil {
-		callCtx, cancel := context.WithCancel(m.ctx)
-		c = &fetchCall{key: key, done: make(chan struct{}), cancel: cancel, refs: 0}
+		callCtx, cancel := m.callContext(ctx)
+		c = &fetchCall{key: key, done: make(chan struct{}), cancel: cancel, silent: host.IsSilent(ctx)}
 		m.inflight[key] = c
 		bookCopy, chCopy := cloneBook(book), cloneChapter(ch)
 		m.wg.Add(1)
@@ -676,6 +693,10 @@ func (m *Manager) fetchShared(ctx context.Context, src *model.BookSource, book *
 
 	select {
 	case <-c.done:
+		if c.silent && !host.IsSilent(ctx) && c.result.err != nil && ctx.Err() == nil {
+			// The background could not ask the user to pass a check; the reader can.
+			return m.fetchShared(ctx, src, book, ch, nextURL, token, skipCached)
+		}
 		return c.result
 	case <-ctx.Done():
 		m.mu.Lock()
@@ -691,6 +712,18 @@ func (m *Manager) fetchShared(ctx context.Context, src *model.BookSource, book *
 		m.mu.Unlock()
 		return fetchResult{err: ctx.Err()}
 	}
+}
+
+// callContext makes the context of a fetch that others may join, so it must
+// outlive the caller that started it. A fetch for the reader keeps the values
+// of its context: they let it ask the user and stop the clock meanwhile.
+func (m *Manager) callContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if host.IsSilent(ctx) {
+		return context.WithTimeout(m.ctx, fetchTimeout)
+	}
+	callCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	stop := context.AfterFunc(m.ctx, cancel)
+	return callCtx, func() { stop(); cancel() }
 }
 
 func (m *Manager) runFetch(ctx context.Context, c *fetchCall, src *model.BookSource, book *model.Book, ch *model.Chapter, nextURL string, token store.CacheToken) {
@@ -905,6 +938,7 @@ func (m *Manager) Resume(bookURL string) {
 	t := m.tasks[bookURL]
 	if t != nil && t.status == StatusPaused {
 		t.status = StatusRunning
+		m.finalizeTaskLocked(t)
 	}
 	m.mu.Unlock()
 	m.emit(bookURL)
@@ -1212,7 +1246,10 @@ func (m *Manager) ClearAll() error {
 	if err := m.store.Compact(); err != nil {
 		return fmt.Errorf("缓存已清理，但整理数据库失败：%w", err)
 	}
-	for _, url := range m.taskOrder {
+	m.mu.Lock()
+	urls := slices.Clone(m.taskOrder)
+	m.mu.Unlock()
+	for _, url := range urls {
 		m.emit(url)
 	}
 	return nil
@@ -1241,13 +1278,6 @@ func (m *Manager) pendingCancelLocked() {
 			r.cancel()
 		}
 	}
-	for _, j := range m.prefetch {
-		if j.ctx != nil {
-			// The reader owns this context; closing the manager context cancels
-			// the worker when it starts.
-			_ = j
-		}
-	}
 	m.prefetch = nil
 }
 
@@ -1262,7 +1292,7 @@ func sourceStop(err error) string {
 }
 
 func authFailure(err error) bool {
-	if errors.Is(err, corenet.ErrCertificate) || errors.Is(err, source.ErrNotLoggedIn) {
+	if errors.Is(err, host.ErrPromptSilent) || errors.Is(err, corenet.ErrCertificate) || errors.Is(err, source.ErrNotLoggedIn) {
 		return true
 	}
 	var status *source.StatusError
@@ -1270,7 +1300,7 @@ func authFailure(err error) bool {
 		return true
 	}
 	msg := err.Error()
-	return strings.Contains(msg, "登录检查") || strings.Contains(msg, "需要登录") || strings.Contains(msg, "登录失效")
+	return strings.Contains(msg, host.ErrPromptSilent.Error()) || strings.Contains(msg, "登录检查") || strings.Contains(msg, "需要登录") || strings.Contains(msg, "登录失效")
 }
 
 func cloneBook(b *model.Book) *model.Book {

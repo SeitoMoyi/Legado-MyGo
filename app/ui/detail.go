@@ -10,6 +10,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
@@ -56,9 +57,11 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 	a.screen.Set(ScreenDetail)
 
 	a.loadDetailAsync(bookCopy, len(cachedChs) > 0)
+	a.loadDetailReadTime(bookCopy.Name)
 }
 
 func (a *App) cancelDetail() {
+	a.cancelDetailTitles()
 	if a.detailCancel != nil {
 		a.detailCancel()
 		a.detailCancel = nil
@@ -74,11 +77,14 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		return
 	}
 	a.cancelDetail()
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), 35*time.Second)
 	a.detailCancel = cancel
 	a.detailBusy.Set(true)
 	a.detailErr.Set("")
 	a.detailCertErr.Set(false)
+	if len(a.detailChapters.Peek()) > 0 {
+		a.refreshDetailTitles()
+	}
 
 	run := a.detailRun
 	post := func(fn func()) {
@@ -106,6 +112,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				}
 				a.detailBook.Set(bookSnap)
 				a.detailChapters.Set(chs)
+				a.refreshDetailTitles()
 				if a.detailInShelf.Peek() && a.cfg.Store != nil {
 					a.keepProgress(bookSnap)
 					_ = a.cfg.Store.SaveBook(bookSnap)
@@ -167,6 +174,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			}
 			a.detailBook.Set(bookSnap)
 			a.detailChapters.Set(chs)
+			a.refreshDetailTitles()
 			if a.detailInShelf.Peek() {
 				_ = a.cfg.Store.SaveBook(bookSnap)
 				_ = a.cfg.Store.ReplaceChapters(bookSnap.URL, chs)
@@ -264,7 +272,7 @@ func (a *App) detailView() {
 				curIdx = b.DurChapterIndex
 				title = b.Name + " · 目录"
 			}
-			a.tocPanelView(title, a.detailChapters, curIdx, func() {
+			a.tocPanelView(title, a.detailChapters, a.detailTitles, curIdx, func() {
 				a.detailShowTOC.Set(false)
 			}, func(ch *model.Chapter) {
 				a.detailShowTOC.Set(false)
@@ -345,6 +353,12 @@ func (a *App) detailView() {
 							}
 							return strings.Join(parts, " · ")
 						}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+
+						myui.Show(func() bool { return a.detailReadTime.Get() > 0 }, func() {
+							myui.Text(func() string {
+								return "已读 " + formatReadDuration(a.detailReadTime.Get())
+							}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+						})
 
 						myui.Text(func() string {
 							chs := a.detailChapters.Get()

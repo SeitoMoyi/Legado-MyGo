@@ -33,7 +33,7 @@ func (e *Engine) Content(ctx context.Context, src *model.BookSource, b *model.Bo
 		return c.Tag, nil
 	}
 	url := chapterURL(c)
-	body, at := b.TocHTML, url
+	body, at, status := b.TocHTML, url, 0
 	if c.URL != b.URL || body == "" {
 		addr, err := t.address(url, withBase(b.TocURL), withData(b), withChapter(c))
 		if err != nil {
@@ -43,13 +43,10 @@ func (e *Engine) Content(ctx context.Context, src *model.BookSource, b *model.Bo
 		if err != nil {
 			return "", err
 		}
-		if r.res != nil {
-			switch r.res.Status {
-			case 401, 403, 422:
-				return "", &StatusError{Code: r.res.Status}
-			}
-		}
 		body, at = r.body, r.url
+		if r.res != nil {
+			status = r.res.Status
+		}
 	}
 	if next == "" {
 		if n, err := e.Store.Chapter(b.URL, c.Index+1); err == nil && n != nil {
@@ -59,7 +56,11 @@ func (e *Engine) Content(ctx context.Context, src *model.BookSource, b *model.Bo
 		}
 	}
 	r := &contentReader{b, c, rule, next}
-	return r.read(t, url, at, body)
+	s, err := r.read(t, url, at, body)
+	if errors.Is(err, ErrNoContent) && status != 0 && (status < 200 || status > 299) {
+		return "", &StatusError{Code: status}
+	}
+	return s, err
 }
 
 type contentReader struct {

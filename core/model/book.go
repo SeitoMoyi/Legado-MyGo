@@ -192,6 +192,36 @@ func (b *Book) SetSourceType(t int) { b.Type = b.Type&^bookKinds | t }
 // ReverseToc says whether the user turned the chapter list around.
 func (b *Book) ReverseToc() bool { return b.ReadConfig != nil && b.ReadConfig.ReverseToc }
 
+// UseReplaceRule says whether replacement rules apply to this book. Without an
+// explicit choice Android enables them except for image books and local EPUBs.
+func (b *Book) UseReplaceRule() bool {
+	if b == nil {
+		return true
+	}
+	if b.ReadConfig != nil && b.ReadConfig.UseReplaceRule != nil {
+		return *b.ReadConfig.UseReplaceRule
+	}
+	if b.Type&BookImage != 0 {
+		return false
+	}
+	local := b.Origin == LocalOrigin || b.Type&BookLocal != 0
+	name := strings.ToLower(b.OriginName)
+	url := strings.ToLower(b.URL)
+	if local && (strings.HasSuffix(name, ".epub") || strings.HasSuffix(url, ".epub")) {
+		return false
+	}
+	return true
+}
+
+// SetUseReplaceRule stores the explicit per-book choice in ReadConfig.
+func (b *Book) SetUseReplaceRule(on bool) {
+	if b.ReadConfig == nil {
+		b.ReadConfig = &ReadConfig{}
+	}
+	v := on
+	b.ReadConfig.UseReplaceRule = &v
+}
+
 // SearchBook is one result of a search or an explore page.
 type SearchBook struct {
 	URL                string

@@ -147,13 +147,5 @@ func (s *Store) SetAllowBadCert(url string, on bool) error {
 
 // DeleteSource removes a source with the values its scripts saved.
 func (s *Store) DeleteSource(url string) error {
-	return s.tx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec("DELETE FROM book_sources WHERE url = ?", url); err != nil {
-			return err
-		}
-		v := "v_" + url + "_"
-		_, err := tx.Exec("DELETE FROM cache WHERE substr(key, 1, length(?)) = ? OR key IN (?, ?, ?)",
-			v, v, "sourceVariable_"+url, "loginHeader_"+url, "userInfo_"+url)
-		return err
-	})
+	return s.tx(func(tx *sql.Tx) error { return deleteSourceTx(tx, url) })
 }

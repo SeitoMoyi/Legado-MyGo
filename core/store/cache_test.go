@@ -61,12 +61,15 @@ func TestCacheTokenGuardsStaleWritesAndCounts(t *testing.T) {
 		t.Fatalf("cache size = %d, %v", size, err)
 	}
 
-	// Refreshing the same TOC invalidates an in-flight write.
-	if err := s.ReplaceChapters(b.URL, []*model.Chapter{ch1, ch2}); err != nil {
+	// A refreshed TOC takes late text for its chapters, but not for one it dropped.
+	if err := s.ReplaceChapters(b.URL, []*model.Chapter{ch1}); err != nil {
 		t.Fatal(err)
 	}
 	if saved, err := s.SaveCachedContent(token, ch2, "过期的正文"); err != nil || saved {
-		t.Fatalf("stale save after TOC refresh = %v, %v", saved, err)
+		t.Fatalf("save for a dropped chapter = %v, %v", saved, err)
+	}
+	if err := s.ReplaceChapters(b.URL, []*model.Chapter{ch1, ch2}); err != nil {
+		t.Fatal(err)
 	}
 	fresh, _, _ := s.CacheToken(b.URL)
 	if saved, err := s.SaveCachedContent(fresh, ch2, "新正文"); err != nil || !saved {
@@ -159,6 +162,9 @@ func TestSavePreparedTOCUsesTheSameRevisionGuard(t *testing.T) {
 	}
 	if got, _ := s.Chapters(b.URL); len(got) != 1 {
 		t.Fatalf("prepared chapters = %d", len(got))
+	}
+	if err := s.ClearContents(b.URL); err != nil {
+		t.Fatal(err)
 	}
 	if saved, err := s.SavePreparedTOC(token, b, chs); err != nil || saved {
 		t.Fatalf("stale prepared TOC save = %v, %v", saved, err)

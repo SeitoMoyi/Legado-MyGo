@@ -14,6 +14,7 @@ import (
 
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/download"
+	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
@@ -51,6 +52,8 @@ type readerState struct {
 	pendingEndOfChapter bool
 
 	loadCancel     context.CancelFunc
+	loadRun        uint64
+	content        *readerContentState
 	prefetchCancel context.CancelFunc
 }
 
@@ -73,6 +76,7 @@ func newReaderState(app *App) *readerState {
 		showConfig:  myui.NewSignal(false),
 		layoutVer:   myui.NewSignal(0),
 		scrollState: myui.NewScrollState(),
+		content:     newReaderContentState(app),
 	}
 }
 
@@ -122,12 +126,15 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.inShelf = inShelf
 	rs.book.Set(bookCopy)
 	rs.chapters.Set(chs)
+	rs.bindReaderBook(bookCopy)
 	rs.showMenu.Set(false)
 	rs.showTOC.Set(false)
 	rs.showConfig.Set(false)
 	rs.pendingEndOfChapter = false
 	a.screen.Set(ScreenReader)
+	a.readTime.enter(bookCopy.Name)
 	rs.loadChapter(idx, pos, false)
+	rs.refreshReaderTitles()
 }
 
 func (rs *readerState) currentChapter() *model.Chapter {
@@ -142,6 +149,9 @@ func (rs *readerState) currentChapter() *model.Chapter {
 // chapterTitle is the title of the chapter being read. Bindings reading it
 // follow the chapter.
 func (rs *readerState) chapterTitle() string {
+	if title := rs.content.currentTitle.Get(); title != "" {
+		return title
+	}
 	chs, idx := rs.chapters.Get(), rs.chapterIdx.Get()
 	if idx < 0 || idx >= len(chs) || chs[idx] == nil {
 		return ""
@@ -156,12 +166,14 @@ func (rs *readerState) currentLayout() *typeset.ChapterLayout {
 }
 
 func (rs *readerState) loadChapter(idx, pos int, goToEnd bool) {
+	rs.noteReaderInput()
 	rs.load(idx, pos, goToEnd, false)
 }
 
 // refreshChapter asks the site again for the chapter being read, whose kept
 // text may be from before a login. The kept text stays until that works.
 func (rs *readerState) refreshChapter() {
+	rs.noteReaderInput()
 	rs.load(rs.chapterIdx.Peek(), rs.charPos.Peek(), false, true)
 }
 
@@ -175,6 +187,8 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		rs.loadCancel = nil
 	}
 	rs.cancelPrefetch()
+	rs.loadRun++
+	run := rs.loadRun
 	rs.chapterIdx.Set(idx)
 	rs.charPos.Set(pos)
 	rs.pageIdx.Set(0)
@@ -188,6 +202,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	if book == nil || ch == nil {
 		return
 	}
+	rs.beginChapter(ch)
+	rs.loading.Set(true)
+	rs.chapterBody.Set("")
 
 	// Persist target chapter immediately when on shelf.
 	rs.persistProgress()
@@ -195,19 +212,15 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	// Fast-path: check offline SQLite cache first for online books!
 	if !fresh && !local.IsLocal(book) && rs.app.cfg.Store != nil {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
-			rs.loading.Set(false)
 			rs.fromCache.Set(true)
-			rs.chapterBody.Set(cached)
-			rs.textVersion.Update(func(v int) int { return v + 1 })
+			rs.receiveRaw(cached, book, ch)
 			rs.prefetchAhead(book, chs, idx)
 			return
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), 35*time.Second)
 	rs.loadCancel = cancel
-	rs.loading.Set(true)
-	rs.chapterBody.Set("")
 
 	bookSnap := cloneBook(book)
 	chSnap := cloneChapter(ch)
@@ -248,11 +261,11 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		}
 
 		rs.app.post(func() {
-			if rs.chapterIdx.Peek() != idx {
+			if run != rs.loadRun || rs.chapterIdx.Peek() != idx {
 				return
 			}
-			rs.loading.Set(false)
 			if err != nil {
+				rs.loading.Set(false)
 				if errors.Is(err, context.Canceled) {
 					return
 				}
@@ -260,8 +273,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 				rs.errMsg.Set(formatError(err))
 				return
 			}
-			rs.chapterBody.Set(body)
-			rs.textVersion.Update(func(v int) int { return v + 1 })
+			rs.receiveRaw(body, bookSnap, chSnap)
 			if saveErr != nil {
 				rs.app.Toast("章节已读取，但写入离线缓存失败："+saveErr.Error(), true)
 			}
@@ -346,24 +358,22 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		return
 	}
 	body := rs.chapterBody.Peek()
-	ch := rs.currentChapter()
-	title := ""
-	if ch != nil {
-		title = ch.Title
-	}
+	title := rs.chapterTitlePeek()
 	// Reserve room for header (28) + footer (26) + margins.
 	contentW := max(viewW-2*prefs.MarginX, 80)
 	contentH := max(viewH-2*prefs.MarginY-54, 80)
 
 	lay := typeset.Layout(title, body, typeset.Config{
-		Width:       contentW,
-		Height:      contentH,
-		FontSize:    prefs.FontSize,
-		LineHeight:  prefs.LineHeight,
-		ParaGap:     prefs.ParaGap,
-		IndentChars: 2,
-		Font:        rs.app.cfg.FontFamily(),
-		SplitDash:   rs.app.cfg.SplitDash,
+		Width:         contentW,
+		Height:        contentH,
+		FontSize:      prefs.FontSize,
+		LineHeight:    prefs.LineHeight,
+		ParaGap:       prefs.ParaGap,
+		IndentChars:   2,
+		Font:          rs.app.readerFontFamily(prefs),
+		Bold:          prefs.FontBold,
+		LetterSpacing: prefs.LetterSpacing,
+		SplitDash:     rs.app.cfg.SplitDash,
 	})
 
 	rs.layoutMu.Lock()
@@ -397,6 +407,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 }
 
 func (rs *readerState) turnPage(delta int) {
+	rs.noteReaderInput()
 	lay := rs.currentLayout()
 	if lay == nil || len(lay.Pages) == 0 {
 		return
@@ -419,6 +430,7 @@ func (rs *readerState) turnPage(delta int) {
 // scrollBy scrolls the text in continuous scroll mode and reports whether it
 // could move that way.
 func (rs *readerState) scrollBy(dy float32) bool {
+	rs.noteReaderInput()
 	y := rs.scrollState.Y()
 	to := max(0, min(y+dy, rs.scrollState.MaxY()))
 	if to == y {
@@ -446,6 +458,7 @@ func (rs *readerState) scrollPage(dir int, viewH float32) {
 }
 
 func (rs *readerState) nextChapter() {
+	rs.noteReaderInput()
 	chs := rs.chapters.Peek()
 	cur := rs.chapterIdx.Peek()
 	if cur+1 >= len(chs) {
@@ -456,6 +469,7 @@ func (rs *readerState) nextChapter() {
 }
 
 func (rs *readerState) prevChapter(toLastPage bool) {
+	rs.noteReaderInput()
 	cur := rs.chapterIdx.Peek()
 	if cur-1 < 0 {
 		rs.app.Toast("已经是第一章了", false)
@@ -466,7 +480,9 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 
 func (rs *readerState) closeReader() {
 	rs.cancelBackground()
+	rs.stopContentWork()
 	rs.persistProgress()
+	rs.app.readTime.leave()
 	rs.app.reloadShelf()
 	rs.app.screen.Set(ScreenMain)
 }
@@ -522,6 +538,7 @@ func (a *App) readerView() {
 		if sy < 0 || prev < 0 || sy == prev || rs.loading.Peek() {
 			return
 		}
+		rs.noteReaderInput()
 		if lay := rs.currentLayout(); lay != nil {
 			// If scroll landed on the exact line already containing charPos (e.g. programmatic
 			// ScrollTo after mode switch or font resize), keep the finer charPos intact.
@@ -543,16 +560,22 @@ func (a *App) readerView() {
 
 	// Keyboard shortcuts for desktop reading.
 	myui.Shortcut(0, myui.KeyRight, func() {
+		rs.noteReaderInput()
 		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
 			rs.turnPage(1)
 		}
 	})
 	myui.Shortcut(0, myui.KeyLeft, func() {
+		rs.noteReaderInput()
 		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
 			rs.turnPage(-1)
 		}
 	})
 	myui.Shortcut(0, myui.KeyEscape, func() {
+		rs.noteReaderInput()
+		if a.replace.closeDialogs() {
+			return
+		}
 		switch {
 		case rs.showTOC.Peek():
 			rs.showTOC.Set(false)
@@ -571,6 +594,7 @@ func (a *App) readerView() {
 		// container around the focus or under a mouse, and a touch screen with
 		// a page turner or keyboard has neither.
 		page := func(dir int) {
+			rs.noteReaderInput()
 			if !a.prefs.Peek().ScrollMode {
 				rs.turnPage(dir)
 				return
@@ -579,6 +603,7 @@ func (a *App) readerView() {
 			rs.scrollPage(dir, c.Size().Peek().Height-ins.Top-ins.Bottom)
 		}
 		line := func(dir int) {
+			rs.noteReaderInput()
 			if !a.prefs.Peek().ScrollMode {
 				rs.turnPage(dir)
 				return
@@ -592,7 +617,10 @@ func (a *App) readerView() {
 		myui.Shortcut(0, myui.KeyDown, func() { line(1) })
 		myui.Shortcut(0, myui.KeyUp, func() { line(-1) })
 		// Tab reaches nothing in the text, so the menu has a key of its own.
-		myui.Shortcut(0, myui.KeyEnter, func() { rs.showMenu.Set(true) })
+		myui.Shortcut(0, myui.KeyEnter, func() {
+			rs.noteReaderInput()
+			rs.showMenu.Set(true)
+		})
 		myui.Box().Style(s.Width(0), s.Height(0))
 	})
 
@@ -610,7 +638,8 @@ func (a *App) readerView() {
 			if b := rs.book.Peek(); b != nil {
 				title = b.Name + " · 目录"
 			}
-			a.tocPanelView(title, rs.chapters, rs.chapterIdx.Peek(), func() {
+			a.tocPanelView(title, rs.chapters, rs.content.titles, rs.chapterIdx.Peek(), func() {
+				rs.noteReaderInput()
 				rs.showTOC.Set(false)
 			}, func(ch *model.Chapter) {
 				rs.showTOC.Set(false)
@@ -624,6 +653,7 @@ func (a *App) readerView() {
 			}, func() {
 				myui.Show(rs.loading, func() {
 					myui.Column().Label("正文加载中").OnClick(func() {
+						rs.noteReaderInput()
 						rs.showMenu.Update(func(v bool) bool { return !v })
 					}).Style(
 						s.Width(s.Fill),
@@ -703,6 +733,9 @@ func (a *App) readerPagedSurface() {
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).OnPointer(func(e myui.PointerEvent) {
+		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
+			rs.noteReaderInput()
+		}
 		switch e.Kind {
 		case myui.PointerPress:
 			downX, downY = e.X, e.Y
@@ -712,29 +745,24 @@ func (a *App) readerPagedSurface() {
 				rs.showConfig.Set(false)
 				return
 			}
+			if e.Button != 0 {
+				return
+			}
 			dx := e.X - downX
 			dy := e.Y - downY
-			w := c.Size().Peek().Width
-			if w <= 0 {
-				w = 400
-			}
 			switch {
 			case dx < -40 && math.Abs(float64(dx)) > math.Abs(float64(dy)):
 				rs.turnPage(1)
 			case dx > 40 && math.Abs(float64(dx)) > math.Abs(float64(dy)):
 				rs.turnPage(-1)
 			case math.Abs(float64(dx)) < 14 && math.Abs(float64(dy)) < 14:
-				switch {
-				case e.X < w/3:
-					rs.turnPage(-1)
-				case e.X > w*2/3:
-					rs.turnPage(1)
-				default:
-					rs.showMenu.Update(func(v bool) bool { return !v })
+				if zone := readingTapZone(e, c.Size().Peek(), c.SafeArea().Peek()); zone >= 0 {
+					rs.runClickAction(a.prefs.Peek().ClickActions[zone], 0)
 				}
 			}
 		}
 	}).OnScroll(func(e myui.ScrollEvent) bool {
+		rs.noteReaderInput()
 		if dir := wheel.step(e, time.Now()); dir != 0 {
 			rs.turnPage(dir)
 		}
@@ -756,8 +784,8 @@ func (a *App) readerPagedSurface() {
 		bodyTopY := r.Y + prefs.MarginY + 26
 
 		// Top subtle header (chapter title)
-		if ch := rs.currentChapter(); ch != nil {
-			hdr := p.ShapeText(ch.Title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
+		if title := rs.chapterTitlePeek(); title != "" {
+			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
 			p.Text(hdr, leftX, topHeaderY, rt.Muted)
 		}
 		if rs.fromCache.Peek() {
@@ -787,6 +815,8 @@ func (a *App) readerScrollSurface() {
 	c := myui.Current()
 	rs := a.reader
 	var scrollCanvas myui.Element
+	var downX, downY, downScrollY float32
+	var dragged bool
 
 	myui.Effect(func() {
 		rs.layoutVer.Get()
@@ -796,7 +826,37 @@ func (a *App) readerScrollSurface() {
 		scrollCanvas.Repaint()
 	})
 
-	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").Style(
+	myui.ScrollView().TrackScroll(rs.scrollState).Label("连续滚动正文").OnPointer(func(e myui.PointerEvent) {
+		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
+			rs.noteReaderInput()
+		}
+		switch e.Kind {
+		case myui.PointerPress:
+			downX, downY = e.X, e.Y
+			downScrollY = rs.scrollState.Y()
+			dragged = false
+		case myui.PointerMove:
+			if math.Hypot(float64(e.X-downX), float64(e.Y-downY)) >= 10 {
+				dragged = true
+			}
+		case myui.PointerCancel:
+			dragged = true
+		case myui.PointerRelease:
+			if rs.showMenu.Peek() {
+				rs.showMenu.Set(false)
+				rs.showConfig.Set(false)
+				return
+			}
+			if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
+				return
+			}
+			size := c.Size().Peek()
+			ins := c.SafeArea().Peek()
+			if zone := readingTapZone(e, size, ins); zone >= 0 {
+				rs.runClickAction(a.prefs.Peek().ClickActions[zone], max(size.Height-ins.Top-ins.Bottom, 0))
+			}
+		}
+	}).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
 	).Children(func() {
@@ -816,14 +876,13 @@ func (a *App) readerScrollSurface() {
 				// The buttons in the text take no focus: it would scroll to
 				// them, losing the reader's place, and then take Space.
 				myui.Button("菜单").OnClick(func() {
+					rs.noteReaderInput()
 					rs.showMenu.Update(func(v bool) bool { return !v })
 				}).TabStop(false).KeepFocus().Style(s.Padding(4, 10), s.FontSize(12))
 			})
 
 			// Custom-drawn virtualized scroll text block
-			myui.Box().Ref(&scrollCanvas).Label("滚动内容区").OnClick(func() {
-				rs.showMenu.Update(func(v bool) bool { return !v })
-			}).Style(
+			myui.Box().Ref(&scrollCanvas).Label("滚动内容区").Style(
 				s.Width(s.Fill),
 				s.Dynamic(func() s.Attr {
 					rs.layoutVer.Get()
@@ -880,11 +939,17 @@ func (a *App) readerScrollSurface() {
 }
 
 func (a *App) readerOverlaysView() {
+	c := myui.Current()
 	rs := a.reader
 	sliderVal := myui.NewSignal(float64(rs.chapterIdx.Peek()))
 
 	myui.Watch(func() int { return rs.chapterIdx.Get() }, func(idx, _ int) {
 		sliderVal.Set(float64(idx))
+	})
+	myui.Watch(sliderVal.Get, func(value, previous float64) {
+		if value != previous {
+			rs.noteReaderInput()
+		}
 	})
 
 	// Top overlay bar
@@ -923,6 +988,7 @@ func (a *App) readerOverlaysView() {
 			}
 			return "夜间"
 		}).Label("阅读器日夜切换").OnClick(func() {
+			rs.noteReaderInput()
 			a.toggleDayNight()
 		})
 	})
@@ -942,8 +1008,18 @@ func (a *App) readerOverlaysView() {
 	).Children(func() {
 		// Settings sheet when toggled open
 		myui.Show(rs.showConfig, func() {
-			a.readerTypographyControls()
-			myui.Divider()
+			myui.ScrollView().Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
+				h := c.Size().Get().Height * 0.55
+				if h < 220 {
+					h = 220
+				}
+				return s.MaxHeight(h)
+			})).Children(func() {
+				a.readerTypographyControls()
+				myui.Divider()
+				a.readerContentControls()
+				myui.Divider()
+			})
 		})
 
 		// Chapter progress bar
@@ -954,6 +1030,7 @@ func (a *App) readerOverlaysView() {
 			maxIdx := float64(max(len(rs.chapters.Peek())-1, 1))
 			myui.StepSlider(sliderVal, 0, maxIdx, 1).Label("章节进度").Style(s.Grow(1))
 			myui.Button("跳转").OnClick(func() {
+				rs.noteReaderInput()
 				target := int(math.Round(sliderVal.Peek()))
 				if target != rs.chapterIdx.Peek() {
 					rs.loadChapter(target, 0, false)
@@ -969,6 +1046,7 @@ func (a *App) readerOverlaysView() {
 		// Primary action buttons
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 			myui.Button("目录").OnClick(func() {
+				rs.noteReaderInput()
 				rs.showTOC.Set(true)
 			}).Style(s.Grow(1))
 
@@ -978,6 +1056,7 @@ func (a *App) readerOverlaysView() {
 				}
 				return "切至滚动"
 			}).Label("切换阅读模式").OnClick(func() {
+				rs.noteReaderInput()
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 					p.ScrollMode = !p.ScrollMode
 					return p
@@ -990,6 +1069,7 @@ func (a *App) readerOverlaysView() {
 				}
 				return "排版设置"
 			}).OnClick(func() {
+				rs.noteReaderInput()
 				rs.showConfig.Update(func(v bool) bool { return !v })
 			}).Style(s.Grow(1))
 
@@ -1111,5 +1191,8 @@ func (a *App) readerTypographyControls() {
 				)
 			}
 		})
+
+		a.readerFontControls()
+		a.readerTapControls()
 	})
 }

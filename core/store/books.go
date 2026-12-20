@@ -109,8 +109,8 @@ func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapt
 				return ErrDuplicateBook
 			}
 		}
-		if oldURL != b.URL {
-			if err := bumpCacheVersion(tx, oldURL); err != nil {
+		for _, url := range []string{oldURL, b.URL} {
+			if err := bumpCacheVersion(tx, url); err != nil {
 				return err
 			}
 		}
@@ -218,10 +218,7 @@ func replaceChapters(tx *sql.Tx, bookURL string, list []*model.Chapter) error {
 		}
 	}
 	_, err = tx.Exec("DELETE FROM chapter_contents WHERE book_url = ? AND url NOT IN (SELECT url FROM chapters WHERE book_url = ?)", bookURL, bookURL)
-	if err != nil {
-		return err
-	}
-	return bumpCacheVersion(tx, bookURL)
+	return err
 }
 
 // UpdateChapter saves what reading the text changed, such as the title.

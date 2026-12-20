@@ -12,6 +12,7 @@ import (
 func (a *App) tocPanelView(
 	heading string,
 	chapters *myui.Signal[[]*model.Chapter],
+	titles *myui.Signal[map[string]string],
 	currentIdx int,
 	onClose func(),
 	onSelect func(ch *model.Chapter),
@@ -36,15 +37,29 @@ func (a *App) tocPanelView(
 		}
 		return cacheState{urls: urls}
 	}, nil)
+	type tocEntry struct {
+		chapter *model.Chapter
+		title   string
+	}
 
-	ordered := myui.NewMemoFunc(func() []*model.Chapter {
+	ordered := myui.NewMemoFunc(func() []tocEntry {
 		src := chapters.Get()
-		if !reversed.Get() {
-			return src
+		display := map[string]string(nil)
+		if titles != nil {
+			display = titles.Get()
 		}
-		out := make([]*model.Chapter, len(src))
+		out := make([]tocEntry, len(src))
 		for i := range src {
-			out[i] = src[len(src)-1-i]
+			idx := i
+			if reversed.Get() {
+				idx = len(src) - 1 - i
+			}
+			ch := src[idx]
+			title := ch.Title
+			if t := display[chapterTitleKey(ch)]; t != "" {
+				title = t
+			}
+			out[i] = tocEntry{chapter: ch, title: title}
 		}
 		return out
 	}, nil)
@@ -85,12 +100,13 @@ func (a *App) tocPanelView(
 			)
 		})
 
-		myui.List(ordered, func(ch *model.Chapter) string {
-			return fmt.Sprintf("%d:%s", ch.Index, ch.URL)
-		}, func(ch *model.Chapter, _ myui.ListRow) {
-			item := ch
+		myui.List(ordered, func(entry tocEntry) string {
+			return fmt.Sprintf("%d:%s", entry.chapter.Index, entry.chapter.URL)
+		}, func(entry tocEntry, _ myui.ListRow) {
+			item := entry.chapter
+			displayTitle := entry.title
 			isCurrent := item.Index == currentIdx
-			myui.Row().Label("章节:"+item.Title).OnClick(func() {
+			myui.Row().Label("章节:"+displayTitle).OnClick(func() {
 				onSelect(item)
 			}).Style(
 				s.Width(s.Fill),
@@ -110,7 +126,7 @@ func (a *App) tocPanelView(
 					s.TextColor(s.Palette.TextMuted),
 					s.NoShrink(true),
 				)
-				myui.Text(item.Title).Style(
+				myui.Text(displayTitle).Style(
 					s.Grow(1),
 					s.SingleLine(true),
 					s.FontSize(14),
