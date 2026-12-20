@@ -32,6 +32,10 @@ const (
 	defaultMaxSnapshots  = 5
 
 	// Setting keys used for preserving unmodified out-of-range Android values.
+	// SettingSourceSort and SettingReadRecordSort hold the list orders.
+	SettingSourceSort     = "book_source_sort_v1"
+	SettingReadRecordSort = "readRecordSort"
+
 	settingRawThreadCount    = "backup_raw_threadCount"
 	settingRawPreDownloadNum = "backup_raw_preDownloadNum"
 	settingReaderPrefs       = "reader_prefs_v1"
@@ -134,6 +138,10 @@ type RestoreOptions struct {
 	Secrets         host.Secrets
 	AndroidPassword string
 	Ignore          IgnoreOptions
+	// Exact puts everything a backup holds back as it was, removing what the
+	// backup does not have. It is for this device's own snapshots, which are
+	// complete; Ignore does not apply.
+	Exact bool
 	// BeforeCommit is an optional test hook run inside the restore transaction right before Commit.
 	BeforeCommit func() error
 }
@@ -430,6 +438,9 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	if s == nil || b == nil {
 		return "", errors.New("备份数据为空")
 	}
+	if opts.Exact {
+		opts.Ignore = IgnoreOptions{}
+	}
 	maxSnaps := opts.MaxSnapshots
 	if maxSnaps <= 0 {
 		maxSnaps = defaultMaxSnapshots
@@ -453,6 +464,11 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	// Step 3: single atomic SQLite transaction.
 	var importedWebDAVPass string
 	err := s.ApplyBackup(func(tx *store.BackupTx) error {
+		if opts.Exact {
+			if err := clearForExact(tx, b); err != nil {
+				return fmt.Errorf("还原快照失败：%w", err)
+			}
+		}
 		// Books
 		for _, bk := range b.Books {
 			if opts.Ignore.LocalBooks && isLocalBook(bk) {
@@ -557,6 +573,34 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	return snapPath, nil
 }
 
+// mappedSettings are the settings config.xml carries.
+var mappedSettings = []string{
+	"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup",
+	"web_dav_url", "web_dav_account", "webDavDir",
+	SettingSourceSort, SettingReadRecordSort,
+	settingReaderPrefs, settingRawThreadCount, settingRawPreDownloadNum,
+}
+
+func clearForExact(tx *store.BackupTx, b *Backup) error {
+	books := make(map[string]bool, len(b.Books))
+	for _, bk := range b.Books {
+		books[bk.URL] = true
+	}
+	sources := make(map[string]bool, len(b.Sources))
+	for _, src := range b.Sources {
+		sources[src.URL] = true
+	}
+	if err := tx.KeepOnly(books, sources); err != nil {
+		return err
+	}
+	for _, k := range mappedSettings {
+		if err := tx.DeleteSetting(k); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions) (string, error) {
 	// Merge into existing passthrough config.xml if present so unrelated keys survive.
 	base := newConfigMap()
@@ -631,12 +675,12 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		}
 	}
 	if val, ok := incoming.getString("mygo_source_sort"); ok {
-		if err := tx.SetSetting("source_sort_v1", val); err != nil {
+		if err := tx.SetSetting(SettingSourceSort, val); err != nil {
 			return "", err
 		}
 	}
 	if val, ok := incoming.getString("mygo_read_record_sort"); ok {
-		if err := tx.SetSetting("read_record_sort_v1", val); err != nil {
+		if err := tx.SetSetting(SettingReadRecordSort, val); err != nil {
 			return "", err
 		}
 	}
@@ -652,6 +696,14 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		if rawMygo, ok := incoming.getString("mygo_reader_prefs"); ok && rawMygo != "" {
 			var mp map[string]any
 			if err := json.Unmarshal([]byte(rawMygo), &mp); err == nil {
+				// This JSON also carries settings that have ignore options of their own.
+				if opts.Ignore.ThemeMode {
+					delete(mp, "darkUi")
+					delete(mp, "themeId") // the reader theme goes with day or night
+				}
+				if opts.Ignore.ThreadCount {
+					delete(mp, "threadCount")
+				}
 				for k, v := range mp {
 					prefsRaw[k] = v
 				}
@@ -983,14 +1035,15 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 		}
 	}
 	for _, k := range []string{"web_dav_url", "web_dav_account", "webDavDir"} {
-		if raw, ok := settings[k]; ok && raw != "" {
+		// An empty folder is a choice of its own: the server's root.
+		if raw, ok := settings[k]; ok && (raw != "" || k == "webDavDir") {
 			cm.setString(k, raw)
 		}
 	}
-	if raw, ok := settings["source_sort_v1"]; ok && raw != "" {
+	if raw, ok := settings[SettingSourceSort]; ok && raw != "" {
 		cm.setString("mygo_source_sort", raw)
 	}
-	if raw, ok := settings["read_record_sort_v1"]; ok && raw != "" {
+	if raw, ok := settings[SettingReadRecordSort]; ok && raw != "" {
 		cm.setString("mygo_read_record_sort", raw)
 	}
 

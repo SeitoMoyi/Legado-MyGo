@@ -182,6 +182,8 @@ type App struct {
 	// Backup/restore and WebDAV reading progress sync.
 	backup       *backupState
 	progressSync *progressSyncState
+	// uploads counts the uploads that quitting waits for.
+	uploads sync.WaitGroup
 }
 
 // New constructs an App initialized from cfg.Store.
@@ -303,21 +305,40 @@ func (a *App) Toast(msg string, long bool) {
 	})
 }
 
+// exitWait is how long quitting waits for uploads still under way.
+const exitWait = 3 * time.Second
+
+// FinishUploads waits for progress and backup uploads under way, at most
+// exitWait. Call it once, after SaveOnClose and before the database closes.
+func (a *App) FinishUploads() {
+	done := make(chan struct{})
+	go func() {
+		a.uploads.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(exitWait):
+	}
+}
+
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
 	if a.readTime != nil {
 		a.readTime.close()
 	}
 	if a.reader != nil {
-		a.reader.persistProgress()
+		if a.reader.open {
+			a.reader.persistProgress()
+		}
 		a.reader.cancelBackground()
 	}
 	if a.progressSync != nil {
-		a.progressSync.pushOnClose(3 * time.Second)
+		a.progressSync.pushOnClose(exitWait)
 		a.progressSync.cancelSession()
 	}
 	if a.backup != nil {
-		go a.backup.autoDailyBackup(3 * time.Second)
+		a.backup.dailyBackup(exitWait)
 	}
 	if a.download != nil {
 		a.download.Close()

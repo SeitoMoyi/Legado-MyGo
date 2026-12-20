@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -54,6 +55,7 @@ type backupState struct {
 	busyText *myui.Signal[string]
 	cancelFn context.CancelFunc
 	runID    uint64
+	daily    atomic.Bool // a daily backup is under way
 
 	// Remote backup list dialog
 	listOpen *myui.Signal[bool]
@@ -67,6 +69,7 @@ type backupState struct {
 	confirmOpen   *myui.Signal[bool]
 	confirmSource *myui.Signal[string]
 	confirmData   *backup.Backup
+	confirmExact  *myui.Signal[bool] // a snapshot: put everything back as it was
 	confirmSum    *myui.Signal[backup.Summary]
 
 	// Configured indicator for Settings card & reader menu
@@ -106,6 +109,7 @@ func newBackupState(a *App) *backupState {
 		snaps:            myui.NewSignalFunc([]backup.SnapshotInfo(nil), nil),
 		confirmOpen:      myui.NewSignal(false),
 		confirmSource:    myui.NewSignal(""),
+		confirmExact:     myui.NewSignal(false),
 		confirmSum:       myui.NewSignal(backup.Summary{}),
 		configured:       myui.NewSignal(false),
 		newBackupOpen:    myui.NewSignal(false),
@@ -142,13 +146,16 @@ func (st *backupState) loadFromStore() {
 	if db == nil {
 		return
 	}
+	st.url.Set(backup.DefaultWebDAVURL)
+	st.account.Set("")
+	st.subDir.Set(backup.DefaultWebDAVSubDir)
 	if v, ok, _ := db.Setting("web_dav_url"); ok && strings.TrimSpace(v) != "" {
 		st.url.Set(v)
 	}
 	if v, ok, _ := db.Setting("web_dav_account"); ok {
 		st.account.Set(v)
 	}
-	if v, ok, _ := db.Setting("webDavDir"); ok && strings.TrimSpace(v) != "" {
+	if v, ok, _ := db.Setting("webDavDir"); ok {
 		st.subDir.Set(v)
 	}
 	if v, ok, _ := db.Setting("webDavDeviceName"); ok {
@@ -208,8 +215,8 @@ func (st *backupState) clientFromStore() (*backup.WebDAVClient, error) {
 	}
 	rawURL, _, _ := st.app.cfg.Store.Setting("web_dav_url")
 	acct, _, _ := st.app.cfg.Store.Setting("web_dav_account")
-	subDir, _, _ := st.app.cfg.Store.Setting("webDavDir")
-	if strings.TrimSpace(subDir) == "" {
+	subDir, ok, _ := st.app.cfg.Store.Setting("webDavDir")
+	if !ok {
 		subDir = backup.DefaultWebDAVSubDir
 	}
 	dev, _, _ := st.app.cfg.Store.Setting("webDavDeviceName")
@@ -499,7 +506,7 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 				st.statusOK.Set(false)
 				return
 			}
-			st.showConfirm("WebDAV："+f.Name, parsed)
+			st.showConfirm("WebDAV："+f.Name, parsed, false)
 		})
 	}()
 }
@@ -583,7 +590,7 @@ func (st *backupState) restoreFromLocalFile() {
 				st.statusOK.Set(false)
 				return
 			}
-			st.showConfirm("本地文件："+filepath.Base(path), parsed)
+			st.showConfirm("本地文件："+filepath.Base(path), parsed, false)
 		})
 	}()
 }
@@ -607,13 +614,14 @@ func (st *backupState) selectSnapshot(snap backup.SnapshotInfo) {
 				st.statusOK.Set(false)
 				return
 			}
-			st.showConfirm("本机快照："+snap.Name, parsed)
+			st.showConfirm("本机快照："+snap.Name, parsed, true)
 		})
 	}()
 }
 
-func (st *backupState) showConfirm(source string, parsed *backup.Backup) {
+func (st *backupState) showConfirm(source string, parsed *backup.Backup, exact bool) {
 	st.confirmData = parsed
+	st.confirmExact.Set(exact)
 	st.confirmSource.Set(source)
 	st.confirmSum.Set(parsed.Summary())
 	st.confirmOpen.Set(true)
@@ -637,6 +645,7 @@ func (st *backupState) confirmRestore() {
 		MaxSnapshots: 5,
 		Secrets:      st.secrets(),
 		Ignore:       st.ignoreOptions(),
+		Exact:        st.confirmExact.Peek(),
 	}
 	_, run := st.startOp("正在恢复数据…")
 	go func() {
@@ -668,11 +677,15 @@ func (st *backupState) reloadAfterRestore() {
 	}
 	a.applyTheme(nextPrefs.DarkUI)
 	a.reloadShelf()
+	sort := loadSourceSort(a.cfg.Store)
+	a.sourceManage.sortBy.Set(sort.By)
+	a.sourceManage.sortAsc.Set(sort.Asc)
 	a.reloadSources()
 	a.reloadKeywords()
 	a.reloadReplaceRules()
 	a.reloadDictRules()
 	if a.readRecords != nil {
+		a.readRecords.sortMode.Set(loadReadRecordSort(a.cfg.Store))
 		a.readRecords.enabled.Set(readBoolSetting(a.cfg.Store, "enableReadRecord", true))
 		a.reloadReadRecords()
 	}
@@ -711,6 +724,20 @@ func (st *backupState) checkNewBackupOnLaunch() {
 	}()
 }
 
+// dailyBackup starts the automatic backup when a day has passed since the
+// last one. Quitting waits for it a little.
+func (st *backupState) dailyBackup(timeout time.Duration) {
+	if !st.daily.CompareAndSwap(false, true) {
+		return
+	}
+	st.app.uploads.Add(1)
+	go func() {
+		defer st.app.uploads.Done()
+		defer st.daily.Store(false)
+		st.autoDailyBackup(timeout)
+	}()
+}
+
 func (st *backupState) autoDailyBackup(timeout time.Duration) {
 	if !st.isWebDAVConfigured() || st.app.cfg.Store == nil {
 		return
@@ -731,6 +758,9 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
+	if err := client.EnsureDirs(ctx); err != nil {
+		return
+	}
 	files, err := client.ListBackups(ctx)
 	if err != nil {
 		return
@@ -981,9 +1011,17 @@ func (st *backupState) dialogs() {
 				sum.Books, sum.Sources, sum.ReplaceRules, sum.Bookmarks, sum.ReadRecords, sum.DictRules)
 		}).Style(s.FontSize(13))
 		myui.Text(func() string {
+			if st.confirmExact.Get() {
+				return "书架、书源、规则、书签、阅读记录和设置都会回到快照当时的样子，之后新增的内容会被移除。"
+			}
 			return "当前忽略项：" + st.activeIgnoreLabel()
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-		myui.Text("恢复前会自动在本地留存一份安全快照，并按主键合并写入。").Style(
+		myui.Text(func() string {
+			if st.confirmExact.Get() {
+				return "操作前会先为现在的数据再留一份快照。"
+			}
+			return "恢复前会自动在本地留存一份安全快照；备份里没有的内容会保留。"
+		}).Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 			myui.Button("取消").OnClick(func() { st.cancelConfirm() })

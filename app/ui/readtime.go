@@ -87,6 +87,11 @@ func (a *App) SetAppActive(active bool) {
 	if a.readTime != nil {
 		a.readTime.setAppActive(active)
 	}
+	// A phone may end an app in the background without a word.
+	if !active && a.reader != nil && a.reader.open {
+		a.reader.persistProgress()
+		a.progressSync.pushOnClose(10 * time.Second)
+	}
 }
 
 // SetSuspended pauses reading time while the system is suspended.

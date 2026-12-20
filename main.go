@@ -237,6 +237,7 @@ func main() {
 	mygo.App.OnBeforeQuit(func(_ *mygo.QuitEvent) {
 		if app != nil {
 			app.SaveOnClose()
+			app.FinishUploads()
 		}
 		if db != nil {
 			_ = db.Close()

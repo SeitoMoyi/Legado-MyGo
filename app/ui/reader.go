@@ -26,6 +26,7 @@ type readerState struct {
 	book        *myui.Signal[*model.Book]
 	chapters    *myui.Signal[[]*model.Chapter]
 	inShelf     bool
+	open        bool // from openReader to closeReader
 	chapterIdx  *myui.Signal[int]
 	chapterBody *myui.Signal[string]
 	textVersion *myui.Signal[int]
@@ -132,6 +133,7 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	bookCopy := cloneBook(b)
 	rs := a.reader
 	rs.inShelf = inShelf
+	rs.open = true
 	rs.book.Set(bookCopy)
 	rs.chapters.Set(chs)
 	rs.bindReaderBook(bookCopy)
@@ -513,6 +515,9 @@ func (rs *readerState) closeReader() {
 		rs.app.progressSync.pushOnClose(10 * time.Second)
 		rs.app.progressSync.cancelSession()
 	}
+	// The book stays in rs.book; from here on its progress is the database's.
+	rs.open = false
+	rs.app.backup.dailyBackup(180 * time.Second)
 	rs.app.readTime.leave()
 	rs.app.reloadShelf()
 	rs.app.screen.Set(ScreenMain)

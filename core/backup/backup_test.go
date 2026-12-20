@@ -813,3 +813,128 @@ func TestRestoreIgnoreOptions(t *testing.T) {
 		t.Errorf("ignored threadCount should not have been restored: %s", outXML)
 	}
 }
+
+// A backup written by this app carries the reader settings a second time, in
+// mygo_reader_prefs. The ignore options must hold for that copy too.
+func TestIgnoreOptionsHoldForOwnReaderPrefs(t *testing.T) {
+	from, _ := openTestStore(t)
+	if err := from.SetSetting("reader_prefs_v1", `{"darkUi":true,"themeId":"night","threadCount":12,"fontSize":30}`); err != nil {
+		t.Fatal(err)
+	}
+	data, err := backup.Build(from, backup.BuildOptions{DeviceID: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := backup.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	to, _ := openTestStore(t)
+	if err := to.SetSetting("reader_prefs_v1", `{"darkUi":false,"themeId":"paper","threadCount":4,"fontSize":18}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(to, parsed, backup.RestoreOptions{
+		DeviceID: "b", Ignore: backup.IgnoreOptions{ThemeMode: true, ThreadCount: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ := to.Setting("reader_prefs_v1")
+	var got map[string]any
+	if err := json.Unmarshal([]byte(raw), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["darkUi"] != false || got["themeId"] != "paper" || got["threadCount"] != 4.0 {
+		t.Errorf("ignored settings were overwritten: %s", raw)
+	}
+	if got["fontSize"] != 30.0 {
+		t.Errorf("font size was not restored: %s", raw)
+	}
+}
+
+func TestExactRestoreUndoesAWrongRestore(t *testing.T) {
+	s, _ := openTestStore(t)
+	dir := filepath.Join(t.TempDir(), "backups")
+	kept := &model.Book{URL: "http://x/kept", Name: "原有的书", Author: "甲", Type: model.BookText, DurChapterIndex: 7}
+	if err := s.SaveBook(kept); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReplaceChapters(kept.URL, []*model.Chapter{{BookURL: kept.URL, URL: "c1", Title: "第一章"}}); err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range map[string]string{
+		"book_source_sort_v1": `{"by":"name","asc":true}`, "readRecordSort": "2", "webDavDir": "",
+		"reader_prefs_v1": `{"darkUi":false,"threadCount":4}`,
+	} {
+		if err := s.SetSetting(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	files := sampleAndroidBackupFiles()
+	files["bookshelf.json"] = []byte(`[{"bookUrl":"http://x/kept","name":"原有的书","author":"甲","type":8,"durChapterIndex":1},
+		{"bookUrl":"http://x/wrong","name":"误恢复的书","author":"乙","type":8}]`)
+	wrong, err := backup.Parse(makeZip(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := backup.Restore(s, wrong, backup.RestoreOptions{DeviceID: "d", SnapshotDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range map[string]string{"book_source_sort_v1": `{"by":"url","asc":false}`, "readRecordSort": "0"} {
+		if err := s.SetSetting(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	raw, err := os.ReadFile(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := backup.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A failure on the way must leave the present data alone.
+	boom := errors.New("boom")
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "d", Exact: true, BeforeCommit: func() error { return boom }}); !errors.Is(err, boom) {
+		t.Fatalf("err = %v, want boom", err)
+	}
+	if b, _ := s.Book("http://x/wrong"); b == nil {
+		t.Fatal("a failed exact restore removed a book")
+	}
+	// Ignore options are for other devices' backups, not for undoing.
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "d", SnapshotDir: dir, Exact: true,
+		Ignore: backup.IgnoreOptions{ReadingConfig: true, ThemeMode: true, ThreadCount: true, LocalBooks: true}}); err != nil {
+		t.Fatal(err)
+	}
+
+	books, _ := s.Books()
+	if len(books) != 1 || books[0].URL != kept.URL || books[0].DurChapterIndex != 7 {
+		t.Errorf("books after undo = %+v", books)
+	}
+	if chs, _ := s.Chapters(kept.URL); len(chs) != 1 {
+		t.Errorf("the kept book lost its cached chapters")
+	}
+	again, err := backup.Build(s, backup.BuildOptions{DeviceID: "d"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, after := readZipEntries(t, raw), readZipEntries(t, again)
+	for name, data := range before {
+		if name != "bookshelf.json" && !bytes.Equal(data, after[name]) {
+			t.Errorf("%s differs after undo:\n%s\n%s", name, data, after[name])
+		}
+	}
+	for name := range after {
+		if _, ok := before[name]; !ok {
+			t.Errorf("%s was left behind", name)
+		}
+	}
+	for k, want := range map[string]string{"book_source_sort_v1": `{"by":"name","asc":true}`, "readRecordSort": "2", "webDavDir": ""} {
+		if got, ok, _ := s.Setting(k); !ok || got != want {
+			t.Errorf("%s = %q, %v; want %q", k, got, ok, want)
+		}
+	}
+}

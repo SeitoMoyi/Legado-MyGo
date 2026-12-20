@@ -13,10 +13,11 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/backup"
 	"legado-mygo/core/store"
 )
 
-const readRecordSortKey = "readRecordSort"
+const readRecordSortKey = backup.SettingReadRecordSort
 
 type readRecordState struct {
 	query       *myui.Signal[string]
@@ -33,17 +34,23 @@ type readRecordState struct {
 	run uint64
 }
 
+func loadReadRecordSort(db *store.Store) int {
+	if db != nil {
+		if raw, ok, err := db.Setting(readRecordSortKey); err == nil && ok {
+			if mode, err := strconv.Atoi(strings.TrimSpace(raw)); err == nil && mode >= 0 && mode <= 2 {
+				return mode
+			}
+		}
+	}
+	return 0
+}
+
 func newReadRecordState(db *store.Store) *readRecordState {
 	enabled := true
-	sortMode := 0
+	sortMode := loadReadRecordSort(db)
 	if db != nil {
 		if raw, ok, err := db.Setting(readRecordEnabledKey); err == nil {
 			enabled = parseReadRecordEnabled(raw, ok)
-		}
-		if raw, ok, err := db.Setting(readRecordSortKey); err == nil && ok {
-			if mode, convErr := strconv.Atoi(strings.TrimSpace(raw)); convErr == nil && mode >= 0 && mode <= 2 {
-				sortMode = mode
-			}
 		}
 	}
 	return &readRecordState{

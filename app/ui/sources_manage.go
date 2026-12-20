@@ -14,11 +14,12 @@ import (
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 
+	"legado-mygo/core/backup"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
 
-const sourceSortSetting = "book_source_sort_v1"
+const sourceSortSetting = backup.SettingSourceSort
 
 type sourceSortPref struct {
 	By  string `json:"by"`
@@ -44,7 +45,7 @@ type sourceListState struct {
 	deleteOpen   *myui.Signal[bool]
 }
 
-func newSourceListState(db *store.Store) *sourceListState {
+func loadSourceSort(db *store.Store) sourceSortPref {
 	pref := sourceSortPref{By: "manual", Asc: true}
 	if db != nil {
 		if raw, ok, err := db.Setting(sourceSortSetting); err == nil && ok {
@@ -54,6 +55,11 @@ func newSourceListState(db *store.Store) *sourceListState {
 			}
 		}
 	}
+	return pref
+}
+
+func newSourceListState(db *store.Store) *sourceListState {
+	pref := loadSourceSort(db)
 	return &sourceListState{
 		sortBy:       myui.NewSignal(pref.By),
 		sortAsc:      myui.NewSignal(pref.Asc),

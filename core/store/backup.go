@@ -176,6 +176,50 @@ func (b *BackupTx) SetPassthrough(name string, data []byte) error {
 	return err
 }
 
+// KeepOnly removes everything a backup can hold except the books and sources
+// at the given addresses. Kept books keep their cached chapters, and kept
+// sources their certificate permission.
+func (b *BackupTx) KeepOnly(bookURLs, sourceURLs map[string]bool) error {
+	for _, table := range []string{"replace_rules", "bookmarks", "read_records", "search_keywords", "dict_rules", "book_groups", "backup_passthrough"} {
+		if _, err := b.tx.Exec("DELETE FROM " + table); err != nil {
+			return err
+		}
+	}
+	for _, t := range []struct {
+		table string
+		keep  map[string]bool
+	}{{"books", bookURLs}, {"book_sources", sourceURLs}} {
+		urls, err := query(b.tx, "SELECT url FROM "+t.table, func(r *sql.Rows) (string, error) {
+			var u string
+			err := r.Scan(&u)
+			return u, err
+		})
+		if err != nil {
+			return err
+		}
+		for _, u := range urls {
+			if t.keep[u] {
+				continue
+			}
+			if t.table == "books" {
+				if err := bumpCacheVersion(b.tx, u); err != nil {
+					return err
+				}
+			}
+			if _, err := b.tx.Exec("DELETE FROM "+t.table+" WHERE url = ?", u); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// DeleteSetting removes a setting inside the restore transaction.
+func (b *BackupTx) DeleteSetting(key string) error {
+	_, err := b.tx.Exec("DELETE FROM settings WHERE key = ?", key)
+	return err
+}
+
 // UpsertBook writes a book without cascade-deleting chapters for the same URL.
 // If a different URL already owns the same (name, author), the old row is
 // replaced to satisfy the unique index (bookmarks stay attached by name/author).

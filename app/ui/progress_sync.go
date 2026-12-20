@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -30,6 +31,18 @@ type progressSyncState struct {
 	hasLastUp  bool
 	offAct     func()
 	offNet     func()
+
+	// The last position pushed when leaving, so that closing the window and
+	// then quitting, or leaving the app repeatedly, sends it once.
+	pushMu   sync.Mutex
+	pushSeq  uint64
+	pushed   pushedProgress
+	pushLock sync.Mutex // one push at a time, in order
+}
+
+type pushedProgress struct {
+	url      string
+	idx, pos int
 }
 
 func newProgressSyncState(a *App) *progressSyncState {
@@ -209,6 +222,9 @@ func (ps *progressSyncState) checkSyncBidirectional(run uint64) {
 
 func (ps *progressSyncState) syncOnOpen() {
 	ps.cancelSession()
+	ps.pushMu.Lock()
+	ps.pushed = pushedProgress{}
+	ps.pushMu.Unlock()
 	if !ps.enabled() {
 		return
 	}
@@ -256,8 +272,10 @@ func (ps *progressSyncState) syncOnOpen() {
 	}()
 }
 
+// pushOnClose uploads the open book's progress when the reader, the window or
+// the app is left.
 func (ps *progressSyncState) pushOnClose(timeout time.Duration) {
-	if !ps.enabled() {
+	if ps.app.reader == nil || !ps.app.reader.open || !ps.enabled() {
 		return
 	}
 	localP, b, _, ok := ps.currentLocalProgress()
@@ -270,21 +288,45 @@ func (ps *progressSyncState) pushOnClose(timeout time.Duration) {
 	}
 	plus := ps.plusEnabled()
 	bookURL := b.URL
+	at := pushedProgress{url: bookURL, idx: localP.DurChapterIndex, pos: localP.DurChapterPos}
+	ps.pushMu.Lock()
+	if ps.pushed == at {
+		ps.pushMu.Unlock()
+		return
+	}
+	ps.pushed = at
+	ps.pushSeq++
+	seq := ps.pushSeq
+	ps.pushMu.Unlock()
+	failed := func() {
+		ps.pushMu.Lock()
+		if ps.pushSeq == seq {
+			ps.pushed = pushedProgress{}
+		}
+		ps.pushMu.Unlock()
+	}
+	ps.app.uploads.Add(1)
 	go func() {
+		defer ps.app.uploads.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
+		ps.pushLock.Lock()
+		defer ps.pushLock.Unlock()
 		if plus {
 			remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
 			if err != nil {
+				failed()
 				return
 			}
 			if remote != nil && backup.CompareProgress(*remote, localP) >= 0 {
 				return
 			}
 		}
-		if err := client.UploadProgress(ctx, localP); err == nil {
-			_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+		if err := client.UploadProgress(ctx, localP); err != nil {
+			failed()
+			return
 		}
+		_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
 	}()
 }
 
