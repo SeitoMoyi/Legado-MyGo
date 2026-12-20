@@ -22,6 +22,7 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 		return
 	}
 	a.cancelDetail()
+	a.detailRefreshBusy.Set(false)
 	a.prevTab = a.tab.Peek()
 	a.fromShelf = fromShelf
 	a.detailShowTOC.Set(false)
@@ -103,6 +104,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			chs, err := local.Chapters(bookSnap)
 			post(func() {
 				a.detailBusy.Set(false)
+				a.detailRefreshBusy.Set(false)
 				if err != nil {
 					a.detailErr.Set("读取本地目录失败：" + formatError(err))
 					return
@@ -125,13 +127,17 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		}
 
 		if a.cfg.Store == nil || a.cfg.Engine == nil {
-			post(func() { a.detailBusy.Set(false) })
+			post(func() {
+				a.detailBusy.Set(false)
+				a.detailRefreshBusy.Set(false)
+			})
 			return
 		}
 		src, err := a.cfg.Store.Source(bookSnap.Origin)
 		if err != nil || src == nil {
 			post(func() {
 				a.detailBusy.Set(false)
+				a.detailRefreshBusy.Set(false)
 				if !hasCached {
 					a.detailErr.Set("找不到对应书源，无法在线获取详情和目录")
 				}
@@ -154,6 +160,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 
 		post(func() {
 			a.detailBusy.Set(false)
+			a.detailRefreshBusy.Set(false)
 			if infoErr != nil {
 				if errors.Is(infoErr, context.Canceled) {
 					return
@@ -266,13 +273,23 @@ const detailWideWidth float32 = 840
 
 func (a *App) refreshDetail() {
 	b := a.detailBook.Peek()
-	if b == nil {
+	if b == nil || a.detailBusy.Peek() {
+		a.detailRefreshBusy.Set(false)
 		return
 	}
 	if a.covers != nil {
 		a.covers.retryBook(b)
 	}
 	a.loadDetailAsync(b, len(a.detailChapters.Peek()) > 0)
+}
+
+func (a *App) pullRefreshDetail() {
+	b := a.detailBook.Peek()
+	if b == nil || local.IsLocal(b) || a.detailBusy.Peek() {
+		a.detailRefreshBusy.Set(false)
+		return
+	}
+	a.refreshDetail()
 }
 
 func (a *App) loginDetailSource() {
@@ -718,13 +735,15 @@ func (a *App) detailMobileLayout() {
 		myui.Show(loading, func() {
 			a.detailLoadingView()
 		}, func() {
-			myui.ScrollView().Style(
-				s.Grow(1),
-				s.Width(s.Fill),
-				s.MinHeight(0),
-				s.Padding(12),
-				s.Gap(12),
-			).Children(func() {
+			myui.ScrollView().
+				PullToRefresh(a.detailRefreshBusy, a.pullRefreshDetail).
+				Style(
+					s.Grow(1),
+					s.Width(s.Fill),
+					s.MinHeight(0),
+					s.Padding(12),
+					s.Gap(12),
+				).Children(func() {
 				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 					a.detailErrorBanner()
 					a.detailHeroCard(false)
@@ -769,13 +788,15 @@ func (a *App) detailWideLayout() {
 			s.BorderWidth(0, 1, 0, 0),
 			s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			myui.ScrollView().Style(
-				s.Grow(1),
-				s.Width(s.Fill),
-				s.MinHeight(0),
-				s.Padding(14, 16, 14, 12),
-				s.Gap(12),
-			).Children(func() {
+			myui.ScrollView().
+				PullToRefresh(a.detailRefreshBusy, a.pullRefreshDetail).
+				Style(
+					s.Grow(1),
+					s.Width(s.Fill),
+					s.MinHeight(0),
+					s.Padding(14, 16, 14, 12),
+					s.Gap(12),
+				).Children(func() {
 				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 					a.detailErrorBanner()
 					a.detailHeroCard(true)

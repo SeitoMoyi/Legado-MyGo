@@ -160,6 +160,54 @@ func openDetailFromSearch(t *testing.T, app *App, tt *myui.Tester, width float32
 	})
 }
 
+func TestDetailPullToRefreshTriggersRefresh(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		width float32
+	}{
+		{"mobile", 360},
+		{"wide", 1080},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setTestOverscroll(t, 2)
+			srv := newDetailTestServer(t)
+			app, _ := newDetailTestApp(t, srv.srv.URL)
+			tt := myui.NewTester(app.View, tc.width, 800)
+			t.Cleanup(tt.Close)
+			openDetailFromSearch(t, app, tt, tc.width)
+
+			started, release := srv.pauseBook()
+			t.Cleanup(release)
+			beforeBook, _ := srv.counts()
+			p := myui.Point{X: 180, Y: 300}
+			tt.FingerDown(p)
+			tt.FingerMove(myui.Point{X: p.X, Y: p.Y + 12})
+			tt.Advance(16 * time.Millisecond)
+			fingerDrag(tt, myui.Point{X: p.X, Y: p.Y + 12}, myui.Point{X: p.X, Y: p.Y + 220}, 8)
+			tt.FingerUp(myui.Point{X: p.X, Y: p.Y + 220})
+			select {
+			case <-started:
+			case <-time.After(5 * time.Second):
+				t.Fatal("pull refresh did not request the book source")
+			}
+			waitUntil(t, tt, 3*time.Second, "detail refresh busy", func() bool {
+				return app.detailBusy.Peek() && app.detailRefreshBusy.Peek()
+			})
+			release()
+			waitUntil(t, tt, 5*time.Second, "detail refresh done", func() bool {
+				return !app.detailBusy.Peek() && !app.detailRefreshBusy.Peek()
+			})
+			if afterBook, _ := srv.counts(); afterBook <= beforeBook {
+				t.Fatalf("pull refresh made no request: %d -> %d", beforeBook, afterBook)
+			}
+			waitUntil(t, tt, 3*time.Second, "detail content after refresh", func() bool {
+				return len(app.detailChapters.Peek()) == 4 && tt.HasText("共 4 章")
+			})
+			assertCleanTester(t, tt)
+		})
+	}
+}
+
 func TestDetailMobileHeaderStickyCTAAndOverflow(t *testing.T) {
 	srv := newDetailTestServer(t)
 	app, db := newDetailTestApp(t, srv.srv.URL)

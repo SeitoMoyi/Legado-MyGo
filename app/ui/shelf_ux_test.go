@@ -93,7 +93,7 @@ func newShelfRefreshFixture(t *testing.T, layout int, gate bool, names ...string
 	}
 }
 
-func TestShelfRefreshSpinnerShowsOnRightAndClears(t *testing.T) {
+func TestShelfRefreshTopButtonSpinnerAndNoPerBookSpinner(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		layout int
@@ -106,41 +106,48 @@ func TestShelfRefreshSpinnerShowsOnRightAndClears(t *testing.T) {
 			if _, ok := fx.tt.Find("书籍操作:刷新书"); ok {
 				t.Fatal("per-book action menu button is still shown")
 			}
+			if _, ok := fx.tt.Find("正在刷新目录"); ok {
+				t.Fatal("top refresh spinner shown before refresh")
+			}
+			if tc.layout == model.BookshelfLayoutList {
+				open, ok := fx.tt.Find("打开书籍:刷新书")
+				if !ok {
+					t.Fatalf("book row missing: %q", fx.tt.Texts())
+				}
+				if open.X+open.W < 400 {
+					t.Errorf("list row %+v leaves a reserved spinner slot on the right", open)
+				}
+			}
 			click(t, fx.tt, "刷新目录")
 			select {
 			case <-fx.started:
 			case <-time.After(3 * time.Second):
 				t.Fatal("refresh did not request the book toc")
 			}
-			waitUntil(t, fx.tt, 3*time.Second, "per-book spinner shown", func() bool {
-				_, ok := fx.tt.Find("正在刷新:刷新书")
+			waitUntil(t, fx.tt, 3*time.Second, "top refresh spinner shown", func() bool {
+				_, ok := fx.tt.Find("正在刷新目录")
 				return ok
 			})
-			if _, ok := fx.tt.Find("书籍操作:刷新书"); ok {
-				t.Fatal("per-book action menu button appeared during refresh")
+			if !fx.app.shelfBusy.Peek() {
+				t.Fatal("shelfBusy not set during refresh")
 			}
-			open, ok := fx.tt.Find("打开书籍:刷新书")
+			if _, ok := fx.tt.Find("正在刷新:刷新书"); ok {
+				t.Fatal("per-book spinner appeared during refresh")
+			}
+			btn, ok := fx.tt.Find("刷新目录")
 			if !ok {
-				t.Fatalf("book row missing: %q", fx.tt.Texts())
+				t.Fatalf("top refresh button missing during refresh: %q", fx.tt.Texts())
 			}
-			sp, ok := fx.tt.Find("正在刷新:刷新书")
+			sp, ok := fx.tt.Find("正在刷新目录")
 			if !ok {
-				t.Fatalf("refresh spinner missing: %q", fx.tt.Texts())
+				t.Fatalf("top refresh spinner missing: %q", fx.tt.Texts())
 			}
-			if tc.layout == model.BookshelfLayoutList {
-				if sp.X < open.X+open.W-1 {
-					t.Errorf("list spinner at %+v is not right of book row %+v", sp, open)
-				}
-				if sp.Center().Y < open.Y-1 || sp.Center().Y > open.Y+open.H+1 {
-					t.Errorf("list spinner at %+v is not vertically centered on row %+v", sp, open)
-				}
-			} else {
-				if sp.X < open.X+open.W/2 || sp.X+sp.W > open.X+open.W+1 {
-					t.Errorf("grid spinner at %+v is not at the right of card %+v", sp, open)
-				}
-				if sp.Y < open.Y+open.H-1 {
-					t.Errorf("grid spinner at %+v overlaps the card info %+v", sp, open)
-				}
+			if sp.W <= 0 || sp.H <= 0 || sp.W > 20 || sp.H > 20 {
+				t.Errorf("top refresh spinner size = %.1fx%.1f, want 18x18", sp.W, sp.H)
+			}
+			if sp.Center().X < btn.X-1 || sp.Center().X > btn.X+btn.W+1 ||
+				sp.Center().Y < btn.Y-1 || sp.Center().Y > btn.Y+btn.H+1 {
+				t.Errorf("top refresh spinner %+v is not inside button %+v", sp, btn)
 			}
 			fx.release()
 			waitUntil(t, fx.tt, 5*time.Second, "refresh done", func() bool {
@@ -148,12 +155,17 @@ func TestShelfRefreshSpinnerShowsOnRightAndClears(t *testing.T) {
 					strings.Contains(fx.app.shelfStatus.Peek(), "目录更新完成：成功 1 本")
 			})
 			fx.tt.Frame()
-			if _, ok := fx.tt.Find("正在刷新:刷新书"); ok {
-				t.Fatal("refresh spinner remained after refresh finished")
+			if _, ok := fx.tt.Find("正在刷新目录"); ok {
+				t.Fatal("top refresh spinner remained after refresh finished")
 			}
-			if len(fx.app.shelfRefreshing.Peek()) != 0 || fx.app.shelfRefreshBusy.Peek() {
-				t.Fatalf("refresh state not cleared: map=%v busy=%v",
-					fx.app.shelfRefreshing.Peek(), fx.app.shelfRefreshBusy.Peek())
+			if _, ok := fx.tt.Find("刷新目录"); !ok {
+				t.Fatalf("normal refresh button not restored: %q", fx.tt.Texts())
+			}
+			if _, ok := fx.tt.Find("正在刷新:刷新书"); ok {
+				t.Fatal("per-book spinner remained after refresh finished")
+			}
+			if fx.app.shelfRefreshBusy.Peek() {
+				t.Fatalf("pull-to-refresh signal not cleared: %v", fx.app.shelfRefreshBusy.Peek())
 			}
 			b, _ := fx.db.Book(fx.srv.URL + "/book/0")
 			if b == nil || b.TotalChapterNum != 2 {
@@ -162,6 +174,54 @@ func TestShelfRefreshSpinnerShowsOnRightAndClears(t *testing.T) {
 			assertCleanTester(t, fx.tt)
 		})
 	}
+}
+
+func TestShelfSwipeRightOpensRemoveConfirmation(t *testing.T) {
+	fx := newShelfRefreshFixture(t, model.BookshelfLayoutList, false, "滑动书")
+	bookURL := fx.srv.URL + "/book/0"
+	swipeRight := func() {
+		row, ok := fx.tt.Find("打开书籍:滑动书")
+		if !ok {
+			t.Fatalf("book row missing: %q", fx.tt.Texts())
+		}
+		from := myui.Point{X: 100, Y: row.Center().Y}
+		to := myui.Point{X: 260, Y: row.Center().Y}
+		fx.tt.FingerDown(from)
+		fingerDrag(fx.tt, from, to, 8)
+		fx.tt.Advance(200 * time.Millisecond)
+		fx.tt.FingerUp(to)
+		fx.tt.Advance(time.Second)
+		fx.tt.Frame()
+	}
+	swipeRight()
+	if _, ok := fx.tt.Find("删除"); !ok {
+		t.Fatalf("swipe right did not reveal delete action: %q", fx.tt.Texts())
+	}
+	click(t, fx.tt, "删除")
+	waitUntil(t, fx.tt, 3*time.Second, "remove confirmation", func() bool {
+		return fx.app.shelf.confirmRemoveOpen.Peek() &&
+			fx.tt.HasText("确定要将《滑动书》移出书架吗？")
+	})
+	if b, _ := fx.db.Book(bookURL); b == nil {
+		t.Fatal("book removed before confirmation")
+	}
+	click(t, fx.tt, "取消")
+	waitUntil(t, fx.tt, 3*time.Second, "remove cancelled", func() bool {
+		b, _ := fx.db.Book(bookURL)
+		return b != nil && !fx.app.shelf.confirmRemoveOpen.Peek()
+	})
+	swipeRight()
+	click(t, fx.tt, "删除")
+	waitUntil(t, fx.tt, 3*time.Second, "remove confirmation again", func() bool {
+		return fx.app.shelf.confirmRemoveOpen.Peek()
+	})
+	click(t, fx.tt, "确认移出")
+	waitUntil(t, fx.tt, 3*time.Second, "removed from shelf", func() bool {
+		b, _ := fx.db.Book(bookURL)
+		return b == nil && !fx.tt.HasText("打开书籍:滑动书") &&
+			!fx.app.shelf.confirmRemoveOpen.Peek()
+	})
+	assertCleanTester(t, fx.tt)
 }
 
 func TestShelfPullToRefresh(t *testing.T) {
@@ -222,6 +282,27 @@ func TestShelfPullToRefresh(t *testing.T) {
 			assertCleanTester(t, fx.tt)
 		})
 	}
+}
+
+func TestShelfSwipeRowKeepsVerticalScroll(t *testing.T) {
+	names := make([]string, 14)
+	for i := range names {
+		names[i] = fmt.Sprintf("滚动书%d", i+1)
+	}
+	fx := newShelfRefreshFixture(t, model.BookshelfLayoutList, false, names...)
+	from := myui.Point{X: 210, Y: 620}
+	to := myui.Point{X: 210, Y: 260}
+	fx.tt.FingerDown(from)
+	fingerDrag(fx.tt, from, to, 12)
+	fx.tt.FingerUp(to)
+	settle(fx.tt)
+	if fx.app.shelfScroll.Y() <= 0 {
+		t.Fatalf("vertical drag did not scroll shelf: y=%.1f", fx.app.shelfScroll.Y())
+	}
+	if _, ok := fx.tt.Find("删除"); ok {
+		t.Fatal("vertical drag revealed swipe action")
+	}
+	assertCleanTester(t, fx.tt)
 }
 
 func TestShelfLongPressOpensDetailAndPerBookMenuGone(t *testing.T) {

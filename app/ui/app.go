@@ -122,7 +122,6 @@ type App struct {
 	shelf            *shelfUIState
 	shelfBusy        *myui.Signal[bool]
 	shelfRefreshBusy *myui.Signal[bool]
-	shelfRefreshing  *myui.Signal[map[string]bool]
 	shelfStatus      *myui.Signal[string]
 	shelfReveal      *myui.Signal[string]
 
@@ -170,6 +169,7 @@ type App struct {
 	detailChapters     *myui.Signal[[]*model.Chapter]
 	detailInShelf      *myui.Signal[bool]
 	detailBusy         *myui.Signal[bool]
+	detailRefreshBusy  *myui.Signal[bool]
 	detailErr          *myui.Signal[string]
 	detailCertErr      *myui.Signal[bool]
 	detailShowTOC      *myui.Signal[bool]
@@ -263,7 +263,6 @@ func New(cfg Config) *App {
 		bookGroups:         myui.NewSignalFunc([]*model.BookGroup(nil), nil),
 		shelfBusy:          myui.NewSignal(false),
 		shelfRefreshBusy:   myui.NewSignal(false),
-		shelfRefreshing:    myui.NewSignalFunc(map[string]bool{}, nil),
 		shelfStatus:        myui.NewSignal(""),
 		shelfReveal:        myui.NewSignal(""),
 		sources:            myui.NewSignalFunc([]*model.BookSource(nil), nil),
@@ -292,6 +291,7 @@ func New(cfg Config) *App {
 		detailChapters:     myui.NewSignalFunc([]*model.Chapter(nil), nil),
 		detailInShelf:      myui.NewSignal(false),
 		detailBusy:         myui.NewSignal(false),
+		detailRefreshBusy:  myui.NewSignal(false),
 		detailErr:          myui.NewSignal(""),
 		detailCertErr:      myui.NewSignal(false),
 		detailShowTOC:      myui.NewSignal(false),
