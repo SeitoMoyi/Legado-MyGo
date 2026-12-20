@@ -114,8 +114,9 @@ func TestThemeModeFollowSystemSettingsAndReader(t *testing.T) {
 
 	// Settings page: three explicit choices with accessible labels and status.
 	click(t, tt, "导航:设置")
+	click(t, tt, "打开外观与主题")
 	waitUntil(t, tt, 2*time.Second, "appearance card", func() bool {
-		return tt.HasText("应用外观 · 日夜模式")
+		return tt.HasText("应用外观 · 日夜模式") && tt.HasText("主题模式:跟随系统")
 	})
 	clickSettingsLabel(t, tt, "主题模式:跟随系统")
 	if app.prefs.Peek().ThemeMode != ThemeModeSystem {
@@ -340,13 +341,18 @@ func TestBackupRestoreThemeModeFollowSystem(t *testing.T) {
 	t.Cleanup(tt.Close)
 
 	click(t, tt, "导航:设置")
+	click(t, tt, "打开外观与主题")
+	waitUntil(t, tt, 2*time.Second, "appearance card", func() bool {
+		return tt.HasText("主题模式:夜间")
+	})
 	clickSettingsLabel(t, tt, "主题模式:夜间")
 	waitUntil(t, tt, 2*time.Second, "local dark mode before restore", func() bool {
 		theme := app.context().Theme()
 		return app.prefs.Peek().ThemeMode == ThemeModeDark && theme != nil && theme.Dark
 	})
 
-	click(t, tt, "打开备份与恢复")
+	click(t, tt, "返回设置")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
 	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool {
 		return tt.HasText("恢复本地备份") || tt.HasText("从本地文件恢复")
 	})

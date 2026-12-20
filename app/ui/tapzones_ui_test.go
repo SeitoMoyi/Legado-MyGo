@@ -296,6 +296,9 @@ func TestTapZoneSafeAreaAndDialogs(t *testing.T) {
 		if err := tt.Click("底部:设置"); err != nil {
 			t.Fatal(err)
 		}
+		if err := tt.Click("打开默认阅读排版"); err != nil {
+			t.Fatal(err)
+		}
 		for range 12 {
 			if r, ok := tt.Find("调整点击区域"); ok && r.Y >= 60 && r.Y+r.H <= 700 {
 				break

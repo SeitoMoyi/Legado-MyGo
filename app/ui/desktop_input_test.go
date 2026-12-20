@@ -99,22 +99,70 @@ func TestSelectedButtonsKeepAccentOnHover(t *testing.T) {
 	luma := func(c color.RGBA) float64 {
 		return (0.299*float64(c.R) + 0.587*float64(c.G) + 0.114*float64(c.B)) / 255
 	}
+	show := func(label string) {
+		t.Helper()
+		for range 40 {
+			tt.Frame()
+			if r, ok := tt.Find(label); ok && r.Y >= 56 && r.Y+r.H <= 720 {
+				return
+			}
+			tt.Scroll(myui.Point{X: 620, Y: 420}, 0, 120)
+			tt.Frame()
+		}
+		t.Fatalf("%s never scrolled into view", label)
+	}
+	imgScale := func() float32 {
+		img := tt.Image()
+		return float32(img.Bounds().Dx()) / 1040
+	}
 	bg := func(label string) color.RGBA {
 		r, ok := tt.Find(label)
 		if !ok {
 			t.Fatalf("%s not found", label)
 		}
 		img := tt.Image()
-		scale := float32(img.Bounds().Dx()) / 1040
+		scale := imgScale()
 		return img.RGBAAt(int((r.X+6)*scale), int((r.Y+r.H/2)*scale))
 	}
-	for _, label := range []string{"导航:设置", "左右翻页", "配色:夜间"} {
+	hoverContrast := func(label string) color.RGBA {
+		t.Helper()
 		if err := tt.Hover(label); err != nil {
 			t.Fatal(err)
 		}
 		time.Sleep(250 * time.Millisecond) // let a color transition finish
 		tt.Frame()
-		if c := bg(label); luma(c) > 0.6 {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("%s not found", label)
+		}
+		img := tt.Image()
+		scale := imgScale()
+		minL, maxL := 1.0, 0.0
+		for y := int((r.Y + 3) * scale); y <= int((r.Y+r.H-3)*scale); y++ {
+			for x := int((r.X + 3) * scale); x <= int((r.X+r.W-3)*scale); x++ {
+				l := luma(img.RGBAAt(x, y))
+				if l < minL {
+					minL = l
+				}
+				if l > maxL {
+					maxL = l
+				}
+			}
+		}
+		if maxL-minL < 0.55 {
+			t.Errorf("%s hovered: contrast range %.2f is too low", label, maxL-minL)
+		}
+		return bg(label)
+	}
+	// The active sidebar pill keeps a readable accent label on hover.
+	hoverContrast("导航:设置")
+
+	if err := tt.Click("打开默认阅读排版"); err != nil {
+		t.Fatal(err)
+	}
+	for _, label := range []string{"左右翻页", "配色:夜间"} {
+		show(label)
+		if c := hoverContrast(label); luma(c) > 0.6 {
 			t.Errorf("%s hovered: background %v is too light for its light label", label, c)
 		}
 	}

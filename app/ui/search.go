@@ -407,7 +407,9 @@ func (a *App) searchView() {
 			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 				list := myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
 					a.searchResultRow(sb)
-				}).NearEnd(3).EndReached(func(int) { a.searchEndReached() }).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+				}).NearEnd(3).EndReached(func(int) { a.searchEndReached() })
+				list.TrackScroll(a.searchScroll)
+				list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
 				// Results too few to scroll never reach their end that way, so
 				// pages follow until they fill the list.
 				myui.AfterFrame(func() {

@@ -160,7 +160,7 @@ func (a *App) sourcesView() {
 		}, func() {
 			myui.List(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource, row myui.ListRow) {
 				a.sourceRow(src, narrow, row)
-			}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(6, 16, 12, 16))
+			}).TrackScroll(a.sourcesScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(6, 16, 12, 16))
 		})
 	})
 

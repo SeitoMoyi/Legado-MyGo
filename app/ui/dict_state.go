@@ -165,6 +165,9 @@ func (a *App) closeDictManage() {
 		return
 	}
 	a.dictRules.manageOpen.Set(false)
+	if a.settingsPage != nil {
+		a.settingsPage.Set(settingsHome)
+	}
 }
 
 func (a *App) openDictEditor(rule *model.DictRule, isNew bool) {

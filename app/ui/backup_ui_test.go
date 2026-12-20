@@ -78,7 +78,7 @@ func TestBackupSettingsScreenAndAuthFailure(t *testing.T) {
 	t.Cleanup(tt.Close)
 
 	click(t, tt, "导航:设置")
-	click(t, tt, "打开备份与恢复")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
 	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool {
 		return tt.HasText("备份与恢复") && tt.HasText("保存并测试连接")
 	})
@@ -146,7 +146,7 @@ func TestBackupToWebDAVAndRestoreWithConfirmCancelAndSnapshot(t *testing.T) {
 	t.Cleanup(tt.Close)
 
 	click(t, tt, "导航:设置")
-	click(t, tt, "打开备份与恢复")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
 	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool { return tt.HasText("保存并测试连接") })
 
 	setReplaceField(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
@@ -238,7 +238,7 @@ func TestLocalBackupFileRestoreWithConfirm(t *testing.T) {
 	t.Cleanup(tt.Close)
 
 	click(t, tt, "导航:设置")
-	click(t, tt, "打开备份与恢复")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
 	click(t, tt, "从本地文件恢复")
 	waitUntil(t, tt, 3*time.Second, "local restore confirm", func() bool {
 		return tt.HasText("确认恢复")
@@ -361,7 +361,7 @@ func TestBackupIgnoreLayoutUIAndRestoreReloadsGroups(t *testing.T) {
 	t.Cleanup(tt.Close)
 
 	click(t, tt, "导航:设置")
-	click(t, tt, "打开备份与恢复")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
 	tt.Scroll(myui.Point{X: 500, Y: 400}, 0, 700)
 	settle(tt)
 	click(t, tt, "恢复忽略项")

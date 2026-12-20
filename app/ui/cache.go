@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/download"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
@@ -116,8 +117,18 @@ func (c *cacheUI) changed(string) {
 }
 
 func (c *cacheUI) openScreen() {
+	if c.app.settingsPage != nil {
+		c.app.settingsPage.Set(settingsHome)
+	}
 	c.app.screen.Set(ScreenCache)
 	c.refresh(true)
+}
+
+func (c *cacheUI) closeScreen() {
+	if c.app.settingsPage != nil {
+		c.app.settingsPage.Set(settingsHome)
+	}
+	c.app.screen.Set(ScreenMain)
 }
 
 func (c *cacheUI) refresh(sizes bool) {
@@ -391,15 +402,15 @@ func humanBytes(n int64) string {
 }
 
 func (c *cacheUI) screenView() {
-	myui.Shortcut(0, myui.KeyEscape, func() { c.app.screen.Set(ScreenMain) })
-	myui.Shortcut(0, myui.KeyBack, func() { c.app.screen.Set(ScreenMain) })
+	myui.Shortcut(0, myui.KeyEscape, func() { c.closeScreen() })
+	myui.Shortcut(0, myui.KeyBack, func() { c.closeScreen() })
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		myui.Column().Style(
 			s.Width(s.Fill), s.NoShrink(true), s.Background(s.Palette.Surface),
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border), s.Padding(10, 16), s.Gap(8),
 		).Children(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
-				myui.Button("返回").OnClick(func() { c.app.screen.Set(ScreenMain) })
+				kit.Button("返回", kit.Outline, kit.SM, func() { c.closeScreen() }).Label("返回设置")
 				myui.Text("离线缓存").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
 				myui.Text(func() string { return "占用：" + humanBytes(c.totalSize.Get()) }).Style(
 					s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true),

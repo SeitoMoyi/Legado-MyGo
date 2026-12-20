@@ -23,7 +23,7 @@ func seedReadRecord(t *testing.T, db *store.Store, device, book string, elapsed 
 func openReadRecordsUI(t *testing.T, tt *myui.Tester) {
 	t.Helper()
 	click(t, tt, "底部:设置")
-	click(t, tt, "查看阅读记录")
+	click(t, tt, "打开阅读记录")
 }
 
 func recordY(t *testing.T, tt *myui.Tester, label string) float32 {
@@ -112,7 +112,7 @@ func TestReadRecordsListSearchSortAndRemember(t *testing.T) {
 	tt2 := myui.NewTester(app2.View, 1000, 760)
 	t.Cleanup(tt2.Close)
 	click(t, tt2, "导航:设置")
-	click(t, tt2, "查看阅读记录")
+	click(t, tt2, "打开阅读记录")
 	waitUntil(t, tt2, 3*time.Second, "records reloaded", func() bool { return !app2.readRecords.busy.Peek() && tt2.HasText("共 3 本") })
 	if app2.readRecords.sortMode.Peek() != 2 {
 		t.Fatalf("sort mode after restart = %d", app2.readRecords.sortMode.Peek())
@@ -202,7 +202,7 @@ func TestReadRecordTapOpensShelfOrSearches(t *testing.T) {
 	tt.Key(0, myui.KeyEscape)
 	waitUntil(t, tt, 3*time.Second, "reader closed", func() bool { return app.screen.Peek() == ScreenMain })
 
-	click(t, tt, "查看阅读记录")
+	click(t, tt, "打开阅读记录")
 	waitUntil(t, tt, 3*time.Second, "records loaded again", func() bool { return !app.readRecords.busy.Peek() && tt.HasText("无书架书") })
 	click(t, tt, "阅读记录:无书架书")
 	waitUntil(t, tt, 3*time.Second, "search fallback", func() bool {

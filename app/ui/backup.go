@@ -14,6 +14,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/backup"
 	"legado-mygo/core/host"
 )
@@ -292,6 +293,9 @@ func (st *backupState) refreshSnapshots() {
 
 func (st *backupState) openScreen() {
 	st.loadFromStore()
+	if st.app.settingsPage != nil {
+		st.app.settingsPage.Set(settingsHome)
+	}
 	st.app.screen.Set(ScreenBackup)
 }
 
@@ -814,6 +818,14 @@ func (st *backupState) settingsCard() {
 }
 
 func (st *backupState) screenView() {
+	closeScreen := func() {
+		if st.app.settingsPage != nil {
+			st.app.settingsPage.Set(settingsHome)
+		}
+		st.app.screen.Set(ScreenMain)
+	}
+	myui.Shortcut(0, myui.KeyEscape, closeScreen)
+	myui.Shortcut(0, myui.KeyBack, closeScreen)
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Header
 		myui.Row().Style(
@@ -826,9 +838,7 @@ func (st *backupState) screenView() {
 			s.Gap(12),
 			s.Align(s.Center),
 		).Children(func() {
-			myui.Button("返回").Label("返回设置").OnClick(func() {
-				st.app.screen.Set(ScreenMain)
-			})
+			kit.Button("返回", kit.Outline, kit.SM, closeScreen).Label("返回设置")
 			myui.Text("备份与恢复").Style(s.FontSize(18), s.FontWeight(s.Bold))
 		})
 

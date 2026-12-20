@@ -68,6 +68,9 @@ func (a *App) closeAllBookmarks() {
 	a.bookmarks.allRun++
 	a.bookmarks.manageOpen.Set(false)
 	a.bookmarks.allBusy.Set(false)
+	if a.settingsPage != nil {
+		a.settingsPage.Set(settingsHome)
+	}
 }
 
 func (a *App) reloadAllBookmarks() {

@@ -534,11 +534,13 @@ func (a *App) shelfView() {
 				myui.Show(isGrid, func() {
 					myui.List(gridRows, func(r shelfGridRow) string { return r.Key }, func(r shelfGridRow, _ myui.ListRow) {
 						a.shelfGridRow(r, sortMode)
-					}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+					}).TrackScroll(a.shelfScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
 				}, func() {
 					list := myui.List(filtered, func(b *model.Book) string { return b.URL }, func(b *model.Book, _ myui.ListRow) {
 						a.shelfBookRow(b, sortMode)
-					}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+					})
+					list.TrackScroll(a.shelfScroll)
+					list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
 					// Show a book just imported: the list keeps its place as it grows.
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
 						if url == "" {

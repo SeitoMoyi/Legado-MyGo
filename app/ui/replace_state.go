@@ -230,6 +230,9 @@ func (a *App) openReplaceManage() {
 func (a *App) closeReplaceManage() {
 	if !a.replace.closeDialogs() {
 		a.replace.manageOpen.Set(false)
+		if a.settingsPage != nil {
+			a.settingsPage.Set(settingsHome)
+		}
 	}
 }
 

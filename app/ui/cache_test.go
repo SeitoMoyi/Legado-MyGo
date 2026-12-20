@@ -460,6 +460,7 @@ func TestDetailCacheAfter50(t *testing.T) {
 func TestCacheSettingsPersistAndReaderPrefetchesConfiguredCount(t *testing.T) {
 	f := newCacheFixture(t, 4, nil)
 	click(t, f.tt, "底部:设置")
+	click(t, f.tt, "打开默认阅读排版")
 	waitUntil(t, f.tt, 3*time.Second, "settings", func() bool { return f.tt.HasText("下载线程") && f.tt.HasText("阅读预读") })
 	if f.app.prefs.Peek().ThreadCount != 8 || f.app.prefs.Peek().PreDownloadNum != 1 || !f.tt.HasExactText("8") || !f.tt.HasText("1 章") {
 		t.Fatalf("defaults not shown: %+v texts=%q", f.app.prefs.Peek(), f.tt.Texts())

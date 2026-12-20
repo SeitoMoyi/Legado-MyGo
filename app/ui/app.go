@@ -14,6 +14,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/download"
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
@@ -93,10 +94,18 @@ type App struct {
 	pendingPosts []func()
 
 	// Navigation
-	tab       *myui.Signal[Tab]
-	screen    *myui.Signal[Screen]
-	prevTab   Tab // where to return from detail/reader
-	fromShelf bool
+	tab          *myui.Signal[Tab]
+	screen       *myui.Signal[Screen]
+	prevTab      Tab // where to return from detail/reader
+	fromShelf    bool
+	settingsPage *myui.Signal[settingsPage]
+
+	// Scroll positions kept per tab while switching tabs.
+	shelfScroll       *myui.ScrollState
+	searchScroll      *myui.ScrollState
+	sourcesScroll     *myui.ScrollState
+	settingsScroll    *myui.ScrollState
+	settingsSubScroll *myui.ScrollState
 
 	// Preferences & fonts
 	prefs       *myui.Signal[ReaderPrefs]
@@ -227,6 +236,12 @@ func New(cfg Config) *App {
 		cfg:               cfg,
 		tab:               myui.NewSignal(TabShelf),
 		screen:            myui.NewSignal(ScreenMain),
+		settingsPage:      myui.NewSignal(settingsHome),
+		shelfScroll:       myui.NewScrollState(),
+		searchScroll:      myui.NewScrollState(),
+		sourcesScroll:     myui.NewScrollState(),
+		settingsScroll:    myui.NewScrollState(),
+		settingsSubScroll: myui.NewScrollState(),
 		prefs:             myui.NewSignal(initialPrefs),
 		systemDark:        myui.NewSignal(systemDark),
 		fontVersion:       myui.NewSignal(0),
@@ -505,11 +520,7 @@ func (a *App) toggleDayNight() {
 
 func (a *App) applyTheme(dark bool) {
 	if c := a.context(); c != nil {
-		if dark {
-			c.SetTheme(myui.DarkTheme())
-		} else {
-			c.SetTheme(myui.LightTheme())
-		}
+		c.SetTheme(kit.AppTheme(dark))
 	}
 }
 
@@ -533,35 +544,30 @@ func (a *App) View() {
 		prefs := a.prefs.Get()
 		systemDark := a.systemDark.Get()
 		if screen == ScreenReader {
-			base := myui.LightTheme()
-			if prefs.EffectiveDark(systemDark) {
-				base = myui.DarkTheme()
-			}
+			base := kit.AppTheme(prefs.EffectiveDark(systemDark))
 			rt := prefs.EffectiveReaderTheme(systemDark)
 			windowTheme := *base
 			windowTheme.Background = rt.BG
 			c.SetTheme(&windowTheme)
 			return
 		}
-		if prefs.EffectiveDark(systemDark) {
-			c.SetTheme(myui.DarkTheme())
-		} else {
-			c.SetTheme(myui.LightTheme())
-		}
+		c.SetTheme(kit.AppTheme(prefs.EffectiveDark(systemDark)))
 	})
 	myui.ToastViewport(func(v myui.Element) {
 		v.Style(
 			s.Position(s.Absolute),
 			s.Right(16),
 			s.Dynamic(func() s.Attr {
-				bottom := float32(16)
-				if c.Size().Get().Width < 720 {
-					bottom = 82
-				}
-				// Keep toasts above the reader's bottom menu so they do
-				// not cover its buttons.
-				if c.Size().Get().Width >= 720 && a.screen.Get() == ScreenReader && a.reader != nil && a.reader.showMenu.Get() {
-					bottom = max(bottom, 150)
+				size := c.Size().Get()
+				bottom := float32(20)
+				if a.screen.Get() == ScreenReader && a.reader != nil {
+					if a.reader.showConfig.Get() {
+						bottom = max(bottom, size.Height*0.55+110)
+					} else if a.reader.showMenu.Get() {
+						bottom = max(bottom, 160)
+					}
+				} else if size.Width < 720 && a.screen.Get() == ScreenMain {
+					bottom = 72
 				}
 				return s.Bottom(bottom)
 			}),
@@ -651,45 +657,122 @@ func (a *App) mainShellView() {
 	})
 }
 
+var (
+	sidebarBackground = s.LightDark(kit.LightTokens.Sidebar, kit.DarkTokens.Sidebar)
+	navActiveBg       = s.LightDark(s.RGBA(0, 0, 0, 0.07), s.RGBA(255, 255, 255, 0.10))
+	navActiveHoverBg  = s.LightDark(s.RGBA(0, 0, 0, 0.10), s.RGBA(255, 255, 255, 0.14))
+	navActivePressBg  = s.LightDark(s.RGBA(0, 0, 0, 0.14), s.RGBA(255, 255, 255, 0.18))
+)
+
+type navEntry struct {
+	tab   Tab
+	label string
+	icon  *myui.SVG
+}
+
+var navEntries = []navEntry{
+	{TabShelf, "书架", kit.BookOpen()},
+	{TabExplore, "发现", kit.Compass()},
+	{TabSearch, "搜索", kit.Search()},
+	{TabSources, "书源", kit.Layers()},
+	{TabSettings, "设置", kit.Settings()},
+}
+
 func (a *App) sidebarView() {
 	myui.Column().Style(
 		s.Width(sidebarWidth),
 		s.NoShrink(true),
 		s.Height(s.Fill),
-		s.Background(s.Palette.Surface),
+		s.Background(sidebarBackground),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(s.Palette.Border),
-		s.Padding(16, 12),
-		s.Gap(6),
+		s.Padding(12, 10),
+		s.Gap(3),
 	).Children(func() {
-		myui.Column().Style(s.Padding(4, 8, 12, 8), s.Gap(2)).Children(func() {
-			myui.Text("Legado").Style(s.FontSize(20), s.FontWeight(s.Bold))
-			myui.Text("MyGo 阅读器").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		myui.Row().Style(s.Padding(4, 6, 14, 6), s.Gap(10), s.Align(s.Center)).Children(func() {
+			myui.Row().Style(
+				s.Width(32), s.Height(32), s.MinWidth(32),
+				s.Radius(kit.RadiusMD),
+				s.Background(navActiveBg),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+			).Children(func() {
+				myui.Icon(kit.BookOpen()).Style(s.Width(18), s.Height(18), s.TextColor(s.Palette.Text))
+			})
+			myui.Column().Style(s.MinWidth(0), s.Gap(1)).Children(func() {
+				myui.Text("Legado").Style(s.FontSize(17), s.FontWeight(s.Bold), s.SingleLine(true))
+				myui.Text("MyGo 阅读器").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			})
 		})
 
-		a.navItem(TabShelf, "书架")
-		a.navItem(TabExplore, "发现")
-		a.navItem(TabSearch, "搜索")
-		a.navItem(TabSources, "书源")
-		a.navItem(TabSettings, "设置")
+		for _, item := range navEntries {
+			entry := item
+			a.navButton(entry)
+		}
 
 		myui.Spacer()
 
-		// Quick summary + Day/Night toggle
 		myui.Column().Style(s.Gap(8), s.Padding(8, 4, 0, 4)).Children(func() {
 			myui.Text(func() string {
 				return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
-			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 
-			myui.Button(func() string {
-				if a.prefs.Get().EffectiveDark(a.systemDark.Get()) {
-					return "切换日间模式"
-				}
-				return "切换夜间模式"
-			}).Label("切换主题").OnClick(func() {
+			themeBtn := myui.ButtonBase().Label("切换主题").OnClick(func() {
 				a.toggleDayNight()
-			}).Style(s.Width(s.Fill))
+			}).Style(
+				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36),
+				s.Padding(0),
+				s.Radius(kit.RadiusMD),
+				s.Background(s.Transparent),
+				s.TextColor(s.Palette.Text),
+				s.Cursor(s.CursorPointer),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			)
+			themeBtn.Children(func() {
+				myui.Icon(func() *myui.SVG { return a.themeModeIcon() }).Style(s.Width(17), s.Height(17))
+			})
 		})
+	})
+}
+
+func (a *App) navButton(entry navEntry) {
+	active := func() bool { return a.tab.Get() == entry.tab }
+	btn := myui.ButtonBase().Label("导航:"+entry.label).OnClick(func() {
+		a.tab.Set(entry.tab)
+	}).Style(
+		s.Width(s.Fill),
+		s.MinHeight(40),
+		s.Padding(8, 10),
+		s.Gap(10),
+		s.Radius(kit.RadiusMD),
+		s.Align(s.Center),
+		s.Justify(s.Start),
+		s.Cursor(s.CursorPointer),
+		s.Dynamic(func() s.Attr {
+			if active() {
+				return s.Of(
+					s.Background(navActiveBg),
+					s.TextColor(s.Palette.Accent),
+					s.FontWeight(s.Semibold),
+					s.Hover(s.Background(navActiveHoverBg)),
+					s.Pressed(s.Background(navActivePressBg)),
+				)
+			}
+			return s.Of(
+				s.Background(s.Transparent),
+				s.TextColor(s.Palette.Text),
+				s.FontWeight(s.Medium),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			)
+		}),
+	)
+	btn.Children(func() {
+		myui.Icon(entry.icon).Style(s.Width(18), s.Height(18))
+		myui.Text(entry.label).Style(s.FontSize(14), s.SingleLine(true))
 	})
 }
 
@@ -705,66 +788,77 @@ func selectedButtonStyle() s.Attr {
 	)
 }
 
-func (a *App) navItem(tab Tab, label string) {
-	myui.Button(label).Label("导航:"+label).OnClick(func() {
-		a.tab.Set(tab)
-	}).Style(
-		s.Width(s.Fill),
-		s.Justify(s.Start),
-		s.Padding(10, 12),
-		s.Radius(8),
-		s.Dynamic(func() s.Attr {
-			if a.tab.Get() == tab {
-				return s.Of(selectedButtonStyle(), s.FontWeight(s.Semibold))
-			}
-			return s.Of(
-				s.Background(s.Transparent),
-				s.TextColor(s.Palette.Text),
-			)
-		}),
-	)
-}
-
 func (a *App) bottomNavView() {
 	myui.Row().Style(
 		s.Width(s.Fill),
 		s.NoShrink(true),
+		s.MinHeight(54),
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1, 0, 0, 0),
 		s.BorderColor(s.Palette.Border),
-		s.Padding(6, 8),
-		s.Gap(4),
+		s.Padding(4, 6, 5, 6),
+		s.Gap(2),
+		s.Align(s.Center),
 	).Children(func() {
-		for _, item := range []struct {
-			tab   Tab
-			label string
-		}{
-			{TabShelf, "书架"},
-			{TabExplore, "发现"},
-			{TabSearch, "搜索"},
-			{TabSources, "书源"},
-			{TabSettings, "设置"},
-		} {
-			t, lbl := item.tab, item.label
-			myui.Button(lbl).Label("底部:"+lbl).OnClick(func() {
-				a.tab.Set(t)
+		for _, item := range navEntries {
+			entry := item
+			active := func() bool { return a.tab.Get() == entry.tab }
+			btn := myui.ButtonBase().Label("底部:"+entry.label).OnClick(func() {
+				a.tab.Set(entry.tab)
 			}).Style(
 				s.Grow(1),
-				s.MinHeight(42),
-				s.Radius(8),
-				s.Dynamic(func() s.Attr {
-					if a.tab.Get() == t {
-						return s.Of(selectedButtonStyle(), s.FontWeight(s.Semibold))
-					}
-					return s.Of(
-						s.Background(s.Transparent),
-						s.TextColor(s.Palette.TextMuted),
-					)
-				}),
+				s.MinWidth(48),
+				s.MinHeight(44),
+				s.Padding(3, 2),
+				s.Gap(2),
+				s.Radius(kit.RadiusMD),
+				s.Direction(s.Vertical),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
 			)
+			btn.Children(func() {
+				myui.Row().Style(
+					s.Width(44), s.Height(26), s.MinWidth(44),
+					s.Radius(999),
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.Background(func() s.Color {
+						if active() {
+							return navActiveBg
+						}
+						return transparentColor
+					}),
+				).Children(func() {
+					myui.Icon(entry.icon).Style(
+						s.Width(19), s.Height(19),
+						s.TextColor(func() s.Color {
+							if active() {
+								return s.Palette.Accent
+							}
+							return s.Palette.TextMuted
+						}),
+					)
+				})
+				myui.Text(entry.label).Style(
+					s.FontSize(11),
+					s.FontWeight(s.Medium),
+					s.SingleLine(true),
+					s.TextColor(func() s.Color {
+						if active() {
+							return s.Palette.Accent
+						}
+						return s.Palette.TextMuted
+					}),
+				)
+			})
 		}
 	})
 }
+
+var transparentColor = s.RGBA(0, 0, 0, 0)
 
 func (a *App) activeTabView() {
 	myui.Dynamic(func() {

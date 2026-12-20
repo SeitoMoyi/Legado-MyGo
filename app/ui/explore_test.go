@@ -308,8 +308,9 @@ func TestExplorePagesUntilNoNewBooksAndRetriesErrors(t *testing.T) {
 	}
 	click(t, tt, "重试")
 	waitUntil(t, tt, 5*time.Second, "retry page 2", func() bool {
-		return len(app.explore.results.books.Peek()) == 16 && tt.HasText("分页-2-0")
+		return len(app.explore.results.books.Peek()) == 16
 	})
+	scrollExploreToBook(t, tt, "发现书籍:分页-2-0")
 
 	scrollExploreUntil(t, tt, func() bool {
 		mu.Lock()

@@ -75,6 +75,9 @@ func (a *App) openReadRecords() {
 	a.readRecords.errMsg.Set("")
 	a.readRecords.deleteName.Set("")
 	a.readRecords.clearPrompt.Set(false)
+	if a.settingsPage != nil {
+		a.settingsPage.Set(settingsHome)
+	}
 	a.screen.Set(ScreenReadRecords)
 	a.reloadReadRecords()
 }
@@ -85,6 +88,9 @@ func (a *App) closeReadRecords() {
 		a.readRecords.deleteName.Set("")
 		a.readRecords.clearPrompt.Set(false)
 		a.readRecords.busy.Set(false)
+	}
+	if a.settingsPage != nil {
+		a.settingsPage.Set(settingsHome)
 	}
 	a.screen.Set(ScreenMain)
 }

@@ -136,6 +136,9 @@ func (a *App) closeTxtTocManage() {
 		return
 	}
 	a.txtTocRules.manageOpen.Set(false)
+	if a.settingsPage != nil {
+		a.settingsPage.Set(settingsHome)
+	}
 }
 
 func (a *App) openTxtTocEditor(rule *model.TxtTocRule, isNew bool) {
