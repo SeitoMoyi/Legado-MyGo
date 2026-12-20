@@ -154,11 +154,17 @@ func (b *BackupTx) SetPassthrough(name string, data []byte) error {
 	return err
 }
 
+// DeletePassthrough removes a raw passthrough entry inside the restore transaction.
+func (b *BackupTx) DeletePassthrough(name string) error {
+	_, err := b.tx.Exec("DELETE FROM backup_passthrough WHERE name = ?", name)
+	return err
+}
+
 // KeepOnly removes everything a backup can hold except the books and sources
 // at the given addresses. Kept books keep their cached chapters, and kept
 // sources their certificate permission.
 func (b *BackupTx) KeepOnly(bookURLs, sourceURLs map[string]bool) error {
-	for _, table := range []string{"replace_rules", "bookmarks", "read_records", "search_keywords", "dict_rules", "book_groups", "backup_passthrough"} {
+	for _, table := range []string{"replace_rules", "bookmarks", "read_records", "search_keywords", "dict_rules", "txt_toc_rules", "book_groups", "backup_passthrough"} {
 		if _, err := b.tx.Exec("DELETE FROM " + table); err != nil {
 			return err
 		}
@@ -261,6 +267,11 @@ func (b *BackupTx) UpsertBookmark(bm *model.Bookmark) error {
 // UpsertDictRule writes a dictionary rule by primary key.
 func (b *BackupTx) UpsertDictRule(r *model.DictRule) error {
 	return saveDictRules(b.tx, r)
+}
+
+// UpsertTxtTocRule writes a TXT TOC rule by primary key.
+func (b *BackupTx) UpsertTxtTocRule(r *model.TxtTocRule) error {
+	return saveTxtTocRules(b.tx, r)
 }
 
 // UpsertReadRecord merges a reading record. For the local device, read_time is

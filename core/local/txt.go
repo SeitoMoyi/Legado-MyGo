@@ -9,69 +9,23 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	"github.com/gogs/chardet"
 
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
+	"legado-mygo/core/store"
 	"legado-mygo/core/text"
 )
 
 const (
-	txtDetectLimit     = 512 * 1024
-	txtNoTocChunkBytes = 10 * 1024
+	txtDetectLimit      = 512 * 1024
+	txtNoTocChunkBytes  = 10 * 1024
+	txtLongChapterBytes = 102400
 )
-
-// DefaultTxtTocRules are the enabled chapter-heading patterns from CCSSNE/legado's
-// defaultData/txtTocRule.json.
-var DefaultTxtTocRules = []struct {
-	Name string
-	Rule string
-}{
-	{
-		Name: "目录",
-		Rule: `(?m)^[ 　\t]{0,4}(?:序章|楔子|正文(?!完|结)|终章|后记|尾声|番外|第\s{0,4}[\d〇零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]+?\s{0,4}(?:章|节(?!课)|卷|集(?![合和])|部(?![分赛游])|篇(?!张))).{0,30}$`,
-	},
-	{
-		Name: "数字 分隔符 标题名称",
-		Rule: `(?m)^[ 　\t]{0,4}\d{1,5}[:：,.， 、_—\-].{1,30}$`,
-	},
-	{
-		Name: "大写数字 分隔符 标题名称",
-		Rule: `(?m)^[ 　\t]{0,4}(?:序章|楔子|正文(?!完|结)|终章|后记|尾声|番外|[零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]{1,8}章?)[ 、_—\-].{1,30}$`,
-	},
-	{
-		Name: "正文 标题/序号",
-		Rule: `(?m)^[ 　\t]{0,4}正文[ 　]{1,4}.{0,20}$`,
-	},
-	{
-		Name: "Chapter/Section/Part/Episode 序号 标题",
-		Rule: `(?m)^[ 　\t]{0,4}(?:[Cc]hapter|[Ss]ection|[Pp]art|ＰＡＲＴ|[Nn][oO][.、]|[Ee]pisode|(?:内容|文章)?简介|文案|前言|序章|楔子|正文(?!完|结)|终章|后记|尾声|番外)\s{0,4}\d{1,4}.{0,30}$`,
-	},
-	{
-		Name: "特殊符号 序号 标题",
-		Rule: `(?m)^[ 　\t]{0,4}[【〔〖「『〈［\[](?:第|[Cc]hapter)[\d零一二两三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟]{1,10}[章节].{0,20}$`,
-	},
-}
-
-var (
-	tocRulesOnce sync.Once
-	tocRulesComp []*jre.Regex
-)
-
-func compiledTocRules() []*jre.Regex {
-	tocRulesOnce.Do(func() {
-		for _, r := range DefaultTxtTocRules {
-			if re, err := jre.CompileRegex(r.Rule); err == nil {
-				tocRulesComp = append(tocRulesComp, re)
-			}
-		}
-	})
-	return tocRulesComp
-}
 
 // DetectTXTCharset detects the character encoding of a TXT sample.
 func DetectTXTCharset(sample []byte) string {
@@ -114,7 +68,6 @@ func trimIncompleteUTF8Tail(b []byte) []byte {
 			return b
 		}
 		if c >= 0xC0 {
-			// Leading byte at n-i: check if full rune fits.
 			if utf8.FullRune(b[n-i:]) {
 				return b
 			}
@@ -155,56 +108,6 @@ func looksLikeGBK(b []byte) bool {
 	return pairs >= 2 && pairs >= bad*2
 }
 
-// ParseTXT parses a local TXT file, detecting charset and splitting chapters.
-func ParseTXT(path string) (*model.Book, []*model.Chapter, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
-	}
-	if len(data) == 0 {
-		return nil, nil, errors.New("TXT 文件为空")
-	}
-
-	sample := data
-	if len(sample) > txtDetectLimit {
-		sample = sample[:txtDetectLimit]
-	}
-	charsetName := DetectTXTCharset(sample)
-	cs, err := text.LookupCharset(charsetName)
-	if err != nil {
-		charsetName = "UTF-8"
-		cs = text.UTF8
-	}
-
-	book := &model.Book{
-		URL:        path,
-		Origin:     model.LocalOrigin,
-		OriginName: filepath.Base(path),
-		Name:       cleanBookName(path),
-		Author:     "本地书籍",
-		Charset:    charsetName,
-		Type:       model.BookText | model.BookLocal,
-		CanUpdate:  false,
-	}
-
-	// Pick best matching rule on the decoded prefix.
-	sampleBytes := stripBOMForCharset(sample, charsetName)
-	sampleText := strings.ReplaceAll(cs.Decode(sampleBytes), "\r\n", "\n")
-	ruleIdx := pickBestTocRule(sampleText)
-
-	var chapters []*model.Chapter
-	var wordCount int
-	if ruleIdx >= 0 {
-		book.TocURL = DefaultTxtTocRules[ruleIdx].Rule
-		chapters, wordCount = splitTXTByRule(data, charsetName, cs, compiledTocRules()[ruleIdx], book)
-	}
-	if len(chapters) == 0 {
-		chapters, wordCount = splitTXTBySize(data, charsetName, cs, book)
-	}
-	book.WordCount = model.FormatWordCount(fmt.Sprintf("%d", wordCount))
-	return book, chapters, nil
-}
-
 func stripBOMForCharset(b []byte, charsetName string) []byte {
 	switch strings.ToUpper(charsetName) {
 	case "UTF-8":
@@ -224,93 +127,357 @@ func stripBOMForCharset(b []byte, charsetName string) []byte {
 }
 
 func bomLength(b []byte, charsetName string) int64 {
-	switch strings.ToUpper(charsetName) {
-	case "UTF-8":
-		if len(b) >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF {
-			return 3
+	return int64(len(b) - len(stripBOMForCharset(b, charsetName)))
+}
+
+type txtLine struct {
+	decStart   int
+	text       string
+	rawStart   int64
+	rawLineEnd int64 // absolute offset of the newline byte (or end of file)
+}
+
+type txtDoc struct {
+	data        []byte
+	charsetName string
+	cs          text.Charset
+	baseOff     int64
+	decoded     string
+	lines       []txtLine
+	utf8Fast    bool
+	utf16LE     bool
+	utf16BE     bool
+}
+
+func newTXTDocument(data []byte, charsetName string) (*txtDoc, error) {
+	if charsetName == "" {
+		sample := data
+		if len(sample) > txtDetectLimit {
+			sample = sample[:txtDetectLimit]
 		}
-	case "UTF-16LE":
-		if len(b) >= 2 && b[0] == 0xFF && b[1] == 0xFE {
-			return 2
-		}
-	case "UTF-16BE":
-		if len(b) >= 2 && b[0] == 0xFE && b[1] == 0xFF {
-			return 2
-		}
+		charsetName = DetectTXTCharset(sample)
 	}
-	return 0
-}
-
-func pickBestTocRule(sampleText string) int {
-	rules := compiledTocRules()
-	bestIdx := -1
-	bestCount := 0
-	for i, re := range rules {
-		matches, err := re.FindAll(sampleText)
-		if err != nil {
-			continue
-		}
-		if len(matches) > bestCount {
-			bestCount = len(matches)
-			bestIdx = i
-		}
+	cs, err := text.LookupCharset(charsetName)
+	if err != nil {
+		charsetName = "UTF-8"
+		cs = text.UTF8
 	}
-	return bestIdx
-}
-
-type txtMatch struct {
-	byteStart int64
-	title     string
-}
-
-func splitTXTByRule(data []byte, charsetName string, cs text.Charset, re *jre.Regex, book *model.Book) ([]*model.Chapter, int) {
-	baseOff := bomLength(data, charsetName)
-	body := data[baseOff:]
-
-	// Split line by line in raw bytes so byte offsets stay exact for every charset (UTF-8, GBK, UTF-16).
-	var matches []txtMatch
-	var wordCount int
-
-	isUTF16LE := strings.EqualFold(charsetName, "UTF-16LE")
-	isUTF16BE := strings.EqualFold(charsetName, "UTF-16BE")
-
-	var pos int64
+	up := strings.ToUpper(strings.TrimSpace(charsetName))
+	d := &txtDoc{
+		data:        data,
+		charsetName: charsetName,
+		cs:          cs,
+		baseOff:     bomLength(data, charsetName),
+		utf8Fast:    up == "UTF-8" || up == "UTF8",
+		utf16LE:     up == "UTF-16LE",
+		utf16BE:     up == "UTF-16BE",
+	}
+	body := data[d.baseOff:]
+	var b strings.Builder
+	pos := int64(0)
 	for pos < int64(len(body)) {
-		lineStart := pos
-		lineEnd, nextPos := scanRawLine(body, pos, isUTF16LE, isUTF16BE)
-		lineText := strings.TrimRight(cs.Decode(body[lineStart:lineEnd]), "\r\n")
-		wordCount += utf8.RuneCountInString(lineText)
-		if trimmed := strings.TrimSpace(lineText); trimmed != "" {
-			if m, err := re.Find(lineText); err == nil && m != nil {
-				matches = append(matches, txtMatch{
-					byteStart: baseOff + lineStart,
-					title:     strings.TrimSpace(m.Group(0)),
-				})
-			}
+		lineEnd, nextPos := scanRawLine(body, pos, d.utf16LE, d.utf16BE)
+		raw := body[pos:lineEnd]
+		dec := cs.Decode(raw)
+		d.lines = append(d.lines, txtLine{
+			decStart:   b.Len(),
+			text:       dec,
+			rawStart:   d.baseOff + pos,
+			rawLineEnd: d.baseOff + lineEnd,
+		})
+		b.WriteString(dec)
+		if nextPos > lineEnd {
+			b.WriteByte('\n')
 		}
 		pos = nextPos
 	}
+	d.decoded = b.String()
+	return d, nil
+}
 
-	if len(matches) == 0 {
-		return nil, wordCount
+// rawOffset maps a byte offset in decoded text back to a byte offset in the file.
+func (d *txtDoc) rawOffset(pos int) int64 {
+	if len(d.lines) == 0 {
+		return d.baseOff
 	}
+	if pos < 0 {
+		pos = 0
+	}
+	i := sort.Search(len(d.lines), func(i int) bool { return d.lines[i].decStart > pos }) - 1
+	if i < 0 {
+		return d.lines[0].rawStart
+	}
+	ln := d.lines[i]
+	local := pos - ln.decStart
+	if local <= 0 {
+		return ln.rawStart
+	}
+	if local <= len(ln.text) {
+		var n int64
+		if d.utf8Fast {
+			n = int64(local)
+		} else {
+			n = int64(len(d.cs.Encode(ln.text[:local])))
+		}
+		if raw := ln.rawStart + n; raw <= ln.rawLineEnd {
+			return raw
+		}
+		return ln.rawLineEnd
+	}
+	return ln.rawLineEnd
+}
 
-	var chapters []*model.Chapter
-	// If there is non-whitespace prologue content before the first matched chapter heading, keep it as "前言".
-	if matches[0].byteStart > baseOff {
-		pre := strings.TrimSpace(cs.Decode(data[baseOff:matches[0].byteStart]))
-		if pre != "" {
-			chapters = append(chapters, makeTXTChapter(book, len(chapters), "前言", baseOff, matches[0].byteStart))
+// enabledDefaultRules is the fallback when there is no database.
+func enabledDefaultRules() []*model.TxtTocRule {
+	all := DefaultAndroidTxtTocRules()
+	out := make([]*model.TxtTocRule, 0, len(all))
+	for _, r := range all {
+		if r != nil && r.Enable {
+			out = append(out, r)
 		}
 	}
-	for i, m := range matches {
-		end := int64(len(data))
-		if i+1 < len(matches) {
-			end = matches[i+1].byteStart
-		}
-		chapters = append(chapters, makeTXTChapter(book, len(chapters), m.title, m.byteStart, end))
+	return out
+}
+
+// sampleText decodes the beginning of the file the way Android's rule detector does.
+func (d *txtDoc) sampleText() string {
+	b := d.data
+	if len(b) > txtDetectLimit {
+		b = b[:txtDetectLimit]
 	}
-	return chapters, wordCount
+	b = stripBOMForCharset(b, d.charsetName)
+	return d.cs.Decode(b)
+}
+
+// pickTXTOCRule finds Android's best matching enabled rule from the first 512 KB.
+func pickTXTOCRule(sample string, rules []*model.TxtTocRule) *model.TxtTocRule {
+	var chosen *model.TxtTocRule
+	maxNum := 1
+	// Android iterates rules reversed so lower serial numbers win ties.
+	for i := len(rules) - 1; i >= 0; i-- {
+		r := rules[i]
+		if r == nil || !r.Enable || r.Rule == "" {
+			continue
+		}
+		re, err := jre.CompileRegex(r.TextPattern())
+		if err != nil {
+			continue
+		}
+		num := 0
+		startRune := 0
+		byteBase, runeBase := 0, 0
+		_ = re.Each(sample, func(m *jre.Match) bool {
+			s, e := m.Start, m.End
+			if s < byteBase {
+				s = byteBase
+			}
+			if e < s {
+				e = s
+			}
+			ms := runeBase + utf8.RuneCountInString(sample[byteBase:s])
+			me := ms + utf8.RuneCountInString(sample[s:e])
+			byteBase, runeBase = e, me
+			if startRune == 0 || ms-startRune > 1000 {
+				num++
+				startRune = me
+			}
+			return true
+		})
+		if num >= maxNum {
+			maxNum = num
+			chosen = r
+		}
+	}
+	return chosen
+}
+
+// ParseTXT parses a local TXT file, detecting charset and splitting chapters
+// with Android's default enabled rules. With no database this is the standalone
+// counterpart of ImportToStore.
+func ParseTXT(path string) (*model.Book, []*model.Chapter, error) {
+	return parseTXTWithRules(path, enabledDefaultRules())
+}
+
+func newTXTBook(path string) *model.Book {
+	return &model.Book{
+		URL:        path,
+		Origin:     model.LocalOrigin,
+		OriginName: filepath.Base(path),
+		Name:       cleanBookName(path),
+		Author:     "本地书籍",
+		Type:       model.BookText | model.BookLocal,
+		CanUpdate:  false,
+	}
+}
+
+func parseTXTWithRules(path string, rules []*model.TxtTocRule) (*model.Book, []*model.Chapter, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+	}
+	if len(data) == 0 {
+		return nil, nil, errors.New("TXT 文件为空")
+	}
+	book := newTXTBook(path)
+	sample := data
+	if len(sample) > txtDetectLimit {
+		sample = sample[:txtDetectLimit]
+	}
+	book.Charset = DetectTXTCharset(sample)
+	doc, err := newTXTDocument(data, book.Charset)
+	if err != nil {
+		return nil, nil, err
+	}
+	book.Charset = doc.charsetName
+	if rule := pickTXTOCRule(doc.sampleText(), rules); rule != nil {
+		book.TocURL = rule.Rule
+	}
+	chs, wordCount, err := txtChapters(doc, book, book.TocURL, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	book.WordCount = model.FormatWordCount(fmt.Sprintf("%d", wordCount))
+	return book, chs, nil
+}
+
+type rawTXTChapter struct {
+	title      string
+	start, end int64
+}
+
+func txtChapters(doc *txtDoc, book *model.Book, tocURL string, splitLong bool) ([]*model.Chapter, int, error) {
+	var raw []rawTXTChapter
+	if tocURL != "" {
+		re, err := jre.CompileRegex("(?m)" + tocURL)
+		if err != nil {
+			return nil, 0, fmt.Errorf("TXT目录规则无效：%w", err)
+		}
+		matches, err := re.FindAll(doc.decoded)
+		if err != nil {
+			return nil, 0, fmt.Errorf("匹配TXT目录失败：%w", err)
+		}
+		if len(matches) > 0 {
+			firstRaw := doc.rawOffset(matches[0].Start)
+			if firstRaw > doc.baseOff && strings.TrimSpace(doc.decoded[:matches[0].Start]) != "" {
+				raw = append(raw, rawTXTChapter{title: "前言", start: doc.baseOff, end: firstRaw})
+			}
+			for i, m := range matches {
+				start := doc.rawOffset(m.Start)
+				end := int64(len(doc.data))
+				if i+1 < len(matches) {
+					end = doc.rawOffset(matches[i+1].Start)
+				}
+				raw = append(raw, rawTXTChapter{title: m.Group(0), start: start, end: end})
+			}
+		}
+	} else {
+		for _, sp := range doc.splitBySize(doc.baseOff, int64(len(doc.data))) {
+			raw = append(raw, rawTXTChapter{title: fmt.Sprintf("第%d章", len(raw)+1), start: sp[0], end: sp[1]})
+		}
+	}
+
+	if splitLong {
+		var split []rawTXTChapter
+		for _, ch := range raw {
+			if ch.end-ch.start <= txtLongChapterBytes {
+				split = append(split, ch)
+				continue
+			}
+			lastTitle := ch.title
+			titleBytes := int64(len(doc.cs.Encode(lastTitle)))
+			start := ch.start + titleBytes
+			if start > ch.end {
+				start = ch.end
+			}
+			spans := doc.splitBySize(start, ch.end)
+			if len(spans) == 0 {
+				split = append(split, ch)
+				continue
+			}
+			for i, sp := range spans {
+				split = append(split, rawTXTChapter{
+					title: fmt.Sprintf("%s(%d)", lastTitle, i+1),
+					start: sp[0],
+					end:   sp[1],
+				})
+			}
+		}
+		raw = split
+	}
+
+	chapters := make([]*model.Chapter, 0, len(raw))
+	for i, ch := range raw {
+		chapters = append(chapters, makeTXTChapter(book, i, ch.title, ch.start, ch.end))
+	}
+	return chapters, utf8.RuneCountInString(doc.decoded), nil
+}
+
+// splitBySize splits [start,end) into roughly 10 KB chunks at newline bytes,
+// matching Android's analyze() chunking.
+func (d *txtDoc) splitBySize(start, end int64) [][2]int64 {
+	var spans [][2]int64
+	pos := start
+	for pos < end {
+		rem := end - pos
+		if rem <= txtNoTocChunkBytes {
+			if rem <= 100 && len(spans) > 0 {
+				spans[len(spans)-1][1] = end
+			} else {
+				spans = append(spans, [2]int64{pos, end})
+			}
+			break
+		}
+		target := pos + txtNoTocChunkBytes
+		nl := findTXTNewline(d.data, target, end, d.utf16LE, d.utf16BE)
+		if nl < 0 {
+			// Android takes the rest of the current read buffer when no newline exists.
+			if end-pos > txtDetectLimit {
+				chunkEnd := pos + txtDetectLimit
+				if chunkEnd > end {
+					chunkEnd = end
+				}
+				spans = append(spans, [2]int64{pos, chunkEnd})
+				pos = chunkEnd
+				continue
+			}
+			spans = append(spans, [2]int64{pos, end})
+			break
+		}
+		if nl <= pos {
+			nl = target
+		}
+		spans = append(spans, [2]int64{pos, nl})
+		if d.utf16LE || d.utf16BE {
+			pos = nl + 2
+		} else {
+			pos = nl
+		}
+	}
+	return spans
+}
+
+func findTXTNewline(data []byte, from, end int64, utf16LE, utf16BE bool) int64 {
+	if from >= end {
+		return -1
+	}
+	if utf16LE || utf16BE {
+		if from%2 != 0 {
+			from++
+		}
+		for i := from; i+1 < end; i += 2 {
+			if utf16LE && data[i] == '\n' && data[i+1] == 0 {
+				return i
+			}
+			if utf16BE && data[i] == 0 && data[i+1] == '\n' {
+				return i
+			}
+		}
+		return -1
+	}
+	if idx := bytes.IndexByte(data[from:end], '\n'); idx >= 0 {
+		return from + int64(idx)
+	}
+	return -1
 }
 
 func scanRawLine(b []byte, start int64, utf16LE, utf16BE bool) (lineEnd, nextPos int64) {
@@ -337,31 +504,17 @@ func scanRawLine(b []byte, start int64, utf16LE, utf16BE bool) (lineEnd, nextPos
 	return n, n
 }
 
+// splitTXTBySize is the no-rule chapter splitter used when TocURL is empty.
 func splitTXTBySize(data []byte, charsetName string, cs text.Charset, book *model.Book) ([]*model.Chapter, int) {
-	baseOff := bomLength(data, charsetName)
-	isUTF16LE := strings.EqualFold(charsetName, "UTF-16LE")
-	isUTF16BE := strings.EqualFold(charsetName, "UTF-16BE")
-
-	var chapters []*model.Chapter
-	var wordCount int
-	pos := baseOff
-	n := int64(len(data))
-	for pos < n {
-		target := pos + txtNoTocChunkBytes
-		if target >= n {
-			target = n
-		} else {
-			// Advance to end of current line so we never split mid-character or mid-paragraph.
-			_, next := scanRawLine(data, target, isUTF16LE, isUTF16BE)
-			target = next
-		}
-		chunk := cs.Decode(data[pos:target])
-		wordCount += utf8.RuneCountInString(chunk)
-		title := fmt.Sprintf("第%d章", len(chapters)+1)
-		chapters = append(chapters, makeTXTChapter(book, len(chapters), title, pos, target))
-		pos = target
+	doc, err := newTXTDocument(data, charsetName)
+	if err != nil {
+		return nil, 0
 	}
-	return chapters, wordCount
+	chs, wc, err := txtChapters(doc, book, "", true)
+	if err != nil {
+		return nil, 0
+	}
+	return chs, wc
 }
 
 func makeTXTChapter(book *model.Book, idx int, title string, start, end int64) *model.Chapter {
@@ -414,4 +567,62 @@ func normalizeChapterParagraphs(lines []string) string {
 		out = append(out, t)
 	}
 	return strings.Join(out, "\n")
+}
+
+// ReparseTXTChapters re-splits a local TXT book with its current TocURL and
+// SplitLongChapter setting, updates the book and replaces stored chapters.
+func ReparseTXTChapters(db *store.Store, book *model.Book) ([]*model.Chapter, error) {
+	if book == nil || book.URL == "" {
+		return nil, errors.New("无效的本地书籍")
+	}
+	data, err := os.ReadFile(book.URL)
+	if err != nil {
+		return nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+	}
+	if len(data) == 0 {
+		return nil, errors.New("TXT 文件为空")
+	}
+	if book.Charset == "" {
+		sample := data
+		if len(sample) > txtDetectLimit {
+			sample = sample[:txtDetectLimit]
+		}
+		book.Charset = DetectTXTCharset(sample)
+	}
+	doc, err := newTXTDocument(data, book.Charset)
+	if err != nil {
+		return nil, err
+	}
+	book.Charset = doc.charsetName
+	chs, wordCount, err := txtChapters(doc, book, book.TocURL, book.SplitLongChapter())
+	if err != nil {
+		return nil, err
+	}
+	book.WordCount = model.FormatWordCount(fmt.Sprintf("%d", wordCount))
+	book.TotalChapterNum = len(chs)
+	if len(chs) > 0 {
+		book.LatestChapterTitle = chs[len(chs)-1].Title
+		if book.DurChapterIndex < 0 {
+			book.DurChapterIndex = 0
+		}
+		if book.DurChapterIndex >= len(chs) {
+			book.DurChapterIndex = len(chs) - 1
+			book.DurChapterPos = 0
+		}
+		book.DurChapterTitle = chs[book.DurChapterIndex].Title
+	} else {
+		book.LatestChapterTitle = ""
+		book.DurChapterIndex = 0
+		book.DurChapterPos = 0
+		book.DurChapterTitle = ""
+	}
+	if db != nil {
+		if err := db.SaveBook(book); err != nil {
+			return nil, err
+		}
+		if err := db.ReplaceChapters(book.URL, chs); err != nil {
+			return nil, err
+		}
+	}
+	return chs, nil
 }

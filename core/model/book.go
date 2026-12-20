@@ -216,10 +216,27 @@ func (b *Book) UseReplaceRule() bool {
 // SetUseReplaceRule stores the explicit per-book choice in ReadConfig.
 func (b *Book) SetUseReplaceRule(on bool) {
 	if b.ReadConfig == nil {
-		b.ReadConfig = &ReadConfig{}
+		b.ReadConfig = &ReadConfig{SplitLongChapter: true}
 	}
 	v := on
 	b.ReadConfig.UseReplaceRule = &v
+}
+
+// SplitLongChapter says whether long TXT chapters are split into chunks. It is
+// on by default when a book has no explicit setting.
+func (b *Book) SplitLongChapter() bool {
+	if b == nil || b.ReadConfig == nil {
+		return true
+	}
+	return b.ReadConfig.SplitLongChapter
+}
+
+// SetSplitLongChapter stores the per-book long-chapter split choice.
+func (b *Book) SetSplitLongChapter(on bool) {
+	if b.ReadConfig == nil {
+		b.ReadConfig = &ReadConfig{SplitLongChapter: true}
+	}
+	b.ReadConfig.SplitLongChapter = on
 }
 
 // SearchBook is one result of a search or an explore page.

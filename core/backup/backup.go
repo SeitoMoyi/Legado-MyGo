@@ -63,6 +63,7 @@ var knownEntityFiles = map[string]bool{
 	"readRecord.json":    true,
 	"searchHistory.json": true,
 	"dictRule.json":      true,
+	"txtTocRule.json":    true,
 	"bookGroup.json":     true,
 	"config.xml":         true,
 }
@@ -87,6 +88,7 @@ type Summary struct {
 	ReadRecords  int
 	Keywords     int
 	DictRules    int
+	TxtTocRules  int
 	BookGroups   int
 	Passthrough  int
 	HasConfig    bool
@@ -107,6 +109,7 @@ type Backup struct {
 	ReadRecords  []store.ReadRecordRow
 	Keywords     []store.SearchKeyword
 	DictRules    []*model.DictRule
+	TxtTocRules  []*model.TxtTocRule
 	BookGroups   []BookGroupRecord
 	Config       *configMap
 	ConfigRaw    []byte
@@ -126,6 +129,7 @@ func (b *Backup) Summary() Summary {
 		ReadRecords:  len(b.ReadRecords),
 		Keywords:     len(b.Keywords),
 		DictRules:    len(b.DictRules),
+		TxtTocRules:  len(b.TxtTocRules),
 		BookGroups:   len(b.BookGroups),
 		Passthrough:  len(b.Passthrough),
 		HasConfig:    b.Config != nil,
@@ -247,7 +251,7 @@ func Parse(data []byte) (*Backup, error) {
 
 func isRecognizedPassthrough(name string) bool {
 	switch name {
-	case "txtTocRule.json", "rssSources.json", "rssStar.json", "sourceSub.json",
+	case "rssSources.json", "rssStar.json", "sourceSub.json",
 		"httpTTS.json", "keyboardAssists.json", "servers.json", "directLinkUploadRule.json",
 		"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json",
 		"videoConfig.xml":
@@ -314,6 +318,12 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 			return fmt.Errorf("dictRule.json 解析失败：%w", err)
 		}
 		b.DictRules = rules
+	case "txtTocRule.json":
+		rules, _, err := model.ParseTxtTocRules(content)
+		if err != nil {
+			return fmt.Errorf("txtTocRule.json 解析失败：%w", err)
+		}
+		b.TxtTocRules = rules
 	case "bookGroup.json":
 		var rawList []map[string]any
 		if err := json.Unmarshal(content, &rawList); err != nil {
@@ -507,6 +517,15 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 			if err := tx.SetSetting("dict_rules_seeded_v1", "1"); err != nil {
 				return err
 			}
+		}
+		// TXT TOC rules
+		for _, tr := range b.TxtTocRules {
+			if err := tx.UpsertTxtTocRule(tr); err != nil {
+				return fmt.Errorf("恢复TXT目录规则失败：%w", err)
+			}
+		}
+		if err := tx.DeletePassthrough("txtTocRule.json"); err != nil {
+			return err
 		}
 		// Book groups
 		for _, bg := range b.BookGroups {
@@ -984,6 +1003,15 @@ func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
 		}
 	}
 
+	// TXT TOC rules (omit if empty)
+	if rules, err := s.TxtTocRules(); err != nil {
+		return nil, err
+	} else if len(rules) > 0 {
+		if err := writeEntry("txtTocRule.json", []byte(model.TxtTocRulesJSON(rules))); err != nil {
+			return nil, err
+		}
+	}
+
 	// Book groups (omit if empty)
 	if groups, err := s.BookGroups(); err != nil {
 		return nil, err
@@ -1029,7 +1057,7 @@ func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
 	}
 	names := make([]string, 0, len(passthrough))
 	for name := range passthrough {
-		if name != "config.xml" {
+		if name != "config.xml" && !knownEntityFiles[name] {
 			names = append(names, name)
 		}
 	}

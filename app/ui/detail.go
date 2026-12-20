@@ -184,6 +184,27 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 	}()
 }
 
+func (a *App) applyDetailTXTTocReparsed(book *model.Book, chs []*model.Chapter) {
+	if book == nil || a.screen.Peek() != ScreenDetail {
+		return
+	}
+	cur := a.detailBook.Peek()
+	if cur == nil || cur.URL != book.URL {
+		return
+	}
+	a.detailBook.Set(cloneBook(book))
+	a.detailChapters.Set(chs)
+	if len(chs) == 0 {
+		a.detailErr.Set("没有匹配到章节，请调整目录规则")
+	} else {
+		a.detailErr.Set("")
+	}
+	a.refreshDetailTitles()
+	if a.detailInShelf.Peek() {
+		a.reloadShelf()
+	}
+}
+
 // keepProgress gives b the reading progress on the shelf, which may be newer
 // than b: the book can be read while its details load.
 func (a *App) keepProgress(b *model.Book) {
@@ -264,23 +285,32 @@ func (a *App) detailView() {
 	myui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		myui.Show(a.detailShowTOC, func() {
 			b := a.detailBook.Peek()
-			curIdx := 0
 			title := "目录"
 			if b != nil {
-				curIdx = b.DurChapterIndex
 				title = b.Name + " · 目录"
 			}
-			a.tocPanelView(title, a.detailChapters, a.detailTitles, curIdx, func() {
+			a.tocPanelView(title, a.detailChapters, a.detailTitles, func() int {
+				if cur := a.detailBook.Peek(); cur != nil {
+					return cur.DurChapterIndex
+				}
+				return 0
+			}, func() {
 				a.detailShowTOC.Set(false)
 			}, func(ch *model.Chapter) {
 				a.detailShowTOC.Set(false)
 				if cur := a.detailBook.Peek(); cur != nil {
 					a.openReader(cur, a.detailChapters.Peek(), ch.Index, 0, a.detailInShelf.Peek())
 				}
-			}, b, func(bm *model.Bookmark) {
+			}, a.detailBook, func(bm *model.Bookmark) {
 				if cur := a.detailBook.Peek(); cur != nil {
 					a.openReader(cur, a.detailChapters.Peek(), bm.ChapterIndex, bm.ChapterPos, a.detailInShelf.Peek())
 					a.reader.jumpToBookmark(bm)
+				}
+			}, func(book *model.Book, chs []*model.Chapter) {
+				a.applyDetailTXTTocReparsed(book, chs)
+			}, func(snap *model.Book) {
+				if a.cfg.Store != nil {
+					a.keepProgress(snap)
 				}
 			})
 		}, func() {

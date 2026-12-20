@@ -161,6 +161,68 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	}
 }
 
+func (rs *readerState) applyTXTTocReparsed(book *model.Book, chs []*model.Chapter) {
+	if book == nil {
+		return
+	}
+	if !rs.open {
+		rs.app.reloadShelf()
+		return
+	}
+	if cur := rs.book.Peek(); cur != nil && cur.URL != book.URL {
+		return
+	}
+	rs.book.Set(book)
+	rs.bindReaderBook(book)
+	rs.chapters.Set(chs)
+	if len(chs) == 0 {
+		rs.clearSelection()
+		rs.cancelBackground()
+		rs.stopContentWork()
+		rs.loadRun++
+		rs.loading.Set(false)
+		rs.errMsg.Set("没有匹配到章节，请调整目录规则")
+		rs.chapterBody.Set("")
+		rs.content.currentTitle.Set("")
+		rs.chapterIdx.Set(0)
+		rs.charPos.Set(0)
+		rs.pageIdx.Set(0)
+		rs.app.syncDetailAfterReparse(book, chs)
+		return
+	}
+	idx := book.DurChapterIndex
+	pos := book.DurChapterPos
+	if idx < 0 {
+		idx = 0
+		pos = 0
+	}
+	if idx >= len(chs) {
+		idx = len(chs) - 1
+		pos = 0
+	}
+	rs.loadChapter(idx, pos, false)
+	rs.refreshReaderTitles()
+	rs.app.syncDetailAfterReparse(book, chs)
+}
+
+func (a *App) syncDetailAfterReparse(book *model.Book, chs []*model.Chapter) {
+	if book == nil {
+		return
+	}
+	cur := a.detailBook.Peek()
+	if cur == nil || cur.URL != book.URL {
+		return
+	}
+	a.detailBook.Set(cloneBook(book))
+	a.detailChapters.Set(chs)
+	if len(chs) == 0 {
+		a.detailErr.Set("没有匹配到章节，请调整目录规则")
+	} else {
+		a.detailErr.Set("")
+	}
+	a.refreshDetailTitles()
+}
+
 func (rs *readerState) currentChapter() *model.Chapter {
 	chs := rs.chapters.Peek()
 	idx := rs.chapterIdx.Peek()
@@ -701,16 +763,27 @@ func (a *App) readerView() {
 			if b := rs.book.Peek(); b != nil {
 				title = b.Name + " · 目录"
 			}
-			a.tocPanelView(title, rs.chapters, rs.content.titles, rs.chapterIdx.Peek(), func() {
+			a.tocPanelView(title, rs.chapters, rs.content.titles, func() int {
+				return rs.chapterIdx.Get()
+			}, func() {
 				rs.noteReaderInput()
 				rs.showTOC.Set(false)
 			}, func(ch *model.Chapter) {
 				rs.showTOC.Set(false)
 				rs.showMenu.Set(false)
 				rs.loadChapter(ch.Index, 0, false)
-			}, rs.book.Peek(), func(bm *model.Bookmark) {
+			}, rs.book, func(bm *model.Bookmark) {
 				rs.showMenu.Set(false)
 				rs.jumpToBookmark(bm)
+			}, func(book *model.Book, chs []*model.Chapter) {
+				rs.applyTXTTocReparsed(book, chs)
+			}, func(snap *model.Book) {
+				rs.persistProgress()
+				if cur := rs.book.Peek(); cur != nil {
+					snap.DurChapterIndex = cur.DurChapterIndex
+					snap.DurChapterPos = cur.DurChapterPos
+					snap.DurChapterTitle = cur.DurChapterTitle
+				}
 			})
 		}, func() {
 			// Body surface

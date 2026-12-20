@@ -688,6 +688,9 @@ func (st *backupState) reloadAfterRestore() {
 	a.reloadSearchScope()
 	a.reloadReplaceRules()
 	a.reloadDictRules()
+	if a.txtTocRules != nil {
+		a.reloadTxtTocRules()
+	}
 	if a.readRecords != nil {
 		a.readRecords.sortMode.Set(loadReadRecordSort(a.cfg.Store))
 		a.readRecords.enabled.Set(readBoolSetting(a.cfg.Store, "enableReadRecord", true))
@@ -1011,8 +1014,8 @@ func (st *backupState) dialogs() {
 		myui.Text(st.confirmSource).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		myui.Text(func() string {
 			sum := st.confirmSum.Get()
-			return fmt.Sprintf("书架 %d 本 · 书源 %d 个 · 替换规则 %d 条 · 书签 %d 个 · 阅读记录 %d 条 · 字典规则 %d 条",
-				sum.Books, sum.Sources, sum.ReplaceRules, sum.Bookmarks, sum.ReadRecords, sum.DictRules)
+			return fmt.Sprintf("书架 %d 本 · 书源 %d 个 · 替换规则 %d 条 · 书签 %d 个 · 阅读记录 %d 条 · 字典规则 %d 条 · TXT 目录规则 %d 条",
+				sum.Books, sum.Sources, sum.ReplaceRules, sum.Bookmarks, sum.ReadRecords, sum.DictRules, sum.TxtTocRules)
 		}).Style(s.FontSize(13))
 		myui.Text(func() string {
 			if st.confirmExact.Get() {

@@ -192,6 +192,8 @@ type App struct {
 	bookmarks *bookmarkState
 	// Dictionary rules and the dictionary dialog.
 	dictRules *dictState
+	// TXT table-of-contents rules for local books.
+	txtTocRules *txtTocRuleState
 	// Backup/restore and WebDAV reading progress sync.
 	backup       *backupState
 	progressSync *progressSyncState
@@ -313,6 +315,7 @@ func New(cfg Config) *App {
 		_ = a.cfg.Store.EnsureDefaultBookGroups()
 	}
 	a.reloadBookGroups()
+	a.initTxtTocRules()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -614,6 +617,7 @@ func (a *App) View() {
 	a.bookmarkDialogView()
 	a.dictDialogs()
 	a.shelfDialogs()
+	a.txtTocDialogs()
 	if a.backup != nil {
 		a.backup.dialogs()
 	}

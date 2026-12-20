@@ -33,6 +33,24 @@ func IsLocal(b *model.Book) bool {
 	return b.Origin == model.LocalOrigin || (b.Type&model.BookLocal) != 0
 }
 
+// IsLocalTXT reports whether b is a local TXT book (not EPUB).
+func IsLocalTXT(b *model.Book) bool {
+	if b == nil || !IsLocal(b) {
+		return false
+	}
+	if b.URL != "" {
+		if fmtKind, err := DetectFormat(b.URL); err == nil {
+			return fmtKind == FormatTXT
+		}
+	}
+	for _, name := range []string{b.URL, b.OriginName} {
+		if strings.EqualFold(filepath.Ext(name), ".epub") {
+			return false
+		}
+	}
+	return true
+}
+
 // DetectFormat determines whether path is a TXT or EPUB file.
 func DetectFormat(path string) (Format, error) {
 	ext := strings.ToLower(filepath.Ext(path))
@@ -58,6 +76,10 @@ func DetectFormat(path string) (Format, error) {
 
 // Import parses a local TXT or EPUB file into a Book and its Chapters.
 func Import(path string) (*model.Book, []*model.Chapter, error) {
+	return importPath(path, nil)
+}
+
+func importPath(path string, parseTXT func(string) (*model.Book, []*model.Chapter, error)) (*model.Book, []*model.Chapter, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("解析本地路径失败：%w", err)
@@ -84,7 +106,11 @@ func Import(path string) (*model.Book, []*model.Chapter, error) {
 	case FormatEPUB:
 		book, chs, err = ParseEPUB(abs)
 	case FormatTXT:
-		book, chs, err = ParseTXT(abs)
+		if parseTXT != nil {
+			book, chs, err = parseTXT(abs)
+		} else {
+			book, chs, err = ParseTXT(abs)
+		}
 	default:
 		return nil, nil, fmt.Errorf("暂不支持该本地格式：%s", filepath.Ext(abs))
 	}
@@ -119,7 +145,21 @@ func Chapters(book *model.Book) ([]*model.Chapter, error) {
 		_, chs, err := ParseEPUB(book.URL)
 		return chs, err
 	default:
-		_, chs, err := ParseTXT(book.URL)
+		data, err := os.ReadFile(book.URL)
+		if err != nil {
+			return nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+		}
+		if len(data) == 0 {
+			return nil, errors.New("TXT 文件为空")
+		}
+		doc, err := newTXTDocument(data, book.Charset)
+		if err != nil {
+			return nil, err
+		}
+		if book.Charset == "" {
+			book.Charset = doc.charsetName
+		}
+		chs, _, err := txtChapters(doc, book, book.TocURL, book.SplitLongChapter())
 		return chs, err
 	}
 }
@@ -145,7 +185,20 @@ func Content(book *model.Book, ch *model.Chapter) (string, error) {
 // If the same file path is already in the store, its chapters are refreshed
 // while keeping the existing reading progress.
 func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter, error) {
-	book, chs, err := Import(path)
+	var parseTXT func(string) (*model.Book, []*model.Chapter, error)
+	if db != nil {
+		if err := EnsureDefaultTxtTocRules(db); err != nil {
+			return nil, nil, fmt.Errorf("初始化TXT目录规则失败：%w", err)
+		}
+		rules, err := db.EnabledTxtTocRules()
+		if err != nil {
+			return nil, nil, fmt.Errorf("读取TXT目录规则失败：%w", err)
+		}
+		parseTXT = func(p string) (*model.Book, []*model.Chapter, error) {
+			return parseTXTWithRules(p, rules)
+		}
+	}
+	book, chs, err := importPath(path, parseTXT)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -23,6 +23,7 @@ import (
 
 	"legado-mygo/core/backup"
 	"legado-mygo/core/host"
+	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
@@ -198,10 +199,18 @@ func sampleAndroidBackupFiles() map[string][]byte {
 				"onlyUpdateRead": true
 			}
 		]`),
-		"rssSources.json":           []byte(`[{"sourceName":"RSS源","sourceUrl":"http://127.0.0.1/rss"}]`),
-		"rssStar.json":              []byte(`[{"title":"收藏文章","link":"http://127.0.0.1/rss/1"}]`),
-		"sourceSub.json":            []byte(`[{"name":"规则订阅","url":"http://127.0.0.1/sub"}]`),
-		"txtTocRule.json":           []byte(`[{"id":1,"name":"自定义TXT","rule":"^第.+章","replacement":"$0"}]`),
+		"rssSources.json": []byte(`[{"sourceName":"RSS源","sourceUrl":"http://127.0.0.1/rss"}]`),
+		"rssStar.json":    []byte(`[{"title":"收藏文章","link":"http://127.0.0.1/rss/1"}]`),
+		"sourceSub.json":  []byte(`[{"name":"规则订阅","url":"http://127.0.0.1/sub"}]`),
+		"txtTocRule.json": []byte(`[{
+			"id": 1,
+			"name": "自定义TXT",
+			"rule": "^第.+章",
+			"example": "第一章 示例",
+			"serialNumber": 3,
+			"enable": true,
+			"replacement": "$0"
+		}]`),
 		"httpTTS.json":              []byte(`[{"id":1,"name":"在线朗读","url":"http://127.0.0.1/tts"}]`),
 		"keyboardAssists.json":      []byte(`[{"type":0,"key":"@","value":"@"}]`),
 		"servers.json":              []byte(`b64-ciphertext-opaque-payload==`),
@@ -258,7 +267,7 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 		t.Fatalf("Parse failed: %v", err)
 	}
 	sum := parsed.Summary()
-	if sum.Books != 2 || sum.Sources != 4 || sum.ReplaceRules != 1 || sum.Bookmarks != 1 || sum.ReadRecords != 1 || sum.DictRules != 1 {
+	if sum.Books != 2 || sum.Sources != 4 || sum.ReplaceRules != 1 || sum.Bookmarks != 1 || sum.ReadRecords != 1 || sum.DictRules != 1 || sum.TxtTocRules != 1 {
 		t.Fatalf("unexpected summary: %+v", sum)
 	}
 
@@ -311,6 +320,9 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 	if drs, err := s.DictRules(); err != nil || len(drs) != 1 {
 		t.Fatalf("expected 1 dict rule, got %d err=%v", len(drs), err)
 	}
+	if trs, err := s.TxtTocRules(); err != nil || len(trs) != 1 || trs[0].Rule != "^第.+章" || !trs[0].Enable || trs[0].SerialNumber != 3 {
+		t.Fatalf("expected 1 restored txt toc rule, got %+v err=%v", trs, err)
+	}
 	for k, want := range map[string]string{
 		"enableReadRecord":     "true",
 		"syncBookProgress":     "true",
@@ -342,7 +354,7 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 	outEntries := readZipEntries(t, outData)
 
 	passthroughNames := []string{
-		"rssSources.json", "rssStar.json", "sourceSub.json", "txtTocRule.json",
+		"rssSources.json", "rssStar.json", "sourceSub.json",
 		"httpTTS.json", "keyboardAssists.json", "servers.json", "directLinkUploadRule.json",
 		"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json",
 		"videoConfig.xml", "unknownFutureFile.json",
@@ -376,6 +388,7 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 	assertExtraField("replaceRule.json", "replaceFutureField", "keep-replace-extra")
 	assertExtraField("bookmark.json", "bookmarkFutureField", "keep-bookmark-extra")
 	assertExtraField("dictRule.json", "dictFutureField", "keep-dict-extra")
+	assertExtraField("txtTocRule.json", "replacement", "$0")
 	assertExtraField("bookGroup.json", "onlyUpdateRead", true)
 
 	// Verify audio/manga/download source types round-trip (A4).
@@ -415,7 +428,7 @@ func TestBuildOmitsEmptyLists(t *testing.T) {
 	for _, name := range []string{
 		"bookshelf.json", "bookSource.json", "replaceRule.json",
 		"bookmark.json", "readRecord.json", "searchHistory.json",
-		"dictRule.json", "bookGroup.json",
+		"dictRule.json", "txtTocRule.json", "bookGroup.json",
 	} {
 		if _, exists := entries[name]; exists {
 			t.Errorf("expected empty %s to be omitted from backup ZIP", name)
@@ -1336,5 +1349,119 @@ func TestIgnoreBookshelfLayoutPreservesLocalPrefsAndConfig(t *testing.T) {
 	if strings.Contains(outXML, `<int name="bookshelfLayout" value="4" />`) ||
 		strings.Contains(outXML, `<int name="bookshelfSort" value="5" />`) {
 		t.Fatalf("ignored incoming layout/sort leaked into export:\n%s", outXML)
+	}
+}
+
+func TestTxtTocRuleBackupRoundTripStalePassthroughAndExactClear(t *testing.T) {
+	from, _ := openTestStore(t)
+	custom := &model.TxtTocRule{
+		ID: 7001, Name: "自定义TXT", Rule: `^【.+】$`, Example: "【第一章】",
+		SerialNumber: 2, Enable: true,
+	}
+	custom.Extra = jre.NewObject()
+	custom.Extra.Set("future", "keep-txt-rule")
+	defaultRule := &model.TxtTocRule{ID: -1, Name: "默认目录", Rule: `^第.+章$`, SerialNumber: 0, Enable: false}
+	if err := from.SaveTxtTocRules(custom, defaultRule); err != nil {
+		t.Fatal(err)
+	}
+	data, err := backup.Build(from, backup.BuildOptions{DeviceID: "build-device"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := readZipEntries(t, data)
+	rawRules, ok := entries["txtTocRule.json"]
+	if !ok {
+		t.Fatal("Build omitted txtTocRule.json for non-empty rules")
+	}
+	var exported []map[string]any
+	if err := json.Unmarshal(rawRules, &exported); err != nil {
+		t.Fatalf("txtTocRule.json invalid: %v (%s)", err, rawRules)
+	}
+	if len(exported) != 2 || exported[0]["name"] != "默认目录" || exported[1]["future"] != "keep-txt-rule" {
+		t.Fatalf("exported rules = %v", exported)
+	}
+
+	to, _ := openTestStore(t)
+	if err := to.SaveTxtTocRule(&model.TxtTocRule{ID: 7002, Name: "旧规则", Rule: "^旧", Enable: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := to.ApplyBackup(func(tx *store.BackupTx) error {
+		return tx.SetPassthrough("txtTocRule.json", []byte(`{"stale":true}`))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := backup.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsed.Summary().TxtTocRules != 2 {
+		t.Fatalf("summary txt rules = %d", parsed.Summary().TxtTocRules)
+	}
+	if _, ok := parsed.Passthrough["txtTocRule.json"]; ok {
+		t.Fatal("txtTocRule.json should not be parsed as passthrough")
+	}
+	if _, err := backup.Restore(to, parsed, backup.RestoreOptions{
+		DeviceID: "restore-device", SnapshotDir: filepath.Join(t.TempDir(), "snaps"), MaxSnapshots: 2,
+	}); err != nil {
+		t.Fatalf("Restore: %v", err)
+	}
+	restored, err := to.TxtTocRules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(restored) != 3 {
+		t.Fatalf("restored rules = %+v, want 3 (existing + upserted)", restored)
+	}
+	var gotCustom *model.TxtTocRule
+	for _, r := range restored {
+		if r.ID == 7001 {
+			gotCustom = r
+		}
+	}
+	if gotCustom == nil || gotCustom.Rule != `^【.+】$` || gotCustom.Example != "【第一章】" || gotCustom.SerialNumber != 2 || !gotCustom.Enable {
+		t.Fatalf("restored custom = %+v", gotCustom)
+	}
+	if v, ok := gotCustom.Extra.Get("future"); !ok || v != "keep-txt-rule" {
+		t.Fatalf("restored extra = %v, %v", v, ok)
+	}
+	if err := to.ApplyBackup(func(tx *store.BackupTx) error {
+		_, ok, err := tx.Passthrough("txtTocRule.json")
+		if ok {
+			t.Fatal("stale txtTocRule.json passthrough row survived restore")
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// A backup without txtTocRule.json preserves rules on a merge restore but
+	// clears them on an exact restore.
+	empty, _ := openTestStore(t)
+	emptyData, err := backup.Build(empty, backup.BuildOptions{DeviceID: "empty"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := readZipEntries(t, emptyData)["txtTocRule.json"]; ok {
+		t.Fatal("empty backup should omit txtTocRule.json")
+	}
+	emptyParsed, err := backup.Parse(emptyData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := backup.Restore(to, emptyParsed, backup.RestoreOptions{
+		DeviceID: "restore-device", SnapshotDir: filepath.Join(t.TempDir(), "snaps2"), MaxSnapshots: 2,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := to.TxtTocRuleCount(); n == 0 {
+		t.Fatal("merge restore without txtTocRule.json should keep existing rules")
+	}
+	if _, err := backup.Restore(to, emptyParsed, backup.RestoreOptions{
+		DeviceID: "restore-device", SnapshotDir: filepath.Join(t.TempDir(), "snaps3"), MaxSnapshots: 2, Exact: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := to.TxtTocRuleCount(); err != nil || n != 0 {
+		t.Fatalf("exact restore should clear txt_toc_rules: count=%d err=%v", n, err)
 	}
 }

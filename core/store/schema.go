@@ -131,4 +131,6 @@ CREATE TABLE chapter_same_title_disabled (
 	PRIMARY KEY (book_url, chapter_url),
 	FOREIGN KEY (book_url) REFERENCES books(url) ON DELETE CASCADE ON UPDATE CASCADE
 );
+`, `
+ALTER TABLE txt_toc_rules ADD COLUMN extra TEXT NOT NULL DEFAULT '';
 `}

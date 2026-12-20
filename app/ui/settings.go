@@ -20,6 +20,10 @@ func (a *App) settingsView() {
 		a.dictRuleManageView()
 		return
 	}
+	if a.txtTocRules != nil && a.txtTocRules.manageOpen.Get() {
+		a.txtTocRuleManageView()
+		return
+	}
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Header
 		myui.Row().Style(
@@ -95,6 +99,18 @@ func (a *App) settingsView() {
 					}).Style(s.FontSize(14))
 					myui.Button("字典规则").Label("打开字典规则管理").OnClick(func() {
 						a.openDictManage()
+					})
+				})
+				myui.Divider()
+				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Align(s.Center), s.Gap(10), s.Wrap(true)).Children(func() {
+					myui.Text(func() string {
+						if a.txtTocRules == nil {
+							return "TXT 目录规则"
+						}
+						return fmt.Sprintf("TXT 目录规则 · %d 条规则", len(a.txtTocRules.rules.Get()))
+					}).Style(s.FontSize(14))
+					myui.Button("TXT 目录规则").Label("打开TXT目录规则管理").OnClick(func() {
+						a.openTxtTocManage()
 					})
 				})
 			})
