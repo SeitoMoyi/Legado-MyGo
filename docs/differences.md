@@ -51,3 +51,9 @@
 - **HTML 解析**：使用 `golang.org/x/net/html`（HTML5 算法）配合自写 jsoup 选择器，与 Java `jsoup` 在极少数畸形标签纠错（如隐式表格闭合边界）上可能存在轻微差异；常规选择器与 `testdata/oracle` 对照集全部一致。
 - **XPath 与 JSONPath**：以 `testdata/oracle` 中原版 Java 库（JsoupXpath 2.5.3、Jayway JsonPath 2.9.0、jsoup 1.18.3）的实际运行结果为基准验证通过；若未来遇到未覆盖的极端语法再补充对照用例。
 - **`concurrentRate` 并发限速**：对齐安卓 `ConcurrentRateLimiter.kt` 的窗口计数语义（详见 `core/net/limit.go`）。
+
+## 5. 离线缓存
+
+- **缓存保存在 SQLite**：章节正文以原始解析结果写入 `chapter_contents`，不生成安卓版的 `book_cache` 目录。清理单本缓存会复用 SQLite 空闲页；清理全部缓存后会在后台执行 `VACUUM` 收缩数据库。清理全部还会删除应用 `CacheDir` 内的脚本、封面等文件，但不删除书架、阅读进度、Cookie、设置和登录信息。
+- **默认并发与预读不同**：下载总线程可设为 1–16，默认 8；单书源并发上限为 `min(4, 总线程)`，并继续由网络层的 `concurrentRate` 限速。阅读时预读后续章节数默认 1 章（安卓当前分别为 16 和 10）。
+- **下载不常驻后台、不自动续传**：下载队列只保存在本次运行的内存中，关闭应用会取消未完成请求，下次启动不会自动开始；再次点“继续”会跳过已缓存章节。MyGo 提供 `mygo.Power.KeepRunning`（Android 前台短时服务约 3 分钟且只能在应用处于前台时启动，iOS 后台任务约 30 秒），本版本未接入该接口，因此切到后台后不保证继续下载。

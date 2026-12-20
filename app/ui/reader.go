@@ -13,6 +13,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/typeset"
+	"legado-mygo/core/download"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
@@ -49,7 +50,8 @@ type readerState struct {
 	// Jump to last page when moving backward to previous chapter.
 	pendingEndOfChapter bool
 
-	loadCancel context.CancelFunc
+	loadCancel     context.CancelFunc
+	prefetchCancel context.CancelFunc
 }
 
 func newReaderState(app *App) *readerState {
@@ -172,6 +174,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		rs.loadCancel()
 		rs.loadCancel = nil
 	}
+	rs.cancelPrefetch()
 	rs.chapterIdx.Set(idx)
 	rs.charPos.Set(pos)
 	rs.pageIdx.Set(0)
@@ -196,7 +199,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 			rs.fromCache.Set(true)
 			rs.chapterBody.Set(cached)
 			rs.textVersion.Update(func(v int) int { return v + 1 })
-			rs.prefetchNext(book, chs, idx)
+			rs.prefetchAhead(book, chs, idx)
 			return
 		}
 	}
@@ -216,8 +219,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	go func() {
 		defer cancel()
 		var (
-			body string
-			err  error
+			body    string
+			saveErr error
+			err     error
 		)
 		if local.IsLocal(bookSnap) {
 			body, err = local.Content(bookSnap, chSnap)
@@ -229,9 +233,15 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 				if serr != nil || src == nil {
 					err = errors.New("找不到该书对应的书源，无法在线加载未缓存章节")
 				} else {
-					body, err = rs.app.cfg.Engine.Content(ctx, src, bookSnap, chSnap, nextURL)
-					if err == nil && strings.TrimSpace(body) != "" {
-						_ = rs.app.cfg.Store.SaveContent(chSnap, body)
+					if rs.app.download != nil {
+						var res download.ContentResult
+						res, err = rs.app.download.ReaderContent(ctx, src, bookSnap, chSnap, nextURL)
+						body, saveErr = res.Text, res.SaveErr
+					} else {
+						body, err = rs.app.cfg.Engine.Content(ctx, src, bookSnap, chSnap, nextURL)
+						if err == nil && strings.TrimSpace(body) != "" {
+							saveErr = rs.app.cfg.Store.SaveContent(chSnap, body)
+						}
 					}
 				}
 			}
@@ -252,40 +262,43 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 			}
 			rs.chapterBody.Set(body)
 			rs.textVersion.Update(func(v int) int { return v + 1 })
-			rs.prefetchNext(bookSnap, chs, idx)
+			if saveErr != nil {
+				rs.app.Toast("章节已读取，但写入离线缓存失败："+saveErr.Error(), true)
+			}
+			rs.prefetchAhead(bookSnap, chs, idx)
 		})
 	}()
 }
 
-// prefetchNext silently caches the next chapter for smoother offline reading.
-func (rs *readerState) prefetchNext(book *model.Book, chs []*model.Chapter, curIdx int) {
-	if local.IsLocal(book) || rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil {
+// prefetchAhead silently caches the next chapters. The manager makes this
+// cancellable and shares work with active downloads.
+func (rs *readerState) prefetchAhead(book *model.Book, chs []*model.Chapter, curIdx int) {
+	if local.IsLocal(book) || rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil || rs.app.download == nil {
 		return
 	}
-	nextIdx := curIdx + 1
-	if nextIdx >= len(chs) {
+	count := rs.app.prefs.Peek().PreDownloadNum
+	if count <= 0 || curIdx+1 >= len(chs) {
 		return
 	}
-	nextCh := cloneChapter(chs[nextIdx])
-	if _, ok, _ := rs.app.cfg.Store.Content(nextCh); ok {
-		return
+	rs.cancelPrefetch()
+	ctx, cancel := context.WithCancel(context.Background())
+	rs.prefetchCancel = cancel
+	rs.app.download.Prefetch(ctx, cloneBook(book), chs, curIdx, count)
+}
+
+func (rs *readerState) cancelPrefetch() {
+	if rs.prefetchCancel != nil {
+		rs.prefetchCancel()
+		rs.prefetchCancel = nil
 	}
-	afterNextURL := ""
-	if nextIdx+1 < len(chs) {
-		afterNextURL = chs[nextIdx+1].URL
+}
+
+func (rs *readerState) cancelBackground() {
+	if rs.loadCancel != nil {
+		rs.loadCancel()
+		rs.loadCancel = nil
 	}
-	bookSnap := cloneBook(book)
-	go func() {
-		src, err := rs.app.cfg.Store.Source(bookSnap.Origin)
-		if err != nil || src == nil {
-			return
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		if body, err := rs.app.cfg.Engine.Content(ctx, src, bookSnap, nextCh, afterNextURL); err == nil && strings.TrimSpace(body) != "" {
-			_ = rs.app.cfg.Store.SaveContent(nextCh, body)
-		}
-	}()
+	rs.cancelPrefetch()
 }
 
 func (rs *readerState) persistProgress() {
@@ -452,10 +465,7 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 }
 
 func (rs *readerState) closeReader() {
-	if rs.loadCancel != nil {
-		rs.loadCancel()
-		rs.loadCancel = nil
-	}
+	rs.cancelBackground()
 	rs.persistProgress()
 	rs.app.reloadShelf()
 	rs.app.screen.Set(ScreenMain)
@@ -957,7 +967,7 @@ func (a *App) readerOverlaysView() {
 		})
 
 		// Primary action buttons
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 			myui.Button("目录").OnClick(func() {
 				rs.showTOC.Set(true)
 			}).Style(s.Grow(1))
@@ -982,6 +992,20 @@ func (a *App) readerOverlaysView() {
 			}).OnClick(func() {
 				rs.showConfig.Update(func(v bool) bool { return !v })
 			}).Style(s.Grow(1))
+
+			myui.Show(func() bool {
+				b := rs.book.Get()
+				return rs.inShelf && b != nil && !local.IsLocal(b) && len(rs.chapters.Get()) > 0
+			}, func() {
+				myui.Button("离线缓存").Label("缓存这本书").OnClick(func() {
+					b := rs.book.Peek()
+					chs := rs.chapters.Peek()
+					if b != nil && len(chs) > 0 {
+						rs.showMenu.Set(false)
+						a.cache.openChoices(b.URL, b.Name, rs.chapterIdx.Peek(), len(chs))
+					}
+				}).Style(s.Grow(1))
+			})
 		})
 	})
 }

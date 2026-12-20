@@ -23,7 +23,7 @@ func TestOpenFileAndMigrations(t *testing.T) {
 	for _, table := range []string{
 		"book_sources", "books", "chapters", "chapter_contents", "search_books",
 		"search_keywords", "cookies", "cache", "settings", "txt_toc_rules",
-		"book_groups", "bookmarks", "replace_rules", "read_records", "dict_rules", "backup_passthrough",
+		"book_groups", "bookmarks", "replace_rules", "read_records", "dict_rules", "backup_passthrough", "cache_versions",
 	} {
 		var name string
 		if err := s.db.QueryRow("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table).Scan(&name); err != nil {

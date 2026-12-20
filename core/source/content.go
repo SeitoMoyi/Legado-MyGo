@@ -43,6 +43,12 @@ func (e *Engine) Content(ctx context.Context, src *model.BookSource, b *model.Bo
 		if err != nil {
 			return "", err
 		}
+		if r.res != nil {
+			switch r.res.Status {
+			case 401, 403, 422:
+				return "", &StatusError{Code: r.res.Status}
+			}
+		}
 		body, at = r.body, r.url
 	}
 	if next == "" {

@@ -48,6 +48,8 @@ func (a *App) settingsView() {
 				})
 				myui.Divider()
 				a.readerTypographyControls()
+				myui.Divider()
+				a.cache.settingsControls()
 			})
 
 			// Storage & Diagnostics card
@@ -69,6 +71,9 @@ func (a *App) settingsView() {
 				myui.Text(func() string {
 					return fmt.Sprintf("书架 %d 本 · 书源 %d 个", len(a.books.Get()), len(a.sources.Get()))
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				myui.Button("离线缓存").Label("打开离线缓存管理").OnClick(func() {
+					a.cache.openScreen()
+				})
 				if a.cfg.SecretsNote != nil {
 					if note := a.cfg.SecretsNote(); note != "" {
 						myui.Text("凭据存储："+note).Style(s.FontSize(12), s.TextColor(s.Palette.Warning))

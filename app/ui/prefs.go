@@ -71,30 +71,34 @@ func LookupReaderTheme(id string) ReaderTheme {
 	return ReaderThemes[0]
 }
 
-// ReaderPrefs stores persisted reader typography, mode, and day/night choices.
+// ReaderPrefs stores persisted reader, prefetch, and download preferences.
 type ReaderPrefs struct {
-	FontSize   float32 `json:"fontSize"`
-	LineHeight float32 `json:"lineHeight"`
-	MarginX    float32 `json:"marginX"`
-	MarginY    float32 `json:"marginY"`
-	ParaGap    float32 `json:"paraGap"`
-	ScrollMode bool    `json:"scrollMode"`
-	ThemeID    string  `json:"themeId"`
-	LightTheme string  `json:"lightTheme"` // remembered non-night theme when toggling night off
-	DarkUI     bool    `json:"darkUi"`
+	FontSize       float32 `json:"fontSize"`
+	LineHeight     float32 `json:"lineHeight"`
+	MarginX        float32 `json:"marginX"`
+	MarginY        float32 `json:"marginY"`
+	ParaGap        float32 `json:"paraGap"`
+	ScrollMode     bool    `json:"scrollMode"`
+	ThemeID        string  `json:"themeId"`
+	LightTheme     string  `json:"lightTheme"` // remembered non-night theme when toggling night off
+	DarkUI         bool    `json:"darkUi"`
+	ThreadCount    int     `json:"threadCount"`
+	PreDownloadNum int     `json:"preDownloadNum"`
 }
 
 func DefaultPrefs() ReaderPrefs {
 	return ReaderPrefs{
-		FontSize:   19,
-		LineHeight: 1.7,
-		MarginX:    24,
-		MarginY:    20,
-		ParaGap:    10,
-		ScrollMode: false,
-		ThemeID:    "paper",
-		LightTheme: "paper",
-		DarkUI:     false,
+		FontSize:       19,
+		LineHeight:     1.7,
+		MarginX:        24,
+		MarginY:        20,
+		ParaGap:        10,
+		ScrollMode:     false,
+		ThemeID:        "paper",
+		LightTheme:     "paper",
+		DarkUI:         false,
+		ThreadCount:    8,
+		PreDownloadNum: 1,
 	}
 }
 
@@ -128,6 +132,18 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	}
 	if p.ParaGap > 24 {
 		p.ParaGap = 24
+	}
+	if p.ThreadCount < 1 {
+		p.ThreadCount = 1
+	}
+	if p.ThreadCount > 16 {
+		p.ThreadCount = 16
+	}
+	if p.PreDownloadNum < 0 {
+		p.PreDownloadNum = 0
+	}
+	if p.PreDownloadNum > 20 {
+		p.PreDownloadNum = 20
 	}
 	if p.ThemeID == "" {
 		p.ThemeID = "paper"
