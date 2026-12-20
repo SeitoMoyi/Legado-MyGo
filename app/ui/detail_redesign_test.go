@@ -449,3 +449,191 @@ func TestDetailDesktopTwoColumnInlineTOC(t *testing.T) {
 	})
 	assertCleanTester(t, tt)
 }
+
+func longDetailIntro() string {
+	return strings.Repeat("江南夜雨落在青石板上，渡口灯笼在风里轻轻摇晃。", 80)
+}
+
+func newLongDetailTestServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	intro := longDetailIntro()
+	var toc strings.Builder
+	for i := 1; i <= 80; i++ {
+		fmt.Fprintf(&toc, `<li><a href="/book/1/ch/%d">第%d章 章节标题很长的测试章节名称</a></li>`, i, i)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprintf(w, `<html><body><div class="item">
+			<a class="title" href="/book/1">江南夜雨录</a>
+			<span class="author">青灯客</span>
+			<span class="kind">武侠</span>
+			<span class="latest">第八十章 远山青黛</span>
+			<p class="intro">%s</p>
+		</div></body></html>`, intro)
+	})
+	mux.HandleFunc("/book/1", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprintf(w, `<html><body>
+			<h1 id="name">江南夜雨录</h1>
+			<div id="author">青灯客</div>
+			<div id="intro">%s</div>
+			<a id="toc" href="/book/1/toc">目录</a>
+		</body></html>`, intro)
+	})
+	mux.HandleFunc("/book/1/toc", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprintf(w, `<html><body><ul id="chapters">%s</ul></body></html>`, toc.String())
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func openLongDetailFromSearch(t *testing.T, app *App, tt *myui.Tester, width float32) {
+	t.Helper()
+	if width >= 720 {
+		click(t, tt, "导航:搜索")
+	} else {
+		click(t, tt, "底部:搜索")
+	}
+	searchForDetail(t, tt, "江南")
+	waitUntil(t, tt, 5*time.Second, "search result", func() bool {
+		return tt.HasText("搜索结果:江南夜雨录")
+	})
+	click(t, tt, "搜索结果:江南夜雨录")
+	waitUntil(t, tt, 5*time.Second, "long detail loaded", func() bool {
+		return app.screen.Peek() == ScreenDetail && !app.detailBusy.Peek() &&
+			len(app.detailChapters.Peek()) == 80 && tt.HasText("共 80 章")
+	})
+}
+
+func TestDetailDesktopLongContentDoesNotCoverHeader(t *testing.T) {
+	srv := newLongDetailTestServer(t)
+	app, _ := newDetailTestApp(t, srv.URL)
+	tt := myui.NewTester(app.View, 1040, 740)
+	t.Cleanup(tt.Close)
+	openLongDetailFromSearch(t, app, tt, 1040)
+
+	const headerBottom float32 = 56
+	back, ok := tt.Find("返回")
+	if !ok {
+		t.Fatalf("header back button missing: %q", tt.Texts())
+	}
+	more, ok := tt.Find("详情更多选项")
+	if !ok {
+		t.Fatalf("header overflow button missing: %q", tt.Texts())
+	}
+	for name, r := range map[string]myui.Rect{"返回": back, "详情更多选项": more} {
+		if r.X < 0 || r.X+r.W > 1040.5 || r.Y < 0 || r.Y >= 64 ||
+			r.H <= 0 || r.Y+r.H > headerBottom+0.5 {
+			t.Fatalf("header %s is not inside the top band: %+v", name, r)
+		}
+	}
+	introText := longDetailIntro()
+	checks := []struct {
+		name       string
+		want       string
+		withinView bool
+	}{
+		{"hero cover", "封面:江南夜雨录", true},
+		{"hero title", "详情标题:江南夜雨录", true},
+		{"intro", introText, false},
+		{"directory panel", "目录 (80 章)", true},
+		{"first chapter", "章节:第1章 章节标题很长的测试章节名称", true},
+	}
+	for _, check := range checks {
+		r, ok := tt.Find(check.want)
+		if !ok {
+			t.Fatalf("%s missing: %q", check.name, tt.Texts())
+		}
+		if r.W <= 0 || r.H <= 0 || r.Y < headerBottom {
+			t.Fatalf("%s starts at or above the header: %+v", check.name, r)
+		}
+		if check.withinView && r.Y+r.H > 740.5 {
+			t.Fatalf("%s is outside the viewport: %+v", check.name, r)
+		}
+	}
+
+	lastVisible := false
+	for i := 0; i < 20; i++ {
+		tt.Scroll(myui.Point{X: 700, Y: 400}, 0, 800)
+		tt.Frame()
+		if r, ok := tt.Find("章节:第80章 章节标题很长的测试章节名称"); ok &&
+			r.Y >= headerBottom && r.Y+r.H <= 740.5 {
+			lastVisible = true
+			break
+		}
+	}
+	if !lastVisible {
+		t.Fatal("chapter list did not scroll to chapter 80 inside the viewport")
+	}
+	tt.Scroll(myui.Point{X: 180, Y: 400}, 0, 800)
+	tt.Frame()
+	if r, ok := tt.Find("返回"); !ok || r.Y != back.Y || r.Y+r.H > headerBottom+0.5 {
+		t.Fatalf("header moved after scrolling detail columns: back=%+v %+v", back, r)
+	}
+
+	click(t, tt, "返回")
+	waitUntil(t, tt, 3*time.Second, "back to main", func() bool {
+		return app.screen.Peek() == ScreenMain
+	})
+	assertCleanTester(t, tt)
+}
+
+func TestDetailMobileLongContentDoesNotCoverHeader(t *testing.T) {
+	srv := newLongDetailTestServer(t)
+	app, _ := newDetailTestApp(t, srv.URL)
+	tt := myui.NewTester(app.View, 360, 800)
+	t.Cleanup(tt.Close)
+	openLongDetailFromSearch(t, app, tt, 360)
+
+	const headerBottom float32 = 56
+	back, ok := tt.Find("返回")
+	if !ok {
+		t.Fatalf("header back button missing: %q", tt.Texts())
+	}
+	more, ok := tt.Find("详情更多选项")
+	if !ok {
+		t.Fatalf("header overflow button missing: %q", tt.Texts())
+	}
+	for name, r := range map[string]myui.Rect{"返回": back, "详情更多选项": more} {
+		if r.X < 0 || r.X+r.W > 360.5 || r.Y < 0 || r.Y >= 64 ||
+			r.H <= 0 || r.Y+r.H > headerBottom+0.5 {
+			t.Fatalf("header %s is not inside the top band: %+v", name, r)
+		}
+	}
+	introText := longDetailIntro()
+	for _, check := range []struct {
+		name string
+		want string
+	}{
+		{"hero cover", "封面:江南夜雨录"},
+		{"hero title", "详情标题:江南夜雨录"},
+		{"intro", introText},
+		{"directory preview", "查看完整目录 (80 章)"},
+	} {
+		r, ok := tt.Find(check.want)
+		if !ok {
+			t.Fatalf("%s missing: %q", check.name, tt.Texts())
+		}
+		if r.W <= 0 || r.H <= 0 || r.Y < headerBottom {
+			t.Fatalf("%s starts at or above the header: %+v", check.name, r)
+		}
+	}
+	for _, label := range []string{"加入书架", "开始阅读"} {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("sticky %s missing: %q", label, tt.Texts())
+		}
+		if r.Y < 700 || r.Y+r.H > 800.5 || r.X < 0 || r.X+r.W > 360.5 {
+			t.Fatalf("sticky %s not pinned at bottom: %+v", label, r)
+		}
+	}
+
+	click(t, tt, "返回")
+	waitUntil(t, tt, 3*time.Second, "back to main", func() bool {
+		return app.screen.Peek() == ScreenMain
+	})
+	assertCleanTester(t, tt)
+}

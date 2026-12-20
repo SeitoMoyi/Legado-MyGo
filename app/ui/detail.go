@@ -383,6 +383,7 @@ func (a *App) detailView() {
 			myui.Column().Style(
 				s.Width(s.Fill),
 				s.Height(s.Fill),
+				s.MinHeight(0),
 				s.Background(s.Palette.Background),
 			).Children(func() {
 				a.detailHeader()
@@ -447,7 +448,7 @@ func (a *App) detailHeader() {
 				})
 			}
 		}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
-	})
+	}).Style(s.NoShrink(true))
 }
 
 func (a *App) detailLoadingView() {
@@ -717,7 +718,13 @@ func (a *App) detailMobileLayout() {
 		myui.Show(loading, func() {
 			a.detailLoadingView()
 		}, func() {
-			myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(12), s.Gap(12)).Children(func() {
+			myui.ScrollView().Style(
+				s.Grow(1),
+				s.Width(s.Fill),
+				s.MinHeight(0),
+				s.Padding(12),
+				s.Gap(12),
+			).Children(func() {
 				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 					a.detailErrorBanner()
 					a.detailHeroCard(false)
@@ -747,17 +754,25 @@ func (a *App) detailStickyBar() {
 }
 
 func (a *App) detailWideLayout() {
-	myui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+	myui.Row().Style(
+		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Align(s.Stretch),
+	).Children(func() {
 		myui.Column().Style(
 			s.Width(360),
 			s.NoShrink(true),
+			s.Height(s.Fill),
 			s.MinHeight(0),
+			s.Overflow(s.Clip),
 			s.BorderWidth(0, 1, 0, 0),
 			s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			myui.ScrollView().Style(
 				s.Grow(1),
 				s.Width(s.Fill),
+				s.MinHeight(0),
 				s.Padding(14, 16, 14, 12),
 				s.Gap(12),
 			).Children(func() {
@@ -770,6 +785,7 @@ func (a *App) detailWideLayout() {
 		})
 		myui.Column().Style(
 			s.Grow(1),
+			s.Height(s.Fill),
 			s.MinWidth(0),
 			s.MinHeight(0),
 			s.Padding(14, 12, 16, 14),
@@ -825,7 +841,12 @@ func (a *App) detailDirectoryPanel() {
 	}, sameDetailTOCEntries)
 
 	kit.Card(false, func() {
-		myui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+		myui.Column().Style(
+			s.Width(s.Fill),
+			s.Height(s.Fill),
+			s.Grow(1),
+			s.MinHeight(0),
+		).Children(func() {
 			myui.Row().Style(
 				s.Width(s.Fill),
 				s.NoShrink(true),
@@ -961,9 +982,14 @@ func (a *App) detailDirectoryPanel() {
 							)
 						})
 					})
-					list.Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0))
+					list.Style(
+						s.Grow(1),
+						s.Width(s.Fill),
+						s.Height(s.Fill),
+						s.MinHeight(0),
+					)
 				})
 			})
 		})
-	})
+	}).Style(s.Grow(1), s.Height(s.Fill), s.MinHeight(0))
 }
