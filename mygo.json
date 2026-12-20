@@ -25,6 +25,9 @@
     "comment": "Open-source novel reader migrated to MyGo",
     "categories": ["Utility", "Office"]
   },
+  "ios": {
+    "distribution": "unsigned"
+  },
   "android": {
     "minSdk": 29,
     "receiveSharedText": true
