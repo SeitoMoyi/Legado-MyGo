@@ -13,6 +13,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/typeset"
+	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
@@ -201,7 +202,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), 35*time.Second)
 	rs.loadCancel = cancel
 	rs.loading.Set(true)
 	rs.chapterBody.Set("")
@@ -280,7 +281,8 @@ func (rs *readerState) prefetchNext(book *model.Book, chs []*model.Chapter, curI
 		if err != nil || src == nil {
 			return
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := host.WithTimeout(context.Background(), 20*time.Second)
+		ctx = host.WithSilent(ctx)
 		defer cancel()
 		if body, err := rs.app.cfg.Engine.Content(ctx, src, bookSnap, nextCh, afterNextURL); err == nil && strings.TrimSpace(body) != "" {
 			_ = rs.app.cfg.Store.SaveContent(nextCh, body)

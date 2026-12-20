@@ -57,6 +57,9 @@ type Config struct {
 	// OpenLoginPage shows a web page for logging in. It is not called on the
 	// UI thread, and nil turns web logins off.
 	OpenLoginPage func(context.Context, *source.WebLogin, LoginPageEvents) (LoginPage, error)
+	// OpenBrowserPage shows a source verification page. It is not called on
+	// the UI thread, and nil turns source verification pages off.
+	OpenBrowserPage func(context.Context, BrowserPageOptions, LoginPageEvents) (BrowserPage, error)
 	// OpenURL shows an address in the system's browser.
 	OpenURL func(url string) error
 }
@@ -137,6 +140,9 @@ type App struct {
 	login *myui.Signal[*loginForm]
 	web   *myui.Signal[*webLogin]
 
+	// Source verification, proof-of-work pages and external links
+	verify *verifyManager
+
 	// Reader
 	reader *readerState
 }
@@ -189,6 +195,10 @@ func New(cfg Config) *App {
 		web:                    myui.NewSignal[*webLogin](nil),
 	}
 	a.reader = newReaderState(a)
+	a.verify = newVerifyManager(a)
+	if a.cfg.Engine != nil {
+		a.cfg.Engine.Host.Browser = a.verify
+	}
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -356,6 +366,7 @@ func (a *App) View() {
 	})
 	a.loginDialog()
 	a.sourceSwitchDialog()
+	a.verifyDialog()
 }
 
 func (a *App) mainShellView() {

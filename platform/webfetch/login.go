@@ -3,6 +3,8 @@ package webfetch
 import (
 	"context"
 	"fmt"
+	netstd "net"
+	neturl "net/url"
 	"strings"
 	"sync"
 
@@ -13,12 +15,15 @@ import (
 	"legado-mygo/core/text"
 )
 
-// LoginOptions tell which page to show for a login.
-type LoginOptions struct {
+// PageOptions tell which page to show and which source it belongs to.
+type PageOptions struct {
 	// SourceURL names the site whose cookies are wanted.
-	SourceURL    string
-	URL          string
-	UserAgent    string
+	SourceURL string
+	URL       string
+	UserAgent string
+	// Cookies seeds the page for verification. Login pages leave it empty and
+	// stay private, as before.
+	Cookies      string
 	AllowBadCert bool
 	// OnURL hears where the page is, OnFail why it did not load. Both run on
 	// the main thread.
@@ -26,8 +31,11 @@ type LoginOptions struct {
 	OnFail func(msg string)
 }
 
-// LoginPage is a page that the user logs in on. It starts without cookies, as
-// a private window does, so that nothing of other sources reaches the site.
+// LoginOptions is kept for callers of OpenLogin.
+type LoginOptions = PageOptions
+
+// LoginPage is a page shown in the window. OpenLogin makes it private; OpenPage
+// may seed it with the cookies of one source.
 type LoginPage struct {
 	o     LoginOptions
 	view  *mygo.WebView
@@ -56,11 +64,18 @@ const here=e=>{for(const n of e.composedPath())if('target' in n&&!own(n.target))
 addEventListener('click',here,true);addEventListener('submit',here,true);
 })()`
 
-// OpenLogin makes the page in win, whose view shows LoginPage.View. Not for
-// the main thread.
+// OpenLogin makes a private login page in win, whose view shows LoginPage.View.
+// Not for the main thread.
 func OpenLogin(ctx context.Context, win *mygo.Window, o LoginOptions) (*LoginPage, error) {
+	o.Cookies = ""
+	return OpenPage(ctx, win, o)
+}
+
+// OpenPage makes the page in win, whose view shows LoginPage.View. Not for the
+// main thread.
+func OpenPage(ctx context.Context, win *mygo.Window, o PageOptions) (*LoginPage, error) {
 	if !isWeb(o.URL) {
-		return nil, fmt.Errorf("登录地址不是网页：%s", o.URL)
+		return nil, fmt.Errorf("地址不是网页：%s", o.URL)
 	}
 	l := &LoginPage{o: o}
 	page := mygo.PageOptions{
@@ -70,7 +85,7 @@ func OpenLogin(ctx context.Context, win *mygo.Window, o LoginOptions) (*LoginPag
 		PinchZoom:     true,
 	}
 	var err error
-	if l.jar, err = beginLogin(ctx, &page); err != nil {
+	if l.jar, err = beginPage(ctx, &page, o.URL, o.Cookies); err != nil {
 		return nil, err
 	}
 	if l.view, err = win.NewWebView(mygo.WebViewOptions{Page: page}); err != nil {
@@ -111,6 +126,22 @@ func OpenLogin(ctx context.Context, win *mygo.Window, o LoginOptions) (*LoginPag
 }
 
 func isWeb(url string) bool { return text.IsAbsURL(url) }
+
+func cookieSeedDomain(rawURL string) (string, error) {
+	u, err := neturl.Parse(rawURL)
+	if err != nil || u.Hostname() == "" {
+		return "", fmt.Errorf("网页地址无效：%s", rawURL)
+	}
+	host := u.Hostname()
+	if netstd.ParseIP(strings.Trim(host, "[]")) != nil {
+		return host, nil
+	}
+	if domain := strings.TrimPrefix(text.SubDomain(rawURL), "."); domain != "" &&
+		!strings.EqualFold(domain, host) && strings.HasSuffix(strings.ToLower(host), "."+strings.ToLower(domain)) {
+		return "." + domain, nil
+	}
+	return host, nil
+}
 
 const maxSeen = 16
 
@@ -167,6 +198,25 @@ func (l *LoginPage) Back() bool {
 }
 
 func (l *LoginPage) Reload() { l.view.Page().Reload() }
+
+// HTML returns the page as it currently is. Not for the main thread.
+func (l *LoginPage) HTML(ctx context.Context) (string, error) {
+	v, err := l.view.Page().EvalContext(ctx, "document.documentElement.outerHTML")
+	if err != nil {
+		return "", fmt.Errorf("读取网页内容失败：%w", err)
+	}
+	s, ok := v.(string)
+	if !ok {
+		if v == nil {
+			return "", fmt.Errorf("读取网页内容失败：页面没有返回内容")
+		}
+		s = fmt.Sprint(v)
+	}
+	if strings.TrimSpace(s) == "" {
+		return "", fmt.Errorf("读取网页内容失败：页面内容为空")
+	}
+	return s, nil
+}
 
 // Page is for tests that act as the user would.
 func (l *LoginPage) Page() *mygo.Page { return l.view.Page() }

@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/text"
@@ -127,7 +128,7 @@ func (a *App) runLoginForm(f *loginForm, work func(context.Context) error, done 
 	f.busy.Set(true)
 	f.err.Set("")
 	go func() {
-		ctx, cancel := context.WithTimeout(f.ctx, 60*time.Second)
+		ctx, cancel := host.WithTimeout(f.ctx, 60*time.Second)
 		defer cancel()
 		err := work(ctx)
 		a.post(func() {
@@ -351,7 +352,7 @@ func (a *App) finishWebLogin(w *webLogin, force bool) {
 	w.err.Set("")
 	w.doubt.Set(false)
 	go func() {
-		ctx, cancel := context.WithTimeout(w.ctx, 25*time.Second)
+		ctx, cancel := host.WithTimeout(w.ctx, 25*time.Second)
 		defer cancel()
 		checked := false
 		cookies, err := p.Cookies(ctx)

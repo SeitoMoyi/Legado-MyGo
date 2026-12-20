@@ -14,8 +14,21 @@ import (
 // sessionJar is a session of the login page alone, which goes with it.
 type sessionJar struct{ s *mygo.Session }
 
-func beginLogin(_ context.Context, p *mygo.PageOptions) (loginJar, error) {
+func beginPage(_ context.Context, p *mygo.PageOptions, rawURL, cookie string) (loginJar, error) {
 	p.Session = mygo.NewEphemeralSession()
+	if strings.TrimSpace(cookie) != "" {
+		domain, err := cookieSeedDomain(rawURL)
+		if err != nil {
+			return nil, err
+		}
+		parsed := net.ParseCookies(cookie)
+		for _, k := range parsed.Keys() {
+			v, _ := parsed.Get(k)
+			if err := p.Session.Cookies.Set(mygo.Cookie{Name: k, Value: v, Domain: domain, Path: "/"}); err != nil {
+				return nil, err
+			}
+		}
+	}
 	return sessionJar{p.Session}, nil
 }
 

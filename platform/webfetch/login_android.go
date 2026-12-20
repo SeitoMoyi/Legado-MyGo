@@ -4,6 +4,8 @@ package webfetch
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -15,10 +17,26 @@ import (
 // hidden fetches: those wait until the login ends.
 type pluginJar struct{}
 
-func beginLogin(ctx context.Context, _ *mygo.PageOptions) (loginJar, error) {
+func beginPage(ctx context.Context, _ *mygo.PageOptions, rawURL, cookie string) (loginJar, error) {
+	domain, err := cookieSeedDomain(rawURL)
+	if err != nil {
+		return nil, err
+	}
 	if err := plugin.Call(ctx, "loginBegin", map[string]string{}, nil); err != nil {
 		pluginJar{}.end() // it may begin yet
 		return nil, err
+	}
+	if strings.TrimSpace(cookie) != "" {
+		parsed := net.ParseCookies(cookie)
+		list := make([]string, 0, parsed.Len())
+		for _, k := range parsed.Keys() {
+			v, _ := parsed.Get(k)
+			list = append(list, k+"="+v)
+		}
+		if err := plugin.Call(ctx, "loginSetCookies", map[string]any{"url": rawURL, "domain": domain, "cookies": list}, nil); err != nil {
+			pluginJar{}.end()
+			return nil, fmt.Errorf("设置验证网页 Cookie 失败：%w", err)
+		}
 	}
 	return pluginJar{}, nil
 }
