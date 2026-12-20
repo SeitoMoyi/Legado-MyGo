@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
@@ -24,6 +25,11 @@ type progressSyncState struct {
 
 	sessionRun uint64
 	cancelFn   context.CancelFunc
+	lastUpIdx  int
+	lastUpPos  int
+	hasLastUp  bool
+	offAct     func()
+	offNet     func()
 }
 
 func newProgressSyncState(a *App) *progressSyncState {
@@ -76,14 +82,95 @@ func (ps *progressSyncState) cancelSession() {
 		ps.cancelFn()
 		ps.cancelFn = nil
 	}
+	if ps.offAct != nil {
+		ps.offAct()
+		ps.offAct = nil
+	}
+	if ps.offNet != nil {
+		ps.offNet()
+		ps.offNet = nil
+	}
+	ps.hasLastUp = false
 	ps.sessionRun++
 }
 
-func (ps *progressSyncState) syncOnOpen() {
+func (ps *progressSyncState) recordUploaded(idx, pos int) {
+	ps.lastUpIdx = idx
+	ps.lastUpPos = pos
+	ps.hasLastUp = true
+}
+
+func (ps *progressSyncState) startSessionWatchers(ctx context.Context, run uint64) {
+	// Periodic 5-minute background upload while reading (only when progress changed).
+	go func() {
+		ticker := time.NewTicker(5 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				ps.app.post(func() {
+					if run != ps.sessionRun || ps.app.screen.Peek() != ScreenReader || !ps.enabled() {
+						return
+					}
+					localP, b, _, ok := ps.currentLocalProgress()
+					if !ok {
+						return
+					}
+					if ps.hasLastUp && localP.DurChapterIndex == ps.lastUpIdx && localP.DurChapterPos == ps.lastUpPos {
+						return
+					}
+					client, err := ps.app.backup.clientFromStore()
+					if err != nil {
+						return
+					}
+					bookURL := b.URL
+					go func() {
+						upCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+						defer cancel()
+						if err := client.UploadProgress(upCtx, localP); err == nil {
+							_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+							ps.app.post(func() {
+								if run == ps.sessionRun {
+									ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
+								}
+							})
+						}
+					}()
+				})
+			}
+		}
+	}()
+
+	// Sync-plus mode: re-check on foreground activation or network recovery.
+	ps.offAct = mygo.App.OnActivate(func(visible bool) {
+		if !visible {
+			return
+		}
+		ps.app.post(func() {
+			if run == ps.sessionRun && ps.app.screen.Peek() == ScreenReader && ps.plusEnabled() {
+				ps.checkSyncBidirectional(run)
+			}
+		})
+	})
+	ps.offNet = mygo.Network.OnChanged(func(status mygo.NetworkStatus) {
+		if !status.Online {
+			return
+		}
+		ps.app.post(func() {
+			if run == ps.sessionRun && ps.app.screen.Peek() == ScreenReader && ps.plusEnabled() {
+				ps.checkSyncBidirectional(run)
+			}
+		})
+	})
+}
+
+func (ps *progressSyncState) checkSyncBidirectional(run uint64) {
 	if !ps.enabled() {
 		return
 	}
-	localP, _, total, ok := ps.currentLocalProgress()
+	localP, b, total, ok := ps.currentLocalProgress()
 	if !ok {
 		return
 	}
@@ -91,20 +178,73 @@ func (ps *progressSyncState) syncOnOpen() {
 	if err != nil {
 		return
 	}
+	bookURL := b.URL
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
+		if err != nil {
+			return
+		}
+		action := backup.DecideProgressSync(localP, remote, total, true, false)
+		if action == backup.SyncUpload {
+			if err := client.UploadProgress(ctx, localP); err == nil {
+				_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+				ps.app.post(func() {
+					if run == ps.sessionRun {
+						ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
+					}
+				})
+			}
+			return
+		}
+		ps.app.post(func() {
+			if run != ps.sessionRun {
+				return
+			}
+			ps.applyAction(action, localP, remote, false)
+		})
+	}()
+}
+
+func (ps *progressSyncState) syncOnOpen() {
 	ps.cancelSession()
+	if !ps.enabled() {
+		return
+	}
+	localP, b, total, ok := ps.currentLocalProgress()
+	if !ok {
+		return
+	}
+	client, err := ps.app.backup.clientFromStore()
+	if err != nil {
+		return
+	}
 	run := ps.sessionRun
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
 	ps.cancelFn = cancel
+	ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
 	plus := ps.plusEnabled()
+	bookURL := b.URL
+	ps.startSessionWatchers(ctx, run)
 
 	go func() {
-		remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
+		reqCtx, reqCancel := context.WithTimeout(ctx, 15*time.Second)
+		defer reqCancel()
+		remote, err := client.DownloadProgress(reqCtx, localP.Name, localP.Author)
 		if err != nil {
 			return
 		}
 		action := backup.DecideProgressSync(localP, remote, total, plus, false)
 		if action == backup.SyncUpload {
-			_ = client.UploadProgress(ctx, localP)
+			if err := client.UploadProgress(reqCtx, localP); err == nil {
+				_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+				ps.app.post(func() {
+					if run == ps.sessionRun {
+						ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
+					}
+				})
+			}
 			return
 		}
 		ps.app.post(func() {

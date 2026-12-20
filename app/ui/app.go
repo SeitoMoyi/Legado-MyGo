@@ -314,6 +314,7 @@ func (a *App) SaveOnClose() {
 	}
 	if a.progressSync != nil {
 		a.progressSync.pushOnClose(3 * time.Second)
+		a.progressSync.cancelSession()
 	}
 	if a.backup != nil {
 		go a.backup.autoDailyBackup(3 * time.Second)

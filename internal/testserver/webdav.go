@@ -78,6 +78,34 @@ func (d *FakeWebDAV) SetDir(p string) {
 	d.entries[p] = &WebDAVEntry{IsDir: true, ModTime: time.Now().UTC()}
 }
 
+// SetDelay safely updates the artificial response delay.
+func (d *FakeWebDAV) SetDelay(delay time.Duration) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.Delay = delay
+}
+
+// SetForceStatus safely updates the forced HTTP status code (0 disables).
+func (d *FakeWebDAV) SetForceStatus(status int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.ForceStatus = status
+}
+
+// SetXMLNamespace safely updates the DAV XML namespace prefix.
+func (d *FakeWebDAV) SetXMLNamespace(ns string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.XMLNamespace = ns
+}
+
+// SetRedirectTo safely updates the redirect target URL.
+func (d *FakeWebDAV) SetRedirectTo(target string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.RedirectTo = target
+}
+
 // SetFile writes a file directly into the fake server, creating parent dirs.
 func (d *FakeWebDAV) SetFile(p string, data []byte, modTime time.Time) {
 	d.mu.Lock()

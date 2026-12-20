@@ -309,10 +309,15 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 		if err := json.Unmarshal(content, &rawList); err != nil {
 			return fmt.Errorf("bookGroup.json 解析失败：%w", err)
 		}
-		for _, m := range rawList {
-			data, _ := json.Marshal(m)
+		for i, m := range rawList {
+			data, err := json.Marshal(m)
+			if err != nil {
+				return fmt.Errorf("bookGroup.json 第 %d 条序列化失败：%w", i+1, err)
+			}
 			var g store.BookGroup
-			_ = json.Unmarshal(data, &g)
+			if err := json.Unmarshal(data, &g); err != nil {
+				return fmt.Errorf("bookGroup.json 第 %d 条解析失败：%w", i+1, err)
+			}
 			extras := make(map[string]any)
 			for k, v := range m {
 				switch k {
@@ -544,7 +549,9 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	// Only import WebDAV password into host.Secrets if none is currently configured.
 	if importedWebDAVPass != "" && opts.Secrets != nil {
 		if existing, ok := opts.Secrets.Secret(WebDAVPasswordSecretKey); !ok || existing == "" {
-			_ = opts.Secrets.SetSecret(WebDAVPasswordSecretKey, importedWebDAVPass)
+			if err := opts.Secrets.SetSecret(WebDAVPasswordSecretKey, importedWebDAVPass); err != nil {
+				return snapPath, fmt.Errorf("保存 WebDAV 密码到凭据库失败：%w", err)
+			}
 		}
 	}
 	return snapPath, nil

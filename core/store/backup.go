@@ -177,8 +177,8 @@ func (b *BackupTx) SetPassthrough(name string, data []byte) error {
 }
 
 // UpsertBook writes a book without cascade-deleting chapters for the same URL.
-// If a different URL already owns the same (name, author), bookmarks are
-// migrated and the old row is replaced to satisfy the unique index.
+// If a different URL already owns the same (name, author), the old row is
+// replaced to satisfy the unique index (bookmarks stay attached by name/author).
 func (b *BackupTx) UpsertBook(book *model.Book) error {
 	var conflictURL string
 	err := b.tx.QueryRow("SELECT url FROM books WHERE name = ? AND author = ? AND url <> ?",

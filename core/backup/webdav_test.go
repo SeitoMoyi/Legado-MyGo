@@ -94,7 +94,7 @@ func TestWebDAVOperationsAndNamespaces(t *testing.T) {
 	srv.SetFile("/dav/legado/notes.txt", []byte("ignore me"), time.Now())
 
 	for _, ns := range []string{"D:", "d:", "DAV:", ""} {
-		srv.XMLNamespace = ns
+		srv.SetXMLNamespace(ns)
 		list, err := client.ListBackups(ctx)
 		if err != nil {
 			t.Fatalf("ListBackups(ns=%q) failed: %v", ns, err)
@@ -143,21 +143,21 @@ func TestWebDAVAuthFailureAndErrorMessages(t *testing.T) {
 		{409, "409"},
 		{503, "503"},
 	} {
-		srv.ForceStatus = tc.code
+		srv.SetForceStatus(tc.code)
 		err := good.EnsureDirs(context.Background())
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("status %d: expected error containing %q, got %v", tc.code, tc.want, err)
 		}
 	}
-	srv.ForceStatus = 0
+	srv.SetForceStatus(0)
 
 	// Timeout
-	srv.Delay = 400 * time.Millisecond
+	srv.SetDelay(400 * time.Millisecond)
 	fast := newTestDAVClient(t, srv.URL+"/dav/", "alice", "correct-password", "legado", 80*time.Millisecond)
 	if err := fast.EnsureDirs(context.Background()); err == nil {
 		t.Fatal("expected timeout error")
 	}
-	srv.Delay = 0
+	srv.SetDelay(0)
 
 	// Missing parent dir (409) when /dav does not exist
 	srv2 := testserver.StartWebDAV("alice", "correct-password")
@@ -192,7 +192,7 @@ func TestWebDAVCrossHostRedirectStripsAuth(t *testing.T) {
 
 	srv := testserver.StartWebDAV("alice", "secret")
 	defer srv.Close()
-	srv.RedirectTo = target.URL + "/other"
+	srv.SetRedirectTo(target.URL + "/other")
 
 	c := newTestDAVClient(t, srv.URL+"/dav/", "alice", "secret", "legado", 5*time.Second)
 	_, _ = c.DownloadBackup(context.Background(), "backup2026-12-20.zip")

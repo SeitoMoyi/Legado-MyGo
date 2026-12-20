@@ -338,12 +338,6 @@ func (st *backupState) saveAndTest() {
 	subDir := strings.TrimSpace(st.subDir.Peek())
 	dev := strings.TrimSpace(st.deviceName.Peek())
 
-	if db := st.app.cfg.Store; db != nil {
-		_ = db.SetSetting("web_dav_url", normURL)
-		_ = db.SetSetting("web_dav_account", acct)
-		_ = db.SetSetting("webDavDir", subDir)
-		_ = db.SetSetting("webDavDeviceName", dev)
-	}
 	st.url.Set(normURL)
 
 	client, err := st.clientFromForm()
@@ -361,13 +355,23 @@ func (st *backupState) saveAndTest() {
 				return
 			}
 			if err != nil {
-				// Never wipe an already-saved secret on 401 or transient error.
-				st.status.Set(err.Error())
+				// Never wipe saved credentials or overwrite working config on 401/transient error.
+				st.status.Set(err.Error() + "（未覆盖已保存的配置）")
 				st.statusOK.Set(false)
 				return
 			}
+			if db := st.app.cfg.Store; db != nil {
+				_ = db.SetSetting("web_dav_url", normURL)
+				_ = db.SetSetting("web_dav_account", acct)
+				_ = db.SetSetting("webDavDir", subDir)
+				_ = db.SetSetting("webDavDeviceName", dev)
+			}
 			if sec := st.secrets(); sec != nil && pw != "" {
-				_ = sec.SetSecret(backup.WebDAVPasswordSecretKey, pw)
+				if err := sec.SetSecret(backup.WebDAVPasswordSecretKey, pw); err != nil {
+					st.status.Set("连接成功，但保存密码到系统凭据库失败：" + err.Error())
+					st.statusOK.Set(false)
+					return
+				}
 			}
 			st.refreshConfigured()
 			st.status.Set("连接成功，已就绪")
@@ -930,9 +934,15 @@ func (st *backupState) dialogs() {
 			myui.Dynamic(func() {
 				for _, f := range st.list.Get() {
 					item := f
-					myui.Button(item.Name).Label(item.Name).OnClick(func() {
-						st.selectRemoteBackup(item)
-					}).Style(s.Width(s.Fill))
+					meta := formatBackupMeta(item)
+					myui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+						myui.Button(item.Name).Label(item.Name).OnClick(func() {
+							st.selectRemoteBackup(item)
+						}).Style(s.Width(s.Fill))
+						if meta != "" {
+							myui.Text(meta).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+						}
+					})
 				}
 			})
 		})
@@ -970,6 +980,9 @@ func (st *backupState) dialogs() {
 			return fmt.Sprintf("书架 %d 本 · 书源 %d 个 · 替换规则 %d 条 · 书签 %d 个 · 阅读记录 %d 条 · 字典规则 %d 条",
 				sum.Books, sum.Sources, sum.ReplaceRules, sum.Bookmarks, sum.ReadRecords, sum.DictRules)
 		}).Style(s.FontSize(13))
+		myui.Text(func() string {
+			return "当前忽略项：" + st.activeIgnoreLabel()
+		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Text("恢复前会自动在本地留存一份安全快照，并按主键合并写入。").Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
@@ -1036,4 +1049,52 @@ func readBoolSetting(db interface {
 		return fallback
 	}
 	return b
+}
+
+func formatBackupMeta(f backup.RemoteFile) string {
+	var parts []string
+	if !f.LastModify.IsZero() {
+		parts = append(parts, f.LastModify.Local().Format("2006-01-02 15:04"))
+	}
+	if f.Size > 0 {
+		parts = append(parts, formatFileSize(f.Size))
+	}
+	return strings.Join(parts, " · ")
+}
+
+func formatFileSize(n int64) string {
+	switch {
+	case n >= 1024*1024:
+		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+	case n >= 1024:
+		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+	default:
+		return fmt.Sprintf("%d B", n)
+	}
+}
+
+func (st *backupState) activeIgnoreLabel() string {
+	var names []string
+	if st.ignoreRead.Get() {
+		names = append(names, "阅读配置")
+	}
+	if st.ignoreMode.Get() {
+		names = append(names, "主题模式")
+	}
+	if st.ignoreTheme.Get() {
+		names = append(names, "主题配置")
+	}
+	if st.ignoreCover.Get() {
+		names = append(names, "封面配置")
+	}
+	if st.ignoreThread.Get() {
+		names = append(names, "下载线程数")
+	}
+	if st.ignoreLocal.Get() {
+		names = append(names, "本地书籍")
+	}
+	if len(names) == 0 {
+		return "无"
+	}
+	return strings.Join(names, "、")
 }

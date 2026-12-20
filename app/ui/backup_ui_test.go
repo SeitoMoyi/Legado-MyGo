@@ -153,7 +153,9 @@ func TestBackupToWebDAVAndRestoreWithConfirmCancelAndSnapshot(t *testing.T) {
 	setReplaceField(t, tt, "WebDAV 账号", "alice")
 	setReplaceField(t, tt, "WebDAV 密码", "s3cr3t")
 	click(t, tt, "保存并测试连接")
-	waitUntil(t, tt, 3*time.Second, "connected", func() bool { return dav.HasDir("/dav/legado/bookProgress") })
+	waitUntil(t, tt, 3*time.Second, "connected", func() bool {
+		return dav.HasDir("/dav/legado/bookProgress") && tt.HasText("连接成功，已就绪")
+	})
 
 	// Upload backup.
 	click(t, tt, "备份到 WebDAV")
@@ -249,12 +251,38 @@ func TestLocalBackupFileRestoreWithConfirm(t *testing.T) {
 	assertCleanTester(t, tt)
 }
 
+func openTwoChapterReader(t *testing.T) (*App, *myui.Tester) {
+	t.Helper()
+	dir := t.TempDir()
+	file := filepath.Join(dir, "双章书.txt")
+	content := "第一章 开篇\n第一段正文，夜雨初歇。\n\n第二章 远行\n第二段正文，晨光微熹。\n"
+	if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app, _ := newTestApp(t, filepath.Join(dir, "d.db"), func(string, []string) ([]string, error) {
+		return []string{file}, nil
+	})
+	tt := myui.NewTester(app.View, 1040, 740)
+	t.Cleanup(tt.Close)
+	if err := tt.Click("导入本地"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 3*time.Second, "book imported", func() bool { return tt.HasText("双章书") })
+	if err := tt.Click("打开书籍:双章书"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, tt, 3*time.Second, "reader laid out", func() bool {
+		return app.reader.currentLayout() != nil && len(app.reader.chapters.Peek()) >= 2
+	})
+	return app, tt
+}
+
 func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 	dav := testserver.StartWebDAV("alice", "s3cr3t")
 	defer dav.Close()
 	dav.SetDir("/dav/legado/bookProgress")
 
-	app, tt := openDesktopReader(t)
+	app, tt := openTwoChapterReader(t)
 	book := app.reader.book.Peek()
 	if book == nil {
 		t.Fatal("expected open book in reader")
@@ -275,10 +303,30 @@ func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 	})
 
 	// Server error (500) must not crash or block reader.
-	dav.ForceStatus = 500
+	dav.SetForceStatus(500)
 	click(t, tt, "拉取进度")
 	settle(tt)
-	dav.ForceStatus = 0
+	dav.SetForceStatus(0)
+
+	// Out-of-bounds remote progress must be rejected cleanly.
+	oobJSON, _ := json.Marshal(map[string]any{
+		"name":            book.Name,
+		"author":          book.Author,
+		"durChapterIndex": 99,
+		"durChapterPos":   0,
+		"durChapterTime":  time.Now().UnixMilli(),
+		"durChapterTitle": "不存在的章节",
+	})
+	dav.SetFile("/dav/legado/bookProgress/"+book.Name+"_"+book.Author+".json", oobJSON, time.Now())
+	click(t, tt, "拉取进度")
+	waitUntil(t, tt, 3*time.Second, "out of bounds notice", func() bool {
+		for _, txt := range tt.Texts() {
+			if strings.Contains(txt, "超出当前目录") {
+				return true
+			}
+		}
+		return false
+	})
 
 	// Put a remote progress ahead of local and pull.
 	remoteJSON, _ := json.Marshal(map[string]any{
@@ -287,7 +335,7 @@ func TestReaderProgressSyncMenuAndOffline(t *testing.T) {
 		"durChapterIndex": 1,
 		"durChapterPos":   0,
 		"durChapterTime":  time.Now().UnixMilli(),
-		"durChapterTitle": "第二章",
+		"durChapterTitle": "第二章 远行",
 	})
 	dav.SetFile("/dav/legado/bookProgress/"+book.Name+"_"+book.Author+".json", remoteJSON, time.Now())
 	click(t, tt, "拉取进度")
