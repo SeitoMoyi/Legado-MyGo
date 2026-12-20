@@ -227,3 +227,39 @@ func TestUnifiedSettingsManageScreensReturnHome(t *testing.T) {
 	}
 	assertCleanTester(t, tt)
 }
+
+func TestSettingsSteppersLabelsLeftCapsulesRightAt360AndDesktop(t *testing.T) {
+	app, _ := newTestApp(t, t.TempDir()+"/settings-steppers.db", nil)
+	tt := myui.NewTester(app.View, 360, 800)
+	t.Cleanup(tt.Close)
+
+	click(t, tt, "底部:设置")
+	waitUntil(t, tt, 2*time.Second, "settings home", func() bool { return settingsHomeReady(tt) })
+	clickSettingsLabel(t, tt, "打开默认阅读排版")
+	waitUntil(t, tt, 2*time.Second, "typography page", func() bool {
+		return app.settingsPage.Peek() == settingsTypography && tt.HasText("缓存与预读")
+	})
+	steppers := []struct{ label, dec, inc string }{
+		{"下载线程", "减少下载线程", "增加下载线程"},
+		{"预读章数", "减少预读章数", "增加预读章数"},
+		{"字号", "减小字号", "增大字号"},
+		{"字距", "减小字间距", "增大字间距"},
+		{"行距", "减小行距", "增大行距"},
+		{"段距", "减小段距", "增大段距"},
+		{"左右边距", "减小边距", "增大边距"},
+		{"上下边距", "减小上下边距", "增大上下边距"},
+	}
+	checkAll := func(width float32) {
+		t.Helper()
+		for _, s := range steppers {
+			assertStepperGeometry(t, tt, width, s.label, s.dec, s.inc)
+		}
+	}
+	checkAll(360)
+	for _, width := range []float32{960, 1280} {
+		tt.Resize(width, 800)
+		settle(tt)
+		checkAll(width)
+	}
+	assertCleanTester(t, tt)
+}

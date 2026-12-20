@@ -695,30 +695,56 @@ func SegmentedLabeled(options, labels []string, selected any, onSelect func(int)
 // ControlHeight is the height of steppers and segmented controls.
 const ControlHeight float32 = 40
 
-// Stepper shows a borderless capsule: minus and plus at its ends, the name and
-// the value centered between them.
+const (
+	stepperCapsuleWidth  float32 = 88
+	stepperCapsuleHeight float32 = 36
+	stepperButtonWidth   float32 = 28
+)
+
+// Stepper shows the label on the left and a compact right-aligned capsule with
+// minus and plus at its ends and the value centered between them.
 func Stepper(label, decLabel, incLabel string, value func() string, onDec, onInc func()) myui.Element {
-	step := func(text, a11y string, fn func()) {
-		myui.ButtonBase().Label(a11y).OnClick(fn).Style(
-			s.Width(ControlHeight), s.Height(ControlHeight), s.MinWidth(ControlHeight),
+	step := func(text, a11y string, fn func()) myui.Element {
+		el := myui.ButtonBase().Label(a11y).OnClick(fn).Style(
+			s.Width(stepperButtonWidth), s.Height(stepperCapsuleHeight),
+			s.MinWidth(stepperButtonWidth), s.MinHeight(stepperCapsuleHeight),
 			s.Padding(0), s.Radius(RadiusPill), s.Cursor(s.CursorPointer),
 			s.Background(transparent), s.TextColor(s.Palette.Text),
-			s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.Hover(s.Background(s.Palette.SurfacePressed)),
 			s.Pressed(s.Background(s.Palette.SurfacePressed)),
-		).Children(func() { myui.Text(text).Style(s.FontSize(18)) })
+			s.Align(s.Center), s.Justify(s.Center),
+		)
+		el.Children(func() {
+			myui.Text(text).Style(s.FontSize(18), s.SingleLine(true))
+		})
+		return el
 	}
 	return myui.Row().Style(
 		s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(ControlHeight),
-		s.Radius(RadiusPill), s.Background(mutedSurface), s.Align(s.Center),
+		s.Gap(4), s.Align(s.Center),
 	).Children(func() {
-		step("−", decLabel, onDec)
+		myui.Text(label).Style(
+			s.FontSize(12), s.TextColor(s.Palette.TextMuted),
+			s.SingleLine(true), s.Grow(1), s.MinWidth(0),
+		)
 		myui.Row().Style(
-			s.Grow(1), s.MinWidth(0), s.Gap(5), s.Align(s.Center), s.Justify(s.Center),
+			s.Width(stepperCapsuleWidth), s.MinWidth(stepperCapsuleWidth),
+			s.Height(stepperCapsuleHeight), s.NoShrink(true),
+			s.Radius(RadiusPill), s.Background(s.Palette.SurfaceHover),
+			s.Align(s.Center),
 		).Children(func() {
-			myui.Text(label).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			myui.Text(value).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true), s.NoShrink(true))
+			step("−", decLabel, onDec)
+			myui.Row().Style(
+				s.Grow(1), s.MinWidth(0), s.Height(stepperCapsuleHeight),
+				s.Align(s.Center), s.Justify(s.Center),
+			).Children(func() {
+				myui.Text(value).Label(label+"值").Style(
+					s.FontSize(14), s.FontWeight(s.Semibold),
+					s.SingleLine(true), s.NoShrink(true),
+				)
+			})
+			step("+", incLabel, onInc)
 		})
-		step("+", incLabel, onInc)
 	})
 }
 

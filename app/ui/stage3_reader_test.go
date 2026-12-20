@@ -552,19 +552,105 @@ func TestReaderPanelCoversSystemBarsAndCentersValues(t *testing.T) {
 	if r, ok := tt.Find("阅读设置面板"); !ok || r.Y+r.H != 800 {
 		t.Errorf("settings leave a gap at the gesture bar: %+v ok=%v", r, ok)
 	}
-	dec, _ := tt.Find("减小字号")
-	inc, _ := tt.Find("增大字号")
-	name, _ := tt.Find("字号")
-	value, ok := tt.Find(fmt.Sprintf("%.0f", app.prefs.Peek().FontSize))
-	if !ok {
-		t.Fatalf("font size value missing: %q", tt.Texts())
-	}
-	left, right := name.X-(dec.X+dec.W), inc.X-(value.X+value.W)
-	if left < 0 || right < 0 || left-right > 1 || right-left > 1 {
-		t.Errorf("name and value not centered: %.1f left, %.1f right", left, right)
-	}
+	assertStepperGeometry(t, tt, 360, "字号", "减小字号", "增大字号")
 	if theme := app.context().Theme(); theme.Accent != app.prefs.Peek().EffectiveReaderTheme(false).FG {
 		t.Errorf("reader controls do not use the reading theme: accent %v", theme.Accent)
+	}
+	assertCleanTester(t, tt)
+}
+
+func assertStepperGeometry(t *testing.T, tt *myui.Tester, width float32, label, decLabel, incLabel string) {
+	t.Helper()
+	name, ok := tt.Find(label)
+	if !ok {
+		t.Fatalf("width %v: stepper label %q missing; texts=%q", width, label, tt.Texts())
+	}
+	dec, ok := tt.Find(decLabel)
+	if !ok {
+		t.Fatalf("width %v: stepper decrement %q missing; texts=%q", width, decLabel, tt.Texts())
+	}
+	inc, ok := tt.Find(incLabel)
+	if !ok {
+		t.Fatalf("width %v: stepper increment %q missing; texts=%q", width, incLabel, tt.Texts())
+	}
+	value, ok := tt.Find(label + "值")
+	if !ok {
+		t.Fatalf("width %v: stepper value for %q missing; texts=%q", width, label, tt.Texts())
+	}
+	for _, r := range []struct {
+		name string
+		rect myui.Rect
+	}{
+		{label, name},
+		{decLabel, dec},
+		{incLabel, inc},
+		{label + "值", value},
+	} {
+		if r.rect.H <= 0 || r.rect.W <= 0 {
+			t.Errorf("width %v: %s has empty rect %+v", width, r.name, r.rect)
+		}
+		if r.rect.X < -0.5 || r.rect.X+r.rect.W > width+0.5 {
+			t.Errorf("width %v: %s overflows viewport: %+v", width, r.name, r.rect)
+		}
+	}
+	if name.X+name.W > dec.X+0.5 {
+		t.Errorf("width %v: %s label is not left of minus: label=%+v minus=%+v", width, label, name, dec)
+	}
+	if dec.X+dec.W > value.X+0.5 || value.X+value.W > inc.X+0.5 {
+		t.Errorf("width %v: %s capsule order invalid: minus=%+v value=%+v plus=%+v", width, label, dec, value, inc)
+	}
+	if inc.X+inc.W-dec.X > 104.5 {
+		t.Errorf("width %v: %s capsule too wide: %.1f", width, label, inc.X+inc.W-dec.X)
+	}
+	mid := (dec.X + dec.W + inc.X) / 2
+	valueMid := value.X + value.W/2
+	if diff := valueMid - mid; diff < -1 || diff > 1 {
+		t.Errorf("width %v: %s value not centered between minus and plus: valueMid=%.1f capsuleMid=%.1f", width, label, valueMid, mid)
+	}
+	centerY := dec.Y + dec.H/2
+	if diff := value.Y + value.H/2 - centerY; diff < -1.5 || diff > 1.5 {
+		t.Errorf("width %v: %s value vertically misaligned: value=%+v minus=%+v", width, label, value, dec)
+	}
+	if diff := name.Y + name.H/2 - centerY; diff < -2 || diff > 2 {
+		t.Errorf("width %v: %s label vertically misaligned: label=%+v minus=%+v", width, label, name, dec)
+	}
+}
+
+func TestReaderSteppersLabelsLeftCapsulesRightAt360AndDesktop(t *testing.T) {
+	app, tt := openStage3Book(t, 360, 800, false, 2)
+	openStage3Menu(t, app, tt, 180, 400)
+	click(t, tt, "排版")
+	waitUntil(t, tt, 2*time.Second, "compact steppers", func() bool {
+		return tt.HasText("阅读设置面板") && tt.HasText("字号") && tt.HasText("左右边距")
+	})
+	steppers := []struct{ label, dec, inc string }{
+		{"字号", "减小字号", "增大字号"},
+		{"字距", "减小字间距", "增大字间距"},
+		{"行距", "减小行距", "增大行距"},
+		{"段距", "减小段距", "增大段距"},
+		{"左右边距", "减小边距", "增大边距"},
+		{"上下边距", "减小上下边距", "增大上下边距"},
+	}
+	checkAll := func(width float32) {
+		t.Helper()
+		for _, s := range steppers {
+			assertStepperGeometry(t, tt, width, s.label, s.dec, s.inc)
+		}
+	}
+	checkAll(360)
+	panel, ok := tt.Find("阅读设置面板")
+	if !ok {
+		t.Fatal("reader settings panel missing")
+	}
+	if r, ok := tt.Find("增大上下边距"); !ok || r.X+r.W > panel.X+panel.W-13.5 {
+		t.Errorf("reader capsule not right-aligned inside panel: inc=%+v panel=%+v ok=%v", r, panel, ok)
+	}
+
+	tt.Resize(960, 700)
+	settle(tt)
+	checkAll(960)
+	if r, ok := tt.Find("增大上下边距"); !ok || r.X+r.W > 960.5 {
+		t.Errorf("wide reader capsule out of bounds: %+v ok=%v", r, ok)
 	}
 	assertCleanTester(t, tt)
 }
