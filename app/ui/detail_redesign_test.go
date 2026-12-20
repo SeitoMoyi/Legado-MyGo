@@ -160,7 +160,7 @@ func openDetailFromSearch(t *testing.T, app *App, tt *myui.Tester, width float32
 	})
 }
 
-func TestDetailPullToRefreshTriggersRefresh(t *testing.T) {
+func TestDetailHeaderRefreshButton(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		width float32
@@ -169,36 +169,34 @@ func TestDetailPullToRefreshTriggersRefresh(t *testing.T) {
 		{"wide", 1080},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			setTestOverscroll(t, 2)
 			srv := newDetailTestServer(t)
 			app, _ := newDetailTestApp(t, srv.srv.URL)
 			tt := myui.NewTester(app.View, tc.width, 800)
 			t.Cleanup(tt.Close)
 			openDetailFromSearch(t, app, tt, tc.width)
 
+			refreshBtn, ok := tt.Find("刷新详情")
+			if !ok || refreshBtn.Y < 0 || refreshBtn.Y+refreshBtn.H > 64 {
+				t.Fatalf("header refresh button missing or misplaced: %+v ok=%v", refreshBtn, ok)
+			}
 			started, release := srv.pauseBook()
 			t.Cleanup(release)
 			beforeBook, _ := srv.counts()
-			p := myui.Point{X: 180, Y: 300}
-			tt.FingerDown(p)
-			tt.FingerMove(myui.Point{X: p.X, Y: p.Y + 12})
-			tt.Advance(16 * time.Millisecond)
-			fingerDrag(tt, myui.Point{X: p.X, Y: p.Y + 12}, myui.Point{X: p.X, Y: p.Y + 220}, 8)
-			tt.FingerUp(myui.Point{X: p.X, Y: p.Y + 220})
+			click(t, tt, "刷新详情")
 			select {
 			case <-started:
 			case <-time.After(5 * time.Second):
-				t.Fatal("pull refresh did not request the book source")
+				t.Fatal("header refresh did not request the book source")
 			}
-			waitUntil(t, tt, 3*time.Second, "detail refresh busy", func() bool {
-				return app.detailBusy.Peek() && app.detailRefreshBusy.Peek()
+			waitUntil(t, tt, 3*time.Second, "detail refresh spinner", func() bool {
+				return app.detailBusy.Peek() && tt.HasText("正在刷新详情")
 			})
 			release()
 			waitUntil(t, tt, 5*time.Second, "detail refresh done", func() bool {
-				return !app.detailBusy.Peek() && !app.detailRefreshBusy.Peek()
+				return !app.detailBusy.Peek() && !tt.HasText("正在刷新详情")
 			})
 			if afterBook, _ := srv.counts(); afterBook <= beforeBook {
-				t.Fatalf("pull refresh made no request: %d -> %d", beforeBook, afterBook)
+				t.Fatalf("header refresh made no request: %d -> %d", beforeBook, afterBook)
 			}
 			waitUntil(t, tt, 3*time.Second, "detail content after refresh", func() bool {
 				return len(app.detailChapters.Peek()) == 4 && tt.HasText("共 4 章")
@@ -284,12 +282,10 @@ func TestDetailMobileHeaderStickyCTAAndOverflow(t *testing.T) {
 		t.Fatalf("sticky CTA buttons not on one row: shelf=%+v read=%+v", addBtn, readBtn)
 	}
 
-	// Unshelved overflow hides shelf-only actions.
+	// Unshelved overflow hides shelf-only actions and no longer contains refresh (moved to header).
 	click(t, tt, "详情更多选项")
-	for _, want := range []string{"刷新详情", "整书换源"} {
-		if _, ok := tt.Find(want); !ok {
-			t.Fatalf("unshelved overflow missing %q: %q", want, tt.Texts())
-		}
+	if _, ok := tt.Find("整书换源"); !ok {
+		t.Fatalf("unshelved overflow missing 整书换源: %q", tt.Texts())
 	}
 	for _, hidden := range []string{"离线缓存", "设置分组", "移出书架"} {
 		if _, ok := tt.Find(hidden); ok {
@@ -308,13 +304,15 @@ func TestDetailMobileHeaderStickyCTAAndOverflow(t *testing.T) {
 		return app.detailInShelf.Peek() && b != nil && tt.HasText("已在书架") && tt.HasText("移出书架")
 	})
 
-	// Shelved overflow exposes refresh, source switch, cache, group picker and destructive remove.
+	// Shelved overflow exposes source switch, cache, group picker and destructive remove (refresh is in header).
 	click(t, tt, "详情更多选项")
-	for _, want := range []string{"刷新详情", "整书换源", "离线缓存", "设置分组", "移出书架"} {
+	for _, want := range []string{"整书换源", "离线缓存", "设置分组", "移出书架"} {
 		if _, ok := tt.Find(want); !ok {
 			t.Fatalf("shelved overflow missing %q: %q", want, tt.Texts())
 		}
 	}
+	tt.Key(0, myui.KeyEscape)
+	tt.Frame()
 	started, release := srv.pauseBook()
 	t.Cleanup(release)
 	beforeBook, _ := srv.counts()

@@ -10,16 +10,12 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-	_ "unsafe"
 
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
-
-//go:linkname overscrollKind github.com/egoist/mygo/ui.overscrollKind
-var overscrollKind uint8
 
 type shelfRefreshFixture struct {
 	app     *App
@@ -29,13 +25,6 @@ type shelfRefreshFixture struct {
 	started chan string
 	hits    *atomic.Int32
 	release func()
-}
-
-func setTestOverscroll(t *testing.T, kind uint8) {
-	t.Helper()
-	old := overscrollKind
-	overscrollKind = kind
-	t.Cleanup(func() { overscrollKind = old })
 }
 
 func newShelfRefreshFixture(t *testing.T, layout int, gate bool, names ...string) *shelfRefreshFixture {
@@ -224,7 +213,7 @@ func TestShelfSwipeLeftOpensRemoveConfirmation(t *testing.T) {
 	assertCleanTester(t, fx.tt)
 }
 
-func TestShelfPullToRefresh(t *testing.T) {
+func TestShelfDesktopMouseLongPressOpensDetail(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		layout int
@@ -233,52 +222,21 @@ func TestShelfPullToRefresh(t *testing.T) {
 		{"grid", model.BookshelfLayout6},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			setTestOverscroll(t, 2) // Android stretch overscroll; Linux has none
-			fx := newShelfRefreshFixture(t, tc.layout, true, "下拉书")
-			row, ok := fx.tt.Find("打开书籍:下拉书")
+			fx := newShelfRefreshFixture(t, tc.layout, false, "桌面长按书")
+			row, ok := fx.tt.Find("打开书籍:桌面长按书")
 			if !ok {
 				t.Fatalf("book row missing: %q", fx.tt.Texts())
 			}
-			p := myui.Point{X: 210, Y: row.Center().Y}
-			pull := func() {
-				fx.tt.FingerDown(p)
-				fx.tt.FingerMove(myui.Point{X: p.X, Y: p.Y + 12})
-				fx.tt.Advance(16 * time.Millisecond)
-				fingerDrag(fx.tt, myui.Point{X: p.X, Y: p.Y + 12}, myui.Point{X: p.X, Y: p.Y + 220}, 8)
-				fx.tt.FingerUp(myui.Point{X: p.X, Y: p.Y + 220})
-			}
-			pull()
-			waitUntil(t, fx.tt, 3*time.Second, "pull refresh started", func() bool {
-				return fx.app.shelfBusy.Peek() &&
-					strings.Contains(fx.app.shelfStatus.Peek(), "正在更新 1 本书目录")
-			})
-			select {
-			case <-fx.started:
-			case <-time.After(3 * time.Second):
-				t.Fatal("pull refresh did not request the book toc")
-			}
-			if !fx.app.shelfRefreshBusy.Peek() {
-				t.Fatal("pull-to-refresh signal is not busy during refresh")
-			}
-			fx.tt.Advance(300 * time.Millisecond)
-			pull()
+			p := row.Center()
+			fx.tt.PressButton(p, 0, 1)
+			fx.tt.Advance(500 * time.Millisecond)
+			fx.tt.ReleaseButton(p, 0)
 			fx.tt.Frame()
-			if hits := fx.hits.Load(); hits != 1 {
-				t.Fatalf("pulling again while refreshing fetched %d times, want 1", hits)
-			}
-			fx.release()
-			waitUntil(t, fx.tt, 5*time.Second, "pull refresh done", func() bool {
-				return !fx.app.shelfBusy.Peek() && !fx.app.shelfRefreshBusy.Peek() &&
-					strings.Contains(fx.app.shelfStatus.Peek(), "目录更新完成：成功 1 本")
+			waitUntil(t, fx.tt, 3*time.Second, "detail opened via mouse long press", func() bool {
+				return fx.app.screen.Peek() == ScreenDetail &&
+					fx.app.detailBook.Peek() != nil &&
+					fx.app.detailBook.Peek().Name == "桌面长按书"
 			})
-			fx.tt.Frame()
-			if fx.hits.Load() != 1 {
-				t.Fatalf("refresh requests = %d, want 1", fx.hits.Load())
-			}
-			b, _ := fx.db.Book(fx.srv.URL + "/book/0")
-			if b == nil || b.TotalChapterNum != 2 {
-				t.Fatalf("book after pull refresh = %+v", b)
-			}
 			assertCleanTester(t, fx.tt)
 		})
 	}

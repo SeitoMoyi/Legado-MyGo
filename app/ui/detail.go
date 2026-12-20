@@ -22,7 +22,6 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 		return
 	}
 	a.cancelDetail()
-	a.detailRefreshBusy.Set(false)
 	a.prevTab = a.tab.Peek()
 	a.fromShelf = fromShelf
 	a.detailShowTOC.Set(false)
@@ -104,7 +103,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			chs, err := local.Chapters(bookSnap)
 			post(func() {
 				a.detailBusy.Set(false)
-				a.detailRefreshBusy.Set(false)
 				if err != nil {
 					a.detailErr.Set("读取本地目录失败：" + formatError(err))
 					return
@@ -129,7 +127,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		if a.cfg.Store == nil || a.cfg.Engine == nil {
 			post(func() {
 				a.detailBusy.Set(false)
-				a.detailRefreshBusy.Set(false)
 			})
 			return
 		}
@@ -137,7 +134,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		if err != nil || src == nil {
 			post(func() {
 				a.detailBusy.Set(false)
-				a.detailRefreshBusy.Set(false)
 				if !hasCached {
 					a.detailErr.Set("找不到对应书源，无法在线获取详情和目录")
 				}
@@ -160,7 +156,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 
 		post(func() {
 			a.detailBusy.Set(false)
-			a.detailRefreshBusy.Set(false)
 			if infoErr != nil {
 				if errors.Is(infoErr, context.Canceled) {
 					return
@@ -274,22 +269,12 @@ const detailWideWidth float32 = 840
 func (a *App) refreshDetail() {
 	b := a.detailBook.Peek()
 	if b == nil || a.detailBusy.Peek() {
-		a.detailRefreshBusy.Set(false)
 		return
 	}
 	if a.covers != nil {
 		a.covers.retryBook(b)
 	}
 	a.loadDetailAsync(b, len(a.detailChapters.Peek()) > 0)
-}
-
-func (a *App) pullRefreshDetail() {
-	b := a.detailBook.Peek()
-	if b == nil || local.IsLocal(b) || a.detailBusy.Peek() {
-		a.detailRefreshBusy.Set(false)
-		return
-	}
-	a.refreshDetail()
 }
 
 func (a *App) loginDetailSource() {
@@ -429,13 +414,25 @@ func (a *App) detailHeader() {
 			a.screen.Set(ScreenMain)
 		})
 	}, func() {
+		refreshBtn := myui.ButtonBase().Label("刷新详情").Disabled(func() bool {
+			return a.detailBusy.Get()
+		}).OnClick(func() {
+			a.refreshDetail()
+		}).Style(
+			kit.ButtonStyle(kit.Ghost, kit.MD),
+			s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40), s.Padding(0),
+		)
+		refreshBtn.Children(func() {
+			myui.Show(func() bool { return a.detailBusy.Get() }, func() {
+				myui.Spinner().Label("正在刷新详情").Style(s.Width(18), s.Height(18))
+			}, func() {
+				myui.Icon(kit.RefreshCw()).Style(s.Width(18), s.Height(18))
+			})
+		})
 		kit.IconMenuButton(kit.MoreHorizontal(), "详情更多选项", kit.Ghost, func(m *myui.Menu) {
 			b := a.detailBook.Peek()
 			online := b != nil && !local.IsLocal(b)
 			inShelf := a.detailInShelf.Peek()
-			m.Item("刷新详情").Disabled(a.detailBusy.Peek()).OnClick(func() {
-				a.refreshDetail()
-			})
 			if online {
 				m.Item("整书换源").OnClick(func() {
 					a.openSourceSwitch()
@@ -735,24 +732,21 @@ func (a *App) detailMobileLayout() {
 		myui.Show(loading, func() {
 			a.detailLoadingView()
 		}, func() {
-			mobileScroll := myui.NewScrollState()
-			sv := myui.ScrollView().TrackScroll(mobileScroll).
+			myui.ScrollView().
 				Style(
 					s.Grow(1),
 					s.Width(s.Fill),
 					s.MinHeight(0),
 					s.Padding(12),
 					s.Gap(12),
-				)
-			kit.PullToRefresh(sv, mobileScroll, a.detailRefreshBusy, a.pullRefreshDetail).
-				Children(func() {
-					myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
-						a.detailErrorBanner()
-						a.detailHeroCard(false)
-						a.detailIntroCard()
-						a.detailDirectoryPreviewCard()
-					})
+				).Children(func() {
+				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+					a.detailErrorBanner()
+					a.detailHeroCard(false)
+					a.detailIntroCard()
+					a.detailDirectoryPreviewCard()
 				})
+			})
 		})
 		a.detailStickyBar()
 	})
@@ -790,23 +784,20 @@ func (a *App) detailWideLayout() {
 			s.BorderWidth(0, 1, 0, 0),
 			s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			wideScroll := myui.NewScrollState()
-			sv := myui.ScrollView().TrackScroll(wideScroll).
+			myui.ScrollView().
 				Style(
 					s.Grow(1),
 					s.Width(s.Fill),
 					s.MinHeight(0),
 					s.Padding(14, 16, 14, 12),
 					s.Gap(12),
-				)
-			kit.PullToRefresh(sv, wideScroll, a.detailRefreshBusy, a.pullRefreshDetail).
-				Children(func() {
-					myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
-						a.detailErrorBanner()
-						a.detailHeroCard(true)
-						a.detailIntroCard()
-					})
+				).Children(func() {
+				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+					a.detailErrorBanner()
+					a.detailHeroCard(true)
+					a.detailIntroCard()
 				})
+			})
 		})
 		myui.Column().Style(
 			s.Grow(1),

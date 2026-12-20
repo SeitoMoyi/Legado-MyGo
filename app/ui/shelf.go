@@ -213,28 +213,18 @@ func (a *App) pickLocalBookFiles() {
 }
 
 func (a *App) refreshShelfTOC() {
-	a.startShelfRefresh()
-}
-
-func (a *App) pullRefreshShelf() {
-	if !a.startShelfRefresh() {
-		a.shelfRefreshBusy.Set(false)
-	}
-}
-
-func (a *App) startShelfRefresh() bool {
 	if a.covers != nil {
 		a.covers.retryAll()
 	}
 	if a.shelfBusy.Peek() || a.cfg.Store == nil || a.cfg.Engine == nil {
-		return false
+		return
 	}
 	active := a.activeBookGroup()
 	if !active.EnableRefresh {
 		msg := fmt.Sprintf("当前分组「%s」已关闭目录刷新", active.GroupName)
 		a.shelfStatus.Set(msg)
 		a.Toast(msg, false)
-		return false
+		return
 	}
 	groups := a.bookGroups.Peek()
 	mask := customGroupMask(groups)
@@ -251,7 +241,7 @@ func (a *App) startShelfRefresh() bool {
 			msg = fmt.Sprintf("分组「%s」中没有可更新的在线书籍", active.GroupName)
 		}
 		a.Toast(msg, false)
-		return false
+		return
 	}
 	a.shelfBusy.Set(true)
 	a.shelfRefreshBusy.Set(true)
@@ -301,7 +291,6 @@ func (a *App) startShelfRefresh() bool {
 			a.Toast(msg, failed > 0)
 		})
 	}()
-	return true
 }
 
 func (a *App) removeFromShelf(b *model.Book) {
@@ -605,7 +594,6 @@ func (a *App) shelfView() {
 						a.shelfGridRow(r, sortMode)
 					})
 					gridList.TrackScroll(a.shelfScroll)
-					kit.PullToRefresh(gridList.Element, a.shelfScroll, a.shelfRefreshBusy, a.pullRefreshShelf)
 					gridList.Style(s.Grow(1), s.Width(s.Fill), s.Padding(10, shelfGridPadX))
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
 						if url == "" {
@@ -624,7 +612,6 @@ func (a *App) shelfView() {
 						a.shelfBookRow(b, sortMode)
 					})
 					list.TrackScroll(a.shelfScroll)
-					kit.PullToRefresh(list.Element, a.shelfScroll, a.shelfRefreshBusy, a.pullRefreshShelf)
 					list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(2, 6, 12, 6))
 					// Show a book just imported: the list keeps its place as it grows.
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
@@ -730,9 +717,9 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 	}, func() {
 		card := kit.FlatRow(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				myui.Row().Label("打开书籍:"+b.Name).OnClick(func() {
+				kit.BindPress(myui.Row().Label("打开书籍:"+b.Name), func() {
 					a.openReaderFromShelf(b)
-				}).OnLongPress(func() {
+				}, func() {
 					a.openDetail(b, true)
 				}).Style(
 					s.Grow(1),
@@ -810,9 +797,9 @@ func (a *App) shelfGridCard(b *model.Book, row shelfGridRow, sortMode *myui.Memo
 
 	card := kit.FlatRow(func() {
 		myui.Column().Style(s.Width(s.Fill), s.Padding(pad), s.Gap(3)).Children(func() {
-			myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
+			kit.BindPress(myui.Column().Label("打开书籍:"+b.Name), func() {
 				a.openReaderFromShelf(b)
-			}).OnLongPress(func() {
+			}, func() {
 				a.openDetail(b, true)
 			}).Style(
 				s.Width(s.Fill),

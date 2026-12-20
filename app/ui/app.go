@@ -169,7 +169,6 @@ type App struct {
 	detailChapters     *myui.Signal[[]*model.Chapter]
 	detailInShelf      *myui.Signal[bool]
 	detailBusy         *myui.Signal[bool]
-	detailRefreshBusy  *myui.Signal[bool]
 	detailErr          *myui.Signal[string]
 	detailCertErr      *myui.Signal[bool]
 	detailShowTOC      *myui.Signal[bool]
@@ -291,7 +290,6 @@ func New(cfg Config) *App {
 		detailChapters:     myui.NewSignalFunc([]*model.Chapter(nil), nil),
 		detailInShelf:      myui.NewSignal(false),
 		detailBusy:         myui.NewSignal(false),
-		detailRefreshBusy:  myui.NewSignal(false),
 		detailErr:          myui.NewSignal(""),
 		detailCertErr:      myui.NewSignal(false),
 		detailShowTOC:      myui.NewSignal(false),
