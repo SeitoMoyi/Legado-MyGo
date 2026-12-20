@@ -328,6 +328,9 @@ func (c *cacheUI) confirmClear() {
 			err = c.app.download.ClearBook(url)
 		}
 		c.app.post(func() {
+			if all && c.app.reader != nil {
+				c.app.reader.images.Reset()
+			}
 			c.busy.Set(false)
 			c.status.Set("")
 			if err != nil {

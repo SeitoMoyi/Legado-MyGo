@@ -6,16 +6,28 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/url"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
+	_ "golang.org/x/image/webp"
 	"golang.org/x/net/html"
 
 	"legado-mygo/core/model"
+)
+
+const (
+	maxEPUBImageBytes  = 20 << 20
+	maxEPUBImagePixels = 64 << 20
 )
 
 // Note: We parse EPUB directly with Go's standard archive/zip + encoding/xml +
@@ -73,16 +85,23 @@ func openEPUB(filePath string) (*epubArchive, error) {
 
 func (a *epubArchive) close() { _ = a.zr.Close() }
 
-func (a *epubArchive) readEntry(zipPath string) ([]byte, error) {
+func (a *epubArchive) lookupFile(zipPath string) *zip.File {
 	key := cleanZipPath(zipPath)
-	f, ok := a.files[key]
-	if !ok {
-		// Try URL-unescaped path as some EPUB generators percent-encode hrefs.
-		if unesc, err := url.PathUnescape(key); err == nil {
-			f, ok = a.files[cleanZipPath(unesc)]
+	if f, ok := a.files[key]; ok {
+		return f
+	}
+	// Try URL-unescaped path as some EPUB generators percent-encode hrefs.
+	if unesc, err := url.PathUnescape(key); err == nil {
+		if f, ok := a.files[cleanZipPath(unesc)]; ok {
+			return f
 		}
 	}
-	if !ok {
+	return nil
+}
+
+func (a *epubArchive) readEntry(zipPath string) ([]byte, error) {
+	f := a.lookupFile(zipPath)
+	if f == nil {
 		return nil, fmt.Errorf("EPUB 中找不到条目 %s", zipPath)
 	}
 	rc, err := f.Open()
@@ -534,7 +553,13 @@ func ReadEPUBChapter(book *model.Book, ch *model.Chapter) (string, error) {
 		if err != nil {
 			return err
 		}
-		txt, err := extractXHTMLText(raw, sFrag, eFrag)
+		itemDir := path.Dir(zipPath)
+		if itemDir == "." {
+			itemDir = ""
+		}
+		txt, err := extractXHTMLText(raw, sFrag, eFrag, func(rawSrc string) (string, bool) {
+			return a.resolveImagePath(itemDir, rawSrc)
+		})
 		if err != nil {
 			return err
 		}
@@ -586,8 +611,9 @@ func ReadEPUBChapter(book *model.Book, ch *model.Chapter) (string, error) {
 }
 
 // extractXHTMLText converts an EPUB XHTML document (optionally bounded by startFrag..endFrag)
-// into newline-separated paragraphs, replacing images with "[插图]" placeholders.
-func extractXHTMLText(raw []byte, startFrag, endFrag string) (string, error) {
+// into newline-separated paragraphs. Local archive images become <img src="epub://...">
+// marker lines; missing or external images fall back to "[插图]" placeholders.
+func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(rawSrc string) (string, bool)) (string, error) {
 	doc, err := html.Parse(bytes.NewReader(raw))
 	if err != nil {
 		return "", err
@@ -636,7 +662,23 @@ func extractXHTMLText(raw []byte, startFrag, endFrag string) (string, error) {
 			case "img", "image":
 				if started {
 					flush()
-					alt := strings.TrimSpace(getAttr(n, "alt"))
+					rawSrc := getAttr(n, "src")
+					if n.Data == "image" {
+						rawSrc = getAttr(n, "href")
+						if rawSrc == "" {
+							rawSrc = getAttr(n, "xlink:href")
+						}
+						if rawSrc == "" {
+							rawSrc = getAttr(n, "src")
+						}
+					}
+					alt := collapseSpaces(getAttr(n, "alt"))
+					if resolveImage != nil {
+						if zipPath, ok := resolveImage(rawSrc); ok {
+							paragraphs = append(paragraphs, imageMarkerLine(zipPath, alt))
+							return
+						}
+					}
 					if alt != "" {
 						paragraphs = append(paragraphs, fmt.Sprintf("[插图：%s]", alt))
 					} else {
@@ -739,4 +781,214 @@ func imageName(name string) bool {
 		return true
 	}
 	return false
+}
+
+// resolveImagePath maps an <img>/<image> source from an XHTML item to a local
+// archive image path. External URLs, missing files and non-images are rejected.
+func (a *epubArchive) resolveImagePath(itemDir, rawSrc string) (string, bool) {
+	zipPath, ok := resolveEPUBImagePath(itemDir, rawSrc)
+	if !ok {
+		return "", false
+	}
+	f := a.lookupFile(zipPath)
+	if f == nil || !imageName(f.Name) {
+		return "", false
+	}
+	return cleanZipPath(f.Name), true
+}
+
+func resolveEPUBImagePath(baseDir, rawSrc string) (string, bool) {
+	s := strings.TrimSpace(rawSrc)
+	if s == "" {
+		return "", false
+	}
+	lower := strings.ToLower(s)
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") ||
+		strings.HasPrefix(lower, "data:") || strings.HasPrefix(s, "//") {
+		return "", false
+	}
+	if i := strings.IndexAny(s, "#?"); i >= 0 {
+		s = s[:i]
+	}
+	if unesc, err := url.PathUnescape(s); err == nil {
+		s = unesc
+	}
+	zipPath, _ := resolveZipPath(baseDir, s)
+	if zipPath == "" || zipPath == "." || !imageName(zipPath) {
+		return "", false
+	}
+	if !validImageZipPath(zipPath) {
+		return "", false
+	}
+	return zipPath, true
+}
+
+func validImageZipPath(zipPath string) bool {
+	p := strings.ReplaceAll(strings.TrimSpace(zipPath), "\\", "/")
+	if p == "" || strings.HasPrefix(p, "/") {
+		return false
+	}
+	if strings.Contains(p, "://") {
+		return false
+	}
+	for _, seg := range strings.Split(p, "/") {
+		if seg == ".." || seg == "." {
+			return false
+		}
+	}
+	return cleanZipPath(p) != ""
+}
+
+func escapeImageAttr(s string) string {
+	s = strings.NewReplacer("\r", " ", "\n", " ", "\t", " ").Replace(s)
+	s = strings.ReplaceAll(s, "&", "&amp;")
+	s = strings.ReplaceAll(s, "\"", "&quot;")
+	s = strings.ReplaceAll(s, "'", "&#39;")
+	s = strings.ReplaceAll(s, "<", "&lt;")
+	s = strings.ReplaceAll(s, ">", "&gt;")
+	return s
+}
+
+func imageMarkerLine(zipPath, alt string) string {
+	var b strings.Builder
+	b.WriteString(`<img src="epub://`)
+	b.WriteString(escapeImageAttr(zipPath))
+	b.WriteString(`"`)
+	if alt != "" {
+		b.WriteString(` alt="`)
+		b.WriteString(escapeImageAttr(alt))
+		b.WriteString(`"`)
+	}
+	b.WriteString(`>`)
+	return b.String()
+}
+
+// ParseEPUBImageSrc extracts the archive path from an epub:// image marker.
+// External URLs, traversal paths and empty paths are rejected.
+func ParseEPUBImageSrc(src string) (string, bool) {
+	s := strings.TrimSpace(src)
+	if len(s) < len("epub://") || !strings.EqualFold(s[:len("epub://")], "epub://") {
+		return "", false
+	}
+	rest := s[len("epub://"):]
+	if i := strings.IndexAny(rest, "?#"); i >= 0 {
+		rest = rest[:i]
+	}
+	if unesc, err := url.PathUnescape(rest); err == nil {
+		rest = unesc
+	} else {
+		return "", false
+	}
+	if !validImageZipPath(rest) {
+		return "", false
+	}
+	return cleanZipPath(rest), true
+}
+
+// ReadEPUBImage reads an embedded image from a local EPUB archive.
+func ReadEPUBImage(book *model.Book, zipPath string) ([]byte, error) {
+	if book == nil || strings.TrimSpace(book.URL) == "" {
+		return nil, errors.New("无效的本地书籍")
+	}
+	if !validImageZipPath(zipPath) {
+		return nil, errors.New("无效的图片路径")
+	}
+	a, err := openEPUB(book.URL)
+	if err != nil {
+		return nil, err
+	}
+	defer a.close()
+	f := a.lookupFile(zipPath)
+	if f == nil {
+		return nil, fmt.Errorf("EPUB 中找不到图片 %s", zipPath)
+	}
+	if f.UncompressedSize64 > maxEPUBImageBytes {
+		return nil, fmt.Errorf("EPUB 图片超过 %d MB", maxEPUBImageBytes>>20)
+	}
+	rc, err := f.Open()
+	if err != nil {
+		return nil, fmt.Errorf("读取 EPUB 图片失败：%w", err)
+	}
+	defer rc.Close()
+	data, err := io.ReadAll(io.LimitReader(rc, maxEPUBImageBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("读取 EPUB 图片失败：%w", err)
+	}
+	if len(data) > maxEPUBImageBytes {
+		return nil, fmt.Errorf("EPUB 图片超过 %d MB", maxEPUBImageBytes>>20)
+	}
+	return data, nil
+}
+
+type epubImageDimKey struct {
+	Path    string
+	Size    int64
+	ModTime int64
+	ZipPath string
+}
+
+type epubImageDim struct {
+	w, h int
+}
+
+var (
+	epubImageDimMu    sync.Mutex
+	epubImageDimCache = map[epubImageDimKey]epubImageDim{}
+)
+
+// EPUBImageSize reads only the pixel dimensions of an embedded EPUB image.
+func EPUBImageSize(book *model.Book, zipPath string) (int, int, error) {
+	if book == nil || strings.TrimSpace(book.URL) == "" {
+		return 0, 0, errors.New("无效的本地书籍")
+	}
+	if !validImageZipPath(zipPath) {
+		return 0, 0, errors.New("无效的图片路径")
+	}
+	key := cleanZipPath(zipPath)
+	var cacheKey epubImageDimKey
+	if info, err := os.Stat(book.URL); err == nil {
+		cacheKey = epubImageDimKey{Path: book.URL, Size: info.Size(), ModTime: info.ModTime().UnixNano(), ZipPath: key}
+		epubImageDimMu.Lock()
+		if dim, ok := epubImageDimCache[cacheKey]; ok {
+			epubImageDimMu.Unlock()
+			return dim.w, dim.h, nil
+		}
+		epubImageDimMu.Unlock()
+	}
+	a, err := openEPUB(book.URL)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer a.close()
+	f := a.lookupFile(key)
+	if f == nil {
+		return 0, 0, fmt.Errorf("EPUB 中找不到图片 %s", zipPath)
+	}
+	if f.UncompressedSize64 > maxEPUBImageBytes {
+		return 0, 0, fmt.Errorf("EPUB 图片超过 %d MB", maxEPUBImageBytes>>20)
+	}
+	rc, err := f.Open()
+	if err != nil {
+		return 0, 0, fmt.Errorf("读取 EPUB 图片失败：%w", err)
+	}
+	defer rc.Close()
+	cfg, _, err := image.DecodeConfig(io.LimitReader(rc, maxEPUBImageBytes+1))
+	if err != nil {
+		return 0, 0, fmt.Errorf("解析 EPUB 图片失败：%w", err)
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 {
+		return 0, 0, errors.New("EPUB 图片尺寸无效")
+	}
+	if int64(cfg.Width)*int64(cfg.Height) > maxEPUBImagePixels {
+		return 0, 0, errors.New("EPUB 图片尺寸过大")
+	}
+	if cacheKey.Path != "" {
+		epubImageDimMu.Lock()
+		if len(epubImageDimCache) > 512 {
+			epubImageDimCache = map[epubImageDimKey]epubImageDim{}
+		}
+		epubImageDimCache[cacheKey] = epubImageDim{w: cfg.Width, h: cfg.Height}
+		epubImageDimMu.Unlock()
+	}
+	return cfg.Width, cfg.Height, nil
 }

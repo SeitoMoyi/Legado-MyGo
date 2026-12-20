@@ -224,3 +224,27 @@ func TestReplacedTitleFallbackMatchesLiteralText(t *testing.T) {
 		t.Fatalf("rules off res = %+v, %v", res, err)
 	}
 }
+
+func TestImageMarkerLinesSurviveChineseConversion(t *testing.T) {
+	book := &model.Book{Name: "书名"}
+	chapter := &model.Chapter{Title: "标题"}
+	raw := "簡體測試\n<img src=\"epub://插圖/圖片.png\" alt=\"舊圖\">\n體驗"
+	res, err := Process(context.Background(), raw, book, chapter, RuleSet{}, Options{ChineseConverter: ChineseTraditionalToSimplified})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "简体测试\n<img src=\"epub://插圖/圖片.png\" alt=\"舊圖\">\n体验"
+	if res.Text != want {
+		t.Errorf("t2s text = %q, want %q", res.Text, want)
+	}
+
+	tradRaw := "简体测试\n<img src=\"epub://插图/图片.png\" alt=\"旧图\">\n体验"
+	res, err = Process(context.Background(), tradRaw, book, chapter, RuleSet{}, Options{ChineseConverter: ChineseSimplifiedToTraditional})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTrad := "簡體測試\n<img src=\"epub://插图/图片.png\" alt=\"旧图\">\n體驗"
+	if res.Text != wantTrad {
+		t.Errorf("s2t text = %q, want %q", res.Text, wantTrad)
+	}
+}

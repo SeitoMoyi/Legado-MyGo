@@ -65,6 +65,10 @@ type readerState struct {
 	// Text selection in the reading surface.
 	sel *selectionState
 
+	// EPUB illustrations: decoded bitmap cache and the preview overlay.
+	images  *readerImageCache
+	preview *myui.Signal[readerImagePreview]
+
 	// A bookmark whose quoted text should refine its place once the chapter
 	// text has been processed and laid out again.
 	pendingBookmark *model.Bookmark
@@ -92,6 +96,8 @@ func newReaderState(app *App) *readerState {
 		scrollState: myui.NewScrollState(),
 		content:     newReaderContentState(app),
 		sel:         newSelectionState(),
+		images:      newReaderImageCache(app),
+		preview:     myui.NewSignal(readerImagePreview{}),
 
 		sameTitleRemoved:  myui.NewSignal(false),
 		sameTitleDisabled: myui.NewSignal(false),
@@ -150,6 +156,8 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.showMenu.Set(false)
 	rs.showTOC.Set(false)
 	rs.showConfig.Set(false)
+	rs.images.Reset()
+	rs.preview.Set(readerImagePreview{})
 	rs.pendingEndOfChapter = false
 	rs.pendingBookmark = nil
 	a.screen.Set(ScreenReader)
@@ -453,7 +461,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	contentW := max(viewW-2*prefs.MarginX, 80)
 	contentH := max(viewH-2*prefs.MarginY-54, 80)
 
-	lay := typeset.Layout(title, body, typeset.Config{
+	cfg := typeset.Config{
 		Width:         contentW,
 		Height:        contentH,
 		FontSize:      prefs.FontSize,
@@ -464,7 +472,15 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		Bold:          prefs.FontBold,
 		LetterSpacing: prefs.LetterSpacing,
 		SplitDash:     rs.app.cfg.SplitDash,
-	})
+	}
+	if b := rs.book.Peek(); b != nil && local.IsLocal(b) && !local.IsLocalTXT(b) {
+		bookURL := b.URL
+		images := rs.images
+		cfg.ImageSize = func(src string) (int, int, bool) {
+			return images.ImageSize(bookURL, src)
+		}
+	}
+	lay := typeset.Layout(title, body, cfg)
 
 	rs.layoutMu.Lock()
 	rs.layout = lay
@@ -580,6 +596,8 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 
 func (rs *readerState) closeReader() {
 	rs.clearSelection()
+	rs.preview.Set(readerImagePreview{})
+	rs.images.Reset()
 	rs.cancelBackground()
 	rs.stopContentWork()
 	rs.persistProgress()
@@ -607,11 +625,12 @@ func (rs *readerState) trustCertAndRetry() {
 }
 
 type layoutKey struct {
-	w, h       int
-	prefs      ReaderPrefs
-	fontVer    int
-	textVer    int
-	chapterIdx int
+	w, h         int
+	prefs        ReaderPrefs
+	fontVer      int
+	textVer      int
+	chapterIdx   int
+	imageDimsVer int
 }
 
 func (a *App) readerView() {
@@ -623,12 +642,13 @@ func (a *App) readerView() {
 		sz := c.Size().Get()
 		ins := c.SafeArea().Get()
 		return layoutKey{
-			w:          int(math.Round(float64(sz.Width - ins.Left - ins.Right))),
-			h:          int(math.Round(float64(sz.Height - ins.Top - ins.Bottom))),
-			prefs:      a.prefs.Get(),
-			fontVer:    a.fontVersion.Get(),
-			textVer:    rs.textVersion.Get(),
-			chapterIdx: rs.chapterIdx.Get(),
+			w:            int(math.Round(float64(sz.Width - ins.Left - ins.Right))),
+			h:            int(math.Round(float64(sz.Height - ins.Top - ins.Bottom))),
+			prefs:        a.prefs.Get(),
+			fontVer:      a.fontVersion.Get(),
+			textVer:      rs.textVersion.Get(),
+			chapterIdx:   rs.chapterIdx.Get(),
+			imageDimsVer: rs.images.dimsVer.Get(),
 		}
 	}, func(k, _ layoutKey) {
 		if k.w > 0 && k.h > 0 {
@@ -669,18 +689,22 @@ func (a *App) readerView() {
 	// Keyboard shortcuts for desktop reading.
 	myui.Shortcut(0, myui.KeyRight, func() {
 		rs.noteReaderInput()
-		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
+		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() && !rs.preview.Peek().Open {
 			rs.turnPage(1)
 		}
 	})
 	myui.Shortcut(0, myui.KeyLeft, func() {
 		rs.noteReaderInput()
-		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() {
+		if !a.prefs.Peek().ScrollMode && !rs.showTOC.Peek() && !rs.preview.Peek().Open {
 			rs.turnPage(-1)
 		}
 	})
 	back := func() {
 		rs.noteReaderInput()
+		if rs.preview.Peek().Open {
+			rs.closePreview()
+			return
+		}
 		if rs.sel.active.Peek() {
 			rs.clearSelection()
 			return
@@ -713,7 +737,7 @@ func (a *App) readerView() {
 		}
 	})
 	myui.Show(func() bool {
-		return !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
+		return !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get() && rs.errMsg.Get() == "" && !rs.preview.Get().Open
 	}, func() {
 		// Continuous scroll needs these too: MyGo scrolls by the keys only a
 		// container around the focus or under a mouse, and a touch screen with
@@ -823,6 +847,12 @@ func (a *App) readerView() {
 			}, func() {
 				a.readerSelectionOverlay()
 			})
+
+			myui.Show(func() bool {
+				return rs.preview.Get().Open
+			}, func() {
+				a.readerImagePreviewView()
+			})
 		})
 	})
 }
@@ -872,6 +902,7 @@ func (a *App) readerPagedSurface() {
 		a.prefs.Get()
 		a.systemDark.Get()
 		a.fontVersion.Get()
+		rs.images.ver.Get()
 		canvas.Repaint()
 	})
 
@@ -917,6 +948,10 @@ func (a *App) readerPagedSurface() {
 			case dx > 40 && math.Abs(float64(dx)) > math.Abs(float64(dy)):
 				rs.turnPage(-1)
 			case math.Abs(float64(dx)) < 14 && math.Abs(float64(dy)) < 14:
+				if img := rs.imageAtViewPoint(e.X, e.Y, prefs); img != nil {
+					rs.openImagePreview(img)
+					return
+				}
 				if zone := readingTapZone(e, c.Size().Peek(), c.SafeArea().Peek()); zone >= 0 {
 					rs.runClickAction(a.prefs.Peek().ClickActions[zone], 0)
 				}
@@ -956,6 +991,14 @@ func (a *App) readerPagedSurface() {
 
 		// Body lines
 		for _, l := range pg.Lines {
+			if l.IsImage {
+				rect := myui.Rect{X: leftX + l.ImageX, Y: bodyTopY + l.Y, W: l.ImageW, H: l.ImageH}
+				rs.drawImageLine(p, l, rect, rt)
+				continue
+			}
+			if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
+				continue
+			}
 			ln := l.Layout.Lines[l.LineIndex]
 			y := bodyTopY + l.Y
 			p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
@@ -985,6 +1028,7 @@ func (a *App) readerScrollSurface() {
 		a.systemDark.Get()
 		a.fontVersion.Get()
 		rs.scrollState.Y()
+		rs.images.ver.Get()
 		scrollCanvas.Repaint()
 	})
 
@@ -1023,6 +1067,10 @@ func (a *App) readerScrollSurface() {
 				return
 			}
 			if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
+				return
+			}
+			if img := rs.imageAtViewPoint(e.X, e.Y, prefs); img != nil {
+				rs.openImagePreview(img)
 				return
 			}
 			size := c.Size().Peek()
@@ -1091,6 +1139,14 @@ func (a *App) readerScrollSurface() {
 					}
 					if l.Y > visBot {
 						break
+					}
+					if l.IsImage {
+						rect := myui.Rect{X: r.X + l.ImageX, Y: r.Y + l.Y, W: l.ImageW, H: l.ImageH}
+						rs.drawImageLine(p, l, rect, rt)
+						continue
+					}
+					if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
+						continue
 					}
 					ln := l.Layout.Lines[l.LineIndex]
 					y := r.Y + l.Y
@@ -1423,5 +1479,165 @@ func (a *App) readerTypographyControls(showSystemToggle bool) {
 
 		a.readerFontControls()
 		a.readerTapControls()
+	})
+}
+
+type readerImagePreview struct {
+	Open    bool
+	BookURL string
+	Src     string
+	Alt     string
+	W, H    int
+}
+
+func (rs *readerState) imageAtViewPoint(px, py float32, prefs ReaderPrefs) *typeset.Line {
+	lay, lines, originX, originY := rs.selectionLines(prefs)
+	if lay == nil {
+		return nil
+	}
+	return lay.HitImage(lines, px-originX, py-originY)
+}
+
+func (rs *readerState) openImagePreview(l *typeset.Line) {
+	if l == nil || !l.IsImage {
+		return
+	}
+	book := rs.book.Peek()
+	if book == nil {
+		return
+	}
+	rs.clearSelection()
+	rs.showMenu.Set(false)
+	rs.showConfig.Set(false)
+	w, h, _ := rs.images.cachedDims(book.URL, l.ImageSrc)
+	rs.preview.Set(readerImagePreview{
+		Open:    true,
+		BookURL: book.URL,
+		Src:     l.ImageSrc,
+		Alt:     l.ImageAlt,
+		W:       w,
+		H:       h,
+	})
+}
+
+func (rs *readerState) closePreview() {
+	rs.preview.Set(readerImagePreview{})
+}
+
+func (rs *readerState) drawImageLine(p *myui.Painter, l typeset.Line, rect myui.Rect, rt ReaderTheme) {
+	if rect.W <= 0 || rect.H <= 0 {
+		return
+	}
+	book := rs.book.Peek()
+	bookURL := ""
+	if book != nil {
+		bookURL = book.URL
+	}
+	bm, st, _ := rs.images.lookup(bookURL, l.ImageSrc)
+	switch {
+	case st == readerImageReady && bm != nil:
+		p.Image(bm, rect, myui.Contain)
+		p.Border(rect, rt.Muted.Alpha(0.28), 1, 4)
+	case st == readerImageFailed:
+		rs.drawImagePlaceholder(p, rect, rt, fallbackImageLabel(l.ImageAlt))
+	default:
+		rs.drawImagePlaceholder(p, rect, rt, "图片加载中...")
+	}
+}
+
+func (rs *readerState) drawImagePlaceholder(p *myui.Painter, rect myui.Rect, rt ReaderTheme, label string) {
+	p.Fill(rect, rt.BarBG, 6)
+	p.Border(rect, rt.Muted.Alpha(0.3), 1, 6)
+	textW := max(rect.W-16, 40)
+	tl := p.ShapeText(label, s.Of(s.FontSize(12)), textW)
+	x := rect.X + max((rect.W-tl.Width)/2, 4)
+	y := rect.Y + max((rect.H-tl.Height)/2, 4)
+	p.Text(tl, x, y, rt.Muted)
+}
+
+func (a *App) readerImagePreviewView() {
+	rs := a.reader
+	var canvas myui.Element
+	myui.Effect(func() {
+		rs.preview.Get()
+		rs.images.ver.Get()
+		a.prefs.Get()
+		a.systemDark.Get()
+		canvas.Repaint()
+	})
+	myui.Box().Ref(&canvas).Label("图片预览").OnPointer(func(e myui.PointerEvent) {
+		if e.Kind == myui.PointerPress || e.Kind == myui.PointerRelease {
+			rs.noteReaderInput()
+		}
+	}).Style(
+		s.Position(s.Absolute),
+		s.Top(0),
+		s.Left(0),
+		s.Right(0),
+		s.Bottom(0),
+		s.ZIndex(20),
+		s.Dynamic(func() s.Attr {
+			rt := a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get())
+			return s.Background(rt.BG)
+		}),
+	).Draw(func(p *myui.Painter, r myui.Rect) {
+		prefs := a.prefs.Peek()
+		rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
+		preview := rs.preview.Peek()
+		p.Fill(r, rt.BG, 0)
+		box := myui.Rect{
+			X: r.X + 16,
+			Y: r.Y + 64,
+			W: max(r.W-32, 0),
+			H: max(r.H-64-20, 0),
+		}
+		if box.W <= 0 || box.H <= 0 {
+			return
+		}
+		bm, st, _ := rs.images.lookup(preview.BookURL, preview.Src)
+		switch {
+		case st == readerImageReady && bm != nil:
+			p.Image(bm, box, myui.Contain)
+		case st == readerImageFailed:
+			rs.drawImagePlaceholder(p, box, rt, fallbackImageLabel(preview.Alt)+"\n图片无法显示")
+		default:
+			rs.drawImagePlaceholder(p, box, rt, "图片加载中...")
+		}
+	}).Children(func() {
+		myui.Row().Style(
+			s.Position(s.Absolute),
+			s.Top(0),
+			s.Left(0),
+			s.Right(0),
+			s.ZIndex(21),
+			s.Background(s.Palette.Surface),
+			s.BorderWidth(0, 0, 1, 0),
+			s.BorderColor(s.Palette.Border),
+			s.Padding(10, 14),
+			s.Gap(10),
+			s.Align(s.Center),
+		).Children(func() {
+			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+				myui.Text(func() string {
+					if p := rs.preview.Get(); p.Alt != "" {
+						return p.Alt
+					}
+					return "插图预览"
+				}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
+				myui.Show(func() bool {
+					p := rs.preview.Get()
+					return p.W > 0 && p.H > 0
+				}, func() {
+					myui.Text(func() string {
+						p := rs.preview.Get()
+						return fmt.Sprintf("%d × %d", p.W, p.H)
+					}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+				})
+			})
+			myui.Button("关闭").Label("关闭图片预览").OnClick(func() {
+				rs.noteReaderInput()
+				rs.closePreview()
+			})
+		})
 	})
 }

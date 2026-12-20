@@ -75,7 +75,7 @@ func (cl *ChapterLayout) HitTest(lines []Line, x, y float32) (int, bool) {
 	var chosen *Line
 	for i := range lines {
 		l := &lines[i]
-		if l.IsTitle {
+		if l.IsTitle || l.IsImage || l.Layout == nil {
 			continue
 		}
 		if y < l.Y {
@@ -95,6 +95,9 @@ func (cl *ChapterLayout) HitTest(lines []Line, x, y float32) (int, bool) {
 	if y < chosen.Y {
 		// Above the first body line (for example on the chapter title).
 		return cl.UTF16AtRune(chosen.ParaRuneStart), true
+	}
+	if chosen.LineIndex < 0 || chosen.LineIndex >= len(chosen.Layout.Lines) {
+		return 0, false
 	}
 	ln := chosen.Layout.Lines[chosen.LineIndex]
 	// Layout coordinates place the shaped paragraph with its chosen line at
@@ -130,7 +133,10 @@ func (cl *ChapterLayout) SelectionRects(lines []Line, start, end int) []ui.Rect 
 	var out []ui.Rect
 	for i := range lines {
 		l := &lines[i]
-		if l.IsTitle || l.ParaRuneStart < 0 {
+		if l.IsTitle || l.IsImage || l.ParaRuneStart < 0 || l.Layout == nil {
+			continue
+		}
+		if l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
 			continue
 		}
 		ln := l.Layout.Lines[l.LineIndex]
@@ -197,4 +203,26 @@ func WordRange(body string, pos int) (start, end int) {
 
 func isWordRune(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) || r == '_' || r == '\''
+}
+
+// HitImage returns the image line containing (x, y) in body coordinates, or nil.
+func HitImage(lines []Line, x, y float32) *Line {
+	for i := range lines {
+		l := &lines[i]
+		if !l.IsImage {
+			continue
+		}
+		if x >= l.ImageX && x <= l.ImageX+l.ImageW && y >= l.Y && y <= l.Y+l.ImageH {
+			return l
+		}
+	}
+	return nil
+}
+
+// HitImage is the ChapterLayout method form of the package HitImage helper.
+func (cl *ChapterLayout) HitImage(lines []Line, x, y float32) *Line {
+	if cl == nil {
+		return nil
+	}
+	return HitImage(lines, x, y)
 }

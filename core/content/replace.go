@@ -88,7 +88,7 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 			result.Text = text
 			result.SameTitleRemoved = removed
 		}
-		result.Text = convertChinese(result.Text, opts.ChineseConverter)
+		result.Text = convertChineseKeepImages(result.Text, opts.ChineseConverter)
 		if opts.UseReplaceRule && len(rules.Content) > 0 {
 			result.Text = trimLines(result.Text)
 			var contentApplied []*model.ReplaceRule
@@ -311,6 +311,31 @@ func convertChinese(s string, mode int) string {
 	default:
 		return s
 	}
+}
+
+func convertChineseKeepImages(s string, mode int) string {
+	if mode != ChineseTraditionalToSimplified && mode != ChineseSimplifiedToTraditional {
+		return s
+	}
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		if isImageMarkerLine(line) {
+			continue
+		}
+		lines[i] = convertChinese(line, mode)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func isImageMarkerLine(line string) bool {
+	t := strings.TrimSpace(line)
+	if len(t) < 4 || t[len(t)-1] != '>' {
+		return false
+	}
+	if !strings.EqualFold(t[:4], "<img") {
+		return false
+	}
+	return len(t) == 4 || t[4] == ' ' || t[4] == '\t' || t[4] == '/' || t[4] == '>'
 }
 
 func trimLines(s string) string {

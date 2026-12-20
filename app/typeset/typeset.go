@@ -3,6 +3,7 @@
 package typeset
 
 import (
+	"html"
 	"strings"
 	"unicode"
 	"unicode/utf16"
@@ -24,15 +25,26 @@ type Config struct {
 	Bold          bool    // use a bold body font instead of regular
 	LetterSpacing float32 // extra spacing between characters in DIPs
 	SplitDash     bool    // split "——" into separate spans (Android Noto Serif workaround)
+	// ImageSize reports the natural pixel size of an image source. When it is
+	// nil or returns false, the layout uses a default placeholder box.
+	ImageSize func(src string) (w, h int, ok bool)
 }
 
 // Line represents a single shaped visual line either on a Page or in Continuous Scroll.
 type Line struct {
-	Layout     *ui.TextLayout
-	LineIndex  int
-	Y          float32 // top offset within page (paged) or chapter (scroll)
-	Height     float32
-	IsTitle    bool
+	Layout    *ui.TextLayout
+	LineIndex int
+	Y         float32 // top offset within page (paged) or chapter (scroll)
+	Height    float32
+	IsTitle   bool
+	// Image lines represent a standalone image marker paragraph. They have no
+	// TextLayout; ImageX/ImageW/ImageH are relative to the body column/page.
+	IsImage    bool
+	ImageSrc   string
+	ImageAlt   string
+	ImageX     float32
+	ImageW     float32
+	ImageH     float32
 	StartRune  int
 	EndRune    int
 	StartUTF16 int
@@ -114,6 +126,82 @@ func BuildSpans(para string, splitDash bool) []ui.Span {
 		return []ui.Span{{Text: ""}}
 	}
 	return out
+}
+
+// ParseImageTag parses a standalone <img src="..." alt="..."> marker line.
+func ParseImageTag(line string) (src, alt string, ok bool) {
+	t := strings.TrimSpace(line)
+	if len(t) < 5 || t[len(t)-1] != '>' || !strings.EqualFold(t[:4], "<img") {
+		return "", "", false
+	}
+	sep := t[4]
+	if sep != ' ' && sep != '\t' && sep != '\n' && sep != '\r' && sep != '/' {
+		return "", "", false
+	}
+	i := 4
+	end := len(t) - 1
+	for i < end {
+		for i < end && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r' || t[i] == '/') {
+			i++
+		}
+		if i >= end {
+			break
+		}
+		nameStart := i
+		for i < end && t[i] != '=' && t[i] != ' ' && t[i] != '\t' && t[i] != '\n' && t[i] != '\r' && t[i] != '/' {
+			i++
+		}
+		name := strings.ToLower(t[nameStart:i])
+		if name == "" {
+			i++
+			continue
+		}
+		for i < end && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r') {
+			i++
+		}
+		val := ""
+		if i < end && t[i] == '=' {
+			i++
+			for i < end && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r') {
+				i++
+			}
+			if i >= end {
+				return "", "", false
+			}
+			if t[i] == '"' || t[i] == '\'' {
+				q := t[i]
+				i++
+				valStart := i
+				for i < end && t[i] != q {
+					i++
+				}
+				if i >= end {
+					return "", "", false
+				}
+				val = t[valStart:i]
+				i++
+			} else {
+				valStart := i
+				for i < end && t[i] != ' ' && t[i] != '\t' && t[i] != '\n' && t[i] != '\r' && t[i] != '/' {
+					i++
+				}
+				val = t[valStart:i]
+			}
+			val = html.UnescapeString(val)
+			if name == "src" {
+				src = val
+			} else if name == "alt" {
+				alt = val
+			}
+		} else if i == nameStart {
+			i++
+		}
+	}
+	src = strings.TrimSpace(src)
+	if src == "" {
+		return "", "", false
+	}
+	return src, strings.TrimSpace(alt), true
 }
 
 // Layout shapes title and body text into both paginated Pages and continuous ScrollLines.
@@ -228,7 +316,49 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			u16Prefix[i+1] = u16Prefix[i] + utf16.RuneLen(r)
 		}
 
-		if strings.TrimSpace(p) != "" {
+		if src, alt, isImage := ParseImageTag(p); isImage {
+			maxW := c.Width
+			maxH := c.Height - 12
+			if maxH < 80 {
+				maxH = 80
+			}
+			var boxW, boxH float32
+			known := false
+			if c.ImageSize != nil {
+				if w, h, ok := c.ImageSize(src); ok && w > 0 && h > 0 {
+					natW, natH := float32(w), float32(h)
+					scale := min(1, maxW/natW, maxH/natH)
+					boxW = natW * scale
+					boxH = natH * scale
+					known = true
+				}
+			}
+			if !known {
+				boxW = min(maxW, 240)
+				boxH = min(160, maxH)
+			}
+			pushLine(Line{
+				Height:        boxH,
+				IsImage:       true,
+				ImageSrc:      src,
+				ImageAlt:      alt,
+				ImageX:        (c.Width - boxW) / 2,
+				ImageW:        boxW,
+				ImageH:        boxH,
+				StartRune:     runeOff,
+				EndRune:       runeOff + len(pRunes),
+				StartUTF16:    utf16Off,
+				EndUTF16:      utf16Off + u16Prefix[len(pRunes)],
+				ParaFirst:     true,
+				ParaLast:      true,
+				ParaRuneStart: -1,
+				ParaRuneEnd:   runeOff + len(pRunes),
+			})
+			if pIdx < len(paras)-1 {
+				pageY += c.ParaGap
+				scrollY += c.ParaGap
+			}
+		} else if strings.TrimSpace(p) != "" {
 			// Online text carries Android's two wide spaces at the start of
 			// each paragraph and local text may keep its own. Config.IndentChars
 			// is the only indent drawn, so those spaces are not shaped; they
