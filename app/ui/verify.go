@@ -67,6 +67,7 @@ type verifyRequest struct {
 	shown  chan struct{}
 
 	waiters    int
+	awaits     int // blocking page callers that need a result, not only the visible page
 	finished   bool
 	canceled   bool
 	shownClose bool
@@ -98,6 +99,7 @@ type verifyPrompt struct {
 	url     *myui.Signal[string]
 	code    *myui.Signal[string]
 	busy    *myui.Signal[bool]
+	finish  *myui.Signal[bool]
 	imageAt uint64
 }
 
@@ -126,22 +128,33 @@ func (v *verifyManager) Open(ctx context.Context, sourceKey, rawURL, title strin
 	waitCtx, endWait := host.BeginUserWait(ctx, v.waitLimit())
 	defer endWait()
 
-	reqCtx, cancel := context.WithCancel(context.Background())
-	req := &verifyRequest{
-		kind: verifyOpen, src: src, pageOpts: pageOpts, url: rawURL, title: title,
-		origin: ctx, ctx: reqCtx, cancel: cancel, done: make(chan struct{}), shown: make(chan struct{}), waiters: 1,
-	}
-	v.enqueue(req)
+	key := fmt.Sprintf("page\x00%s\x00%s", sourceKey, rawURL)
+	req := v.join(key, false, func() *verifyRequest {
+		reqCtx, cancel := context.WithCancel(context.Background())
+		return &verifyRequest{
+			kind: verifyOpen, src: src, pageOpts: pageOpts, url: rawURL, title: title,
+			key: key, origin: ctx, ctx: reqCtx, cancel: cancel, done: make(chan struct{}),
+			shown: make(chan struct{}), waiters: 1,
+		}
+	})
 	select {
 	case <-req.shown:
+		v.openShown(req)
 		return nil
 	case <-req.done:
 		return req.result.err
 	case <-waitCtx.Done():
 		cause := waitCause(ctx, waitCtx)
-		v.leave(req, cause)
 		select {
 		case <-req.shown:
+			v.openShown(req)
+			return nil
+		default:
+		}
+		v.leave(req, cause, false)
+		select {
+		case <-req.shown:
+			v.openShown(req)
 			return nil
 		case <-req.done:
 			return req.result.err
@@ -166,12 +179,12 @@ func (v *verifyManager) OpenAwait(ctx context.Context, sourceKey, rawURL, title 
 	waitCtx, endWait := host.BeginUserWait(ctx, v.waitLimit())
 	defer endWait()
 
-	key := fmt.Sprintf("await\x00%s\x00%s", sourceKey, rawURL)
-	req := v.join(key, func() *verifyRequest {
+	key := fmt.Sprintf("page\x00%s\x00%s", sourceKey, rawURL)
+	req := v.join(key, true, func() *verifyRequest {
 		reqCtx, cancel := context.WithCancel(context.Background())
 		return &verifyRequest{
 			kind: verifyAwait, src: src, pageOpts: pageOpts, url: rawURL, title: title,
-			key: key, origin: ctx, ctx: reqCtx, cancel: cancel, done: make(chan struct{}), waiters: 1,
+			key: key, origin: ctx, ctx: reqCtx, cancel: cancel, done: make(chan struct{}), shown: make(chan struct{}), waiters: 1,
 		}
 	})
 	res, err := v.wait(ctx, waitCtx, req)
@@ -200,7 +213,7 @@ func (v *verifyManager) Code(ctx context.Context, sourceKey, imageURL string) (s
 	defer endWait()
 
 	key := fmt.Sprintf("code\x00%s\x00%s", sourceKey, imageURL)
-	req := v.join(key, func() *verifyRequest {
+	req := v.join(key, false, func() *verifyRequest {
 		reqCtx, cancel := context.WithCancel(context.Background())
 		return &verifyRequest{
 			kind: verifyCode, src: src, url: imageURL, key: key, ctx: reqCtx, cancel: cancel,
@@ -234,7 +247,7 @@ func (v *verifyManager) External(ctx context.Context, sourceKey, rawURL, mime st
 	defer endWait()
 
 	key := fmt.Sprintf("external\x00%s\x00%s", sourceKey, u)
-	req := v.join(key, func() *verifyRequest {
+	req := v.join(key, false, func() *verifyRequest {
 		reqCtx, cancel := context.WithCancel(context.Background())
 		return &verifyRequest{
 			kind: verifyExternal, src: src, url: u, mime: strings.TrimSpace(mime), key: key,
@@ -302,26 +315,38 @@ func (v *verifyManager) setWaitLimit(d time.Duration) {
 	v.mu.Unlock()
 }
 
-func (v *verifyManager) enqueue(req *verifyRequest) {
-	v.mu.Lock()
-	v.queue = append(v.queue, req)
-	v.mu.Unlock()
-	v.postPump()
-}
-
-func (v *verifyManager) join(key string, makeReq func() *verifyRequest) *verifyRequest {
+func (v *verifyManager) join(key string, await bool, makeReq func() *verifyRequest) *verifyRequest {
 	v.mu.Lock()
 	if req := v.shared[key]; req != nil && !req.finished && !req.canceled {
 		req.waiters++
+		var prompt *verifyPrompt
+		if await {
+			req.awaits++
+			prompt = req.prompt
+		}
 		v.mu.Unlock()
+		if prompt != nil {
+			v.app.post(func() { prompt.finish.Set(true) })
+		}
 		return req
 	}
 	req := makeReq()
+	if await {
+		req.awaits = 1
+	}
 	v.shared[key] = req
 	v.queue = append(v.queue, req)
 	v.mu.Unlock()
 	v.postPump()
 	return req
+}
+
+func (v *verifyManager) openShown(req *verifyRequest) {
+	v.mu.Lock()
+	if req.waiters > 0 {
+		req.waiters--
+	}
+	v.mu.Unlock()
 }
 
 func (v *verifyManager) wait(ctx context.Context, waitCtx context.Context, req *verifyRequest) (verifyResult, error) {
@@ -330,7 +355,7 @@ func (v *verifyManager) wait(ctx context.Context, waitCtx context.Context, req *
 		return req.result, req.result.err
 	case <-waitCtx.Done():
 		cause := waitCause(ctx, waitCtx)
-		v.leave(req, cause)
+		v.leave(req, cause, req.kind == verifyAwait)
 		select {
 		case <-req.done:
 			return req.result, req.result.err
@@ -350,17 +375,34 @@ func waitCause(ctx, waitCtx context.Context) error {
 	return waitCtx.Err()
 }
 
-func (v *verifyManager) leave(req *verifyRequest, cause error) {
+func (v *verifyManager) leave(req *verifyRequest, cause error, await bool) {
 	v.mu.Lock()
 	if req.finished || req.canceled {
 		v.mu.Unlock()
 		return
 	}
+	var prompt *verifyPrompt
+	if await && req.awaits > 0 {
+		req.awaits--
+		if req.awaits == 0 {
+			prompt = req.prompt
+		}
+	}
 	if req.waiters > 0 {
 		req.waiters--
 	}
+	if req.kind == verifyOpen && req.shownClose {
+		v.mu.Unlock()
+		if prompt != nil {
+			v.app.post(func() { prompt.finish.Set(false) })
+		}
+		return
+	}
 	if req.waiters > 0 {
 		v.mu.Unlock()
+		if prompt != nil {
+			v.app.post(func() { prompt.finish.Set(false) })
+		}
 		return
 	}
 	req.canceled = true
@@ -447,6 +489,7 @@ func newVerifyPrompt(req *verifyRequest) *verifyPrompt {
 		url:     myui.NewSignal(req.url),
 		code:    myui.NewSignal(""),
 		busy:    myui.NewSignal(false),
+		finish:  myui.NewSignal(req.awaits > 0),
 	}
 }
 
@@ -483,9 +526,8 @@ func (v *verifyManager) startPage(req *verifyRequest, p *verifyPrompt) {
 		attach := err == nil && page != nil && !req.finished
 		if attach {
 			req.page = page
-			if req.kind == verifyOpen && !req.shownClose {
+			if !req.shownClose {
 				req.shownClose = true
-				req.waiters = 0
 				close(req.shown)
 			}
 		} else if page != nil && !req.closed {
@@ -683,7 +725,7 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 		}
 		myui.WebView(page.View()).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	})
-	if req.kind == verifyAwait {
+	myui.Show(p.finish, func() {
 		myui.Row().Style(
 			s.Width(s.Fill), s.NoShrink(true), s.Padding(10, 12), s.Gap(8),
 			s.Justify(s.End), s.Background(s.Palette.Surface), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
@@ -696,7 +738,7 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 				return "完成"
 			}).Label("完成验证").Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() { a.finishVerifyPage(p) })
 		})
-	}
+	})
 }
 
 func (a *App) verifyBack(p *verifyPrompt) {

@@ -182,6 +182,53 @@ func TestVerifyOpenShowsPageAndReturnsUntilClosed(t *testing.T) {
 	assertCleanTester(t, tt)
 }
 
+func TestVerifyOpenAndAwaitShareOnePage(t *testing.T) {
+	app, _ := newTestApp(t, filepath.Join(t.TempDir(), "open-await.db"), nil)
+	src := saveVerifySource(t, app, "")
+	page := &fakeBrowserPage{html: "<html>shared page</html>", jar: "cf_clearance=ok"}
+	var opened atomic.Int32
+	app.cfg.OpenBrowserPage = func(context.Context, BrowserPageOptions, LoginPageEvents) (BrowserPage, error) {
+		opened.Add(1)
+		return page, nil
+	}
+	tt := myui.NewTester(app.View, 400, 760)
+	defer tt.Close()
+
+	if err := func() error {
+		done := make(chan error, 1)
+		go func() { done <- app.verify.Open(context.Background(), src.URL, src.URL+"/shared", "共享验证") }()
+		return waitVerifyAnswer(t, tt, done, "first Open")
+	}(); err != nil {
+		t.Fatal(err)
+	}
+	second := make(chan error, 1)
+	go func() { second <- app.verify.Open(context.Background(), src.URL, src.URL+"/shared", "共享验证") }()
+	if err := waitVerifyAnswer(t, tt, second, "second Open"); err != nil {
+		t.Fatal(err)
+	}
+	await := make(chan verifyResult, 1)
+	go func() {
+		body, err := app.verify.OpenAwait(context.Background(), src.URL, src.URL+"/shared", "共享验证", false)
+		await <- verifyResult{body: body, err: err}
+	}()
+	waitUntil(t, tt, 3*time.Second, "complete action on open page", func() bool { return tt.HasText("完成验证") })
+	if opened.Load() != 1 {
+		t.Fatalf("shared Open/OpenAwait opened %d pages", opened.Load())
+	}
+	click(t, tt, "完成验证")
+	got := waitVerifyAnswer(t, tt, await, "shared OpenAwait")
+	if got.err != nil || got.body != page.html {
+		t.Fatalf("shared OpenAwait = %q, %v", got.body, got.err)
+	}
+	waitUntil(t, tt, 3*time.Second, "shared page closed", func() bool {
+		return app.verify.prompt.Peek() == nil && page.close.Load() == 1
+	})
+	if !strings.Contains(app.cfg.Engine.Net.Cookies.Get(src.URL), "cf_clearance=ok") {
+		t.Fatal("shared page cookies were not stored")
+	}
+	assertCleanTester(t, tt)
+}
+
 func TestVerifyCancelCloseBackAndContext(t *testing.T) {
 	tests := []struct {
 		name string
