@@ -184,6 +184,12 @@ func main() {
 				app.SaveOnClose()
 			}
 		})
+		win.OnFocus(func() { app.SetWindowFocused(true) })
+		win.OnBlur(func() { app.SetWindowFocused(false) })
+		mygo.App.OnDidBecomeActive(func() { app.SetAppActive(true) })
+		mygo.App.OnDidResignActive(func() { app.SetAppActive(false) })
+		mygo.Power.OnSuspend(func() { app.SetSuspended(true) })
+		mygo.Power.OnResume(func() { app.SetSuspended(false) })
 
 		// Optional initial files from CLI args for convenience.
 		var initBooks []string

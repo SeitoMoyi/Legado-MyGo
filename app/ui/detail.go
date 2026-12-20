@@ -56,6 +56,7 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 	a.screen.Set(ScreenDetail)
 
 	a.loadDetailAsync(bookCopy, len(cachedChs) > 0)
+	a.loadDetailReadTime(bookCopy.Name)
 }
 
 func (a *App) cancelDetail() {
@@ -345,6 +346,12 @@ func (a *App) detailView() {
 							}
 							return strings.Join(parts, " · ")
 						}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+
+						myui.Show(func() bool { return a.detailReadTime.Get() > 0 }, func() {
+							myui.Text(func() string {
+								return "已读 " + formatReadDuration(a.detailReadTime.Get())
+							}).Style(s.FontSize(13), s.TextColor(s.Palette.Accent))
+						})
 
 						myui.Text(func() string {
 							chs := a.detailChapters.Get()
