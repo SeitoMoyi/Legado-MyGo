@@ -11,6 +11,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
+	"legado-mygo/core/source"
 )
 
 func (a *App) reloadKeywords() {
@@ -64,7 +65,9 @@ func (a *App) StartSearch(rawKey string) {
 	_ = a.cfg.Store.AddKeyword(key)
 	a.reloadKeywords()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	// A broad query can span many API pages. Keep enough time for the pages
+	// while still allowing the user to stop the search from the UI.
+	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	a.searchCancel = cancel
 	a.searchBusy.Set(true)
 	a.searchResults.Set(nil)
@@ -95,7 +98,7 @@ func (a *App) StartSearch(rawKey string) {
 				}
 				defer func() { <-sem }()
 
-				found, err := a.cfg.Engine.Search(ctx, src, key, 1)
+				found, err := searchAllPages(ctx, a.cfg.Engine, src, key)
 				mu.Lock()
 				doneCnt++
 				if err != nil {
@@ -156,6 +159,56 @@ func (a *App) stopSearch() {
 		a.searchCancel = nil
 	}
 	a.searchBusy.Set(false)
+}
+
+const (
+	searchPageBatch = 4
+	searchMaxPages  = 200
+)
+
+// searchAllPages keeps asking a source until it returns an empty page. Pages
+// are fetched in small batches so broad searches do not take several minutes
+// when a source has hundreds of pages. The result order remains page order.
+func searchAllPages(ctx context.Context, eng *source.Engine, src *model.BookSource, key string) ([]*model.SearchBook, error) {
+	var all []*model.SearchBook
+	seen := make(map[string]bool)
+	for first := 1; first <= searchMaxPages; first += searchPageBatch {
+		count := searchPageBatch
+		if left := searchMaxPages - first + 1; left < count {
+			count = left
+		}
+		pages := make([][]*model.SearchBook, count)
+		errs := make([]error, count)
+		var wg sync.WaitGroup
+		for i := 0; i < count; i++ {
+			i := i
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				pages[i], errs[i] = eng.Search(ctx, src, key, first+i)
+			}()
+		}
+		wg.Wait()
+		for i := 0; i < count; i++ {
+			if errs[i] != nil {
+				if ctx.Err() != nil {
+					return all, ctx.Err()
+				}
+				return all, errs[i]
+			}
+			if len(pages[i]) == 0 {
+				return all, nil
+			}
+			for _, item := range pages[i] {
+				if item == nil || item.URL == "" || seen[item.URL] {
+					continue
+				}
+				seen[item.URL] = true
+				all = append(all, item)
+			}
+		}
+	}
+	return all, nil
 }
 
 func (a *App) searchView() {
