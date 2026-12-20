@@ -139,28 +139,6 @@ func (s *Store) SetSourceEnabled(url string, on bool) error {
 	return err
 }
 
-// MoveSourceToTop gives a source an order before every other source.
-func (s *Store) MoveSourceToTop(url string) error {
-	return s.tx(func(tx *sql.Tx) error {
-		var order int64
-		if err := tx.QueryRow("SELECT COALESCE(MIN(custom_order), 0) - 1 FROM book_sources").Scan(&order); err != nil {
-			return err
-		}
-		result, err := tx.Exec("UPDATE book_sources SET custom_order = ? WHERE url = ?", order, url)
-		if err != nil {
-			return err
-		}
-		n, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			return sql.ErrNoRows
-		}
-		return nil
-	})
-}
-
 // SetAllowBadCert records the user's choice for one source.
 func (s *Store) SetAllowBadCert(url string, on bool) error {
 	_, err := s.db.Exec("UPDATE book_sources SET allow_bad_cert = ? WHERE url = ?", on, url)
@@ -169,13 +147,5 @@ func (s *Store) SetAllowBadCert(url string, on bool) error {
 
 // DeleteSource removes a source with the values its scripts saved.
 func (s *Store) DeleteSource(url string) error {
-	return s.tx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec("DELETE FROM book_sources WHERE url = ?", url); err != nil {
-			return err
-		}
-		v := "v_" + url + "_"
-		_, err := tx.Exec("DELETE FROM cache WHERE substr(key, 1, length(?)) = ? OR key IN (?, ?, ?)",
-			v, v, "sourceVariable_"+url, "loginHeader_"+url, "userInfo_"+url)
-		return err
-	})
+	return s.tx(func(tx *sql.Tx) error { return deleteSourceTx(tx, url) })
 }

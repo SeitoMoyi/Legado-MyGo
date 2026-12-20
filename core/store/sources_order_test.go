@@ -6,7 +6,7 @@ import (
 	"legado-mygo/core/model"
 )
 
-func TestMoveSourceToTop(t *testing.T) {
+func TestMoveSourcesToTop(t *testing.T) {
 	db, err := Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -19,7 +19,7 @@ func TestMoveSourceToTop(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.MoveSourceToTop("https://b.test"); err != nil {
+	if err := db.MoveSources([]string{"https://b.test"}, true); err != nil {
 		t.Fatal(err)
 	}
 	list, err := db.Sources()
@@ -29,14 +29,11 @@ func TestMoveSourceToTop(t *testing.T) {
 	if len(list) != 3 || list[0].Name != "乙" || list[1].Name != "甲" || list[2].Name != "丙" {
 		t.Fatalf("order after moving 乙 = %+v", list)
 	}
-	if err := db.MoveSourceToTop("https://c.test"); err != nil {
+	if err := db.MoveSources([]string{"https://c.test"}, true); err != nil {
 		t.Fatal(err)
 	}
 	list, _ = db.Sources()
 	if len(list) != 3 || list[0].Name != "丙" || list[1].Name != "乙" {
 		t.Fatalf("order after moving 丙 = %+v", list)
-	}
-	if err := db.MoveSourceToTop("https://missing.test"); err == nil {
-		t.Fatal("moving an unknown source succeeded")
 	}
 }

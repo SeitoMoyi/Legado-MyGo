@@ -76,32 +76,8 @@ func exploreEligible(src *model.BookSource) bool {
 	return src != nil && src.Enabled && src.EnabledExplore && src.Unsupported() == "" && strings.TrimSpace(src.ExploreURL) != ""
 }
 
-func exploreGroupNames(group string) []string {
-	parts := strings.FieldsFunc(group, func(r rune) bool {
-		return r == ',' || r == ';' || r == '，' || r == '；'
-	})
-	var out []string
-	seen := map[string]bool{}
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part != "" && !seen[part] {
-			seen[part] = true
-			out = append(out, part)
-		}
-	}
-	return out
-}
-
 func sourceInGroup(src *model.BookSource, group string) bool {
-	if group == "" || group == exploreAllGroups {
-		return true
-	}
-	for _, g := range exploreGroupNames(src.Group) {
-		if g == group {
-			return true
-		}
-	}
-	return false
+	return group == "" || group == exploreAllGroups || src.HasSourceGroup(group)
 }
 
 func exploreKindsKey(src *model.BookSource) string {
@@ -132,7 +108,7 @@ func (a *App) exploreSourcesView() {
 		out := []string{exploreAllGroups}
 		seen := map[string]bool{exploreAllGroups: true}
 		for _, src := range eligible.Get() {
-			for _, g := range exploreGroupNames(src.Group) {
+			for _, g := range src.SourceGroups() {
 				if !seen[g] {
 					seen[g] = true
 					out = append(out, g)
@@ -422,7 +398,7 @@ func (a *App) moveExploreSourceToTop(src *model.BookSource) {
 		return
 	}
 	go func() {
-		err := a.cfg.Store.MoveSourceToTop(src.URL)
+		err := a.cfg.Store.MoveSources([]string{src.URL}, true)
 		a.post(func() {
 			if err != nil {
 				a.Toast("置顶书源失败："+formatError(err), true)

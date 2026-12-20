@@ -64,12 +64,26 @@ func New(db *store.Store) *Engine {
 }
 
 func (e *Engine) message(source, s string, state int) {
+	e.debugMu.Lock()
+	defer e.debugMu.Unlock()
 	if e.Debug == nil {
 		return
 	}
-	e.debugMu.Lock()
-	defer e.debugMu.Unlock()
 	e.Debug(Message{source, s, state})
+}
+
+// SetDebug replaces the debug callback for one run and returns a function
+// that restores the callback that was there before.
+func (e *Engine) SetDebug(fn func(Message)) func() {
+	e.debugMu.Lock()
+	prev := e.Debug
+	e.Debug = fn
+	e.debugMu.Unlock()
+	return func() {
+		e.debugMu.Lock()
+		e.Debug = prev
+		e.debugMu.Unlock()
+	}
 }
 
 // DeviceID stands for Settings.Secure.ANDROID_ID: random, made once.
