@@ -4,14 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
+	"legado-mygo/core/source"
 )
 
 func (a *App) reloadKeywords() {
@@ -27,19 +28,23 @@ func (a *App) reloadKeywords() {
 	}
 }
 
-// searchSourceState tracks one source's next page in the current search.
+const (
+	searchThreads = 4
+	searchTimeout = 30 * time.Second // for one page of one source
+)
+
+// searchSourceState tracks one source's next page in the current search. Only
+// the UI thread touches it.
 type searchSourceState struct {
 	src      *model.BookSource
 	nextPage int
+	loading  bool
 	done     bool
+	err      string // why nextPage did not load
+	seen     map[string]bool
 }
 
-type searchPageResult struct {
-	state *searchSourceState
-	page  int
-	found []*model.SearchBook
-	err   error
-}
+func (st *searchSourceState) idle() bool { return !st.done && !st.loading }
 
 // StartSearch loads only the first page from every source. Later pages are
 // requested by loadMoreSearch so a broad query stays responsive.
@@ -52,7 +57,12 @@ func (a *App) StartSearch(rawKey string) {
 	if a.cfg.Store == nil || a.cfg.Engine == nil {
 		return
 	}
-	a.stopSearch()
+	a.cancelSearch()
+	a.searchSources = nil
+	a.searchSeen = map[string]bool{}
+	a.searchResults.Set(nil)
+	a.searchErrors.Set(nil)
+	a.searchCanLoadMore.Set(false)
 
 	allSources, _ := a.cfg.Store.Sources()
 	searchable, err := a.cfg.Store.SearchableSources()
@@ -60,158 +70,178 @@ func (a *App) StartSearch(rawKey string) {
 		a.searchStatus.Set("读取书源失败：" + err.Error())
 		return
 	}
-	unsupportedCount := 0
+	a.searchSkipped = 0
 	for _, src := range allSources {
 		if src.Unsupported() != "" {
-			unsupportedCount++
+			a.searchSkipped++
 		}
 	}
 	if len(searchable) == 0 {
 		msg := "没有可搜索的已启用书源，请先在“书源”页导入并启用书源"
-		if unsupportedCount > 0 {
-			msg = fmt.Sprintf("没有可搜索的书源（已跳过 %d 个不支持的音频/图片/下载类书源）", unsupportedCount)
+		if a.searchSkipped > 0 {
+			msg = fmt.Sprintf("没有可搜索的书源（已跳过 %d 个不支持的音频/图片/下载类书源）", a.searchSkipped)
 		}
-		a.searchResults.Set(nil)
-		a.searchErrors.Set(nil)
-		a.searchCanLoadMore.Set(false)
 		a.searchStatus.Set(msg)
 		return
 	}
 
 	_ = a.cfg.Store.AddKeyword(key)
 	a.reloadKeywords()
-	a.searchGeneration++
-	a.searchSources = make([]*searchSourceState, 0, len(searchable))
+	a.searchKey = key
 	for _, src := range searchable {
-		a.searchSources = append(a.searchSources, &searchSourceState{src: src, nextPage: 1})
+		a.searchSources = append(a.searchSources, &searchSourceState{src: src, nextPage: 1, seen: map[string]bool{}})
 	}
-	a.searchSeen = make(map[string]bool)
-	a.searchResults.Set(nil)
-	a.searchBusy.Set(true)
-	a.searchCanLoadMore.Set(true)
-	a.searchErrors.Set(nil)
-	a.searchStatus.Set(fmt.Sprintf("正在加载第 1 页（%d 个书源）...", len(searchable)))
-	a.runSearchPage(key, 1, unsupportedCount, a.searchGeneration)
+	a.loadMoreSearch()
 }
 
-func (a *App) runSearchPage(key string, page int, unsupportedCount int, generation uint64) {
-	if a.cfg.Engine == nil || a.searchBusy.Peek() && page > 1 {
-		return
+// loadMoreSearch asks every source that has more for its next page. Sources
+// go on by themselves: one that is slow to answer does not hold the others.
+func (a *App) loadMoreSearch() {
+	if a.searchCtx == nil { // a new search, or going on after a stop
+		ctx, cancel := context.WithCancel(context.Background())
+		a.searchCancel = cancel
+		a.searchCtx, a.searchSlots = ctx, make(chan struct{}, searchThreads)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	a.searchCancel = cancel
-	a.searchBusy.Set(true)
-	states := append([]*searchSourceState(nil), a.searchSources...)
-	go func() {
-		defer cancel()
-		sem := make(chan struct{}, 4)
-		results := make(chan searchPageResult, len(states))
-		var wg sync.WaitGroup
-		for _, state := range states {
-			if state.done {
-				continue
-			}
-			state := state
-			requested := state.nextPage
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				select {
-				case sem <- struct{}{}:
-				case <-ctx.Done():
-					results <- searchPageResult{state: state, page: requested, err: ctx.Err()}
-					return
-				}
-				defer func() { <-sem }()
-				found, err := a.cfg.Engine.Search(ctx, state.src, key, requested)
-				results <- searchPageResult{state: state, page: requested, found: found, err: err}
-			}()
+	ctx, slots, run, key := a.searchCtx, a.searchSlots, a.searchRun, a.searchKey
+	for _, st := range a.searchSources {
+		if !st.idle() {
+			continue
 		}
-		wg.Wait()
-		close(results)
-		var pageResults []searchPageResult
-		for result := range results {
-			pageResults = append(pageResults, result)
-		}
-		a.post(func() {
-			if generation != a.searchGeneration {
+		st.loading, st.err = true, ""
+		src, page := st.src, st.nextPage
+		go func() {
+			select {
+			case slots <- struct{}{}:
+			case <-ctx.Done():
 				return
 			}
-			var newErrors []string
-			for _, result := range pageResults {
-				if result.err != nil {
-					if !errors.Is(result.err, context.Canceled) && !errors.Is(result.err, context.DeadlineExceeded) {
-						newErrors = append(newErrors, fmt.Sprintf("[%s] %s", result.state.src.Name, formatError(result.err)))
-					}
-					result.state.done = true
-					continue
+			one, done := context.WithTimeout(ctx, searchTimeout)
+			found, err := a.cfg.Engine.Search(one, src, key, page)
+			done()
+			<-slots
+			if err == nil && ctx.Err() == nil && len(found) > 0 {
+				_ = a.cfg.Store.SaveSearchBooks(found...)
+			}
+			a.post(func() {
+				if run != a.searchRun { // stopped, or another search since
+					return
 				}
-				if len(result.found) == 0 {
-					result.state.done = true
-					continue
+				st.loading = false
+				a.takeSearchPage(st, page, found, err)
+				if a.searchWantMore && st.err == "" && !st.done {
+					a.searchWantMore = false
+					a.loadMoreSearch()
+					return
 				}
-				result.state.nextPage = result.page + 1
-				for _, item := range result.found {
-					if item == nil || item.URL == "" || a.searchSeen[item.URL] {
-						continue
-					}
-					a.searchSeen[item.URL] = true
-					a.searchResults.Set(append(a.searchResults.Peek(), item))
-				}
-			}
-			errs := append([]string(nil), a.searchErrors.Peek()...)
-			errs = append(errs, newErrors...)
-			a.searchErrors.Set(errs)
-			a.searchBusy.Set(false)
-			more := false
-			for _, state := range a.searchSources {
-				if !state.done {
-					more = true
-					break
-				}
-			}
-			a.searchCanLoadMore.Set(more)
-			count := len(a.searchResults.Peek())
-			status := fmt.Sprintf("已加载第 %d 页 · 共找到 %d 本", page, count)
-			if more {
-				status += " · 可继续加载"
-			}
-			if unsupportedCount > 0 {
-				status += fmt.Sprintf("（已跳过 %d 个不支持书源）", unsupportedCount)
-			}
-			a.searchStatus.Set(status)
-			if count > 0 {
-				_ = a.cfg.Store.SaveSearchBooks(a.searchResults.Peek()...)
-			}
-		})
-	}()
+				a.showSearchState("")
+			})
+		}()
+	}
+	a.showSearchState("")
 }
 
-func (a *App) loadMoreSearch() {
-	if a.searchBusy.Peek() || !a.searchCanLoadMore.Peek() {
-		return
-	}
-	key := strings.TrimSpace(a.searchQuery.Peek())
-	if key == "" {
-		return
-	}
-	page := 1
-	for _, state := range a.searchSources {
-		if state.nextPage > page {
-			page = state.nextPage
+// searchEndReached is for the user scrolling to the last results. If all the
+// sources are busy, the next page follows the first answer: the list tells of
+// its end only once.
+func (a *App) searchEndReached() {
+	for _, st := range a.searchSources {
+		if st.idle() {
+			a.loadMoreSearch()
+			return
 		}
 	}
-	a.searchStatus.Set(fmt.Sprintf("正在加载第 %d 页...", page))
-	a.runSearchPage(key, page, 0, a.searchGeneration)
+	a.searchWantMore = a.searchBusy.Peek()
 }
 
-func (a *App) stopSearch() {
+// takeSearchPage adds what one source answered. After an error the source
+// keeps its place, so loading more asks for the same page again.
+func (a *App) takeSearchPage(st *searchSourceState, page int, found []*model.SearchBook, err error) {
+	if err != nil {
+		var status *source.StatusError
+		if page > 1 && errors.As(err, &status) && status.Code == http.StatusNotFound {
+			st.done = true // how some sites answer for the page after the last
+			return
+		}
+		st.err = fmt.Sprintf("[%s] %s", st.src.Name, formatError(err))
+		return
+	}
+	results := a.searchResults.Peek()
+	fresh := false
+	for _, item := range found {
+		if item == nil || item.URL == "" || st.seen[item.URL] {
+			continue
+		}
+		st.seen[item.URL] = true
+		fresh = true
+		if !a.searchSeen[item.URL] {
+			a.searchSeen[item.URL] = true
+			results = append(results, item)
+		}
+	}
+	// A source without pages answers with the same books for each.
+	if !fresh {
+		st.done = true
+		return
+	}
+	st.nextPage = page + 1
+	a.searchResults.Set(results)
+}
+
+// showSearchState tells how far the sources are, after what.
+func (a *App) showSearchState(what string) {
+	loading, more := 0, false
+	var errs []string
+	for _, st := range a.searchSources {
+		if st.loading {
+			loading++
+		}
+		if st.err != "" {
+			errs = append(errs, st.err)
+		}
+		more = more || st.idle()
+	}
+	a.searchBusy.Set(loading > 0)
+	a.searchCanLoadMore.Set(more)
+	a.searchErrors.Set(errs)
+
+	status := fmt.Sprintf("共找到 %d 本", len(a.searchResults.Peek()))
+	switch {
+	case loading > 0:
+		status = fmt.Sprintf("正在加载 %d 个书源 · 已找到 %d 本", loading, len(a.searchResults.Peek()))
+	case len(errs) > 0:
+		status += fmt.Sprintf(" · %d 个书源出错，可继续加载重试", len(errs))
+	case more:
+		status += " · 可继续加载"
+	default:
+		status += " · 没有更多了"
+	}
+	if a.searchSkipped > 0 {
+		status += fmt.Sprintf("（已跳过 %d 个不支持书源）", a.searchSkipped)
+	}
+	a.searchStatus.Set(what + status)
+}
+
+// cancelSearch ends the pages being loaded; their answers are dropped.
+func (a *App) cancelSearch() {
+	a.searchRun++
+	a.searchWantMore = false
 	if a.searchCancel != nil {
 		a.searchCancel()
-		a.searchCancel = nil
+	}
+	a.searchCancel, a.searchCtx = nil, nil
+	for _, st := range a.searchSources {
+		st.loading = false
 	}
 	a.searchBusy.Set(false)
 }
+
+func (a *App) stopSearch() {
+	if a.searchBusy.Peek() {
+		a.cancelSearch()
+		a.showSearchState("已停止 · ")
+	}
+}
+
 func (a *App) searchView() {
 	var searchHeader myui.Element
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -316,14 +346,13 @@ func (a *App) searchView() {
 			myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 				myui.List(a.searchResults, func(b *model.SearchBook) string { return b.URL }, func(sb *model.SearchBook, _ myui.ListRow) {
 					a.searchResultRow(sb)
-				}).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+				}).NearEnd(3).EndReached(func(int) { a.searchEndReached() }).Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+				// Scrolling loads more by itself; the button is for a list too
+				// short to scroll and for trying again after an error.
 				myui.Show(a.searchCanLoadMore, func() {
-					myui.PrimaryButton(func() string {
-						if a.searchBusy.Get() {
-							return "正在加载下一页…"
-						}
-						return "加载更多"
-					}).Disabled(a.searchBusy).OnClick(func() { a.loadMoreSearch() }).Style(s.Margin(12, 16), s.Width(s.Fill))
+					myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 16)).Children(func() {
+						myui.Button("加载更多").OnClick(func() { a.loadMoreSearch() }).Style(s.Grow(1))
+					})
 				})
 			})
 		})

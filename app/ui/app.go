@@ -104,7 +104,12 @@ type App struct {
 	searchCanLoadMore *myui.Signal[bool]
 	searchSources     []*searchSourceState
 	searchSeen        map[string]bool
-	searchGeneration  uint64
+	searchKey         string          // what the results are for, whatever the box says now
+	searchSkipped     int             // sources of kinds that are not supported
+	searchWantMore    bool            // the end of the results was reached while a page was loading
+	searchRun         uint64          // tells the answers of this search from older ones
+	searchCtx         context.Context // nil while nothing loads
+	searchSlots       chan struct{}
 
 	// Book detail
 	detailBook     *myui.Signal[*model.Book]
@@ -116,13 +121,16 @@ type App struct {
 	detailShowTOC  *myui.Signal[bool]
 	detailSource   *myui.Signal[*model.BookSource]
 	detailCancel   context.CancelFunc
+	detailRun      uint64
 
 	// Source switching
 	sourceSwitchOpen       *myui.Signal[bool]
 	sourceSwitchBusy       *myui.Signal[bool]
 	sourceSwitchErr        *myui.Signal[string]
 	sourceSwitchCandidates *myui.Signal[[]*sourceCandidate]
+	sourceSwitchMoving     *myui.Signal[bool] // a source was chosen and its chapters are loading
 	sourceSwitchCancel     context.CancelFunc
+	sourceSwitchRun        uint64
 
 	// Logins; nil while none is going on
 	login *myui.Signal[*loginForm]
@@ -172,6 +180,7 @@ func New(cfg Config) *App {
 		detailSource:           myui.NewSignalFunc[*model.BookSource](nil, nil),
 		sourceSwitchOpen:       myui.NewSignal(false),
 		sourceSwitchBusy:       myui.NewSignal(false),
+		sourceSwitchMoving:     myui.NewSignal(false),
 		sourceSwitchErr:        myui.NewSignal(""),
 		sourceSwitchCandidates: myui.NewSignalFunc([]*sourceCandidate(nil), nil),
 		login:                  myui.NewSignal[*loginForm](nil),

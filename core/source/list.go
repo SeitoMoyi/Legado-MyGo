@@ -97,8 +97,18 @@ func (l *listing) load(url string, opts ...addressOption) ([]*model.SearchBook, 
 		return nil, err
 	}
 	l.addr, l.base, l.body, l.moved = addr, r.url, r.body, r.redirected() != 0
-	return l.read()
+	out, err := l.read()
+	if code, _ := r.status(); len(out) == 0 && t.ctx.Err() == nil && (code < 200 || code > 299) {
+		return nil, &StatusError{Code: code}
+	}
+	return out, err
 }
+
+// StatusError says that a page without books came with an error status. Some
+// sites send good pages with one, so the books in a page count for more.
+type StatusError struct{ Code int }
+
+func (e *StatusError) Error() string { return fmt.Sprintf("网站返回错误 %d", e.Code) }
 
 func (l *listing) read() ([]*model.SearchBook, error) {
 	t := l.t

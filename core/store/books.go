@@ -80,17 +80,42 @@ var ErrDuplicateBook = errors.New("书架上已有同名同作者的书")
 
 // SaveBook adds a book, or replaces the one with the same address.
 func (s *Store) SaveBook(b *model.Book) error {
+	return s.tx(func(tx *sql.Tx) error { return saveBook(tx, b) })
+}
+
+func saveBook(tx *sql.Tx, b *model.Book) error {
+	var other string
+	err := tx.QueryRow("SELECT url FROM books WHERE name = ? AND author = ? AND url <> ?", b.Name, b.Author, b.URL).Scan(&other)
+	if err == nil {
+		return ErrDuplicateBook
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	cols := bookArgs(b)
+	_, err = tx.Exec(upsert("books", "url", cols), values(cols)...)
+	return err
+}
+
+// SwitchBook puts b with its chapters in the place of the book at oldURL, all
+// or nothing. The text kept of the old book goes with it.
+func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapter) error {
 	return s.tx(func(tx *sql.Tx) error {
-		var other string
-		err := tx.QueryRow("SELECT url FROM books WHERE name = ? AND author = ? AND url <> ?", b.Name, b.Author, b.URL).Scan(&other)
-		if err == nil {
-			return ErrDuplicateBook
-		} else if !errors.Is(err, sql.ErrNoRows) {
+		if b.URL != oldURL {
+			var n int
+			if err := tx.QueryRow("SELECT count(*) FROM books WHERE url = ?", b.URL).Scan(&n); err != nil {
+				return err
+			}
+			if n > 0 {
+				return ErrDuplicateBook
+			}
+		}
+		if _, err := tx.Exec("DELETE FROM books WHERE url = ?", oldURL); err != nil {
 			return err
 		}
-		cols := bookArgs(b)
-		_, err = tx.Exec(upsert("books", "url", cols), values(cols)...)
-		return err
+		if err := saveBook(tx, b); err != nil {
+			return err
+		}
+		return replaceChapters(tx, b.URL, chapters)
 	})
 }
 
@@ -162,26 +187,28 @@ func (s *Store) Chapter(bookURL string, index int) (*model.Chapter, error) {
 // ReplaceChapters swaps the whole list. Text that was already fetched stays
 // with the chapters that are still there.
 func (s *Store) ReplaceChapters(bookURL string, list []*model.Chapter) error {
-	return s.tx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec("DELETE FROM chapters WHERE book_url = ?", bookURL); err != nil {
-			return err
-		}
-		v := ""
-		st, err := tx.Prepare(upsert("chapters", "book_url, url", chapterColumns(&model.Chapter{}, &v)))
-		if err != nil {
-			return err
-		}
-		defer st.Close()
-		for _, c := range list {
-			c.BookURL = bookURL
-			v := c.VariableJSON()
-			if _, err := st.Exec(values(chapterColumns(c, &v))...); err != nil {
-				return err
-			}
-		}
-		_, err = tx.Exec("DELETE FROM chapter_contents WHERE book_url = ? AND url NOT IN (SELECT url FROM chapters WHERE book_url = ?)", bookURL, bookURL)
+	return s.tx(func(tx *sql.Tx) error { return replaceChapters(tx, bookURL, list) })
+}
+
+func replaceChapters(tx *sql.Tx, bookURL string, list []*model.Chapter) error {
+	if _, err := tx.Exec("DELETE FROM chapters WHERE book_url = ?", bookURL); err != nil {
 		return err
-	})
+	}
+	v := ""
+	st, err := tx.Prepare(upsert("chapters", "book_url, url", chapterColumns(&model.Chapter{}, &v)))
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	for _, c := range list {
+		c.BookURL = bookURL
+		v := c.VariableJSON()
+		if _, err := st.Exec(values(chapterColumns(c, &v))...); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec("DELETE FROM chapter_contents WHERE book_url = ? AND url NOT IN (SELECT url FROM chapters WHERE book_url = ?)", bookURL, bookURL)
+	return err
 }
 
 // UpdateChapter saves what reading the text changed, such as the title.

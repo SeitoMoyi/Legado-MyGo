@@ -42,6 +42,9 @@
 - **需宿主界面的方法**：`webView*`、`startBrowser*`、`getVerificationCode`、`openUrl` 通过 `core/host` 接口委托给外层平台；无宿主实现（如纯引擎测试或命令行）时返回包装 `host.ErrUnavailable` 的明确错误。
 - **不实现的字段保留**：`exploreScreen`、`ruleReview`、`coverDecodeJs`、`imageDecode`、`payAction`、`downloadUrls` 及未知扩展字段导入时原样保留、导出时写回。
 
+- **搜索翻页**：与安卓一样滑到底部才加载下一页，但各书源独立翻页，慢书源不拖住其他书源。某页出错时该书源停在原页，再次加载会重试；某书源返回的一页没有新书时视为到底（安卓只在返回空页时停止）。搜索页没有解析出书且状态码不是 2xx 时提示状态码。
+- **换源**：只按书名查找并显示作者，与安卓默认设置一致；先取到新书源目录再一次性替换书架上的书，失败则保留原书。阅读章节按章节名、章节序号对应，沿用安卓规则，但重名章节取最接近原位置的一个，并修正安卓在两边目录长度不同时查找范围的换算。
+
 ## 4. 解析器细微差异与实现选型
 
 - **本地 EPUB 解析**：经核查 `github.com/readium/go-toolkit`（v0.18.0）会引入大量云端与无关依赖（GCP Storage、AWS SDK、gRPC、OpenTelemetry、pdfcpu 等），不适合打包进移动端应用；因此 `core/local/epub.go` 直接使用 Go 标准库 `archive/zip`、`encoding/xml` 与已依赖的 `golang.org/x/net/html` 解析 EPUB 2（NCX）/ EPUB 3（NAV）及片段定位。本里程碑按确认方案只显示文字，插图位置以 `[插图]`（或 `[插图：alt]`）占位。

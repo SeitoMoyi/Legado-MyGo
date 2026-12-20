@@ -63,12 +63,9 @@ func (a *App) cancelDetail() {
 		a.detailCancel()
 		a.detailCancel = nil
 	}
-	if a.sourceSwitchCancel != nil {
-		a.sourceSwitchCancel()
-		a.sourceSwitchCancel = nil
-	}
+	a.detailRun++
+	a.cancelSourceSwitch()
 	a.sourceSwitchOpen.Set(false)
-	a.sourceSwitchBusy.Set(false)
 	a.detailBusy.Set(false)
 }
 
@@ -83,13 +80,21 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 	a.detailErr.Set("")
 	a.detailCertErr.Set(false)
 
+	run := a.detailRun
+	post := func(fn func()) {
+		a.post(func() {
+			if run == a.detailRun { // else another book shows by now
+				fn()
+			}
+		})
+	}
 	bookSnap := cloneBook(b)
 	go func() {
 		defer cancel()
 
 		if local.IsLocal(bookSnap) {
 			chs, err := local.Chapters(bookSnap)
-			a.post(func() {
+			post(func() {
 				a.detailBusy.Set(false)
 				if err != nil {
 					a.detailErr.Set("读取本地目录失败：" + formatError(err))
@@ -102,6 +107,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				a.detailBook.Set(bookSnap)
 				a.detailChapters.Set(chs)
 				if a.detailInShelf.Peek() && a.cfg.Store != nil {
+					a.keepProgress(bookSnap)
 					_ = a.cfg.Store.SaveBook(bookSnap)
 					_ = a.cfg.Store.ReplaceChapters(bookSnap.URL, chs)
 					a.reloadShelf()
@@ -111,12 +117,12 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		}
 
 		if a.cfg.Store == nil || a.cfg.Engine == nil {
-			a.post(func() { a.detailBusy.Set(false) })
+			post(func() { a.detailBusy.Set(false) })
 			return
 		}
 		src, err := a.cfg.Store.Source(bookSnap.Origin)
 		if err != nil || src == nil {
-			a.post(func() {
+			post(func() {
 				a.detailBusy.Set(false)
 				if !hasCached {
 					a.detailErr.Set("找不到对应书源，无法在线获取详情和目录")
@@ -131,14 +137,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		if infoErr == nil {
 			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, false)
 		}
-		if infoErr == nil && bookSnap.DurChapterTitle != "" {
-			for i, ch := range chs {
-				if ch != nil && ch.Title == bookSnap.DurChapterTitle {
-					bookSnap.DurChapterIndex = i
-					break
-				}
-			}
-		}
 		if err := infoErr; err == nil {
 			err = tocErr
 			if err != nil {
@@ -146,7 +144,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			}
 		}
 
-		a.post(func() {
+		post(func() {
 			a.detailBusy.Set(false)
 			if infoErr != nil {
 				if errors.Is(infoErr, context.Canceled) {
@@ -164,6 +162,9 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			if len(chs) > 0 {
 				bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
 			}
+			if a.detailInShelf.Peek() {
+				a.keepProgress(bookSnap)
+			}
 			a.detailBook.Set(bookSnap)
 			a.detailChapters.Set(chs)
 			if a.detailInShelf.Peek() {
@@ -173,6 +174,17 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			}
 		})
 	}()
+}
+
+// keepProgress gives b the reading progress on the shelf, which may be newer
+// than b: the book can be read while its details load.
+func (a *App) keepProgress(b *model.Book) {
+	saved, err := a.cfg.Store.Book(b.URL)
+	if err != nil || saved == nil {
+		return
+	}
+	b.DurChapterIndex, b.DurChapterPos = saved.DurChapterIndex, saved.DurChapterPos
+	b.DurChapterTitle, b.DurChapterTime = saved.DurChapterTitle, saved.DurChapterTime
 }
 
 func (a *App) trustDetailCertAndRetry() {
@@ -285,7 +297,9 @@ func (a *App) detailView() {
 							})
 						})
 					})
-					myui.Button("换源").OnClick(func() { a.openSourceSwitch() })
+					myui.Show(func() bool { b := a.detailBook.Get(); return b != nil && !local.IsLocal(b) }, func() {
+						myui.Button("换源").OnClick(func() { a.openSourceSwitch() })
+					})
 					myui.Button("刷新").Disabled(a.detailBusy).OnClick(func() {
 						a.loadDetailAsync(a.detailBook.Peek(), len(a.detailChapters.Peek()) > 0)
 					})
