@@ -20,6 +20,7 @@ import (
 	"legado-mygo/platform/fonts"
 	platHost "legado-mygo/platform/host"
 	"legado-mygo/platform/qrscan"
+	"legado-mygo/platform/volumekeys"
 	"legado-mygo/platform/webfetch"
 )
 
@@ -114,6 +115,8 @@ func main() {
 				}
 				return s, nil
 			},
+			CanVolumeKeyPage: volumekeys.Supported(),
+			SetVolumeKeyPage: volumekeys.SetActive,
 			OpenLoginPage: func(ctx context.Context, w *source.WebLogin, ev appui.LoginPageEvents) (appui.LoginPage, error) {
 				p, err := webfetch.OpenLogin(ctx, win, webfetch.LoginOptions{
 					SourceURL:    w.SourceURL,
@@ -150,6 +153,7 @@ func main() {
 			app.NotifySystemThemeChanged(mygo.Theme.IsDark())
 		})
 		app.NotifySystemThemeChanged(mygo.Theme.IsDark())
+		volumekeys.SetHandler(app.HandleVolumeKey)
 		notifier.SetHandler(app.Toast)
 		secrets.OnMemoryFallback = func() {
 			app.Toast("未检测到系统凭据服务，登录凭据仅在本次运行中临时保留", true)

@@ -53,6 +53,7 @@ type readerState struct {
 	layout      *typeset.ChapterLayout
 	layoutVer   *myui.Signal[int]
 	scrollState *myui.ScrollState
+	viewportH   float32
 
 	// Jump to last page when moving backward to previous chapter.
 	pendingEndOfChapter bool
@@ -529,6 +530,68 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	rs.layoutVer.Update(func(v int) int { return v + 1 })
 }
 
+// HandleVolumeKey turns a page when a hardware volume key is pressed (-1 = up/prev, +1 = down/next).
+// Safe to call from any goroutine.
+func (a *App) HandleVolumeKey(dir int) {
+	if dir == 0 {
+		return
+	}
+	a.post(func() {
+		if !a.volumeKeyCaptureActivePeek() {
+			return
+		}
+		rs := a.reader
+		rs.noteReaderInput()
+		if !a.prefs.Peek().ScrollMode {
+			rs.turnPage(dir)
+			return
+		}
+		h := rs.viewportH
+		if h <= 0 {
+			if c := a.currentUIContext(); c != nil {
+				ins := c.SafeArea().Peek()
+				h = c.Size().Peek().Height - ins.Top - ins.Bottom
+			}
+		}
+		if h <= 0 {
+			h = 600
+		}
+		rs.scrollPage(dir, h)
+	})
+}
+
+func (a *App) currentUIContext() *myui.Context {
+	a.ctxMu.RLock()
+	defer a.ctxMu.RUnlock()
+	return a.uiCtx
+}
+
+func (a *App) volumeKeyCaptureActive() bool {
+	if a.screen.Get() != ScreenReader || !a.prefs.Get().VolumeKeyPage || a.reader == nil {
+		return false
+	}
+	if a.login.Get() != nil {
+		return false
+	}
+	rs := a.reader
+	return !rs.showMenu.Get() && !rs.showTOC.Get() && !rs.showConfig.Get() &&
+		!rs.loading.Get() && rs.errMsg.Get() == "" && !rs.preview.Get().Open &&
+		(rs.sel == nil || !rs.sel.active.Get())
+}
+
+func (a *App) volumeKeyCaptureActivePeek() bool {
+	if a.screen.Peek() != ScreenReader || !a.prefs.Peek().VolumeKeyPage || a.reader == nil {
+		return false
+	}
+	if a.login.Peek() != nil {
+		return false
+	}
+	rs := a.reader
+	return !rs.showMenu.Peek() && !rs.showTOC.Peek() && !rs.showConfig.Peek() &&
+		!rs.loading.Peek() && rs.errMsg.Peek() == "" && !rs.preview.Peek().Open &&
+		(rs.sel == nil || !rs.sel.active.Peek())
+}
+
 func (rs *readerState) turnPage(delta int) {
 	rs.noteReaderInput()
 	if rs.sel.active.Peek() {
@@ -767,7 +830,9 @@ func (a *App) readerView() {
 				return
 			}
 			ins := c.SafeArea().Peek()
-			rs.scrollPage(dir, c.Size().Peek().Height-ins.Top-ins.Bottom)
+			h := c.Size().Peek().Height - ins.Top - ins.Bottom
+			rs.viewportH = h
+			rs.scrollPage(dir, h)
 		}
 		line := func(dir int) {
 			rs.noteReaderInput()

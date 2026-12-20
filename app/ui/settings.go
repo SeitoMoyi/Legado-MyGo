@@ -331,6 +331,30 @@ func (a *App) settingsTypographyView() {
 		a.settingsCard("缓存与预读", 10, func() {
 			a.cache.settingsControls()
 		})
+		if a.cfg.CanVolumeKeyPage {
+			a.settingsCard("翻页控制", 10, func() {
+				volSig := myui.NewSignal(a.prefs.Peek().VolumeKeyPage)
+				myui.Effect(func() {
+					v := a.prefs.Get().VolumeKeyPage
+					if volSig.Peek() != v {
+						volSig.Set(v)
+					}
+				})
+				myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
+					myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+						myui.Text("音量键翻页").Style(s.FontSize(14), s.FontWeight(s.Medium))
+						myui.Text("阅读正文时按音量上键上一页、下键下一页").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					})
+					kit.Switch(volSig, "").Label("音量键翻页").OnChange(func() {
+						on := volSig.Peek()
+						a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+							p.VolumeKeyPage = on
+							return p
+						})
+					})
+				})
+			})
+		}
 		a.settingsCard("阅读排版", 12, func() {
 			myui.Text("以下设置会作为新打开章节的默认排版，并可在阅读器内随时调整。").Style(
 				s.FontSize(12),

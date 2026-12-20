@@ -1,0 +1,9 @@
+{
+  "mobile": {
+    "id": "volumekeys",
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "VolumeKeysPlugin"
+    }
+  }
+}

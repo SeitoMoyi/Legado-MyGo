@@ -100,6 +100,7 @@ type ReaderPrefs struct {
 	BookshelfLayout  int     `json:"bookshelfLayout"`
 	BookshelfSort    int     `json:"bookshelfSort"`
 	ActiveBookGroup  int64   `json:"activeBookGroupId"`
+	VolumeKeyPage    bool    `json:"volumeKeyPage"`
 	extra            string  // unknown fields kept for forward compatibility
 }
 
@@ -124,6 +125,7 @@ func DefaultPrefs() ReaderPrefs {
 		BookshelfLayout: model.BookshelfLayoutList,
 		BookshelfSort:   model.BookshelfSortReadTime,
 		ActiveBookGroup: model.BookGroupAll,
+		VolumeKeyPage:   true,
 	}
 }
 

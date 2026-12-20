@@ -82,6 +82,10 @@ type Config struct {
 	// OpenQRScanner opens a live camera preview and calls onCode for each QR code.
 	// It is called on the UI thread; nil turns live camera scanning off.
 	OpenQRScanner func(onCode func(text string)) (QRScanner, error)
+	// CanVolumeKeyPage reports whether hardware volume-key page turning is available.
+	CanVolumeKeyPage bool
+	// SetVolumeKeyPage enables or disables hardware volume-key interception.
+	SetVolumeKeyPage func(active bool)
 }
 
 // App holds all reactive UI state and coordinates background engine operations.
@@ -597,6 +601,18 @@ func (a *App) View() {
 			s.Gap(8),
 		)
 	})
+
+	// Keep Android hardware volume-key interception active only while actively
+	// reading with the preference enabled and no overlays/dialogs open.
+	if a.cfg.SetVolumeKeyPage != nil {
+		myui.Effect(func() {
+			active := a.volumeKeyCaptureActive()
+			a.cfg.SetVolumeKeyPage(active)
+		})
+		myui.OnCleanup(func() {
+			a.cfg.SetVolumeKeyPage(false)
+		})
+	}
 
 	// Root container filling the window with responsive safe area support.
 	myui.Box().Style(
