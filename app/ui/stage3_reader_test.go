@@ -72,9 +72,13 @@ func TestReaderCompactSettingsPanelHeightAndTabs(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "compact settings", func() bool {
 		return tt.HasText("阅读设置面板") && tt.HasText("减小字号") && tt.HasText("字重:普通") && tt.HasText("滚动")
 	})
+	first, _ := tt.Find("阅读设置面板")
 	checkPanel := func(tab string) {
 		t.Helper()
 		r, ok := tt.Find("阅读设置面板")
+		if r != first {
+			t.Errorf("%s: panel moved from %+v to %+v", tab, first, r)
+		}
 		if !ok {
 			t.Fatalf("%s: settings panel missing", tab)
 		}
@@ -520,5 +524,38 @@ func TestReaderOverflowSameTitleToggleStaysOpen(t *testing.T) {
 		return !app.reader.sameTitleDisabled.Peek() && tt.HasText("移除重复标题：") &&
 			!tt.HasText("移除重复标题：已保留")
 	})
+	assertCleanTester(t, tt)
+}
+
+func TestReaderPanelCoversSystemBarsAndCentersValues(t *testing.T) {
+	app, tt := openStage3Book(t, 360, 800, false, 2)
+	tt.SetInsets(24, 0, 20, 0)
+	settle(tt)
+	openStage3Menu(t, app, tt, 180, 400)
+	if r, ok := tt.Find("阅读顶部栏"); !ok || r.Y != 0 {
+		t.Errorf("top bar starts below the status bar: %+v ok=%v", r, ok)
+	}
+	if r, ok := tt.Find("阅读底部栏"); !ok || r.Y+r.H != 800 {
+		t.Errorf("bottom bar leaves a gap at the gesture bar: %+v ok=%v", r, ok)
+	}
+	click(t, tt, "排版")
+	settle(tt)
+	if r, ok := tt.Find("阅读设置面板"); !ok || r.Y+r.H != 800 {
+		t.Errorf("settings leave a gap at the gesture bar: %+v ok=%v", r, ok)
+	}
+	dec, _ := tt.Find("减小字号")
+	inc, _ := tt.Find("增大字号")
+	name, _ := tt.Find("字号")
+	value, ok := tt.Find(fmt.Sprintf("%.0f", app.prefs.Peek().FontSize))
+	if !ok {
+		t.Fatalf("font size value missing: %q", tt.Texts())
+	}
+	left, right := name.X-(dec.X+dec.W), inc.X-(value.X+value.W)
+	if left < 0 || right < 0 || left-right > 1 || right-left > 1 {
+		t.Errorf("name and value not centered: %.1f left, %.1f right", left, right)
+	}
+	if theme := app.context().Theme(); theme.Accent != app.prefs.Peek().EffectiveReaderTheme(false).FG {
+		t.Errorf("reader controls do not use the reading theme: accent %v", theme.Accent)
+	}
 	assertCleanTester(t, tt)
 }

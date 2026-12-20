@@ -228,18 +228,18 @@ func (a *App) bookmarkDialogView() {
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
 			if !st.isNew {
-				myui.Button("删除").Label("删除这个书签").Disabled(st.dialogSaving).OnClick(func() {
+				kit.PlainButton("删除").Label("删除这个书签").Disabled(st.dialogSaving).OnClick(func() {
 					a.deleteBookmarkDialog()
 				})
 			}
 			myui.Spacer()
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				if !st.dialogSaving.Peek() {
 					st.dialogOpen.Set(false)
 					st.editing = nil
 				}
 			})
-			myui.PrimaryButton("保存").Disabled(st.dialogSaving).OnClick(func() {
+			kit.PlainPrimaryButton("保存").Disabled(st.dialogSaving).OnClick(func() {
 				a.saveBookmarkDialog()
 			})
 		})
@@ -428,7 +428,7 @@ func (a *App) deleteBookmarkByTime(t int64) {
 func (a *App) bookmarkActionButton(icon *myui.SVG, label string, danger bool, onClick func()) myui.Element {
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
 		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40),
-		s.Padding(0), s.Radius(8), s.Background(s.Transparent),
+		s.Padding(0), s.Radius(kit.RadiusPill), s.Background(s.Transparent),
 		s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
 		s.Dynamic(func() s.Attr {
 			color := s.Palette.Text
@@ -459,7 +459,7 @@ func (a *App) bookmarkRowView(item *model.Bookmark, onJump func()) myui.Element 
 		s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 	).Children(func() {
 		jump := myui.Column().Style(
-			s.Grow(1), s.MinWidth(0), s.Padding(6, 6), s.Gap(4), s.Radius(6),
+			s.Grow(1), s.MinWidth(0), s.Padding(6, 6), s.Gap(4), s.Radius(kit.RadiusXL),
 			s.Cursor(s.CursorPointer),
 			s.Hover(s.Background(s.Palette.SurfaceHover)),
 		).OnClick(func() {
@@ -536,7 +536,7 @@ func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 	})
 
 	myui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(12, 16), s.Gap(8)).Children(func() {
-		myui.TextInput(query).Placeholder("按章节、原文或备注搜索书签").Label("搜索本书书签").Style(s.Width(s.Fill))
+		myui.TextInput(query).Placeholder("按章节、原文或备注搜索书签").Label("搜索本书书签").Style(kit.SearchField(), s.Width(s.Fill))
 		myui.Show(func() bool { return errMsg.Get() != "" }, func() {
 			myui.Text(errMsg).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
@@ -601,22 +601,16 @@ func (a *App) allBookmarksView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border), s.Padding(12, 16), s.Gap(8), s.Align(s.Center),
-		).Children(func() {
-			myui.Button("返回").Label("返回设置").OnClick(func() { a.closeAllBookmarks() })
-			myui.Text("全部书签").Style(s.FontSize(18), s.FontWeight(s.Bold), s.Grow(1), s.MinWidth(0))
-			myui.Button("导出 JSON").Label("导出书签 JSON").Disabled(func() bool { return len(st.all.Get()) == 0 }).OnClick(func() {
-				a.exportBookmarksJSON()
-			})
-			myui.Button("导出 Markdown").Label("导出书签 Markdown").Disabled(func() bool { return len(st.all.Get()) == 0 }).OnClick(func() {
-				a.exportBookmarksMarkdown()
+		subpageHeader("全部书签", nil, "返回设置", func() { a.closeAllBookmarks() }, func() {
+			overflowMenu("导出书签", func(m *myui.Menu) {
+				empty := len(st.all.Peek()) == 0
+				m.Item("导出 JSON").Disabled(empty).OnClick(func() { a.exportBookmarksJSON() })
+				m.Item("导出 Markdown").Disabled(empty).OnClick(func() { a.exportBookmarksMarkdown() })
 			})
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(12, 16), s.Gap(8)).Children(func() {
-			myui.TextInput(st.query).Placeholder("按书名、作者、章节、原文或备注搜索").Label("搜索全部书签").Style(s.Width(s.Fill))
+			myui.TextInput(st.query).Placeholder("按书名、作者、章节、原文或备注搜索").Label("搜索全部书签").Style(kit.SearchField(), s.Width(s.Fill))
 			myui.Show(func() bool { return st.allErr.Get() != "" }, func() {
 				myui.Text(st.allErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 			})

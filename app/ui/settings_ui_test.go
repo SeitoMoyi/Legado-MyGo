@@ -32,7 +32,7 @@ func TestUnifiedSettingsHomeAndSubpages(t *testing.T) {
 	click(t, tt, "底部:设置")
 	waitUntil(t, tt, 2*time.Second, "settings home", func() bool { return settingsHomeReady(tt) })
 
-	sections := []string{"阅读与外观", "内容处理", "书架与记录", "备份与同步", "关于与数据安全"}
+	sections := []string{"阅读与外观", "内容处理", "书架与记录", "数据与关于"}
 	rows := []string{
 		"打开外观与主题", "打开默认阅读排版", "打开替换净化管理", "打开字典规则管理",
 		"打开TXT目录规则管理", "打开全部书签", "打开阅读记录", "打开离线缓存管理",
@@ -43,7 +43,7 @@ func TestUnifiedSettingsHomeAndSubpages(t *testing.T) {
 			t.Fatalf("settings home missing %q; texts=%q", text, tt.Texts())
 		}
 	}
-	if !tt.HasText("TXT 目录规则 · 26 条规则") {
+	if !tt.HasText("本地 TXT 章节标题识别 · 26 条规则") {
 		t.Errorf("TXT rule count row missing single summary: %q", tt.Texts())
 	}
 	if !hasTextContaining(tt, "字号 19") || !hasTextContaining(tt, "左右翻页") {
@@ -119,7 +119,7 @@ func TestUnifiedSettingsHomeAndSubpages(t *testing.T) {
 	})
 	typeScroll := app.settingsScroll.Y()
 	for _, text := range []string{
-		"默认阅读排版", "下载线程", "阅读预读", "阅读排版", "减小字号", "增大字号",
+		"默认阅读排版", "下载线程", "预读章数", "阅读排版", "减小字号", "增大字号",
 		"减小行距", "增大行距", "减小边距", "增大边距", "左右翻页", "连续滚动",
 		"配色:夜间", "选择阅读字体", "调整点击区域", "返回设置",
 	} {
@@ -200,7 +200,7 @@ func TestUnifiedSettingsManageScreensReturnHome(t *testing.T) {
 		{"打开替换净化管理", func() bool { return app.replace.manageOpen.Peek() }, "搜索替换规则", false},
 		{"打开全部书签", func() bool { return app.bookmarks.manageOpen.Peek() }, "搜索全部书签", true},
 		{"打开字典规则管理", func() bool { return app.dictRules.manageOpen.Peek() }, "新建规则", false},
-		{"打开TXT目录规则管理", func() bool { return app.txtTocRules.manageOpen.Peek() }, "恢复默认TXT目录规则", true},
+		{"打开TXT目录规则管理", func() bool { return app.txtTocRules.manageOpen.Peek() }, "新建TXT目录规则", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.label, func(t *testing.T) {

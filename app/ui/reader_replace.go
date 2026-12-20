@@ -449,7 +449,7 @@ func (a *App) readerContentControls() {
 
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			myui.Text("重复标题").Style(s.Width(72), s.FontSize(13))
-			myui.Button(func() string {
+			kit.PlainButton(func() string {
 				if rs.sameTitleDisabled.Get() {
 					return "移除重复标题：已保留"
 				}
@@ -473,7 +473,7 @@ func (a *App) readerContentControls() {
 				{"简转繁", content.ChineseSimplifiedToTraditional},
 			} {
 				o := option
-				myui.Button(o.label).Label("简繁转换:" + o.label).OnClick(func() {
+				kit.PlainButton(o.label).Label("简繁转换:" + o.label).OnClick(func() {
 					if a.prefs.Peek().ChineseConverter == o.mode {
 						return
 					}
@@ -508,7 +508,7 @@ func (a *App) readerContentControls() {
 					return fmt.Sprintf("%d:%s:%s:%s", rule.ID, rule.Name, rule.Pattern, rule.Replacement)
 				}, func(rule *model.ReplaceRule, _ myui.ListRow) {
 					label := replaceRuleLabel(rule)
-					myui.Button(label).Label("编辑生效规则:"+label).OnClick(func() {
+					kit.PlainButton(label).Label("编辑生效规则:"+label).OnClick(func() {
 						a.openReplaceEditor(rule, false)
 					}).Style(s.Width(s.Fill), s.Justify(s.Start))
 				}).Style(s.Width(s.Fill))
@@ -663,7 +663,7 @@ func (a *App) readerPurifyTab() myui.Element {
 				rt := readerThemeGet(a)
 				return s.Of(
 					readerPanelButtonStyle(rt, false),
-					s.Padding(4, 9), s.MinHeight(30), s.FontSize(12),
+					s.Padding(4, 12), s.FontSize(12),
 				)
 			}))
 			btn.Children(func() {
@@ -690,7 +690,7 @@ func (a *App) readerPurifyTab() myui.Element {
 				rt := readerThemeGet(a)
 				return s.Of(
 					readerPanelButtonStyle(rt, false),
-					s.Grow(1), s.MinWidth(0), s.MinHeight(32),
+					s.Grow(1), s.MinWidth(0),
 				)
 			}))
 			viewBtn.Children(func() {
@@ -703,7 +703,7 @@ func (a *App) readerPurifyTab() myui.Element {
 				rt := readerThemeGet(a)
 				return s.Of(
 					readerPanelButtonStyle(rt, false),
-					s.Grow(1), s.MinWidth(0), s.MinHeight(32),
+					s.Grow(1), s.MinWidth(0),
 				)
 			}))
 			manage.Children(func() {
@@ -724,7 +724,7 @@ func (a *App) readerEffectiveRulesDialog() {
 			myui.Show(func() bool { return a.prefs.Get().ChineseConverter != content.ChineseOff }, func() {
 				myui.Badge("简繁转换已生效")
 			})
-			myui.Button("关闭").Label("关闭生效规则").OnClick(func() { rs.effectiveOpen.Set(false) })
+			kit.PlainButton("关闭").Label("关闭生效规则").OnClick(func() { rs.effectiveOpen.Set(false) })
 		})
 		myui.Text(func() string {
 			return fmt.Sprintf("本章共 %d 条生效规则", len(cs.effective.Get()))
@@ -736,7 +736,7 @@ func (a *App) readerEffectiveRulesDialog() {
 				return fmt.Sprintf("%d:%s:%s:%s", rule.ID, rule.Name, rule.Pattern, rule.Replacement)
 			}, func(rule *model.ReplaceRule, _ myui.ListRow) {
 				label := replaceRuleLabel(rule)
-				myui.Button(label).Label("编辑生效规则:"+label).OnClick(func() {
+				kit.PlainButton(label).Label("编辑生效规则:"+label).OnClick(func() {
 					rs.effectiveOpen.Set(false)
 					a.openReplaceEditor(rule, false)
 				}).Style(s.Width(s.Fill), s.Justify(s.Start))

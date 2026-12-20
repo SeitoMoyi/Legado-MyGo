@@ -13,6 +13,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/backup"
 	"legado-mygo/core/store"
 )
@@ -283,21 +285,11 @@ func (a *App) readRecordsView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(12, 16),
-			s.Gap(8),
-			s.Align(s.Center),
-		).Children(func() {
-			myui.Button("返回").Label("返回设置").OnClick(func() { a.closeReadRecords() })
-			myui.Text("阅读记录").Style(s.FontSize(18), s.FontWeight(s.Bold), s.Grow(1), s.MinWidth(0))
-			myui.Button("清空全部").Label("清空全部阅读记录").Disabled(func() bool {
+		subpageHeader("阅读记录", nil, "返回设置", func() { a.closeReadRecords() }, func() {
+			kit.Button("清空全部", kit.Ghost, kit.SM, func() { state.clearPrompt.Set(true) }).
+				Label("清空全部阅读记录").Disabled(func() bool {
 				return state.total.Get() == 0 || state.busy.Get()
-			}).OnClick(func() { state.clearPrompt.Set(true) })
+			})
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(16), s.Gap(12)).Children(func() {
@@ -309,7 +301,7 @@ func (a *App) readRecordsView() {
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
-				s.Radius(10),
+				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10), s.Align(s.Center)).Children(func() {
@@ -334,7 +326,7 @@ func (a *App) readRecordsView() {
 					saved = enabled
 				})
 
-				myui.TextInput(state.query).Placeholder("按书名搜索").Label("搜索阅读记录").Style(s.Width(s.Fill))
+				myui.TextInput(state.query).Placeholder("按书名搜索").Label("搜索阅读记录").Style(kit.SearchField(), s.Width(s.Fill))
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
 					myui.Text("排序").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 					for _, item := range []struct {
@@ -346,7 +338,7 @@ func (a *App) readRecordsView() {
 						{2, "按最近"},
 					} {
 						mode := item.mode
-						myui.Button(item.label).OnClick(func() { a.setReadRecordSort(mode) }).Style(s.Dynamic(func() s.Attr {
+						kit.PlainButton(item.label).OnClick(func() { a.setReadRecordSort(mode) }).Style(s.Dynamic(func() s.Attr {
 							if state.sortMode.Get() == mode {
 								return selectedButtonStyle()
 							}
@@ -365,7 +357,7 @@ func (a *App) readRecordsView() {
 					s.Background(s.Palette.Surface),
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Danger),
-					s.Radius(8),
+					s.Radius(kit.Radius2XL),
 					s.FontSize(13),
 					s.TextColor(s.Palette.Danger),
 				)
@@ -400,8 +392,8 @@ func (a *App) readRecordsView() {
 		myui.Text("删除阅读记录").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(fmt.Sprintf("确定删除《%s》的阅读记录吗？", bookName)).Style(s.FontSize(14))
 		myui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { state.deleteName.Set("") })
-			myui.PrimaryButton("确认删除").Label("确认删除阅读记录").OnClick(func() { a.deleteReadRecord(bookName) })
+			kit.PlainButton("取消").OnClick(func() { state.deleteName.Set("") })
+			kit.PlainPrimaryButton("确认删除").Label("确认删除阅读记录").OnClick(func() { a.deleteReadRecord(bookName) })
 		})
 	})
 	keyboardDialog(state.clearPrompt, func(panel myui.Element) {
@@ -409,8 +401,8 @@ func (a *App) readRecordsView() {
 		myui.Text("清空全部记录").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text("确定清空所有设备的全部阅读记录吗？此操作无法撤销。").Style(s.FontSize(14))
 		myui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { state.clearPrompt.Set(false) })
-			myui.PrimaryButton("确认清空").Label("确认清空全部阅读记录").OnClick(func() { a.clearReadRecords() })
+			kit.PlainButton("取消").OnClick(func() { state.clearPrompt.Set(false) })
+			kit.PlainPrimaryButton("确认清空").Label("确认清空全部阅读记录").OnClick(func() { a.clearReadRecords() })
 		})
 	})
 }
@@ -423,12 +415,12 @@ func (a *App) readRecordRow(record store.ReadRecord) {
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
-		s.Radius(8),
+		s.Radius(kit.Radius2XL),
 		s.Gap(6),
 	).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			myui.Text(record.BookName).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
-			myui.Button("删除").Label("删除阅读记录:" + record.BookName).OnClick(func() {
+			kit.PlainButton("删除").Label("删除阅读记录:" + record.BookName).OnClick(func() {
 				a.readRecords.deleteName.Set(record.BookName)
 			})
 		})

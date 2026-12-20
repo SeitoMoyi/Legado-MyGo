@@ -6,6 +6,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 )
 
@@ -15,32 +17,25 @@ func (a *App) txtTocRuleManageView() {
 	myui.Shortcut(0, myui.KeyBack, func() { a.closeTxtTocManage() })
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Align(s.Center), s.Gap(8),
-			s.Background(s.Palette.Surface), s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border), s.Padding(12, 16),
-		).Children(func() {
-			myui.Button("返回").Label("返回设置").OnClick(func() { a.closeTxtTocManage() })
-			myui.Text("TXT 目录规则").Style(s.FontSize(18), s.FontWeight(s.Bold), s.Grow(1), s.MinWidth(0))
-			myui.Text(func() string {
-				enabled := 0
-				for _, r := range st.rules.Get() {
-					if r.Enable {
-						enabled++
-					}
+		subpageHeader("TXT 目录规则", func() string {
+			enabled := 0
+			for _, r := range st.rules.Get() {
+				if r.Enable {
+					enabled++
 				}
-				return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(st.rules.Get()))
-			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			myui.PrimaryButton("新建规则").Label("新建TXT目录规则").OnClick(func() { a.openTxtTocEditor(nil, true) })
-			myui.Button("导入").Label("导入TXT目录规则").OnClick(func() { a.openTxtTocImport("") })
-			myui.Button("从文件导入").Label("从文件导入TXT目录规则").OnClick(func() { a.pickTxtTocImportFile() })
-			myui.Button("恢复默认").Label("恢复默认TXT目录规则").OnClick(func() { a.restoreDefaultTxtTocRules() })
-			myui.Button("导出").Label("导出全部TXT目录规则").Disabled(func() bool {
-				return len(st.rules.Get()) == 0
-			}).OnClick(func() { a.exportTxtTocRules() })
-			myui.Button("复制").Label("复制全部TXT目录规则").Disabled(func() bool {
-				return len(st.rules.Get()) == 0
-			}).OnClick(func() { a.copyTxtTocRules() })
+			}
+			return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(st.rules.Get()))
+		}, "返回设置", func() { a.closeTxtTocManage() }, func() {
+			kit.IconButton(kit.Plus(), "新建TXT目录规则", kit.Ghost, func() { a.openTxtTocEditor(nil, true) })
+			overflowMenu("TXT目录规则更多选项", func(m *myui.Menu) {
+				empty := len(st.rules.Peek()) == 0
+				m.Item("导入").OnClick(func() { a.openTxtTocImport("") })
+				m.Item("从文件导入").OnClick(func() { a.pickTxtTocImportFile() })
+				m.Item("恢复默认").OnClick(func() { a.restoreDefaultTxtTocRules() })
+				m.Separator()
+				m.Item("导出全部").Disabled(empty).OnClick(func() { a.exportTxtTocRules() })
+				m.Item("复制全部").Disabled(empty).OnClick(func() { a.copyTxtTocRules() })
+			})
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(10, 14, 12, 14), s.Gap(8)).Children(func() {
@@ -51,8 +46,8 @@ func (a *App) txtTocRuleManageView() {
 				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(24)).Children(func() {
 					myui.Text("还没有TXT目录规则").Style(s.FontSize(16), s.FontWeight(s.Semibold))
 					myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.Center)).Children(func() {
-						myui.PrimaryButton("新建规则").Label("新建TXT目录规则").OnClick(func() { a.openTxtTocEditor(nil, true) })
-						myui.Button("恢复默认").Label("恢复默认TXT目录规则").OnClick(func() { a.restoreDefaultTxtTocRules() })
+						kit.PlainPrimaryButton("新建规则").Label("新建TXT目录规则").OnClick(func() { a.openTxtTocEditor(nil, true) })
+						kit.PlainButton("恢复默认").Label("恢复默认TXT目录规则").OnClick(func() { a.restoreDefaultTxtTocRules() })
 					})
 				})
 			}, func() {
@@ -94,14 +89,23 @@ func (a *App) txtTocRuleRow(rule *model.TxtTocRule) {
 		a.setTxtTocRuleEnabled(item.ID, on)
 	})
 	myui.Column().Style(
-		s.Width(s.Fill), s.Padding(10, 12), s.Margin(0, 0, 8, 0), s.Gap(6),
-		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(8),
+		s.Width(s.Fill), s.Padding(8, 6, 12, 14), s.Margin(0, 0, 8, 0), s.Gap(6),
+		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL),
 	).Children(func() {
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
-			myui.Text(item.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(120))
+		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+			myui.Text(item.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
 			if !item.Enable {
 				myui.Badge("已停用")
 			}
+			myui.Switch(enabled, "").Label("启用TXT目录:" + item.Name)
+			ruleRowMenu("TXT目录操作:"+item.Name,
+				func() { a.openTxtTocEditor(item, false) },
+				func(to string) { a.moveTxtTocRule(item.ID, to) },
+				func() {
+					a.txtTocRules.deleteID.Set(item.ID)
+					a.txtTocRules.deleteName.Set(item.Name)
+					a.txtTocRules.deleteOpen.Set(true)
+				})
 		})
 		if item.Rule == "" {
 			myui.Text("正则：（空规则，按字数分章）").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill))
@@ -111,20 +115,6 @@ func (a *App) txtTocRuleRow(rule *model.TxtTocRule) {
 		if item.Example != "" {
 			myui.Text("示例："+item.Example).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill))
 		}
-		ruleButton := s.Of(s.Padding(5, 10), s.FontSize(12))
-		myui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Switch(enabled, "启用").Label("启用TXT目录:" + item.Name)
-			myui.Button("置顶").Label("置顶TXT目录:" + item.Name).OnClick(func() { a.moveTxtTocRule(item.ID, "top") }).Style(ruleButton)
-			myui.Button("上移").Label("上移TXT目录:" + item.Name).OnClick(func() { a.moveTxtTocRule(item.ID, "up") }).Style(ruleButton)
-			myui.Button("下移").Label("下移TXT目录:" + item.Name).OnClick(func() { a.moveTxtTocRule(item.ID, "down") }).Style(ruleButton)
-			myui.Button("置底").Label("置底TXT目录:" + item.Name).OnClick(func() { a.moveTxtTocRule(item.ID, "bottom") }).Style(ruleButton)
-			myui.Button("编辑").Label("编辑TXT目录:" + item.Name).OnClick(func() { a.openTxtTocEditor(item, false) }).Style(ruleButton)
-			myui.Button("删除").Label("删除TXT目录:" + item.Name).OnClick(func() {
-				a.txtTocRules.deleteID.Set(item.ID)
-				a.txtTocRules.deleteName.Set(item.Name)
-				a.txtTocRules.deleteOpen.Set(true)
-			}).Style(ruleButton)
-		})
 	})
 }
 
@@ -157,13 +147,13 @@ func (a *App) txtTocDialogs() {
 			myui.Text(f.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				if !f.saving.Peek() {
 					st.formOpen.Set(false)
 					st.form = nil
 				}
 			})
-			myui.PrimaryButton("保存").Label("保存TXT目录规则").Disabled(f.saving).OnClick(func() { a.saveTxtTocForm() })
+			kit.PlainPrimaryButton("保存").Label("保存TXT目录规则").Disabled(f.saving).OnClick(func() { a.saveTxtTocForm() })
 		})
 	})
 
@@ -174,12 +164,12 @@ func (a *App) txtTocDialogs() {
 			return fmt.Sprintf("确定删除TXT目录规则「%s」吗？", st.deleteName.Get())
 		}).Style(s.FontSize(13))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				st.deleteOpen.Set(false)
 				st.deleteID.Set(0)
 				st.deleteName.Set("")
 			})
-			myui.PrimaryButton("删除").Label("确认删除TXT目录规则").Disabled(st.deleteBusy).OnClick(func() { a.confirmDeleteTxtTocRule() })
+			kit.PlainPrimaryButton("删除").Label("确认删除TXT目录规则").Disabled(st.deleteBusy).OnClick(func() { a.confirmDeleteTxtTocRule() })
 		})
 	})
 

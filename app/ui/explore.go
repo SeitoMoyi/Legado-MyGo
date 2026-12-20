@@ -139,7 +139,7 @@ func (a *App) exploreSourcesView() {
 			func() string { return fmt.Sprintf("%d 个书源", len(filtered.Get())) },
 			nil,
 			func() {
-				kit.AdaptiveButton(kit.RefreshCw(), "刷新", "刷新", kit.Outline, func() {
+				kit.AdaptiveButton(kit.RefreshCw(), "刷新", "刷新", kit.Ghost, func() {
 					a.refreshExploreSources()
 				})
 			},
@@ -149,7 +149,7 @@ func (a *App) exploreSourcesView() {
 			myui.TextInput(a.explore.nameFilter).
 				Placeholder("按名称筛选发现书源").
 				Label("筛选发现书源").
-				Style(s.Grow(1), s.MinWidth(150))
+				Style(kit.SearchField(), s.Grow(1), s.MinWidth(150))
 			myui.Show(func() bool { return len(groups.Get()) > 1 }, func() {
 				myui.Select(a.explore.groupFilter, groups).
 					Label("按分组筛选").
@@ -240,7 +240,7 @@ func (a *App) exploreSourceRow(src *model.BookSource) {
 						})
 					})
 				})
-				menu := myui.PopoverMenuButton("更多", func(m *myui.Menu) {
+				menu := kit.WithMenu(kit.IconButton(kit.MoreHorizontal(), "书源菜单:"+item.Name, kit.Ghost, nil), func(m *myui.Menu) {
 					m.Item("刷新分类").OnClick(func() { a.refreshExploreKinds(item) })
 					m.Item("置顶").OnClick(func() { a.moveExploreSourceToTop(item) })
 					if canLogin(item) {
@@ -296,7 +296,7 @@ func (a *App) exploreKindsPanel(src *model.BookSource) {
 					s.Background(s.Palette.Background),
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Danger),
-					s.Radius(kit.RadiusMD),
+					s.Radius(kit.RadiusXL),
 					s.Gap(8),
 					s.Align(s.Center),
 				).Children(func() {
@@ -323,7 +323,7 @@ func (a *App) exploreKindsFlow(src *model.BookSource, kinds []source.ExploreKind
 			attrs := []s.Attr{
 				s.MinHeight(36),
 				s.Padding(6, 10),
-				s.Radius(kit.RadiusMD),
+				s.Radius(kit.RadiusPill),
 				s.FontSize(13),
 				s.FontWeight(s.Medium),
 				s.Align(s.Center),
@@ -373,7 +373,7 @@ func (a *App) exploreKindsFlow(src *model.BookSource, kinds []source.ExploreKind
 				s.Hover(s.Background(s.Palette.SurfaceHover)),
 				s.Pressed(s.Background(s.Palette.SurfacePressed)),
 			)
-			myui.Button(title).Label("发现分类:" + title).OnClick(func() {
+			kit.PlainButton(title).Label("发现分类:" + title).OnClick(func() {
 				a.openExploreKind(src, k)
 			}).Style(buttonAttrs...)
 		}
@@ -612,7 +612,7 @@ func (a *App) exploreResultsView() {
 			title,
 			nil,
 			func() {
-				kit.Button("返回", kit.Outline, kit.SM, a.closeExploreResults)
+				kit.IconButton(kit.ArrowLeft(), "返回", kit.Ghost, a.closeExploreResults)
 			},
 			nil,
 		)

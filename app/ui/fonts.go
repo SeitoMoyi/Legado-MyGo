@@ -4,8 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -14,6 +12,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/app/ui/kit"
 
 	platfonts "legado-mygo/platform/fonts"
 )
@@ -532,89 +532,6 @@ func (a *App) chooseReaderFont(key string) {
 	a.fonts.dialog.Set(false)
 }
 
-func (a *App) readerFontControls() {
-	myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("字体").Style(s.Width(64), s.FontSize(13))
-			myui.Button(func() string {
-				return a.readerFontLabel(a.prefs.Get().FontChoice)
-			}).Label("选择阅读字体").OnClick(func() {
-				a.fonts.openDialog()
-			}).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Justify(s.Start))
-		})
-
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("字重").Style(s.Width(64), s.FontSize(13))
-			for _, option := range []struct {
-				label  string
-				value  bool
-				access string
-			}{
-				{"普通", false, "字重:普通"},
-				{"加粗", true, "字重:加粗"},
-			} {
-				option := option
-				myui.Button(option.label).Label(option.access).OnClick(func() {
-					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-						p.FontBold = option.value
-						return p
-					})
-				}).Style(s.Dynamic(func() s.Attr {
-					if a.prefs.Get().FontBold == option.value {
-						return selectedButtonStyle()
-					}
-					return s.Of()
-				}))
-			}
-		})
-
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("字间距").Style(s.Width(64), s.FontSize(13))
-			myui.Button("紧").Label("减小字间距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LetterSpacing = float32(math.Round(float64(p.LetterSpacing-0.2)*10) / 10)
-					return p
-				})
-			})
-			myui.Text(func() string {
-				return fmt.Sprintf("%.1f", a.prefs.Get().LetterSpacing)
-			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("松").Label("增大字间距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LetterSpacing = float32(math.Round(float64(p.LetterSpacing+0.2)*10) / 10)
-					return p
-				})
-			})
-		})
-
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("段距").Style(s.Width(64), s.FontSize(13))
-			myui.Button("小").Label("减小段距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ParaGap -= 2; return p })
-			})
-			myui.Text(func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().ParaGap)
-			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("大").Label("增大段距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ParaGap += 2; return p })
-			})
-		})
-
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("上下边距").Style(s.Width(64), s.FontSize(13))
-			myui.Button("窄").Label("减小上下边距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginY -= 4; return p })
-			})
-			myui.Text(func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().MarginY)
-			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("宽").Label("增大上下边距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginY += 4; return p })
-			})
-		})
-	})
-}
-
 func (a *App) viewReaderFontDialogs() {
 	a.readerFontDialogView()
 	myui.AlertDialog(
@@ -653,7 +570,7 @@ func (a *App) readerFontDialogView() {
 			font := f
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(4, 0)).Children(func() {
 				myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-					myui.Button(func() string {
+					kit.PlainButton(func() string {
 						if a.prefs.Get().FontChoice == font.Key() {
 							return font.Family + "（使用中）"
 						}
@@ -674,7 +591,7 @@ func (a *App) readerFontDialogView() {
 					)
 					myui.Text(font.FileName()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				})
-				myui.Button("删除").Label("删除字体:" + font.ID).Disabled(a.fonts.busy).OnClick(func() {
+				kit.PlainButton("删除").Label("删除字体:" + font.ID).Disabled(a.fonts.busy).OnClick(func() {
 					a.fonts.askDelete(font)
 				})
 			})
@@ -687,7 +604,7 @@ func (a *App) readerFontDialogView() {
 			myui.Text(a.fonts.status).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-			myui.Button(func() string {
+			kit.PlainButton(func() string {
 				if a.fonts.busy.Get() {
 					return "正在导入..."
 				}
@@ -695,7 +612,7 @@ func (a *App) readerFontDialogView() {
 			}).Label("导入字体").Disabled(a.fonts.busy).OnClick(func() {
 				a.fonts.pickAndImport()
 			})
-			myui.Button("完成").Label("关闭字体设置").OnClick(func() {
+			kit.PlainButton("完成").Label("关闭字体设置").OnClick(func() {
 				a.fonts.dialog.Set(false)
 			})
 		})
@@ -703,7 +620,7 @@ func (a *App) readerFontDialogView() {
 }
 
 func (a *App) fontChoiceButton(key, label, preview string) {
-	myui.Button(func() string {
+	kit.PlainButton(func() string {
 		if a.prefs.Get().FontChoice == key {
 			return label + "（使用中）"
 		}
@@ -727,7 +644,7 @@ func (a *App) fontChoiceButton(key, label, preview string) {
 func (a *App) readerFontChips() {
 	chipStyle := func(selected bool, family string) s.Attr {
 		base := s.Of(
-			s.MinHeight(30), s.Padding(4, 10), s.Radius(14), s.FontSize(12),
+			s.MinHeight(kit.ControlHeight), s.Padding(4, 14), s.Radius(kit.RadiusPill), s.FontSize(13), s.BorderWidth(0),
 			s.NoShrink(true), s.SingleLine(true),
 		)
 		if family != "" {
@@ -736,17 +653,17 @@ func (a *App) readerFontChips() {
 		if selected {
 			return s.Of(base, s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
 		}
-		return s.Of(base, s.Background(s.Palette.Background), s.TextColor(s.Palette.Text), s.BorderWidth(1), s.BorderColor(s.Palette.Border))
+		return s.Of(base, s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text))
 	}
 	choice := func(key, label, family string) myui.Element {
-		return myui.Button(label).Label("选择字体:" + key).OnClick(func() {
+		return kit.PlainButton(label).Label("选择字体:" + key).OnClick(func() {
 			a.chooseReaderFont(key)
 		}).Style(s.Dynamic(func() s.Attr {
 			return chipStyle(a.prefs.Get().FontChoice == key || (key == readerFontDefault && a.prefs.Get().FontChoice == ""), family)
 		}))
 	}
 	myui.ScrollView().Label("阅读字体列表").Style(
-		s.Width(s.Fill), s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.MaxHeight(36),
+		s.Width(s.Fill), s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.MaxHeight(kit.ControlHeight),
 	).Children(func() {
 		myui.Row().Style(s.Wrap(false), s.NoWrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
 			choice(readerFontDefault, "默认", a.cfg.FontFamily())
@@ -755,7 +672,7 @@ func (a *App) readerFontChips() {
 			myui.Show(func() bool { return a.fonts != nil }, func() {
 				myui.For(a.fonts.list, func(f readerFont) string { return f.ID }, func(f readerFont) {
 					font := f
-					myui.Button(func() string {
+					kit.PlainButton(func() string {
 						if a.prefs.Get().FontChoice == font.Key() {
 							return font.Family + " ·"
 						}
@@ -767,7 +684,7 @@ func (a *App) readerFontChips() {
 					}))
 				})
 			})
-			myui.Button(func() string {
+			kit.PlainButton(func() string {
 				if a.fonts != nil && a.fonts.busy.Get() {
 					return "正在导入..."
 				}
@@ -779,7 +696,7 @@ func (a *App) readerFontChips() {
 					a.fonts.pickAndImport()
 				}
 			}).Style(s.Of(chipStyle(false, ""), s.NoShrink(true)))
-			myui.Button("管理").Label("选择阅读字体").OnClick(func() {
+			kit.PlainButton("管理").Label("选择阅读字体").OnClick(func() {
 				if a.fonts != nil {
 					a.fonts.openDialog()
 				}

@@ -12,6 +12,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/download"
 	"legado-mygo/core/host"
@@ -913,18 +915,18 @@ func (a *App) readerErrorView() {
 		myui.Text("章节加载失败").Style(s.FontSize(18), s.FontWeight(s.Bold))
 		myui.Text(rs.errMsg).Style(s.FontSize(14), s.TextColor(s.Palette.Danger), s.MaxWidth(460))
 		myui.Row().Style(s.Wrap(true), s.Gap(8), s.Justify(s.Center)).Children(func() {
-			myui.PrimaryButton("重试").OnClick(func() {
+			kit.PlainPrimaryButton("重试").OnClick(func() {
 				rs.loadChapter(rs.chapterIdx.Peek(), rs.charPos.Peek(), false)
 			})
 			myui.Show(rs.certErr, func() {
-				myui.Button("信任此书源证书并重试").OnClick(func() {
+				kit.PlainButton("信任此书源证书并重试").OnClick(func() {
 					rs.trustCertAndRetry()
 				})
 			})
-			myui.Button("打开目录").OnClick(func() {
+			kit.PlainButton("打开目录").OnClick(func() {
 				rs.showTOC.Set(true)
 			})
-			myui.Button("返回书架").OnClick(func() {
+			kit.PlainButton("返回书架").OnClick(func() {
 				rs.closeReader()
 			})
 		})
@@ -1150,10 +1152,11 @@ func (a *App) readerScrollSurface() {
 					}))
 					// The buttons in the text take no focus: it would scroll to
 					// them, losing the reader's place, and then take Space.
-					myui.Button("菜单").OnClick(func() {
+					kit.PlainButton("菜单").OnClick(func() {
 						rs.noteReaderInput()
 						rs.showMenu.Update(func(v bool) bool { return !v })
-					}).TabStop(false).KeepFocus().Style(s.Padding(4, 10), s.FontSize(12))
+					}).TabStop(false).KeepFocus().Style(
+						s.Padding(2, 10), s.MinHeight(0), s.FontSize(12), s.BorderWidth(0))
 				})
 
 				// Custom-drawn virtualized scroll text block
@@ -1208,10 +1211,10 @@ func (a *App) readerScrollSurface() {
 
 				// Chapter navigation buttons at bottom of continuous scroll
 				myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(12), s.Padding(12, 0)).Children(func() {
-					myui.Button("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
+					kit.PlainButton("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).OnClick(func() {
 						rs.prevChapter(false)
 					}).TabStop(false).KeepFocus().Style(s.Grow(1))
-					myui.PrimaryButton("下一章").Disabled(func() bool {
+					kit.PlainPrimaryButton("下一章").Disabled(func() bool {
 						return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
 					}).OnClick(func() {
 						rs.nextChapter()
@@ -1289,123 +1292,26 @@ func (a *App) readerOverlaysView() {
 	})
 }
 
-// readerTypographyControls is shared between the reader settings sheet and the global Settings tab.
-func (a *App) readerTypographyControls(showSystemToggle bool) {
-	myui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-		// Font size
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("字号").Style(s.Width(64), s.FontSize(13))
-			myui.Button("A-").Label("减小字号").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.FontSize -= 1; return p })
-			})
-			myui.Text(func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().FontSize)
-			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("A+").Label("增大字号").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.FontSize += 1; return p })
-			})
-		})
+// readerTypographyControls is the reader's settings on the Settings tab.
+func (a *App) readerTypographyControls() {
+	myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		a.readerTypographyGrid("左右翻页", "连续滚动")
+		a.readerThemeSwatches(false)
+		settingsValueRow("字体", "选择阅读字体", func() string {
+			return a.readerFontLabel(a.prefs.Get().FontChoice)
+		}, func() { a.fonts.openDialog() })
+		settingsValueRow("点击区域", "调整点击区域", func() string { return "调整" }, func() { a.openTapZoneDialog() })
+	})
+}
 
-		// Line height
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("行距").Style(s.Width(64), s.FontSize(13))
-			myui.Button("窄").Label("减小行距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LineHeight = float32(math.Round(float64(p.LineHeight-0.1)*10) / 10)
-					return p
-				})
-			})
-			myui.Text(func() string {
-				return fmt.Sprintf("%.1f", a.prefs.Get().LineHeight)
-			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("宽").Label("增大行距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LineHeight = float32(math.Round(float64(p.LineHeight+0.1)*10) / 10)
-					return p
-				})
-			})
-		})
-
-		// Horizontal margin
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("边距").Style(s.Width(64), s.FontSize(13))
-			myui.Button("边距-").Label("减小边距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginX -= 4; return p })
-			})
-			myui.Text(func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().MarginX)
-			}).Style(s.Width(42), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Button("边距+").Label("增大边距").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginX += 4; return p })
-			})
-		})
-
-		// Flip mode
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.Text("模式").Style(s.Width(64), s.FontSize(13))
-			myui.Button("左右翻页").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = false; return p })
-			}).Style(s.Dynamic(func() s.Attr {
-				if !a.prefs.Get().ScrollMode {
-					return selectedButtonStyle()
-				}
-				return s.Of()
-			}))
-			myui.Button("连续滚动").OnClick(func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = true; return p })
-			}).Style(s.Dynamic(func() s.Attr {
-				if a.prefs.Get().ScrollMode {
-					return selectedButtonStyle()
-				}
-				return s.Of()
-			}))
-		})
-
-		// Theme swatches
-		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			myui.Text("配色").Style(s.Width(64), s.FontSize(13))
-			for _, th := range ReaderThemes {
-				theme := th
-				myui.Button(theme.Label).Label("配色:"+theme.Label).OnClick(func() {
-					a.clearRawThemeMode()
-					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-						p.ThemeID = theme.ID
-						if theme.Dark {
-							p.ThemeMode = ThemeModeDark
-						} else {
-							p.ThemeMode = ThemeModeLight
-							p.LightTheme = theme.ID
-						}
-						return p
-					})
-				}).Style(
-					s.Background(theme.BG),
-					s.TextColor(theme.FG),
-					s.Hover(s.Background(theme.BG)),
-					s.Pressed(s.Background(theme.BG)),
-					s.BorderWidth(2),
-					s.Dynamic(func() s.Attr {
-						if a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).ID == theme.ID {
-							return s.BorderColor(s.Palette.Accent)
-						}
-						return s.BorderColor(s.Palette.Border)
-					}),
-				)
-			}
-			if showSystemToggle {
-				myui.Button("跟随系统").Label("配色:跟随系统").OnClick(func() {
-					a.setThemeMode(ThemeModeSystem)
-				}).Style(s.Dynamic(func() s.Attr {
-					if a.prefs.Get().ThemeMode == ThemeModeSystem {
-						return selectedButtonStyle()
-					}
-					return s.Of()
-				}))
-			}
-		})
-
-		a.readerFontControls()
-		a.readerTapControls()
+// settingsValueRow is a tappable capsule: a name, its value and a chevron.
+func settingsValueRow(name, label string, value func() string, onClick func()) {
+	myui.ButtonBase().Label(label).OnClick(onClick).Style(
+		kit.ButtonStyle(kit.Secondary, kit.MD), s.Width(s.Fill), s.Padding(4, 14), s.Gap(8),
+	).Children(func() {
+		myui.Text(name).Style(s.Grow(1), s.FontSize(13))
+		myui.Text(value).Style(s.MinWidth(0), s.SingleLine(true), s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		myui.Icon(kit.ChevronRight()).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -1561,7 +1467,7 @@ func (a *App) readerImagePreviewView() {
 					}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				})
 			})
-			myui.Button("关闭").Label("关闭图片预览").OnClick(func() {
+			kit.PlainButton("关闭").Label("关闭图片预览").OnClick(func() {
 				rs.noteReaderInput()
 				rs.closePreview()
 			})

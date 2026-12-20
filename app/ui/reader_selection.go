@@ -9,6 +9,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/model"
 )
@@ -523,7 +525,7 @@ func (a *App) readerSelectionMenuView() {
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
-		s.Radius(8),
+		s.Radius(kit.Radius2XL),
 		s.Padding(5),
 		s.Gap(4),
 		s.Wrap(true),
@@ -534,7 +536,7 @@ func (a *App) readerSelectionMenuView() {
 			return s.Of(s.Left(x), s.Top(y))
 		}),
 	).Children(func() {
-		myui.Button("复制").Label("复制选中文字").Style(compact).OnClick(func() {
+		kit.PlainButton("复制").Label("复制选中文字").Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			if text == "" {
 				return
@@ -543,18 +545,18 @@ func (a *App) readerSelectionMenuView() {
 			rs.clearSelection()
 			a.Toast("已复制选中文字", false)
 		})
-		myui.Button("书签").Label("为选中文字添加书签").Style(compact).OnClick(func() {
+		kit.PlainButton("书签").Label("为选中文字添加书签").Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			pos := rs.sel.start.Peek()
 			rs.clearSelection()
 			a.openBookmarkEditorAt(pos, text)
 		})
-		myui.Button("字典").Label("查字典").Style(compact).OnClick(func() {
+		kit.PlainButton("字典").Label("查字典").Style(compact).OnClick(func() {
 			word := rs.selectionText()
 			rs.clearSelection()
 			a.openDictDialog(word)
 		})
-		myui.Button("替换").Label("用选中文字新建替换规则").Style(compact).OnClick(func() {
+		kit.PlainButton("替换").Label("用选中文字新建替换规则").Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			book := rs.book.Peek()
 			rs.clearSelection()
@@ -569,7 +571,7 @@ func (a *App) readerSelectionMenuView() {
 			rule.ScopeTitle = false
 			a.openReplaceEditor(rule, true)
 		})
-		myui.Button("搜索").Label("搜索选中文字").Style(compact).OnClick(func() {
+		kit.PlainButton("搜索").Label("搜索选中文字").Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			rs.clearSelection()
 			if strings.TrimSpace(text) == "" {
@@ -581,7 +583,7 @@ func (a *App) readerSelectionMenuView() {
 			a.searchQuery.Set(text)
 			a.StartSearch(text)
 		})
-		myui.Button("浏览器搜索").Label("用浏览器搜索选中文字").Style(compact).OnClick(func() {
+		kit.PlainButton("浏览器搜索").Label("用浏览器搜索选中文字").Style(compact).OnClick(func() {
 			text := rs.selectionText()
 			rs.clearSelection()
 			if strings.TrimSpace(text) == "" {

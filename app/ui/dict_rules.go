@@ -6,6 +6,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 )
 
@@ -15,34 +17,25 @@ func (a *App) dictRuleManageView() {
 	myui.Shortcut(0, myui.KeyBack, func() { a.closeDictManage() })
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Align(s.Center), s.Gap(8),
-			s.Background(s.Palette.Surface), s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border), s.Padding(12, 16),
-		).Children(func() {
-			myui.Button("返回").Label("返回设置").OnClick(func() { a.closeDictManage() })
-			myui.Text("字典规则").Style(s.FontSize(18), s.FontWeight(s.Bold), s.Grow(1), s.MinWidth(0))
-			myui.Text(func() string {
-				enabled := 0
-				for _, r := range st.rules.Get() {
-					if r.Enabled {
-						enabled++
-					}
+		subpageHeader("字典规则", func() string {
+			enabled := 0
+			for _, r := range st.rules.Get() {
+				if r.Enabled {
+					enabled++
 				}
-				return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(st.rules.Get()))
-			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			myui.PrimaryButton("新建规则").OnClick(func() { a.openDictEditor(nil, true) })
-			myui.Button("导入").OnClick(func() { a.openDictImport("") })
-			myui.Button("从文件导入").OnClick(func() { a.pickDictImportFile() })
-			myui.Button("恢复默认").Label("恢复默认字典规则").OnClick(func() {
-				a.restoreDefaultDictRules()
+			}
+			return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(st.rules.Get()))
+		}, "返回设置", func() { a.closeDictManage() }, func() {
+			kit.IconButton(kit.Plus(), "新建规则", kit.Ghost, func() { a.openDictEditor(nil, true) })
+			overflowMenu("字典规则更多选项", func(m *myui.Menu) {
+				empty := len(st.rules.Peek()) == 0
+				m.Item("导入").OnClick(func() { a.openDictImport("") })
+				m.Item("从文件导入").OnClick(func() { a.pickDictImportFile() })
+				m.Item("恢复默认").OnClick(func() { a.restoreDefaultDictRules() })
+				m.Separator()
+				m.Item("导出全部").Disabled(empty).OnClick(func() { a.exportDictRules() })
+				m.Item("复制全部").Disabled(empty).OnClick(func() { a.copyDictRules() })
 			})
-			myui.Button("导出").Label("导出全部字典规则").Disabled(func() bool {
-				return len(st.rules.Get()) == 0
-			}).OnClick(func() { a.exportDictRules() })
-			myui.Button("复制").Label("复制全部字典规则").Disabled(func() bool {
-				return len(st.rules.Get()) == 0
-			}).OnClick(func() { a.copyDictRules() })
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(10, 14, 12, 14), s.Gap(8)).Children(func() {
@@ -53,8 +46,8 @@ func (a *App) dictRuleManageView() {
 				myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(24)).Children(func() {
 					myui.Text("还没有字典规则").Style(s.FontSize(16), s.FontWeight(s.Semibold))
 					myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.Center)).Children(func() {
-						myui.PrimaryButton("新建规则").OnClick(func() { a.openDictEditor(nil, true) })
-						myui.Button("恢复默认").OnClick(func() { a.restoreDefaultDictRules() })
+						kit.PlainPrimaryButton("新建规则").OnClick(func() { a.openDictEditor(nil, true) })
+						kit.PlainButton("恢复默认").OnClick(func() { a.restoreDefaultDictRules() })
 					})
 				})
 			}, func() {
@@ -78,32 +71,27 @@ func (a *App) dictRuleRow(rule *model.DictRule) {
 		a.setDictRuleEnabled(item.Name, on)
 	})
 	myui.Column().Style(
-		s.Width(s.Fill), s.Padding(10, 12), s.Margin(0, 0, 8, 0), s.Gap(6),
-		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(8),
+		s.Width(s.Fill), s.Padding(8, 6, 12, 14), s.Margin(0, 0, 8, 0), s.Gap(6),
+		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL),
 	).Children(func() {
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
-			myui.Text(item.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(120))
+		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+			myui.Text(item.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
 			if !item.Enabled {
 				myui.Badge("已停用")
 			}
+			myui.Switch(enabled, "").Label("启用字典:" + item.Name)
+			ruleRowMenu("字典操作:"+item.Name,
+				func() { a.openDictEditor(item, false) },
+				func(to string) { a.moveDictRule(item.Name, to) },
+				func() {
+					a.dictRules.deleteName.Set(item.Name)
+					a.dictRules.deleteOpen.Set(true)
+				})
 		})
 		myui.Text(item.URLRule).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill))
 		if item.ShowRule != "" {
 			myui.Text("显示规则："+item.ShowRule).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill))
 		}
-		ruleButton := s.Of(s.Padding(5, 10), s.FontSize(12))
-		myui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Switch(enabled, "启用").Label("启用字典:" + item.Name)
-			myui.Button("置顶").Label("置顶字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "top") }).Style(ruleButton)
-			myui.Button("上移").Label("上移字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "up") }).Style(ruleButton)
-			myui.Button("下移").Label("下移字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "down") }).Style(ruleButton)
-			myui.Button("置底").Label("置底字典:" + item.Name).OnClick(func() { a.moveDictRule(item.Name, "bottom") }).Style(ruleButton)
-			myui.Button("编辑").Label("编辑字典:" + item.Name).OnClick(func() { a.openDictEditor(item, false) }).Style(ruleButton)
-			myui.Button("删除").Label("删除字典:" + item.Name).OnClick(func() {
-				a.dictRules.deleteName.Set(item.Name)
-				a.dictRules.deleteOpen.Set(true)
-			}).Style(ruleButton)
-		})
 	})
 }
 
@@ -136,13 +124,13 @@ func (a *App) dictDialogs() {
 			myui.Text(f.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				if !f.saving.Peek() {
 					st.formOpen.Set(false)
 					st.form = nil
 				}
 			})
-			myui.PrimaryButton("保存").Disabled(f.saving).OnClick(func() { a.saveDictForm() })
+			kit.PlainPrimaryButton("保存").Disabled(f.saving).OnClick(func() { a.saveDictForm() })
 		})
 	})
 
@@ -153,11 +141,11 @@ func (a *App) dictDialogs() {
 			return fmt.Sprintf("确定删除字典规则「%s」吗？", st.deleteName.Get())
 		}).Style(s.FontSize(13))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				st.deleteOpen.Set(false)
 				st.deleteName.Set("")
 			})
-			myui.PrimaryButton("删除").Label("确认删除字典规则").Disabled(st.deleteBusy).OnClick(func() { a.confirmDeleteDictRule() })
+			kit.PlainPrimaryButton("删除").Label("确认删除字典规则").Disabled(st.deleteBusy).OnClick(func() { a.confirmDeleteDictRule() })
 		})
 	})
 

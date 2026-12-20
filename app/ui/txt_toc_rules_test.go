@@ -65,7 +65,7 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 
 	click(t, tt, "导航:设置")
 	waitUntil(t, tt, 2*time.Second, "settings txt row", func() bool {
-		return tt.HasText("TXT 目录规则 · 26 条规则")
+		return tt.HasText("本地 TXT 章节标题识别 · 26 条规则")
 	})
 	click(t, tt, "打开TXT目录规则管理")
 	waitUntil(t, tt, 3*time.Second, "txt manage", func() bool {
@@ -94,32 +94,40 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 		return r.Rule == `^【.+】$` && r.Example == "【第一章】" && r.Enable && !app.txtTocRules.formOpen.Peek() && tt.HasText("测试方括号")
 	})
 	// Enable switch off/on.
+	shownEnabled := func(want bool) bool {
+		for _, r := range app.txtTocRules.rules.Peek() {
+			if r.Name == "测试方括号" {
+				return r.Enable == want
+			}
+		}
+		return false
+	}
 	click(t, tt, "启用TXT目录:测试方括号")
 	waitUntil(t, tt, 3*time.Second, "txt rule disabled", func() bool {
 		r := txtRuleByName(t, db, "测试方括号")
-		return r != nil && !r.Enable
+		return r != nil && !r.Enable && shownEnabled(false)
 	})
 	click(t, tt, "启用TXT目录:测试方括号")
 	waitUntil(t, tt, 3*time.Second, "txt rule enabled", func() bool {
 		r := txtRuleByName(t, db, "测试方括号")
-		return r != nil && r.Enable
+		return r != nil && r.Enable && shownEnabled(true)
 	})
 	// Ordering: new rule starts at top (-1); move down and back up.
-	click(t, tt, "下移TXT目录:测试方括号")
+	clickMenu(t, tt, "TXT目录操作:测试方括号", "下移")
 	waitUntil(t, tt, 3*time.Second, "txt rule moved down", func() bool {
 		list, _ := db.TxtTocRules()
 		uiList := app.txtTocRules.rules.Peek()
 		return len(list) > 1 && list[1].ID == customID && list[0].ID == -1 &&
 			len(uiList) > 1 && uiList[1].ID == customID && uiList[0].ID == -1
 	})
-	click(t, tt, "上移TXT目录:测试方括号")
+	clickMenu(t, tt, "TXT目录操作:测试方括号", "上移")
 	waitUntil(t, tt, 3*time.Second, "txt rule moved up", func() bool {
 		list, _ := db.TxtTocRules()
 		uiList := app.txtTocRules.rules.Peek()
 		return len(list) > 0 && list[0].ID == customID && len(uiList) > 0 && uiList[0].ID == customID
 	})
 	// Edit.
-	click(t, tt, "编辑TXT目录:测试方括号")
+	clickMenu(t, tt, "TXT目录操作:测试方括号", "编辑")
 	waitUntil(t, tt, 2*time.Second, "edit txt rule dialog", func() bool { return tt.HasText("编辑TXT目录规则") })
 	setReplaceField(t, tt, "示例文本", "【第二章】")
 	click(t, tt, "保存TXT目录规则")
@@ -137,7 +145,7 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 		saved <- data
 		return "/tmp/" + name, nil
 	}
-	click(t, tt, "导出全部TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "导出全部")
 	select {
 	case savedData := <-saved:
 		var exported []model.TxtTocRule
@@ -152,11 +160,11 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 	}
 	var copied string
 	app.cfg.Clipboard = func(text string) { copied = text }
-	click(t, tt, "复制全部TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "复制全部")
 	waitUntil(t, tt, 2*time.Second, "txt rules copied", func() bool { return strings.Contains(copied, "测试方括号") })
 
 	// Import from pasted JSON with extra field.
-	click(t, tt, "导入TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "导入")
 	waitUntil(t, tt, 2*time.Second, "import dialog", func() bool { return app.txtTocRules.importOpen.Peek() })
 	importText := `{"id":8801,"name":"导入TXT","rule":"^◆.+◆$","example":"◆第一章◆","serialNumber":5,"enable":true,"future":"keep"}`
 	setReplaceField(t, tt, "TXT目录规则 JSON 或网址", importText)
@@ -179,7 +187,7 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 	if err := os.WriteFile(importFile, []byte(`[{"id":8802,"name":"文件TXT","rule":"^☆.+☆$","enable":false,"serialNumber":6}]`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	click(t, tt, "从文件导入TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "从文件导入")
 	waitUntil(t, tt, 3*time.Second, "file import preview", func() bool {
 		return app.txtTocRules.importOpen.Peek() && !app.txtTocRules.importBusy.Peek() &&
 			strings.Contains(app.txtTocRules.importSummary.Peek(), "新增 1") && tt.HasText("文件TXT")
@@ -195,7 +203,7 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 		fmt.Fprint(w, `[{"id":8803,"name":"网址TXT","rule":"^◇.+◇$","enable":true,"serialNumber":7}]`)
 	}))
 	defer srv.Close()
-	click(t, tt, "导入TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "导入")
 	waitUntil(t, tt, 2*time.Second, "import dialog again", func() bool {
 		return app.txtTocRules.importOpen.Peek() && app.txtTocRules.importText.Peek() == ""
 	})
@@ -210,7 +218,7 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 	})
 
 	// Bad JSON reports a Chinese error.
-	click(t, tt, "导入TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "导入")
 	waitUntil(t, tt, 2*time.Second, "bad json dialog", func() bool {
 		return app.txtTocRules.importOpen.Peek() && app.txtTocRules.importText.Peek() == ""
 	})
@@ -222,20 +230,20 @@ func TestDefaultTxtTocRulesSeedAndManageCRUDImportExport(t *testing.T) {
 	click(t, tt, "取消")
 
 	// Delete custom rule, delete one default, restore defaults keeps custom rules.
-	click(t, tt, "删除TXT目录:测试方括号")
+	clickMenu(t, tt, "TXT目录操作:测试方括号", "删除")
 	waitUntil(t, tt, 2*time.Second, "delete confirm", func() bool { return tt.HasText("删除TXT目录规则") })
 	click(t, tt, "确认删除TXT目录规则")
 	waitUntil(t, tt, 3*time.Second, "custom deleted", func() bool {
 		return txtRuleByName(t, db, "测试方括号") == nil && !hasTxtRule(app.txtTocRules.rules.Peek(), "测试方括号")
 	})
-	click(t, tt, "删除TXT目录:目录")
+	clickMenu(t, tt, "TXT目录操作:目录", "删除")
 	waitUntil(t, tt, 2*time.Second, "delete default confirm", func() bool { return tt.HasText("删除TXT目录规则") })
 	click(t, tt, "确认删除TXT目录规则")
 	waitUntil(t, tt, 3*time.Second, "default deleted", func() bool {
 		return txtRuleByName(t, db, "目录") == nil && !app.txtTocRules.deleteOpen.Peek() &&
 			!hasTxtRule(app.txtTocRules.rules.Peek(), "目录")
 	})
-	click(t, tt, "恢复默认TXT目录规则")
+	clickMenu(t, tt, "TXT目录规则更多选项", "恢复默认")
 	waitUntil(t, tt, 3*time.Second, "defaults restored", func() bool {
 		restored := txtRuleByName(t, db, "目录")
 		return restored != nil && restored.ID == -2 && txtRuleByName(t, db, "导入TXT") != nil &&

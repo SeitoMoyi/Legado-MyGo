@@ -8,6 +8,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
@@ -161,13 +163,13 @@ func (a *App) replaceEditorDialog() {
 			myui.Text(f.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			myui.Button("取消").Disabled(f.saving).OnClick(func() {
+			kit.PlainButton("取消").Disabled(f.saving).OnClick(func() {
 				if !f.saving.Peek() {
 					a.replace.formOpen.Set(false)
 					a.replace.form = nil
 				}
 			})
-			myui.PrimaryButton("保存").Label("保存替换规则").Disabled(f.saving).OnClick(func() {
+			kit.PlainPrimaryButton("保存").Label("保存替换规则").Disabled(f.saving).OnClick(func() {
 				a.saveReplaceForm()
 			})
 		})
@@ -181,13 +183,13 @@ func (a *App) replaceDeleteDialog() {
 		myui.Text(a.replaceDeleteSummary).Style(s.FontSize(14))
 		myui.Text("删除后无法恢复。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").Disabled(a.replace.deleteBusy).OnClick(func() {
+			kit.PlainButton("取消").Disabled(a.replace.deleteBusy).OnClick(func() {
 				if !a.replace.deleteBusy.Peek() {
 					a.replace.deleteOpen.Set(false)
 					a.replace.deleteIDs = nil
 				}
 			})
-			myui.Button("确认删除").Label("确认删除替换规则").Disabled(a.replace.deleteBusy).OnClick(func() {
+			kit.PlainButton("确认删除").Label("确认删除替换规则").Disabled(a.replace.deleteBusy).OnClick(func() {
 				a.deleteReplaceRules()
 			})
 		})
@@ -212,12 +214,12 @@ func (a *App) replaceGroupDialog() {
 		myui.Text("设置分组").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextInput(a.replace.groupText).Placeholder("留空可清除分组").Label("替换规则分组").Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").Disabled(a.replace.groupBusy).OnClick(func() {
+			kit.PlainButton("取消").Disabled(a.replace.groupBusy).OnClick(func() {
 				if !a.replace.groupBusy.Peek() {
 					a.replace.groupOpen.Set(false)
 				}
 			})
-			myui.PrimaryButton("应用分组").Disabled(a.replace.groupBusy).OnClick(func() {
+			kit.PlainPrimaryButton("应用分组").Disabled(a.replace.groupBusy).OnClick(func() {
 				a.applyReplaceRuleGroup()
 			})
 		})

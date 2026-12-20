@@ -9,6 +9,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/app/ui/kit"
 )
 
 // QRScanner is one live camera preview created by Config.OpenQRScanner.
@@ -212,10 +214,10 @@ func (a *App) qrScanView() {
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 			s.Padding(10, 12), s.Gap(8), s.Wrap(true), s.Align(s.Center),
 		).Children(func() {
-			myui.Button("取消").Label("取消扫码").OnClick(func() { a.closeQRScanner() })
+			kit.PlainButton("取消").Label("取消扫码").OnClick(func() { a.closeQRScanner() })
 			myui.Text("扫描二维码").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Spacer()
-			myui.Button("从相册选图").Label("从图片识别二维码").OnClick(func() {
+			kit.PlainButton("从相册选图").Label("从图片识别二维码").OnClick(func() {
 				a.pickSourceQRImage(true)
 			})
 		})

@@ -10,6 +10,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
@@ -552,17 +554,17 @@ func (a *App) sourceSwitchDialog() {
 						}
 						myui.Text(line).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 					})
-					myui.Button("使用").Label("使用书源:" + c.src.Name).Disabled(st.moving).OnClick(func() { a.chooseSource(c) })
+					kit.PlainButton("使用").Label("使用书源:" + c.src.Name).Disabled(st.moving).OnClick(func() { a.chooseSource(c) })
 				})
 			}).Style(s.Width(s.Fill), s.MaxHeight(380))
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-				myui.Button("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
+				kit.PlainButton("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
 			})
 		})
 
 		myui.Show(func() bool { return st.mode == sourceSwitchChapter && st.tocOpen.Get() }, func() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				myui.Button("返回书源列表").Label("返回书源列表").OnClick(func() { a.backToSourceCandidates() }).Style(s.MinWidth(104))
+				kit.PlainButton("返回书源列表").Label("返回书源列表").OnClick(func() { a.backToSourceCandidates() }).Style(s.MinWidth(104))
 				myui.Text(func() string {
 					cand := st.tocCand.Get()
 					if cand == nil || cand.src == nil {
@@ -600,7 +602,7 @@ func (a *App) sourceSwitchDialog() {
 					s.Gap(8),
 					s.Align(s.Center),
 					s.BorderWidth(1),
-					s.Radius(8),
+					s.Radius(kit.Radius2XL),
 					s.Dynamic(func() s.Attr {
 						if ch.Index == st.matchIdx.Get() {
 							return s.Of(s.Background(s.Palette.Selection), s.BorderColor(s.Palette.Accent))
@@ -626,7 +628,7 @@ func (a *App) sourceSwitchDialog() {
 				}
 			})
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-				myui.Button("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
+				kit.PlainButton("关闭").Label("关闭").OnClick(func() { st.open.Set(false) })
 			})
 		})
 	})

@@ -560,9 +560,7 @@ func (a *App) View() {
 		if screen == ScreenReader {
 			base := kit.AppTheme(prefs.EffectiveDark(systemDark))
 			rt := prefs.EffectiveReaderTheme(systemDark)
-			windowTheme := *base
-			windowTheme.Background = rt.BG
-			c.SetTheme(&windowTheme)
+			c.SetTheme(readerWindowTheme(base, rt))
 			return
 		}
 		c.SetTheme(kit.AppTheme(prefs.EffectiveDark(systemDark)))
@@ -576,7 +574,7 @@ func (a *App) View() {
 				bottom := float32(20)
 				if a.screen.Get() == ScreenReader && a.reader != nil {
 					if a.reader.showConfig.Get() {
-						bottom = max(bottom, min(size.Height*0.38, 320)+16)
+						bottom = max(bottom, readerPanelHeight(size.Height)+16)
 					} else if a.reader.showMenu.Get() {
 						bottom = max(bottom, 160)
 					}
@@ -651,6 +649,29 @@ func (a *App) View() {
 	}
 }
 
+// readerWindowTheme colors every control shown over the book, dialogs too, from
+// the reading theme, so that no plain white or black stands out on the page.
+func readerWindowTheme(base *myui.Theme, rt ReaderTheme) *myui.Theme {
+	t := *base
+	t.Background = rt.BG
+	t.Surface = rt.BarBG
+	t.SurfaceHover = rt.FG.Alpha(0.07)
+	t.SurfacePressed = rt.FG.Alpha(0.13)
+	t.Border = rt.Muted.Alpha(0.30)
+	t.BorderStrong = rt.Muted.Alpha(0.60)
+	t.Text = rt.FG
+	t.TextMuted = rt.Muted
+	t.Accent = rt.FG
+	t.AccentHover = rt.FG.Alpha(0.90)
+	t.AccentPressed = rt.FG.Alpha(0.84)
+	t.AccentText = rt.BG
+	t.Selection = rt.FG.Alpha(0.22)
+	t.Focus = rt.Muted
+	t.Inverse = rt.FG
+	t.InverseText = rt.BG
+	return &t
+}
+
 func (a *App) mainShellView() {
 	c := myui.Current()
 	wide := myui.NewMemo(func() bool {
@@ -711,7 +732,7 @@ func (a *App) sidebarView() {
 		myui.Row().Style(s.Padding(4, 6, 14, 6), s.Gap(10), s.Align(s.Center)).Children(func() {
 			myui.Row().Style(
 				s.Width(32), s.Height(32), s.MinWidth(32),
-				s.Radius(kit.RadiusMD),
+				s.Radius(kit.RadiusXL),
 				s.Background(navActiveBg),
 				s.Align(s.Center),
 				s.Justify(s.Center),
@@ -741,7 +762,7 @@ func (a *App) sidebarView() {
 			}).Style(
 				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36),
 				s.Padding(0),
-				s.Radius(kit.RadiusMD),
+				s.Radius(kit.RadiusXL),
 				s.Background(s.Transparent),
 				s.TextColor(s.Palette.Text),
 				s.Cursor(s.CursorPointer),
@@ -766,7 +787,7 @@ func (a *App) navButton(entry navEntry) {
 		s.MinHeight(40),
 		s.Padding(8, 10),
 		s.Gap(10),
-		s.Radius(kit.RadiusMD),
+		s.Radius(kit.RadiusXL),
 		s.Align(s.Center),
 		s.Justify(s.Start),
 		s.Cursor(s.CursorPointer),
@@ -830,7 +851,7 @@ func (a *App) bottomNavView() {
 				s.MinHeight(44),
 				s.Padding(3, 2),
 				s.Gap(2),
-				s.Radius(kit.RadiusMD),
+				s.Radius(kit.RadiusXL),
 				s.Direction(s.Vertical),
 				s.Align(s.Center),
 				s.Justify(s.Center),
@@ -841,7 +862,7 @@ func (a *App) bottomNavView() {
 			btn.Children(func() {
 				myui.Row().Style(
 					s.Width(44), s.Height(26), s.MinWidth(44),
-					s.Radius(999),
+					s.Radius(kit.RadiusPill),
 					s.Align(s.Center),
 					s.Justify(s.Center),
 					s.Background(func() s.Color {

@@ -15,7 +15,7 @@ import (
 func tocIconButton(icon *myui.SVG, label string, active func() bool, onClick func()) myui.Element {
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
 		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40),
-		s.Padding(0), s.Radius(10), s.Background(s.Transparent),
+		s.Padding(0), s.Radius(kit.RadiusPill), s.Background(s.Transparent),
 		s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
 		s.Dynamic(func() s.Attr {
 			if active != nil && active() {
@@ -45,7 +45,7 @@ func tocIconButton(icon *myui.SVG, label string, active func() bool, onClick fun
 
 func tocCompactButton(label string, onClick func()) myui.Element {
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
-		s.MinHeight(34), s.Padding(6, 10), s.Radius(8),
+		s.MinHeight(34), s.Padding(6, 14), s.Radius(kit.RadiusPill),
 		s.Background(s.Palette.Surface), s.TextColor(s.Palette.Text),
 		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
@@ -273,9 +273,6 @@ func (a *App) tocPanelView(
 			s.Width(s.Fill),
 			s.NoShrink(true),
 			s.MinHeight(52),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
 			s.Padding(6, 8),
 			s.Gap(4),
 			s.Align(s.Center),
@@ -323,7 +320,7 @@ func (a *App) tocPanelView(
 					txtMenuOpen.Set(false)
 					pickerOpen.Set(true)
 				}).Style(
-					s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(8),
+					s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(kit.RadiusXL),
 					s.Background(s.Transparent), s.Justify(s.Start), s.Align(s.Center),
 					s.Cursor(s.CursorPointer), s.SingleLine(true), s.FontSize(13),
 					s.Hover(s.Background(s.Palette.SurfaceHover)),
@@ -333,7 +330,7 @@ func (a *App) tocPanelView(
 				splitBtn := myui.ButtonBase().Label("切换长章分割").Disabled(applying).OnClick(func() {
 					splitOn.Update(func(v bool) bool { return !v })
 				}).Style(
-					s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(8),
+					s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(kit.RadiusXL),
 					s.Background(s.Transparent), s.Align(s.Center), s.Gap(8),
 					s.Cursor(s.CursorPointer),
 					s.Hover(s.Background(s.Palette.SurfaceHover)),
@@ -355,11 +352,11 @@ func (a *App) tocPanelView(
 			panel.Label("选择TXT目录规则").Style(s.Width(620), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
 				myui.Text("选择TXT目录规则").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
-				myui.Button("管理规则").Label("管理TXT目录规则").OnClick(func() {
+				kit.PlainButton("管理规则").Label("管理TXT目录规则").OnClick(func() {
 					pickerOpen.Set(false)
 					a.manageTxtTocFromTOC()
 				})
-				myui.Button("关闭").OnClick(func() { pickerOpen.Set(false) })
+				kit.PlainButton("关闭").OnClick(func() { pickerOpen.Set(false) })
 			})
 			myui.Text("选择后会按该规则重新分章，当前阅读进度会尽量保留。").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			myui.Show(applying, func() {
@@ -379,7 +376,7 @@ func (a *App) tocPanelView(
 				return b == nil || b.TocURL == ""
 			}
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				myui.Button("默认分章规则（按字数）").Label("选择目录规则:默认分章规则（按字数）").
+				kit.PlainButton("默认分章规则（按字数）").Label("选择目录规则:默认分章规则（按字数）").
 					Disabled(applying).
 					Style(s.Dynamic(func() s.Attr { return itemStyle(defaultSelected()) })).
 					OnClick(func() { selectRule("") })
@@ -396,10 +393,10 @@ func (a *App) tocPanelView(
 					}
 					myui.Column().Style(
 						s.Width(s.Fill), s.Padding(8, 10), s.Gap(4),
-						s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(8),
+						s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL),
 					).Children(func() {
 						myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
-							myui.Button(rule.Name).Label("选择目录规则:" + rule.Name).
+							kit.PlainButton(rule.Name).Label("选择目录规则:" + rule.Name).
 								Disabled(applying).
 								Style(s.Dynamic(func() s.Attr { return itemStyle(selected()) })).
 								OnClick(func() { selectRule(rule.Rule) })
@@ -421,7 +418,7 @@ func (a *App) tocPanelView(
 			myui.Row().Style(
 				s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 10), s.Gap(6), s.Align(s.Center),
 			).Children(func() {
-				myui.TextInput(query).Placeholder("搜索章节名").Label("搜索章节名").Style(s.Grow(1), s.MinWidth(0))
+				myui.TextInput(query).Placeholder("搜索章节名").Label("搜索章节名").Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
 				myui.Show(func() bool { return query.Get() != "" }, func() {
 					kit.IconButton(kit.X(), "清除章节搜索", kit.Ghost, func() { query.Set("") })
 				})

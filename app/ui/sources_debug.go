@@ -11,6 +11,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
@@ -387,7 +389,7 @@ func (a *App) sourceDebugView() {
 	if src == nil {
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(12)).Children(func() {
 			myui.Text("没有正在调试的书源").Style(s.FontSize(15))
-			myui.Button("返回").Label("返回书源管理").OnClick(func() { a.screen.Set(ScreenMain) })
+			kit.PlainButton("返回").Label("返回书源管理").OnClick(func() { a.screen.Set(ScreenMain) })
 		})
 		return
 	}
@@ -395,14 +397,9 @@ func (a *App) sourceDebugView() {
 	myui.Shortcut(0, myui.KeyEscape, a.closeSourceDebug)
 	myui.Shortcut(0, myui.KeyBack, a.closeSourceDebug)
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Align(s.Center), s.Gap(8),
-			s.Background(s.Palette.Surface), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border), s.Padding(10, 16),
-		).Children(func() {
-			myui.Button("返回").Label("返回书源管理").OnClick(func() { a.closeSourceDebug() })
-			myui.Text("书源调试 · "+src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))
-			myui.Spacer()
-			myui.PopoverMenuButton("查看网页源码", func(menu *myui.Menu) {
+		subpageHeader("书源调试 · "+src.Name, nil, "返回书源管理", a.closeSourceDebug, nil)
+		myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Align(s.Center), s.Gap(8), s.Padding(2, 16)).Children(func() {
+			kit.WithMenu(kit.PlainButton("查看网页源码"), func(menu *myui.Menu) {
 				for _, item := range []struct {
 					label string
 					sig   *myui.Signal[string]
@@ -416,7 +413,7 @@ func (a *App) sourceDebugView() {
 					menu.Item(label).Disabled(sig.Peek() == "").OnClick(func() { a.openDebugPage(label, sig.Peek()) })
 				}
 			}).Label("查看网页源码")
-			myui.Button("复制全部日志").Disabled(func() bool { return len(d.logs.Get()) == 0 }).OnClick(func() { a.copyDebugLogs() })
+			kit.PlainButton("复制全部日志").Disabled(func() bool { return len(d.logs.Get()) == 0 }).OnClick(func() { a.copyDebugLogs() })
 		})
 
 		myui.Row().Style(
@@ -433,8 +430,8 @@ func (a *App) sourceDebugView() {
 				Label("调试输入").
 				Style(s.Grow(1), s.MinWidth(200))
 			myui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				myui.PrimaryButton("运行").Disabled(d.busy).OnClick(func() { a.runSourceDebug(d.key.Peek()) })
-				myui.Button("停止").Disabled(func() bool { return !d.busy.Get() }).OnClick(func() { a.stopSourceDebug() })
+				kit.PlainPrimaryButton("运行").Disabled(d.busy).OnClick(func() { a.runSourceDebug(d.key.Peek()) })
+				kit.PlainButton("停止").Disabled(func() bool { return !d.busy.Get() }).OnClick(func() { a.stopSourceDebug() })
 			})
 		})
 
@@ -443,25 +440,25 @@ func (a *App) sourceDebugView() {
 			if myWord == "" {
 				myWord = "我的"
 			}
-			myui.Button(myWord).Label("使用我的搜索词").Tooltip(myWord).Style(s.MaxWidth(240)).OnClick(func() {
+			kit.PlainButton(myWord).Label("使用我的搜索词").Tooltip(myWord).Style(s.MaxWidth(240)).OnClick(func() {
 				d.key.Set(myWord)
 				a.runSourceDebug(myWord)
 			})
-			myui.Button("系统").OnClick(func() {
+			kit.PlainButton("系统").OnClick(func() {
 				d.key.Set("系统")
 				a.runSourceDebug("系统")
 			})
 			myui.Show(func() bool { return len(d.exploreOption.Get()) > 0 }, func() {
 				myui.SelectNamed(d.exploreChoice, d.exploreOption, debugExploreLabel).Label("发现类型").Style(s.MinWidth(120))
-				myui.Button("运行发现").Disabled(d.busy).OnClick(func() {
+				kit.PlainButton("运行发现").Disabled(d.busy).OnClick(func() {
 					key := d.exploreChoice.Peek()
 					d.key.Set(key)
 					a.runSourceDebug(key)
 				})
 			})
-			myui.Button("详情页").Label("运行详情页网址").OnClick(func() { a.runSourceDebug(d.key.Peek()) })
-			myui.Button("++ 目录页").OnClick(func() { a.debugPrefixAndRun("++") })
-			myui.Button("-- 正文页").OnClick(func() { a.debugPrefixAndRun("--") })
+			kit.PlainButton("详情页").Label("运行详情页网址").OnClick(func() { a.runSourceDebug(d.key.Peek()) })
+			kit.PlainButton("++ 目录页").OnClick(func() { a.debugPrefixAndRun("++") })
+			kit.PlainButton("-- 正文页").OnClick(func() { a.debugPrefixAndRun("--") })
 		})
 
 		myui.Show(func() bool { return d.presetErr.Get() != "" }, func() {
@@ -506,13 +503,13 @@ func (a *App) sourceDebugPageDialog() {
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
 			myui.Text(func() string { return "网页源码 · " + d.pageTitle.Get() }).Style(s.FontSize(16), s.FontWeight(s.Bold))
 			myui.Spacer()
-			myui.Button("复制源码").OnClick(func() {
+			kit.PlainButton("复制源码").OnClick(func() {
 				if a.cfg.Clipboard != nil {
 					a.cfg.Clipboard(d.pageText.Peek())
 				}
 				a.Toast("已复制网页源码", false)
 			})
-			myui.Button("关闭").OnClick(func() { d.pageOpen.Set(false) })
+			kit.PlainButton("关闭").OnClick(func() { d.pageOpen.Set(false) })
 		})
 		myui.TextArea(d.pageText).
 			ReadOnly(true).

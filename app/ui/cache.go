@@ -412,21 +412,14 @@ func (c *cacheUI) screenView() {
 	myui.Shortcut(0, myui.KeyEscape, func() { c.closeScreen() })
 	myui.Shortcut(0, myui.KeyBack, func() { c.closeScreen() })
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Column().Style(
-			s.Width(s.Fill), s.NoShrink(true), s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border), s.Padding(10, 16), s.Gap(8),
-		).Children(func() {
-			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
-				kit.Button("返回", kit.Outline, kit.SM, func() { c.closeScreen() }).Label("返回设置")
-				myui.Text("离线缓存").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
-				myui.Text(func() string { return "占用：" + humanBytes(c.totalSize.Get()) }).Style(
-					s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true),
-				)
-			})
+		subpageHeader("离线缓存", func() string {
+			return "占用：" + humanBytes(c.totalSize.Get())
+		}, "返回设置", func() { c.closeScreen() }, nil)
+		myui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(2, 16, 10, 16)).Children(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-				myui.PrimaryButton("全部开始").Disabled(c.busy).OnClick(c.allStart)
-				myui.Button("全部暂停").Disabled(func() bool { return c.busy.Get() || len(c.rows.Get()) == 0 }).OnClick(c.allPause)
-				myui.Button("清理全部缓存").Disabled(c.busy).OnClick(c.askClearAll)
+				kit.PlainPrimaryButton("全部开始").Disabled(c.busy).OnClick(c.allStart)
+				kit.PlainButton("全部暂停").Disabled(func() bool { return c.busy.Get() || len(c.rows.Get()) == 0 }).OnClick(c.allPause)
+				kit.PlainButton("清理全部缓存").Disabled(c.busy).OnClick(c.askClearAll)
 			})
 		})
 		myui.Show(func() bool { return c.loadErr.Get() != "" }, func() {
@@ -479,7 +472,7 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 	}
 	myui.Column().Style(
 		s.Width(s.Fill), s.Padding(14), s.Margin(0, 0, 10, 0), s.Background(s.Palette.Surface),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(10), s.Gap(8),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL), s.Gap(8),
 	).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			myui.Text(b.Name).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
@@ -508,7 +501,7 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 			if paused {
 				startText = "继续"
 			}
-			myui.PrimaryButton(func() string {
+			kit.PlainPrimaryButton(func() string {
 				if running {
 					return "缓存中"
 				}
@@ -520,20 +513,20 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 					c.app.download.StartRange(b.URL, 0, -1)
 				}
 			})
-			myui.Button("暂停").Label("暂停:" + b.Name).Disabled(func() bool { return !running || c.busy.Get() }).OnClick(func() {
+			kit.PlainButton("暂停").Label("暂停:" + b.Name).Disabled(func() bool { return !running || c.busy.Get() }).OnClick(func() {
 				c.app.download.Pause(b.URL)
 			})
-			myui.Button("取消").Label("取消:" + b.Name).Disabled(func() bool {
+			kit.PlainButton("取消").Label("取消:" + b.Name).Disabled(func() bool {
 				return !row.HasState || row.State.Status == download.StatusCancelled || c.busy.Get()
 			}).OnClick(func() {
 				c.app.download.Cancel(b.URL)
 			})
 			if row.HasState && row.State.Failed > 0 {
-				myui.Button("重试失败").Label("重试失败:" + b.Name).Disabled(c.busy).OnClick(func() {
+				kit.PlainButton("重试失败").Label("重试失败:" + b.Name).Disabled(c.busy).OnClick(func() {
 					c.app.download.RetryFailed(b.URL)
 				})
 			}
-			myui.Button("清理").Label("清理此书的缓存:" + b.Name).Disabled(c.busy).OnClick(func() {
+			kit.PlainButton("清理").Label("清理此书的缓存:" + b.Name).Disabled(c.busy).OnClick(func() {
 				c.askClearBook(row)
 			})
 		})
@@ -548,11 +541,11 @@ func (c *cacheUI) dialogs() {
 			return fmt.Sprintf("共 %d 章，当前进度按第 %d 章计算", c.choiceTotal.Get(), c.choiceCurrent.Get()+1)
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-			myui.PrimaryButton("后面 50 章").OnClick(func() { c.chooseAfter(50) })
-			myui.Button("后面全部").OnClick(func() { c.chooseAfter(0) })
-			myui.Button("全部").OnClick(c.chooseAll)
-			myui.Button("指定范围").OnClick(c.openRange)
-			myui.Button("取消").OnClick(func() { c.choiceOpen.Set(false) })
+			kit.PlainPrimaryButton("后面 50 章").OnClick(func() { c.chooseAfter(50) })
+			kit.PlainButton("后面全部").OnClick(func() { c.chooseAfter(0) })
+			kit.PlainButton("全部").OnClick(c.chooseAll)
+			kit.PlainButton("指定范围").OnClick(c.openRange)
+			kit.PlainButton("取消").OnClick(func() { c.choiceOpen.Set(false) })
 		})
 	})
 	keyboardDialog(c.rangeOpen, func(panel myui.Element) {
@@ -573,8 +566,8 @@ func (c *cacheUI) dialogs() {
 			myui.Text(c.rangeErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { c.rangeOpen.Set(false) })
-			myui.PrimaryButton("开始缓存").OnClick(c.submitRange)
+			kit.PlainButton("取消").OnClick(func() { c.rangeOpen.Set(false) })
+			kit.PlainPrimaryButton("开始缓存").OnClick(c.submitRange)
 		})
 	})
 	keyboardDialog(c.confirmOpen, func(panel myui.Element) {
@@ -591,35 +584,25 @@ func (c *cacheUI) dialogs() {
 			)
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { c.confirmOpen.Set(false) })
-			myui.PrimaryButton("确认清理").Disabled(c.busy).OnClick(c.confirmClear)
+			kit.PlainButton("取消").OnClick(func() { c.confirmOpen.Set(false) })
+			kit.PlainPrimaryButton("确认清理").Disabled(c.busy).OnClick(c.confirmClear)
 		})
 	})
 }
 
 func (c *cacheUI) settingsControls() {
+	step := func(change func(p *ReaderPrefs)) func() {
+		return func() {
+			c.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { change(&p); return p })
+		}
+	}
 	myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-		myui.Text("下载线程").Style(s.Width(84), s.FontSize(13))
-		myui.Button("−").Label("减少下载线程").OnClick(func() {
-			c.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThreadCount--; return p })
-		})
-		myui.Text(func() string { return fmt.Sprintf("%d", c.app.prefs.Get().ThreadCount) }).Style(
-			s.Width(40), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold),
-		)
-		myui.Button("+").Label("增加下载线程").OnClick(func() {
-			c.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThreadCount++; return p })
-		})
+		kit.Stepper("下载线程", "减少下载线程", "增加下载线程",
+			func() string { return fmt.Sprintf("%d", c.app.prefs.Get().ThreadCount) },
+			step(func(p *ReaderPrefs) { p.ThreadCount-- }), step(func(p *ReaderPrefs) { p.ThreadCount++ }))
+		kit.Stepper("预读章数", "减少预读章数", "增加预读章数",
+			func() string { return fmt.Sprintf("%d", c.app.prefs.Get().PreDownloadNum) },
+			step(func(p *ReaderPrefs) { p.PreDownloadNum-- }), step(func(p *ReaderPrefs) { p.PreDownloadNum++ }))
 	})
-	myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-		myui.Text("阅读预读").Style(s.Width(84), s.FontSize(13))
-		myui.Button("−").Label("减少预读章数").OnClick(func() {
-			c.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.PreDownloadNum--; return p })
-		})
-		myui.Text(func() string { return fmt.Sprintf("%d 章", c.app.prefs.Get().PreDownloadNum) }).Style(
-			s.Width(40), s.Align(s.Center), s.FontSize(13), s.FontWeight(s.Semibold),
-		)
-		myui.Button("+").Label("增加预读章数").OnClick(func() {
-			c.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.PreDownloadNum++; return p })
-		})
-	})
+
 }

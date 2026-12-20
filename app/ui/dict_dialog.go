@@ -5,6 +5,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/app/ui/kit"
 )
 
 func (a *App) dictDialogView() {
@@ -27,11 +29,11 @@ func (a *App) dictDialogView() {
 			myui.Text("字典").Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
 			// It takes the focus on opening: the word field would bring up a
 			// phone's keyboard over the results.
-			myui.Button("关闭").OnClick(func() { a.closeDictDialog() }).AutoFocus(myui.FocusOptions{NoRing: true})
+			kit.PlainButton("关闭").OnClick(func() { a.closeDictDialog() }).AutoFocus(myui.FocusOptions{NoRing: true})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
 			myui.TextInput(st.word).Placeholder("输入要查询的字词").Label("查询词").Style(s.Grow(1), s.MinWidth(0))
-			myui.PrimaryButton("查询").Label("查询词条").OnClick(func() {
+			kit.PlainPrimaryButton("查询").Label("查询词条").OnClick(func() {
 				a.loadDictTab(st.dialogTab.Peek())
 			})
 		})
@@ -46,7 +48,7 @@ func (a *App) dictDialogView() {
 				for i, r := range rules {
 					idx := i
 					name := r.Name
-					myui.Button(name).Label("字典:" + name).OnClick(func() {
+					kit.PlainButton(name).Label("字典:" + name).OnClick(func() {
 						a.loadDictTab(idx)
 					}).Style(s.Dynamic(func() s.Attr {
 						if st.dialogTab.Get() == idx {
@@ -61,7 +63,7 @@ func (a *App) dictDialogView() {
 		myui.Show(func() bool { return st.dialogErr.Get() != "" }, func() {
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
 				myui.Text(st.dialogErr).Style(s.FontSize(13), s.TextColor(s.Palette.Danger), s.Grow(1), s.MinWidth(0))
-				myui.Button("重试").Label("重试查询").Disabled(st.dialogLoading).OnClick(func() {
+				kit.PlainButton("重试").Label("重试查询").Disabled(st.dialogLoading).OnClick(func() {
 					a.loadDictTab(st.dialogTab.Peek())
 				})
 			})

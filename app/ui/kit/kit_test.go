@@ -399,3 +399,47 @@ func TestComponentsRenderAndInteract(t *testing.T) {
 		t.Fatalf("empty action click count = %d", actionClicks)
 	}
 }
+
+// A finger opens a menu with nothing highlighted; the keyboard highlights the
+// first item.
+func TestMenuHighlightsOnlyForKeyboard(t *testing.T) {
+	highlighted, chosen := false, false
+	tt := myui.NewTester(func() {
+		IconMenuButton(MoreHorizontal(), "菜单", Ghost, func(m *myui.Menu) {
+			m.Item("第一项").OnHighlight(func(on bool) { highlighted = on }).OnClick(func() { chosen = true })
+			m.Item("第二项")
+		})
+	}, 400, 400)
+	defer tt.Close()
+	tt.Frame()
+	tap := func(label string) {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q on screen: %q", label, tt.Texts())
+		}
+		tt.FingerDown(r.Center())
+		tt.FingerUp(r.Center())
+		tt.Frame()
+		tt.Frame()
+	}
+	tap("菜单")
+	if !tt.HasText("第一项") {
+		t.Fatal("a tap did not open the menu")
+	}
+	if highlighted {
+		t.Fatal("a tap highlighted the first item")
+	}
+	tap("第一项")
+	if !chosen || tt.HasText("第一项") {
+		t.Fatalf("tapping an item: chosen=%v, menu still open=%v", chosen, tt.HasText("第一项"))
+	}
+	if err := tt.Focus("菜单"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, myui.KeyEnter)
+	tt.Frame()
+	if !highlighted {
+		t.Fatal("Enter did not highlight the first item")
+	}
+}

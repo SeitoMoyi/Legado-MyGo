@@ -11,6 +11,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/host"
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
@@ -247,11 +249,11 @@ func (a *App) dictImportDialog() {
 		myui.Text("导入字典规则").Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.TextArea(st.importText).Placeholder("粘贴 JSON 对象/数组，或输入 http(s) 网址").Lines(4, 8).Label("字典规则 JSON 或网址").Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			myui.PrimaryButton("解析预览").Disabled(st.importBusy).OnClick(func() { a.parseDictImport() })
-			myui.Button("从文件导入").OnClick(func() { a.pickDictImportFile() })
+			kit.PlainPrimaryButton("解析预览").Disabled(st.importBusy).OnClick(func() { a.parseDictImport() })
+			kit.PlainButton("从文件导入").OnClick(func() { a.pickDictImportFile() })
 			myui.Spacer()
-			myui.Button("取消").OnClick(func() { a.closeDictImport() })
-			myui.PrimaryButton("确认导入").Label("确认导入选中的字典规则").Disabled(func() bool {
+			kit.PlainButton("取消").OnClick(func() { a.closeDictImport() })
+			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的字典规则").Disabled(func() bool {
 				return st.importBusy.Get() || len(a.selectedDictImportRules()) == 0
 			}).OnClick(func() { a.confirmDictImport() })
 		})

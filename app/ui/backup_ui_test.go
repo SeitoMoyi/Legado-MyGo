@@ -160,6 +160,9 @@ func TestBackupToWebDAVAndRestoreWithConfirmCancelAndSnapshot(t *testing.T) {
 	// Upload backup.
 	click(t, tt, "备份到 WebDAV")
 	waitUntil(t, tt, 3*time.Second, "backup uploaded", func() bool {
+		if app.backup.busy.Peek() {
+			return false // the buttons are still disabled
+		}
 		for _, f := range dav.ListFiles() {
 			if strings.Contains(f, "/backup") && strings.HasSuffix(f, ".zip") {
 				return true
@@ -418,7 +421,7 @@ func TestBackupIgnoreLayoutUIAndRestoreReloadsGroups(t *testing.T) {
 		t.Fatalf("ignored backup changed layout/sort: layout=%d sort=%d", p.BookshelfLayout, p.BookshelfSort)
 	}
 	// The restored custom group shows as a shelf tab after navigating back.
-	click(t, tt, "返回")
+	click(t, tt, "返回设置")
 	click(t, tt, "导航:书架")
 	tt.Frame()
 	if !tt.HasText("常看") {

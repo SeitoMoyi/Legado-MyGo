@@ -6,6 +6,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 )
 
@@ -208,13 +210,13 @@ func (a *App) searchScopeDialogView() {
 			s.Wrap(true),
 			s.Gap(8),
 		).Children(func() {
-			myui.Button("全部书源").OnClick(func() {
+			kit.PlainButton("全部书源").OnClick(func() {
 				st.open.Set(false)
 				a.applySearchScope("", true)
 			})
 			myui.Row().Style(s.Gap(8), s.Wrap(true), s.Justify(s.End)).Children(func() {
-				myui.Button("取消").OnClick(func() { st.open.Set(false) })
-				myui.PrimaryButton("确定").OnClick(func() { a.confirmSearchScopeDialog() })
+				kit.PlainButton("取消").OnClick(func() { st.open.Set(false) })
+				kit.PlainPrimaryButton("确定").OnClick(func() { a.confirmSearchScopeDialog() })
 			})
 		})
 	})

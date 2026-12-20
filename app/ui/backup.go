@@ -799,7 +799,7 @@ func (st *backupState) settingsCard() {
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
-		s.Radius(12),
+		s.Radius(kit.Radius2XL),
 		s.Gap(10),
 	).Children(func() {
 		myui.Text("备份与同步").Style(s.FontSize(16), s.FontWeight(s.Semibold))
@@ -810,7 +810,7 @@ func (st *backupState) settingsCard() {
 				}
 				return "WebDAV 未配置 · 支持备份恢复与阅读进度同步"
 			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-			myui.Button("备份与恢复").Label("打开备份与恢复").OnClick(func() {
+			kit.PlainButton("备份与恢复").Label("打开备份与恢复").OnClick(func() {
 				st.openScreen()
 			})
 		})
@@ -828,19 +828,7 @@ func (st *backupState) screenView() {
 	myui.Shortcut(0, myui.KeyBack, closeScreen)
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// Header
-		myui.Row().Style(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(12, 16),
-			s.Gap(12),
-			s.Align(s.Center),
-		).Children(func() {
-			kit.Button("返回", kit.Outline, kit.SM, closeScreen).Label("返回设置")
-			myui.Text("备份与恢复").Style(s.FontSize(18), s.FontWeight(s.Bold))
-		})
+		subpageHeader("备份与恢复", nil, "返回设置", closeScreen, nil)
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
 			// WebDAV config card
@@ -852,7 +840,7 @@ func (st *backupState) screenView() {
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
-				s.Radius(12),
+				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
 				myui.Text("WebDAV 配置").Style(s.FontSize(16), s.FontWeight(s.Semibold))
@@ -867,10 +855,10 @@ func (st *backupState) screenView() {
 					}
 				}
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-					myui.PrimaryButton("保存并测试连接").Disabled(st.busy).OnClick(func() {
+					kit.PlainPrimaryButton("保存并测试连接").Disabled(st.busy).OnClick(func() {
 						st.saveAndTest()
 					})
-					myui.Button("清除凭据").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton("清除凭据").Disabled(st.busy).OnClick(func() {
 						st.clearCredentials()
 					})
 				})
@@ -893,12 +881,12 @@ func (st *backupState) screenView() {
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
-				s.Radius(12),
+				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
 				myui.Text("备份与恢复操作").Style(s.FontSize(16), s.FontWeight(s.Semibold))
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-					myui.PrimaryButton(func() string {
+					kit.PlainPrimaryButton(func() string {
 						if st.busy.Get() && st.busyText.Get() != "" {
 							return st.busyText.Get()
 						}
@@ -906,24 +894,24 @@ func (st *backupState) screenView() {
 					}).Label("备份到 WebDAV").Disabled(st.busy).OnClick(func() {
 						st.backupToWebDAV()
 					})
-					myui.Button("从 WebDAV 恢复").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton("从 WebDAV 恢复").Disabled(st.busy).OnClick(func() {
 						st.openWebDAVRestoreList()
 					})
 					myui.Show(st.busy, func() {
-						myui.Button("取消").Label("取消备份操作").OnClick(func() {
+						kit.PlainButton("取消").Label("取消备份操作").OnClick(func() {
 							st.cancelOp()
 						})
 					})
 				})
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-					myui.Button("备份到本地文件").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton("备份到本地文件").Disabled(st.busy).OnClick(func() {
 						st.backupToLocalFile()
 					})
-					myui.Button("从本地文件恢复").Disabled(st.busy).OnClick(func() {
+					kit.PlainButton("从本地文件恢复").Disabled(st.busy).OnClick(func() {
 						st.restoreFromLocalFile()
 					})
 					myui.Show(func() bool { return len(st.snaps.Get()) > 0 }, func() {
-						myui.Button("恢复本机快照").Disabled(st.busy).OnClick(func() {
+						kit.PlainButton("恢复本机快照").Disabled(st.busy).OnClick(func() {
 							st.refreshSnapshots()
 							st.snapOpen.Set(true)
 						})
@@ -940,7 +928,7 @@ func (st *backupState) screenView() {
 				s.Background(s.Palette.Surface),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
-				s.Radius(12),
+				s.Radius(kit.Radius2XL),
 				s.Gap(10),
 			).Children(func() {
 				myui.Text("同步与选项").Style(s.FontSize(16), s.FontWeight(s.Semibold))
@@ -964,7 +952,7 @@ func (st *backupState) screenView() {
 						_ = st.app.cfg.Store.SetSetting("onlyLatestBackup", strconv.FormatBool(st.onlyLatest.Peek()))
 					}
 				})
-				myui.Button("恢复忽略项").OnClick(func() {
+				kit.PlainButton("恢复忽略项").OnClick(func() {
 					st.ignoreOpen.Set(true)
 				})
 			})
@@ -983,7 +971,7 @@ func (st *backupState) dialogs() {
 					item := f
 					meta := formatBackupMeta(item)
 					myui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
-						myui.Button(item.Name).Label(item.Name).OnClick(func() {
+						kit.PlainButton(item.Name).Label(item.Name).OnClick(func() {
 							st.selectRemoteBackup(item)
 						}).Style(s.Width(s.Fill))
 						if meta != "" {
@@ -994,7 +982,7 @@ func (st *backupState) dialogs() {
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			myui.Button("关闭").OnClick(func() { st.listOpen.Set(false) })
+			kit.PlainButton("关闭").OnClick(func() { st.listOpen.Set(false) })
 		})
 	})
 
@@ -1006,14 +994,14 @@ func (st *backupState) dialogs() {
 			myui.Dynamic(func() {
 				for _, snap := range st.snaps.Get() {
 					item := snap
-					myui.Button(item.Name).Label(item.Name).OnClick(func() {
+					kit.PlainButton(item.Name).Label(item.Name).OnClick(func() {
 						st.selectSnapshot(item)
 					}).Style(s.Width(s.Fill))
 				}
 			})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			myui.Button("关闭").OnClick(func() { st.snapOpen.Set(false) })
+			kit.PlainButton("关闭").OnClick(func() { st.snapOpen.Set(false) })
 		})
 	})
 
@@ -1041,8 +1029,8 @@ func (st *backupState) dialogs() {
 		}).Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { st.cancelConfirm() })
-			myui.PrimaryButton("确认恢复").OnClick(func() { st.confirmRestore() })
+			kit.PlainButton("取消").OnClick(func() { st.cancelConfirm() })
+			kit.PlainPrimaryButton("确认恢复").OnClick(func() { st.confirmRestore() })
 		})
 	})
 
@@ -1058,7 +1046,7 @@ func (st *backupState) dialogs() {
 		myui.Checkbox(st.ignoreLocal, "忽略本地书籍")
 		myui.Checkbox(st.ignoreLayout, "忽略书架布局")
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.PrimaryButton("确定").OnClick(func() {
+			kit.PlainPrimaryButton("确定").OnClick(func() {
 				st.saveIgnoreOptions()
 				st.ignoreOpen.Set(false)
 			})
@@ -1074,14 +1062,14 @@ func (st *backupState) dialogs() {
 			return fmt.Sprintf("检测到较新备份：%s（%s），是否下载并预览恢复？", f.Name, f.LastModify.Local().Format("2006-01-02 15:04"))
 		}).Style(s.FontSize(13))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("忽略").OnClick(func() {
+			kit.PlainButton("忽略").OnClick(func() {
 				f := st.newBackupFile.Peek()
 				if st.app.cfg.Store != nil {
 					_ = st.app.cfg.Store.SetSetting(backupLastCheckKey, strconv.FormatInt(f.LastModify.UnixMilli(), 10))
 				}
 				st.newBackupOpen.Set(false)
 			})
-			myui.PrimaryButton("查看并恢复").OnClick(func() {
+			kit.PlainPrimaryButton("查看并恢复").OnClick(func() {
 				f := st.newBackupFile.Peek()
 				st.newBackupOpen.Set(false)
 				st.selectRemoteBackup(f)

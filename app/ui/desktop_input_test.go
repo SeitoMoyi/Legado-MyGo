@@ -162,7 +162,8 @@ func TestSelectedButtonsKeepAccentOnHover(t *testing.T) {
 	}
 	for _, label := range []string{"左右翻页", "配色:夜间"} {
 		show(label)
-		if c := hoverContrast(label); luma(c) > 0.6 {
+		// A segment's active pill is light with dark text.
+		if c := hoverContrast(label); label != "左右翻页" && luma(c) > 0.6 {
 			t.Errorf("%s hovered: background %v is too light for its light label", label, c)
 		}
 	}

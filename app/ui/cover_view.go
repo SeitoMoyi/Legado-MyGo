@@ -7,6 +7,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 )
 
@@ -59,7 +61,7 @@ func (a *App) coverCell(b *model.Book, width, height float32, maxSide int) myui.
 		s.Width(width),
 		s.Height(height),
 		s.NoShrink(true),
-		s.Radius(6),
+		s.Radius(kit.RadiusCover),
 		s.Overflow(s.Clip),
 		s.Background(s.Palette.SurfacePressed),
 	).Children(func() {

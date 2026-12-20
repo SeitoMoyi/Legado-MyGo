@@ -455,7 +455,7 @@ func (a *App) shelfView() {
 		kit.PageHeader(func() myui.Element {
 			return myui.Row().Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 				myui.Text("书架").Style(
-					s.FontSize(18),
+					s.FontSize(20),
 					s.FontWeight(s.Semibold),
 					s.SingleLine(true),
 					s.NoShrink(true),
@@ -464,11 +464,11 @@ func (a *App) shelfView() {
 				count.Label(func() string { return fmt.Sprintf("当前分组共 %d 本", len(filtered.Get())) })
 			})
 		}, nil, nil, func() {
-			refreshBtn := kit.AdaptiveButton(kit.RefreshCw(), "刷新", "刷新目录", kit.Outline, func() {
+			refreshBtn := kit.AdaptiveButton(kit.RefreshCw(), "刷新", "刷新目录", kit.Ghost, func() {
 				a.refreshShelfTOC()
 			})
 			refreshBtn.Disabled(a.shelfBusy)
-			importBtn := kit.AdaptiveButton(kit.Plus(), "导入", "导入本地", kit.Primary, func() {
+			importBtn := kit.AdaptiveButton(kit.Plus(), "导入", "导入本地", kit.Ghost, func() {
 				a.pickLocalBookFiles()
 			})
 			importBtn.Disabled(a.shelfBusy)
@@ -488,30 +488,28 @@ func (a *App) shelfView() {
 		myui.Row().Style(
 			s.Width(s.Fill),
 			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(8, 14),
+			s.Padding(2, 16, 8, 16),
 			s.Gap(6),
 			s.Align(s.Center),
 			s.Overflow(s.ScrollX),
 		).Children(func() {
 			myui.For(visibleGroups, func(g *model.BookGroup) int64 { return g.GroupID }, func(g *model.BookGroup) {
 				group := *g
-				myui.Button(group.GroupName).Label("书架分组:"+group.GroupName).OnClick(func() {
+				kit.PlainButton(group.GroupName).Label("书架分组:"+group.GroupName).OnClick(func() {
 					a.setActiveBookGroup(group.GroupID)
 				}).Style(
-					s.Padding(7, 10),
-					s.FontSize(12),
-					s.Radius(15),
-					s.MinHeight(30),
+					s.Padding(6, 14),
+					s.FontSize(13),
+					s.Radius(kit.RadiusPill),
+					s.MinHeight(34),
+					s.BorderWidth(0),
 					s.NoShrink(true),
 					s.Dynamic(func() s.Attr {
 						if a.prefs.Get().ActiveBookGroup == group.GroupID {
 							return selectedButtonStyle()
 						}
 						return s.Of(
-							s.Background(s.Palette.Background),
+							s.Background(s.Palette.SurfaceHover),
 							s.TextColor(s.Palette.Text),
 						)
 					}),
@@ -548,10 +546,11 @@ func (a *App) shelfView() {
 				kit.Button("导入本地书籍", kit.Primary, kit.MD, func() {
 					a.pickLocalBookFiles()
 				})
-				kit.Button("去搜索", kit.Outline, kit.MD, func() {
+			}, func() {
+				kit.Button("去搜索", kit.Ghost, kit.MD, func() {
 					a.tab.Set(TabSearch)
 				})
-				kit.Button("管理书源", kit.Outline, kit.MD, func() {
+				kit.Button("管理书源", kit.Ghost, kit.MD, func() {
 					a.tab.Set(TabSources)
 				})
 			})
@@ -590,7 +589,7 @@ func (a *App) shelfView() {
 						a.shelfBookRow(b, sortMode)
 					})
 					list.TrackScroll(a.shelfScroll)
-					list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(12, 16))
+					list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(2, 6, 12, 6))
 					// Show a book just imported: the list keeps its place as it grows.
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
 						if url == "" {
@@ -706,15 +705,15 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 		progress = fmt.Sprintf("读至：%s (%d/%d章)", chTitle, b.DurChapterIndex+1, b.TotalChapterNum)
 	}
 
-	card := kit.Card(false, func() {
+	card := kit.FlatRow(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			myui.Row().Label("打开书籍:"+b.Name).OnClick(func() {
 				a.openReaderFromShelf(b)
 			}).Style(
 				s.Grow(1),
 				s.MinWidth(0),
-				s.Padding(10, 12),
-				s.Gap(10),
+				s.Padding(9, 10),
+				s.Gap(12),
 				s.Align(s.Center),
 				s.Reverse(true),
 				s.Cursor(s.CursorPointer),
@@ -741,7 +740,7 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 			menuBtn := kit.IconMenuButton(kit.MoreHorizontal(), "书籍操作:"+b.Name, kit.Ghost, func(m *myui.Menu) {
 				a.shelfBookMenu(m, b)
 			}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
-			menuBtn.Style(s.Margin(0, 6, 0, 0))
+			menuBtn.Style(s.Margin(0, 2, 0, 0))
 		})
 		myui.Show(func() bool { return sortMode.Get() == model.BookshelfSortManual }, func() {
 			myui.Row().Style(
@@ -750,14 +749,12 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 				s.Gap(4),
 				s.Justify(s.End),
 				s.Align(s.Center),
-				s.BorderWidth(1, 0, 0, 0),
-				s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				a.shelfManualSortControls(b, 32, false)
 			})
 		})
 	})
-	card.Style(s.Margin(0, 0, 8, 0))
+	card.Style(s.Margin(0, 0, 2, 0))
 }
 
 func (a *App) shelfGridRow(row shelfGridRow, sortMode *myui.Memo[int]) {
@@ -791,7 +788,7 @@ func (a *App) shelfGridCard(b *model.Book, row shelfGridRow, sortMode *myui.Memo
 		manualSize = 24
 	}
 
-	card := kit.Card(false, func() {
+	card := kit.FlatRow(func() {
 		myui.Column().Style(s.Width(s.Fill), s.Padding(pad), s.Gap(3)).Children(func() {
 			myui.Column().Label("打开书籍:"+b.Name).OnClick(func() {
 				a.openReaderFromShelf(b)

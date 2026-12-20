@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
@@ -59,18 +60,16 @@ func (a *App) themeModeIcon() *myui.SVG {
 }
 
 func (a *App) settingsBackButton() myui.Element {
-	btn := kit.Button("返回", kit.Outline, kit.SM, func() { a.closeSettingsSubpage() })
-	btn.Label("返回设置")
-	return btn
+	return kit.IconButton(kit.ArrowLeft(), "返回设置", kit.Ghost, func() { a.closeSettingsSubpage() })
 }
 
 func (a *App) quickThemeButton() myui.Element {
 	btn := myui.ButtonBase().Label("快速切换主题").OnClick(func() {
 		a.toggleDayNight()
 	}).Style(
-		s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36),
+		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40),
 		s.Padding(0),
-		s.Radius(kit.RadiusMD),
+		s.Radius(kit.RadiusPill),
 		s.Background(transparentColor),
 		s.TextColor(s.Palette.Text),
 		s.Cursor(s.CursorPointer),
@@ -135,7 +134,7 @@ func (a *App) settingsHomeView() {
 		myui.ScrollView().TrackScroll(a.settingsScroll).Style(
 			s.Grow(1),
 			s.Width(s.Fill),
-			s.Padding(12, 16),
+			s.Padding(4, 16, 16, 16),
 		).Children(func() {
 			myui.Column().Style(
 				s.Width(s.Fill),
@@ -192,13 +191,13 @@ func (a *App) settingsHomeView() {
 					)
 					kit.ListRowLabeled(
 						kit.FileText(),
+						"TXT 目录规则",
 						func() string {
 							if a.txtTocRules == nil {
-								return "TXT 目录规则"
+								return "本地 TXT 章节标题识别"
 							}
-							return fmt.Sprintf("TXT 目录规则 · %d 条规则", len(a.txtTocRules.rules.Get()))
+							return fmt.Sprintf("本地 TXT 章节标题识别 · %d 条规则", len(a.txtTocRules.rules.Get()))
 						},
-						"本地 TXT 章节标题识别",
 						nil,
 						"打开TXT目录规则管理",
 						func() { a.openTxtTocManage() },
@@ -232,7 +231,7 @@ func (a *App) settingsHomeView() {
 					)
 				})
 
-				a.settingsSection("备份与同步", func() {
+				a.settingsSection("数据与关于", func() {
 					if a.backup != nil {
 						kit.ListRowLabeled(
 							kit.Cloud(),
@@ -248,9 +247,6 @@ func (a *App) settingsHomeView() {
 							func() { a.backup.openScreen() },
 						)
 					}
-				})
-
-				a.settingsSection("关于与数据安全", func() {
 					kit.ListRowLabeled(
 						kit.Shield(),
 						"关于与数据安全",
@@ -273,7 +269,7 @@ func (a *App) settingsSubpage(title string, content func()) {
 		myui.ScrollView().TrackScroll(a.settingsSubScroll).Style(
 			s.Grow(1),
 			s.Width(s.Fill),
-			s.Padding(14, 16),
+			s.Padding(4, 16, 16, 16),
 		).Children(func() {
 			myui.Column().Style(
 				s.Width(s.Fill),
@@ -303,31 +299,13 @@ func (a *App) settingsAppearanceView() {
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 			)
-			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-				for _, item := range []struct {
-					mode  string
-					label string
-				}{
-					{ThemeModeSystem, "跟随系统"},
-					{ThemeModeLight, "日间"},
-					{ThemeModeDark, "夜间"},
-				} {
-					mode, label := item.mode, item.label
-					myui.Button(label).Label("主题模式:"+label).OnClick(func() {
-						a.setThemeMode(mode)
-					}).Style(
-						s.Grow(1),
-						s.MinWidth(84),
-						kit.ButtonStyle(kit.Outline, kit.MD),
-						s.Dynamic(func() s.Attr {
-							if a.prefs.Get().ThemeMode == mode {
-								return selectedButtonStyle()
-							}
-							return s.Of()
-						}),
-					)
-				}
-			})
+			modes := []string{ThemeModeSystem, ThemeModeLight, ThemeModeDark}
+			kit.SegmentedLabeled(
+				[]string{"跟随系统", "日间", "夜间"},
+				[]string{"主题模式:跟随系统", "主题模式:日间", "主题模式:夜间"},
+				func() int { return slices.Index(modes, a.prefs.Get().ThemeMode) },
+				func(i int) { a.setThemeMode(modes[i]) },
+			)
 			myui.Text(func() string {
 				prefs := a.prefs.Get()
 				systemDark := a.systemDark.Get()
@@ -345,17 +323,6 @@ func (a *App) settingsAppearanceView() {
 			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 
-		a.settingsCard("快捷切换", 10, func() {
-			myui.Text("设置页右上角的图标按钮可在日间与夜间之间快速切换。").Style(
-				s.FontSize(12),
-				s.TextColor(s.Palette.TextMuted),
-			)
-			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				kit.IconButton(kit.Sun(), "切换到日间", kit.Outline, func() { a.setThemeMode(ThemeModeLight) })
-				kit.IconButton(kit.Moon(), "切换到夜间", kit.Outline, func() { a.setThemeMode(ThemeModeDark) })
-				kit.IconButton(kit.Monitor(), "跟随系统外观", kit.Outline, func() { a.setThemeMode(ThemeModeSystem) })
-			})
-		})
 	})
 }
 
@@ -369,7 +336,7 @@ func (a *App) settingsTypographyView() {
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 			)
-			a.readerTypographyControls(false)
+			a.readerTypographyControls()
 		})
 	})
 }
@@ -400,7 +367,7 @@ func (a *App) settingsAboutView() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
 				myui.Row().Style(
 					s.Width(36), s.Height(36), s.MinWidth(36),
-					s.Radius(kit.RadiusMD),
+					s.Radius(kit.RadiusPill),
 					s.Background(s.Palette.SurfaceHover),
 					s.Align(s.Center),
 					s.Justify(s.Center),

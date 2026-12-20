@@ -523,7 +523,7 @@ func TestSourceDebugRunStopAndError(t *testing.T) {
 			t.Fatalf("copied page source = %q", copied)
 		}
 		click(t, tt, "关闭")
-		click(t, tt, "返回")
+		click(t, tt, "返回书源管理")
 		waitUntil(t, tt, 3*time.Second, "back to sources", func() bool {
 			return tt.HasText("书源更多选项") && tt.HasText("本地测试书源")
 		})

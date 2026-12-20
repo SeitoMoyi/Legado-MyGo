@@ -259,7 +259,7 @@ func TestCacheScreenFitsPhoneAndDesktop(t *testing.T) {
 		waitUntil(t, f.tt, 5*time.Second, "responsive cache screen", func() bool {
 			return f.tt.HasText("开始缓存:缓存测试书") && f.tt.HasText("清理全部缓存") && f.tt.HasText("0/4 章")
 		})
-		click(t, f.tt, "返回")
+		click(t, f.tt, "返回设置")
 		waitUntil(t, f.tt, 3*time.Second, "back to shelf", func() bool { return f.app.screen.Peek() == ScreenMain })
 	}
 	assertCleanTester(t, f.tt)
@@ -348,7 +348,7 @@ func TestClearAllCachePreservesAppDataAndReaderStillLoads(t *testing.T) {
 	}
 
 	// The reader still fetches the chapter after the cache was removed.
-	click(t, f.tt, "返回")
+	click(t, f.tt, "返回设置")
 	waitUntil(t, f.tt, 5*time.Second, "shelf", func() bool { return f.app.screen.Peek() == ScreenMain })
 	click(t, f.tt, "打开书籍:缓存测试书")
 	waitUntil(t, f.tt, 5*time.Second, "chapter online", func() bool {
@@ -469,8 +469,8 @@ func TestCacheSettingsPersistAndReaderPrefetchesConfiguredCount(t *testing.T) {
 	f := newCacheFixture(t, 4, nil)
 	click(t, f.tt, "底部:设置")
 	click(t, f.tt, "打开默认阅读排版")
-	waitUntil(t, f.tt, 3*time.Second, "settings", func() bool { return f.tt.HasText("下载线程") && f.tt.HasText("阅读预读") })
-	if f.app.prefs.Peek().ThreadCount != 8 || f.app.prefs.Peek().PreDownloadNum != 1 || !f.tt.HasExactText("8") || !f.tt.HasText("1 章") {
+	waitUntil(t, f.tt, 3*time.Second, "settings", func() bool { return f.tt.HasText("下载线程") && f.tt.HasText("预读章数") })
+	if f.app.prefs.Peek().ThreadCount != 8 || f.app.prefs.Peek().PreDownloadNum != 1 || !f.tt.HasExactText("8") || !f.tt.HasExactText("1") {
 		t.Fatalf("defaults not shown: %+v texts=%q", f.app.prefs.Peek(), f.tt.Texts())
 	}
 	for i := 0; f.tt.Click("增加下载线程") != nil; i++ {
@@ -489,7 +489,7 @@ func TestCacheSettingsPersistAndReaderPrefetchesConfiguredCount(t *testing.T) {
 	}
 	waitUntil(t, f.tt, 3*time.Second, "settings changed", func() bool {
 		p := f.app.prefs.Peek()
-		return p.ThreadCount == 9 && p.PreDownloadNum == 2 && f.tt.HasExactText("9") && f.tt.HasText("2 章")
+		return p.ThreadCount == 9 && p.PreDownloadNum == 2 && f.tt.HasExactText("9") && f.tt.HasExactText("2")
 	})
 	if got := f.app.download.Threads(); got != 9 {
 		t.Fatalf("manager threads = %d, want 9", got)

@@ -828,12 +828,12 @@ func (a *App) sourceManageDialogs() {
 						myui.Text(group).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 						myui.Text(fmt.Sprintf("%d 个书源", count)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					})
-					myui.Button("重命名").Label("重命名分组:" + group).OnClick(func() { a.startGroupRename(group) })
-					myui.Button("删除").Label("删除分组:" + group).OnClick(func() { a.startGroupDelete(group) })
+					kit.PlainButton("重命名").Label("重命名分组:" + group).OnClick(func() { a.startGroupRename(group) })
+					kit.PlainButton("删除").Label("删除分组:" + group).OnClick(func() { a.startGroupDelete(group) })
 				})
 			}).Style(s.Width(s.Fill), s.MaxHeight(340))
 			myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-				myui.Button("关闭").OnClick(func() { m.groupsOpen.Set(false) })
+				kit.PlainButton("关闭").OnClick(func() { m.groupsOpen.Set(false) })
 			})
 		}, func() {
 			myui.Show(func() bool { return m.groupAction.Get() == "rename" }, func() {
@@ -844,8 +844,8 @@ func (a *App) sourceManageDialogs() {
 					myui.Text(m.groupErr).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
 				})
 				myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-					myui.Button("取消").OnClick(func() { m.groupAction.Set("") })
-					myui.PrimaryButton("保存").Disabled(m.busy).OnClick(func() { a.confirmGroupRename() })
+					kit.PlainButton("取消").OnClick(func() { m.groupAction.Set("") })
+					kit.PlainPrimaryButton("保存").Disabled(m.busy).OnClick(func() { a.confirmGroupRename() })
 				})
 			}, func() {
 				myui.Text("删除分组").Style(s.FontSize(15), s.FontWeight(s.Semibold))
@@ -853,8 +853,8 @@ func (a *App) sourceManageDialogs() {
 					return fmt.Sprintf("删除分组“%s”只会从书源中移除该分组，不会删除书源。", m.groupTarget.Get())
 				}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-					myui.Button("取消").OnClick(func() { m.groupAction.Set("") })
-					myui.PrimaryButton("确认删除").Disabled(m.busy).OnClick(func() { a.confirmGroupDelete() })
+					kit.PlainButton("取消").OnClick(func() { m.groupAction.Set("") })
+					kit.PlainPrimaryButton("确认删除").Disabled(m.busy).OnClick(func() { a.confirmGroupDelete() })
 				})
 			})
 		})
@@ -872,15 +872,15 @@ func (a *App) sourceManageDialogs() {
 			myui.Row().Style(s.Wrap(true), s.Gap(6)).Children(func() {
 				for _, group := range existing {
 					g := group
-					myui.Button("使用:" + g).Label("使用已有分组:" + g).OnClick(func() {
+					kit.PlainButton("使用:" + g).Label("使用已有分组:" + g).OnClick(func() {
 						m.addGroupText.Set(appendSourceGroupValue(m.addGroupText.Peek(), g))
 					})
 				}
 			})
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { m.addGroupOpen.Set(false) })
-			myui.PrimaryButton("确认加入").Disabled(m.busy).OnClick(func() { a.addGroupsToSelected(m.addGroupText.Peek()) })
+			kit.PlainButton("取消").OnClick(func() { m.addGroupOpen.Set(false) })
+			kit.PlainPrimaryButton("确认加入").Disabled(m.busy).OnClick(func() { a.addGroupsToSelected(m.addGroupText.Peek()) })
 		})
 	})
 
@@ -892,10 +892,10 @@ func (a *App) sourceManageDialogs() {
 			myui.Text("还没有分组").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		})
 		myui.List(groups, func(group string) string { return group }, func(group string, _ myui.ListRow) {
-			myui.Button(group).Label("移出分组:" + group).Disabled(m.busy).OnClick(func() { a.removeGroupFromSelected(group) })
+			kit.PlainButton(group).Label("移出分组:" + group).Disabled(m.busy).OnClick(func() { a.removeGroupFromSelected(group) })
 		}).Style(s.Width(s.Fill), s.MaxHeight(340))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			myui.Button("关闭").OnClick(func() { m.removeOpen.Set(false) })
+			kit.PlainButton("关闭").OnClick(func() { m.removeOpen.Set(false) })
 		})
 	})
 
@@ -957,8 +957,8 @@ func (a *App) sourceManageDialogs() {
 			return fmt.Sprintf("确定删除当前选中的 %d 个书源吗？此操作无法撤销。", a.selectedVisibleCount())
 		}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { m.deleteOpen.Set(false) })
-			myui.PrimaryButton("确认删除").Disabled(m.busy).OnClick(func() { a.batchDelete() })
+			kit.PlainButton("取消").OnClick(func() { m.deleteOpen.Set(false) })
+			kit.PlainPrimaryButton("确认删除").Disabled(m.busy).OnClick(func() { a.batchDelete() })
 		})
 	})
 }

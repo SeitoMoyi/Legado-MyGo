@@ -80,6 +80,16 @@ func click(t *testing.T, tt *myui.Tester, label string) {
 	}
 }
 
+// clickMenu opens the menu button named opener and chooses item. It settles
+// first: a row still to be rebuilt would close the menu it opened.
+func clickMenu(t *testing.T, tt *myui.Tester, opener, item string) {
+	t.Helper()
+	settle(tt)
+	click(t, tt, opener)
+	tt.Frame()
+	click(t, tt, item)
+}
+
 func fill(t *testing.T, tt *myui.Tester, label, text string) {
 	t.Helper()
 	if err := tt.Focus(label); err != nil {

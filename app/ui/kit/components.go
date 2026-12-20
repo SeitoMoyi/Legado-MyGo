@@ -43,11 +43,11 @@ const (
 const AdaptiveBreakpoint float32 = 560
 
 var (
-	primaryBg          = s.LightDark(s.Hex("#262626"), s.Hex("#f5f5f5"))
-	primaryText        = s.LightDark(s.Hex("#fafafa"), s.Hex("#262626"))
-	primaryHoverBg     = s.LightDark(s.RGBA(38, 38, 38, 0.90), s.RGBA(245, 245, 245, 0.90))
-	primaryPressedBg   = s.LightDark(s.RGBA(38, 38, 38, 0.84), s.RGBA(245, 245, 245, 0.84))
-	outlineBg          = s.LightDark(s.RGB(255, 255, 255), s.RGBA(255, 255, 255, 0.06))
+	primaryBg          = s.Palette.Accent
+	primaryText        = s.Palette.AccentText
+	primaryHoverBg     = s.Palette.AccentHover
+	primaryPressedBg   = s.Palette.AccentPressed
+	outlineBg          = s.Palette.Surface
 	outlineHoverBg     = s.LightDark(s.RGBA(0, 0, 0, 0.04), s.RGBA(255, 255, 255, 0.09))
 	outlinePressedBg   = s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(255, 255, 255, 0.13))
 	inputBorder        = s.LightDark(s.RGBA(0, 0, 0, 0.10), s.RGBA(255, 255, 255, 0.10))
@@ -152,11 +152,11 @@ func variantStyle(variant ButtonVariant) s.Attr {
 func sizeStyle(size ButtonSize) s.Attr {
 	switch size {
 	case XS:
-		return s.Of(s.MinHeight(30), s.Padding(5, 10), s.FontSize(12), s.Radius(RadiusSM))
+		return s.Of(s.MinHeight(30), s.Padding(5, 10), s.FontSize(12), s.Radius(RadiusPill))
 	case SM:
-		return s.Of(s.MinHeight(36), s.Padding(7, 12), s.FontSize(13), s.Radius(RadiusMD))
+		return s.Of(s.MinHeight(36), s.Padding(7, 12), s.FontSize(13), s.Radius(RadiusPill))
 	default:
-		return s.Of(s.MinHeight(40), s.Padding(9, 14), s.FontSize(14), s.Radius(RadiusMD))
+		return s.Of(s.MinHeight(40), s.Padding(9, 14), s.FontSize(14), s.Radius(RadiusPill))
 	}
 }
 
@@ -221,7 +221,36 @@ func IconMenuButton(icon *myui.SVG, a11yLabel string, variant ButtonVariant, bui
 		s.Padding(0),
 	)
 	el.Children(func() { iconEl(icon, 18) })
-	return el.PopoverMenuButton(build, options...)
+	return WithMenu(el, build, options...)
+}
+
+// WithMenu makes el open a popover menu. MyGo treats a tap as a key press and
+// highlights the first item, which looks like a choice already made; opening
+// through the signal highlights nothing. Enter and Space still highlight it.
+func WithMenu(el myui.Element, build func(m *myui.Menu), options ...myui.PopoverMenuButtonOptions) myui.Element {
+	var o myui.PopoverMenuButtonOptions
+	if len(options) > 0 {
+		o = options[0]
+	}
+	if o.Open == nil {
+		o.Open = myui.NewSignal(false)
+	}
+	open := o.Open
+	return el.PopoverMenuButton(touchMenu(build), o).OnClick(func() { open.Set(!open.Peek()) })
+}
+
+// touchMenu gives the items of a menu room for a finger.
+func touchMenu(build func(m *myui.Menu)) func(m *myui.Menu) {
+	return func(m *myui.Menu) {
+		m.Style(s.Radius(Radius2XL), s.Padding(6))
+		m.ItemStyle(s.MinHeight(40), s.Padding(6, 12), s.Radius(RadiusXL))
+		build(m)
+	}
+}
+
+// SearchField is the pill shape of search and filter fields.
+func SearchField() s.Attr {
+	return s.Of(s.Radius(RadiusPill), s.MinHeight(38), s.Padding(6, 16))
 }
 
 // AdaptiveButton shows an icon-only square below 560px and icon plus text label above.
@@ -272,24 +301,32 @@ func Card(dark bool, children func()) myui.Element {
 	).Children(children)
 }
 
-// ClickableCard wraps children in a coss card that reacts to hover and press.
-func ClickableCard(label string, onClick func(), children func()) myui.Element {
+// FlatRow wraps children in a borderless rounded surface, for rows of long
+// lists, where a frame around each would draw more attention than its content.
+func FlatRow(children func()) myui.Element {
+	return myui.Column().Style(
+		s.Width(s.Fill),
+		s.Background(transparent),
+		s.TextColor(s.Palette.Text),
+		s.Radius(RadiusXL),
+		s.Overflow(s.Clip),
+	).Children(children)
+}
+
+// ClickableRow wraps children in a borderless row that reacts to hover and press.
+func ClickableRow(label string, onClick func(), children func()) myui.Element {
 	if label == "" {
-		label = "打开卡片"
+		label = "打开"
 	}
 	return myui.Row().Label(label).OnClick(onClick).Style(
 		s.Width(s.Fill),
-		s.Margin(0, 0, 10, 0),
-		s.Background(s.Palette.Surface),
+		s.Background(transparent),
 		s.TextColor(s.Palette.Text),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(Radius2XL),
+		s.Radius(RadiusXL),
 		s.Overflow(s.Clip),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Background(s.Palette.SurfacePressed)),
-		adaptiveCardShadow,
 	).Children(children)
 }
 
@@ -372,7 +409,7 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 		s.Align(s.Center),
 		s.Justify(s.Start),
 		s.Background(transparent),
-		s.Radius(RadiusLG),
+		s.Radius(RadiusXL),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Background(s.Palette.SurfacePressed)),
@@ -380,7 +417,7 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 	el.Children(func() {
 		myui.Row().Style(
 			s.Width(34), s.Height(34), s.MinWidth(34),
-			s.Radius(RadiusMD),
+			s.Radius(RadiusPill),
 			s.Background(mutedSurface),
 			s.Align(s.Center),
 			s.Justify(s.Center),
@@ -450,7 +487,7 @@ func CompactSheet(open *myui.Signal[bool], maxHeightFraction float64, children f
 			s.TextColor(s.Palette.Text),
 			s.BorderWidth(1, 1, 0, 1),
 			s.BorderColor(s.Palette.Border),
-			s.Radius(Radius2XL, Radius2XL, 0, 0),
+			s.Radius(RadiusSheet, RadiusSheet, 0, 0),
 			s.Padding(10, 16, 20),
 			s.Gap(12),
 			s.Overflow(s.Clip),
@@ -477,7 +514,8 @@ func CompactSheet(open *myui.Signal[bool], maxHeightFraction float64, children f
 }
 
 // EmptyState shows a centered icon, title, description and action buttons.
-func EmptyState(icon *myui.SVG, title, desc string, actions func()) myui.Element {
+// Less important actions go in a second row under the main one.
+func EmptyState(icon *myui.SVG, title, desc string, actions func(), secondary ...func()) myui.Element {
 	return myui.Column().Style(
 		s.Width(s.Fill),
 		s.Grow(1),
@@ -516,7 +554,16 @@ func EmptyState(icon *myui.SVG, title, desc string, actions func()) myui.Element
 				s.Gap(8),
 				s.Justify(s.Center),
 				s.Align(s.Center),
+				s.Margin(6, 0, 0, 0),
 			).Children(actions)
+		}
+		for _, more := range secondary {
+			myui.Row().Style(
+				s.Wrap(true),
+				s.Gap(4),
+				s.Justify(s.Center),
+				s.Align(s.Center),
+			).Children(more)
 		}
 	})
 }
@@ -524,14 +571,17 @@ func EmptyState(icon *myui.SVG, title, desc string, actions func()) myui.Element
 // PageHeader shows a consistent top bar with an optional leading control,
 // optional trailing controls, a single-line title and optional subtitle.
 func PageHeader(title, subtitle any, leading, trailing func()) myui.Element {
+	left := float32(16)
+	if leading != nil {
+		left = 8
+	}
 	return myui.Row().Style(
 		s.Width(s.Fill),
 		s.NoShrink(true),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(s.Palette.Border),
-		s.Padding(10, 16),
-		s.Gap(10),
+		s.MinHeight(56),
+		s.Background(s.Palette.Background),
+		s.Padding(10, 8, 6, left),
+		s.Gap(8),
 		s.Align(s.Center),
 	).Children(func() {
 		if leading != nil {
@@ -542,7 +592,7 @@ func PageHeader(title, subtitle any, leading, trailing func()) myui.Element {
 				titleEl()
 			} else {
 				textValueEl(title).Style(
-					s.FontSize(18),
+					s.FontSize(20),
 					s.FontWeight(s.Semibold),
 					s.SingleLine(true),
 					s.MinWidth(0),
@@ -561,7 +611,7 @@ func PageHeader(title, subtitle any, leading, trailing func()) myui.Element {
 			}
 		})
 		if trailing != nil {
-			myui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(trailing)
+			myui.Row().Style(s.Gap(2), s.Align(s.Center), s.NoShrink(true)).Children(trailing)
 		}
 	})
 }
@@ -583,27 +633,36 @@ func selectedIndex(selected any) func() int {
 
 // Segmented shows a muted track with an elevated active pill.
 func Segmented(options []string, selected any, onSelect func(int)) myui.Element {
+	return SegmentedLabeled(options, options, selected, onSelect)
+}
+
+// SegmentedLabeled is Segmented with an accessibility label for each option.
+func SegmentedLabeled(options, labels []string, selected any, onSelect func(int)) myui.Element {
 	get := selectedIndex(selected)
 	return myui.Row().Style(
 		s.Width(s.Fill),
+		s.MinHeight(ControlHeight),
 		s.Background(mutedSurface),
 		s.Padding(3),
 		s.Gap(2),
-		s.Radius(RadiusLG),
+		s.Radius(RadiusPill),
 		s.Align(s.Center),
 	).Children(func() {
-		for i, label := range options {
-			idx, text := i, label
-			btn := myui.ButtonBase().Label(text).OnClick(func() {
+		for i, option := range options {
+			idx, text, label := i, option, option
+			if i < len(labels) {
+				label = labels[i]
+			}
+			btn := myui.ButtonBase().Label(label).OnClick(func() {
 				if onSelect != nil {
 					onSelect(idx)
 				}
 			}).Style(
 				s.Grow(1),
 				s.MinWidth(0),
-				s.MinHeight(34),
-				s.Padding(6, 8),
-				s.Radius(RadiusSM),
+				s.MinHeight(ControlHeight-6),
+				s.Padding(4, 6),
+				s.Radius(RadiusPill),
 				s.Cursor(s.CursorPointer),
 				s.Align(s.Center),
 				s.Justify(s.Center),
@@ -613,18 +672,14 @@ func Segmented(options []string, selected any, onSelect func(int)) myui.Element 
 				s.Dynamic(func() s.Attr {
 					if get() == idx {
 						return s.Of(
-							s.Background(s.Palette.Surface),
+							s.Background(s.Palette.Background),
 							s.TextColor(s.Palette.Text),
-							s.BorderWidth(1),
-							s.BorderColor(s.Palette.Border),
 							segmentShadow,
 						)
 					}
 					return s.Of(
 						s.Background(transparent),
 						s.TextColor(s.Palette.TextMuted),
-						s.BorderWidth(1),
-						s.BorderColor(transparent),
 						s.Hover(s.Background(s.Palette.SurfaceHover)),
 					)
 				}),
@@ -632,4 +687,44 @@ func Segmented(options []string, selected any, onSelect func(int)) myui.Element 
 			btn.Children(func() { myui.Text(text) })
 		}
 	})
+}
+
+// ControlHeight is the height of steppers and segmented controls.
+const ControlHeight float32 = 40
+
+// Stepper shows a borderless capsule: minus and plus at its ends, the name and
+// the value centered between them.
+func Stepper(label, decLabel, incLabel string, value func() string, onDec, onInc func()) myui.Element {
+	step := func(text, a11y string, fn func()) {
+		myui.ButtonBase().Label(a11y).OnClick(fn).Style(
+			s.Width(ControlHeight), s.Height(ControlHeight), s.MinWidth(ControlHeight),
+			s.Padding(0), s.Radius(RadiusPill), s.Cursor(s.CursorPointer),
+			s.Background(transparent), s.TextColor(s.Palette.Text),
+			s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		).Children(func() { myui.Text(text).Style(s.FontSize(18)) })
+	}
+	return myui.Row().Style(
+		s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(ControlHeight),
+		s.Radius(RadiusPill), s.Background(mutedSurface), s.Align(s.Center),
+	).Children(func() {
+		step("−", decLabel, onDec)
+		myui.Row().Style(
+			s.Grow(1), s.MinWidth(0), s.Gap(5), s.Align(s.Center), s.Justify(s.Center),
+		).Children(func() {
+			myui.Text(label).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			myui.Text(value).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true), s.NoShrink(true))
+		})
+		step("+", incLabel, onInc)
+	})
+}
+
+// PlainButton is myui.Button in the app's pill shape.
+func PlainButton[V myui.StringValue](label V) myui.Element {
+	return myui.Button(label).Style(s.Radius(RadiusPill), s.MinHeight(34), s.Padding(6, 14))
+}
+
+// PlainPrimaryButton is myui.PrimaryButton in the app's pill shape.
+func PlainPrimaryButton[V myui.StringValue](label V) myui.Element {
+	return myui.PrimaryButton(label).Style(s.Radius(RadiusPill), s.MinHeight(34), s.Padding(6, 14))
 }

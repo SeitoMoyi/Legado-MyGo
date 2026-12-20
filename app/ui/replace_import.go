@@ -11,6 +11,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
@@ -203,15 +205,15 @@ func (a *App) replaceImportDialog() {
 			Label("替换规则 JSON 或网址").
 			Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			myui.PrimaryButton("解析预览").Disabled(a.replace.importBusy).OnClick(func() {
+			kit.PlainPrimaryButton("解析预览").Disabled(a.replace.importBusy).OnClick(func() {
 				a.parseReplaceImport()
 			})
-			myui.Button("从文件导入").OnClick(func() { a.pickReplaceImportFile() })
+			kit.PlainButton("从文件导入").OnClick(func() { a.pickReplaceImportFile() })
 			myui.Spacer()
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				a.replace.closeDialogs()
 			})
-			myui.PrimaryButton("确认导入").Label("确认导入选中的替换规则").Disabled(func() bool {
+			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的替换规则").Disabled(func() bool {
 				return a.replace.importBusy.Get() || len(a.selectedReplaceImportRules()) == 0
 			}).OnClick(func() {
 				a.confirmReplaceImport()

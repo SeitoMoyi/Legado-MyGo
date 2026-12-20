@@ -17,23 +17,23 @@ func readerThemeGet(a *App) ReaderTheme {
 
 func readerPanelButtonStyle(rt ReaderTheme, selected bool) s.Attr {
 	base := s.Of(
-		s.MinHeight(30), s.Padding(4, 8), s.Radius(8), s.FontSize(12),
+		s.MinHeight(kit.ControlHeight), s.Padding(4, 10), s.Radius(kit.RadiusPill), s.FontSize(13),
 		s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
 		s.SingleLine(true),
 	)
 	if selected {
-		return s.Of(base, s.Background(rt.FG), s.TextColor(rt.BG), s.BorderWidth(1), s.BorderColor(rt.FG))
+		return s.Of(base, s.Background(rt.FG), s.TextColor(rt.BG))
 	}
 	return s.Of(
-		base, s.Background(rt.BG), s.TextColor(rt.FG),
-		s.BorderWidth(1), s.BorderColor(rt.Muted.Alpha(0.35)),
+		base, s.Background(rt.FG.Alpha(0.06)), s.TextColor(rt.FG),
+		s.Hover(s.Background(rt.FG.Alpha(0.10))), s.Pressed(s.Background(rt.FG.Alpha(0.14))),
 	)
 }
 
 func (a *App) readerActionButton(icon func() *myui.SVG, label string, active func() bool, onClick func()) myui.Element {
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
-		s.Grow(1), s.MinWidth(0), s.MinHeight(48), s.Padding(4, 4), s.Radius(10),
-		s.Gap(3), s.Align(s.Center), s.Justify(s.Center),
+		s.Grow(1), s.MinWidth(0), s.MinHeight(48), s.Padding(4, 4), s.Radius(kit.RadiusXL),
+		s.Direction(s.Vertical), s.Gap(4), s.Align(s.Center), s.Justify(s.Center),
 		s.Cursor(s.CursorPointer), s.Background(s.Transparent),
 		s.Dynamic(func() s.Attr {
 			rt := readerThemeGet(a)
@@ -58,7 +58,7 @@ func (a *App) readerActionButton(icon func() *myui.SVG, label string, active fun
 
 func (a *App) readerTopIconButton(icon *myui.SVG, label string, disabled func() bool, onClick func()) myui.Element {
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
-		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40), s.Padding(0), s.Radius(10),
+		s.Width(40), s.Height(40), s.MinWidth(40), s.MinHeight(40), s.Padding(0), s.Radius(kit.RadiusPill),
 		s.Background(s.Transparent), s.Cursor(s.CursorPointer),
 		s.Dynamic(func() s.Attr {
 			rt := readerThemeGet(a)
@@ -82,7 +82,7 @@ func (a *App) readerTopIconButton(icon *myui.SVG, label string, disabled func() 
 
 func (a *App) readerOverflowItem(label string, onClick func()) myui.Element {
 	el := myui.ButtonBase().Label(label).OnClick(onClick).Style(
-		s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(8),
+		s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(kit.RadiusXL),
 		s.Justify(s.Start), s.Align(s.Center), s.Background(s.Transparent),
 		s.Cursor(s.CursorPointer), s.SingleLine(true), s.FontSize(13),
 		s.Dynamic(func() s.Attr {
@@ -99,16 +99,18 @@ func (a *App) readerOverflowItem(label string, onClick func()) myui.Element {
 }
 
 func (a *App) readerTopBar() myui.Element {
+	c := myui.Current()
 	rs := a.reader
 	bar := myui.Row().Label("阅读顶部栏").Style(
-		s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.ZIndex(10),
-		s.Width(s.Fill), s.MinHeight(48), s.Padding(4, 8), s.Gap(6), s.Align(s.Center),
-		s.BorderWidth(0, 0, 1, 0),
+		s.Position(s.Absolute), s.ZIndex(10),
+		s.Gap(6), s.Align(s.Center),
 		s.Dynamic(func() s.Attr {
 			rt := readerThemeGet(a)
+			in := c.SafeArea().Get()
 			return s.Of(
+				s.Top(-in.Top), s.Left(-in.Left), s.Right(-in.Right),
+				s.Padding(4+in.Top, 8+in.Right, 4, 8+in.Left),
 				s.Background(rt.BarBG), s.TextColor(rt.FG),
-				s.BorderColor(rt.Muted.Alpha(0.28)),
 			)
 		}),
 	)
@@ -162,7 +164,7 @@ func (a *App) readerOverflowMenu() myui.Element {
 				s.Width(w), s.Padding(6), s.Gap(2),
 				s.Background(rt.BarBG), s.TextColor(rt.FG),
 				s.BorderWidth(1), s.BorderColor(rt.Muted.Alpha(0.38)),
-				s.Radius(12),
+				s.Radius(kit.Radius2XL),
 				s.Shadow(s.BoxShadow{Y: 4, Blur: 16, Color: s.RGBA(0, 0, 0, 0.24)}),
 			)
 		}),
@@ -188,7 +190,7 @@ func (a *App) readerOverflowMenu() myui.Element {
 			rs.noteReaderInput()
 			a.toggleReaderSameTitle()
 		}).Style(
-			s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(8),
+			s.Width(s.Fill), s.MinHeight(38), s.Padding(8, 10), s.Radius(kit.RadiusXL),
 			s.Justify(s.Start), s.Align(s.Center), s.Background(s.Transparent),
 			s.Cursor(s.CursorPointer), s.SingleLine(true), s.FontSize(13),
 			s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).FG) }),
@@ -229,290 +231,242 @@ func (a *App) readerOverflowMenu() myui.Element {
 	return menu
 }
 
-func (a *App) readerStepper(
-	label, decLabel, incLabel string,
-	value func() string,
-	onDec, onInc func(),
-) myui.Element {
-	row := myui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(4), s.Align(s.Center))
-	step := func(text, a11y string, fn func()) myui.Element {
-		el := myui.ButtonBase().Label(a11y).OnClick(fn).Style(
-			s.Width(28), s.Height(28), s.MinWidth(28), s.MinHeight(28), s.Padding(0),
-			s.Radius(7), s.Align(s.Center), s.Justify(s.Center),
-			s.Cursor(s.CursorPointer), s.FontSize(14),
-			s.Dynamic(func() s.Attr {
-				rt := readerThemeGet(a)
-				return s.Of(
-					s.Background(rt.BG), s.TextColor(rt.FG),
-					s.BorderWidth(1), s.BorderColor(rt.Muted.Alpha(0.35)),
-					s.Hover(s.Background(rt.FG.Alpha(0.08))),
-				)
-			}),
-		)
-		el.Children(func() { myui.Text(text).Style(s.FontSize(14), s.FontWeight(s.Semibold)) })
-		return el
+// readerStep builds a stepper changing one reader preference.
+func (a *App) readerStep(label, decLabel, incLabel, format string, get func(ReaderPrefs) float32, change func(p *ReaderPrefs, dir float32)) myui.Element {
+	move := func(dir float32) func() {
+		return func() {
+			a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { change(&p, dir); return p })
+		}
 	}
-	row.Children(func() {
-		myui.Text(label).Style(
-			s.Width(48), s.MinWidth(48), s.FontSize(11), s.SingleLine(true),
-			s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).Muted) }),
-		)
-		step("−", decLabel, onDec)
-		myui.Text(value).Style(
-			s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.FontSize(12),
-			s.FontWeight(s.Semibold), s.SingleLine(true),
-			s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).FG) }),
-		)
-		step("+", incLabel, onInc)
-	})
-	return row
+	return kit.Stepper(label, decLabel, incLabel, func() string {
+		return fmt.Sprintf(format, get(a.prefs.Get()))
+	}, move(-1), move(1))
 }
 
-func (a *App) readerTypographyTab() myui.Element {
-	col := myui.Column().Style(s.Width(s.Fill), s.Gap(8))
-	col.Children(func() {
-		// Row 1: 字号 + 字重
-		r1 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-		r1.Children(func() {
-			a.readerStepper("字号", "减小字号", "增大字号", func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().FontSize)
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.FontSize -= 1; return p })
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.FontSize += 1; return p })
-			})
-			weight := myui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(4), s.Align(s.Center))
-			weight.Children(func() {
-				myui.Text("字重").Style(
-					s.Width(48), s.MinWidth(48), s.FontSize(11), s.SingleLine(true),
-					s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).Muted) }),
-				)
-				weightOption := func(label, a11y string, bold bool) myui.Element {
-					el := myui.ButtonBase().Label(a11y).OnClick(func() {
-						a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.FontBold = bold; return p })
-					}).Style(s.Grow(1), s.MinWidth(0), s.Padding(2, 3), s.FontSize(11))
-					el.Children(func() { myui.Text(label).Style(s.FontSize(11)) })
-					el.Style(s.Dynamic(func() s.Attr {
-						rt := readerThemeGet(a)
-						compact := readerPanelButtonStyle(rt, a.prefs.Get().FontBold == bold)
-						return s.Of(compact, s.Grow(1), s.MinWidth(0), s.MinHeight(28), s.Padding(2, 3), s.FontSize(11))
-					}))
-					return el
-				}
-				weightOption("标准", "字重:普通", false)
-				weightOption("加粗", "字重:加粗", true)
-			})
-		})
+func roundTenth(v float32) float32 {
+	r := float32(math.Round(float64(v)*10) / 10)
+	if r == 0 {
+		return 0 // no "-0.0"
+	}
+	return r
+}
 
-		// Row 2: 行距 + 段距
-		r2 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-		r2.Children(func() {
-			a.readerStepper("行距", "减小行距", "增大行距", func() string {
-				return fmt.Sprintf("%.1f", a.prefs.Get().LineHeight)
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LineHeight = float32(math.Round(float64(p.LineHeight-0.1)*10) / 10)
-					return p
-				})
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LineHeight = float32(math.Round(float64(p.LineHeight+0.1)*10) / 10)
-					return p
-				})
-			})
-			a.readerStepper("段距", "减小段距", "增大段距", func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().ParaGap)
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ParaGap -= 2; return p })
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ParaGap += 2; return p })
-			})
+// readerTypographyGrid holds the text size and spacing controls in two even
+// columns. The reader panel and the settings page share it.
+func (a *App) readerTypographyGrid(pageLabel, scrollLabel string) myui.Element {
+	row := func(children func()) {
+		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(children)
+	}
+	half := func(children func()) {
+		myui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(children)
+	}
+	return myui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+		row(func() {
+			a.readerStep("字号", "减小字号", "增大字号", "%.0f",
+				func(p ReaderPrefs) float32 { return p.FontSize },
+				func(p *ReaderPrefs, dir float32) { p.FontSize += dir })
+			a.readerStep("字距", "减小字间距", "增大字间距", "%.1f",
+				func(p ReaderPrefs) float32 { return p.LetterSpacing },
+				func(p *ReaderPrefs, dir float32) { p.LetterSpacing = roundTenth(p.LetterSpacing + 0.2*dir) })
 		})
-
-		// Row 3: 左右边距 + 上下边距
-		r3 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-		r3.Children(func() {
-			a.readerStepper("左右边距", "减小边距", "增大边距", func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().MarginX)
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginX -= 4; return p })
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginX += 4; return p })
-			})
-			a.readerStepper("上下边距", "减小上下边距", "增大上下边距", func() string {
-				return fmt.Sprintf("%.0f", a.prefs.Get().MarginY)
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginY -= 4; return p })
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.MarginY += 4; return p })
-			})
+		row(func() {
+			a.readerStep("行距", "减小行距", "增大行距", "%.1f",
+				func(p ReaderPrefs) float32 { return p.LineHeight },
+				func(p *ReaderPrefs, dir float32) { p.LineHeight = roundTenth(p.LineHeight + 0.1*dir) })
+			a.readerStep("段距", "减小段距", "增大段距", "%.0f",
+				func(p ReaderPrefs) float32 { return p.ParaGap },
+				func(p *ReaderPrefs, dir float32) { p.ParaGap += 2 * dir })
 		})
-
-		// Row 4: 字距 + 翻页
-		r4 := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-		r4.Children(func() {
-			a.readerStepper("字距", "减小字间距", "增大字间距", func() string {
-				return fmt.Sprintf("%.1f", a.prefs.Get().LetterSpacing)
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LetterSpacing = float32(math.Round(float64(p.LetterSpacing-0.2)*10) / 10)
-					return p
-				})
-			}, func() {
-				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-					p.LetterSpacing = float32(math.Round(float64(p.LetterSpacing+0.2)*10) / 10)
-					return p
+		row(func() {
+			a.readerStep("左右边距", "减小边距", "增大边距", "%.0f",
+				func(p ReaderPrefs) float32 { return p.MarginX },
+				func(p *ReaderPrefs, dir float32) { p.MarginX += 4 * dir })
+			a.readerStep("上下边距", "减小上下边距", "增大上下边距", "%.0f",
+				func(p ReaderPrefs) float32 { return p.MarginY },
+				func(p *ReaderPrefs, dir float32) { p.MarginY += 4 * dir })
+		})
+		row(func() {
+			half(func() {
+				kit.SegmentedLabeled([]string{"标准", "加粗"}, []string{"字重:普通", "字重:加粗"}, func() int {
+					if a.prefs.Get().FontBold {
+						return 1
+					}
+					return 0
+				}, func(i int) {
+					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.FontBold = i == 1; return p })
 				})
 			})
-			flip := myui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(4), s.Align(s.Center))
-			flip.Children(func() {
-				myui.Text("翻页").Style(
-					s.Width(48), s.MinWidth(48), s.FontSize(11), s.SingleLine(true),
-					s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).Muted) }),
-				)
-				modeOption := func(label string, scroll bool) {
-					el := myui.ButtonBase().Label(label).OnClick(func() {
-						a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = scroll; return p })
-					}).Style(s.Grow(1), s.MinWidth(0))
-					el.Children(func() { myui.Text(label).Style(s.FontSize(11), s.SingleLine(true)) })
-					el.Style(s.Dynamic(func() s.Attr {
-						rt := readerThemeGet(a)
-						compact := readerPanelButtonStyle(rt, a.prefs.Get().ScrollMode == scroll)
-						return s.Of(compact, s.Grow(1), s.MinWidth(0), s.MinHeight(28), s.Padding(2, 3), s.FontSize(11))
-					}))
-				}
-				modeOption("翻页", false)
-				modeOption("滚动", true)
+			half(func() {
+				kit.SegmentedLabeled([]string{"翻页", "滚动"}, []string{pageLabel, scrollLabel}, func() int {
+					if a.prefs.Get().ScrollMode {
+						return 1
+					}
+					return 0
+				}, func(i int) {
+					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = i == 1; return p })
+				})
 			})
 		})
 	})
-	return col
+}
+
+// readerThemeSwatches shows each reading theme in its own colors, the one in
+// use ringed. In the reader it ends with the follow-system choice.
+func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
+	base := s.Of(
+		s.Grow(1), s.MinWidth(0), s.MinHeight(kit.ControlHeight), s.Padding(4, 6),
+		s.Radius(kit.RadiusPill), s.SingleLine(true), s.Cursor(s.CursorPointer),
+		s.BorderWidth(2),
+	)
+	current := func() ReaderTheme { return readerThemeGet(a) }
+	return myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+		for _, theme := range ReaderThemes {
+			myui.ButtonBase().Label("配色:"+theme.Label).OnClick(func() {
+				a.clearRawThemeMode()
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+					p.ThemeID = theme.ID
+					if theme.Dark {
+						p.ThemeMode = ThemeModeDark
+					} else {
+						p.ThemeMode = ThemeModeLight
+						p.LightTheme = theme.ID
+					}
+					return p
+				})
+			}).Style(
+				base, s.Background(theme.BG), s.TextColor(theme.FG),
+				s.Dynamic(func() s.Attr {
+					if current().ID == theme.ID {
+						return s.BorderColor(s.Palette.Accent)
+					}
+					return s.BorderColor(theme.Muted.Alpha(0.25))
+				}),
+			).Children(func() { myui.Text(theme.Label).Style(s.FontSize(12)) })
+		}
+		if withSystem {
+			myui.ButtonBase().Label("配色:跟随系统").OnClick(func() {
+				a.setThemeMode(ThemeModeSystem)
+			}).Style(base, s.NoShrink(true), s.Dynamic(func() s.Attr {
+				if a.prefs.Get().ThemeMode == ThemeModeSystem {
+					return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.BorderColor(s.Palette.Accent))
+				}
+				return s.Of(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text), s.BorderColor(s.Transparent))
+			})).Children(func() { myui.Text("跟随系统").Style(s.FontSize(12)) })
+		}
+	})
 }
 
 func (a *App) readerAppearanceTab() myui.Element {
 	col := myui.Column().Style(s.Width(s.Fill), s.Gap(8))
 	col.Children(func() {
-		swatches := myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center))
-		swatches.Children(func() {
-			for _, th := range ReaderThemes {
-				theme := th
-				el := myui.ButtonBase().Label("配色:"+theme.Label).OnClick(func() {
-					a.clearRawThemeMode()
-					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-						p.ThemeID = theme.ID
-						if theme.Dark {
-							p.ThemeMode = ThemeModeDark
-						} else {
-							p.ThemeMode = ThemeModeLight
-							p.LightTheme = theme.ID
-						}
-						return p
-					})
-				}).Style(
-					s.MinHeight(30), s.Padding(4, 7), s.Radius(12), s.FontSize(11),
-					s.SingleLine(true), s.NoShrink(true), s.Cursor(s.CursorPointer),
-					s.Background(theme.BG), s.TextColor(theme.FG),
-					s.BorderWidth(2),
-					s.Dynamic(func() s.Attr {
-						if a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).ID == theme.ID {
-							return s.BorderColor(a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get()).FG)
-						}
-						return s.BorderColor(theme.Muted.Alpha(0.4))
-					}),
-				)
-				el.Children(func() { myui.Text(theme.Label).Style(s.FontSize(11)) })
-			}
-			system := myui.ButtonBase().Label("配色:跟随系统").OnClick(func() {
-				a.setThemeMode(ThemeModeSystem)
-			}).Style(s.MinHeight(30), s.Padding(4, 7), s.Radius(12), s.FontSize(11), s.SingleLine(true), s.NoShrink(true))
-			system.Children(func() { myui.Text("跟随系统").Style(s.FontSize(11)) })
-			system.Style(s.Dynamic(func() s.Attr {
-				rt := readerThemeGet(a)
-				compact := readerPanelButtonStyle(rt, a.prefs.Get().ThemeMode == ThemeModeSystem)
-				return s.Of(compact, s.MinHeight(30), s.Padding(4, 7), s.Radius(12), s.FontSize(11), s.NoShrink(true))
-			}))
-		})
+		a.readerThemeSwatches(true)
 		a.readerFontChips()
-		custom := myui.ButtonBase().Label("自定义点击区域").OnClick(func() {
+		myui.ButtonBase().Label("自定义点击区域").OnClick(func() {
 			a.openTapZoneDialog()
-		}).Style(s.Width(s.Fill), s.MinHeight(32), s.Padding(4, 8), s.Radius(8), s.FontSize(12), s.Justify(s.Start))
-		custom.Children(func() { myui.Text("自定义点击区域").Style(s.FontSize(12)) })
-		custom.Style(s.Dynamic(func() s.Attr {
-			rt := readerThemeGet(a)
+		}).Style(s.Dynamic(func() s.Attr {
 			return s.Of(
-				readerPanelButtonStyle(rt, false),
-				s.Width(s.Fill), s.MinHeight(32), s.Padding(4, 8), s.Radius(8),
-				s.FontSize(12), s.Justify(s.Start),
+				readerPanelButtonStyle(readerThemeGet(a), false),
+				s.Width(s.Fill), s.Padding(4, 14), s.Justify(s.Start),
 			)
-		}))
+		})).Children(func() {
+			myui.Text("自定义点击区域").Style(s.Grow(1), s.FontSize(13))
+			myui.Icon(kit.ChevronRight()).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
+		})
 	})
 	return col
+}
+
+// readerPanelTabs is the text tabs of the reader settings: the one shown is
+// darker and underlined.
+func (a *App) readerPanelTabs() {
+	rs := a.reader
+	for i, name := range []string{"排版", "外观", "净化"} {
+		active := func() bool { return rs.configTab.Get() == i }
+		myui.ButtonBase().Label(name).OnClick(func() {
+			rs.noteReaderInput()
+			rs.configTab.Set(i)
+			if i == 1 && a.fonts != nil && !a.fonts.loaded && !a.fonts.busy.Peek() {
+				a.refreshFontsAsync(nil, "")
+			}
+		}).Style(
+			s.Height(kit.ControlHeight), s.Padding(4, 14), s.Radius(kit.RadiusPill),
+			s.Direction(s.Vertical), s.Gap(3), s.Cursor(s.CursorPointer),
+			s.Background(s.Transparent), s.Hover(s.Background(s.Palette.SurfaceHover)),
+		).Children(func() {
+			myui.Text(name).Style(s.FontSize(15), s.SingleLine(true), s.Dynamic(func() s.Attr {
+				if active() {
+					return s.Of(s.FontWeight(s.Semibold), s.TextColor(s.Palette.Text))
+				}
+				return s.Of(s.FontWeight(s.Regular), s.TextColor(s.Palette.TextMuted))
+			}))
+			myui.Box().Style(s.Width(16), s.Height(3), s.Radius(kit.RadiusPill), s.Dynamic(func() s.Attr {
+				if active() {
+					return s.Background(s.Palette.Accent)
+				}
+				return s.Background(s.Transparent)
+			}))
+		})
+	}
+}
+
+// readerPanelHeight is the height of the reader settings above the system bar.
+// It is the same on every tab, so that the tabs stay put under the finger. On
+// very low windows the tab's content scrolls.
+func readerPanelHeight(windowHeight float32) float32 {
+	const full = 8 + kit.ControlHeight + 6 + 4*kit.ControlHeight + 3*8 + 14
+	if windowHeight <= 0 {
+		return full
+	}
+	return min(full, windowHeight*0.6)
 }
 
 func (a *App) readerCompactSettings() myui.Element {
 	c := myui.Current()
 	rs := a.reader
 	panel := myui.Column().Label("阅读设置面板").Style(
-		s.Position(s.Absolute), s.Bottom(0), s.Left(0), s.Right(0), s.ZIndex(10),
-		s.Width(s.Fill), s.Padding(8, 14, 12), s.Gap(8),
-		s.Radius(20, 20, 0, 0),
-		s.BorderWidth(1, 0, 0, 0),
+		s.Position(s.Absolute), s.ZIndex(10), s.Gap(6),
+		s.Radius(kit.RadiusSheet, kit.RadiusSheet, 0, 0),
 		s.Dynamic(func() s.Attr {
 			rt := readerThemeGet(a)
-			h := float32(800)
-			if c != nil {
-				if vh := c.Size().Get().Height; vh > 0 {
-					h = vh
-				}
-			}
+			in := c.SafeArea().Get()
 			return s.Of(
-				s.MaxHeight(min(h*0.38, 320)),
+				// The panel's color goes on under the system's gesture bar.
+				s.Bottom(-in.Bottom), s.Left(-in.Left), s.Right(-in.Right),
+				s.Height(readerPanelHeight(c.Size().Get().Height)+in.Bottom),
+				s.Padding(8, 14+in.Right, 14+in.Bottom, 14+in.Left),
 				s.Background(rt.BarBG), s.TextColor(rt.FG),
-				s.BorderColor(rt.Muted.Alpha(0.35)),
 			)
 		}),
 	)
 	panel.Children(func() {
-		header := myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center))
-		header.Children(func() {
-			segWrap := myui.Box().Style(s.Grow(1), s.MinWidth(0))
-			segWrap.Children(func() {
-				kit.Segmented([]string{"排版", "外观", "净化"}, rs.configTab, func(i int) {
-					rs.configTab.Set(i)
-					if i == 1 && a.fonts != nil && !a.fonts.loaded && !a.fonts.busy.Peek() {
-						a.refreshFontsAsync(nil, "")
-					}
-				}).Style(s.Width(s.Fill))
-			})
-			el := myui.ButtonBase().Label("收起阅读设置").OnClick(func() {
+		// On wide windows the controls stay together in the middle.
+		column := s.Of(s.Width(s.Fill), s.MaxWidth(640), s.AlignSelf(s.Center))
+		myui.Row().Style(column, s.NoShrink(true), s.Align(s.Center)).Children(func() {
+			a.readerPanelTabs()
+			myui.Spacer()
+			a.readerTopIconButton(kit.ChevronDown(), "收起阅读设置", nil, func() {
 				rs.noteReaderInput()
 				rs.showConfig.Set(false)
-			}).Style(
-				s.Width(34), s.Height(34), s.MinWidth(34), s.MinHeight(34), s.Padding(0),
-				s.Radius(9), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
-				s.Align(s.Center), s.Justify(s.Center),
-				s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).Muted) }),
-			)
-			el.Children(func() {
-				myui.Icon(kit.ChevronDown()).Style(s.Width(18), s.Height(18), s.Dynamic(func() s.Attr {
-					return s.TextColor(readerThemeGet(a).Muted)
-				}))
 			})
 		})
-		myui.Show(func() bool { return rs.configTab.Get() == 0 }, func() {
-			a.readerTypographyTab()
-		})
-		myui.Show(func() bool { return rs.configTab.Get() == 1 }, func() {
-			a.readerAppearanceTab()
-		})
-		myui.Show(func() bool { return rs.configTab.Get() == 2 }, func() {
-			a.readerPurifyTab()
+		myui.ScrollView().Style(column, s.Grow(1), s.MinHeight(0)).Children(func() {
+			myui.Dynamic(func() {
+				switch rs.configTab.Get() {
+				case 1:
+					a.readerAppearanceTab()
+				case 2:
+					a.readerPurifyTab()
+				default:
+					a.readerTypographyGrid("翻页", "滚动")
+				}
+			})
 		})
 	})
 	return panel
 }
 
 func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Signal[bool]) myui.Element {
+	c := myui.Current()
 	rs := a.reader
 	commit := func(target int) {
 		chs := rs.chapters.Peek()
@@ -527,14 +481,14 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 		rs.loadChapter(target, 0, false)
 	}
 	bar := myui.Column().Label("阅读底部栏").Style(
-		s.Position(s.Absolute), s.Bottom(0), s.Left(0), s.Right(0), s.ZIndex(10),
-		s.Width(s.Fill), s.Padding(6, 10, 8), s.Gap(4),
-		s.BorderWidth(1, 0, 0, 0),
+		s.Position(s.Absolute), s.ZIndex(10), s.Gap(4),
 		s.Dynamic(func() s.Attr {
 			rt := readerThemeGet(a)
+			in := c.SafeArea().Get()
 			return s.Of(
+				s.Bottom(-in.Bottom), s.Left(-in.Left), s.Right(-in.Right),
+				s.Padding(6, 10+in.Right, 8+in.Bottom, 10+in.Left),
 				s.Background(rt.BarBG), s.TextColor(rt.FG),
-				s.BorderColor(rt.Muted.Alpha(0.28)),
 			)
 		}),
 	)
@@ -561,7 +515,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 					return fmt.Sprintf("第 %d/%d 章 · %s", idx+1, len(chs), title)
 				}).Label("章节预览").Style(
 					s.FontSize(12), s.SingleLine(true), s.MaxWidth(s.Percent(92)),
-					s.Padding(6, 12), s.Radius(16),
+					s.Padding(6, 12), s.Radius(kit.RadiusPill),
 					s.BorderWidth(1),
 					s.Shadow(s.BoxShadow{Y: 2, Blur: 10, Color: s.RGBA(0, 0, 0, 0.22)}),
 					s.Dynamic(func() s.Attr {
@@ -581,7 +535,7 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 			prev := myui.ButtonBase().Label("上一章").Disabled(func() bool { return rs.chapterIdx.Get() <= 0 }).
 				OnClick(func() { rs.prevChapter(false) }).Style(
 				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36), s.Padding(0),
-				s.Radius(9), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
+				s.Radius(kit.RadiusPill), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).FG) }),
 			)
@@ -592,29 +546,33 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 			})
 			myui.Dynamic(func() {
 				maxIdx := float64(max(len(rs.chapters.Get())-1, 0))
-				myui.StepSlider(sliderVal, 0, maxIdx, 1).Label("章节进度").
-					Disabled(func() bool { return len(rs.chapters.Get()) <= 1 }).
-					OnPress(func(down bool) {
-						if down {
-							dragging.Set(true)
-							return
-						}
-						if dragging.Peek() {
-							dragging.Set(false)
+				// The box hides the tick marks under the track.
+				track := myui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(21), s.Overflow(s.Clip))
+				track.Children(func() {
+					myui.StepSlider(sliderVal, 0, maxIdx, 1).Label("章节进度").
+						Disabled(func() bool { return len(rs.chapters.Get()) <= 1 }).
+						OnPress(func(down bool) {
+							if down {
+								dragging.Set(true)
+								return
+							}
+							if dragging.Peek() {
+								dragging.Set(false)
+								commit(int(math.Round(sliderVal.Peek())))
+							}
+						}).OnChange(func() {
+						rs.noteReaderInput()
+						if !dragging.Peek() {
 							commit(int(math.Round(sliderVal.Peek())))
 						}
-					}).OnChange(func() {
-					rs.noteReaderInput()
-					if !dragging.Peek() {
-						commit(int(math.Round(sliderVal.Peek())))
-					}
-				}).Style(s.Grow(1), s.MinWidth(0))
+					}).Style(s.Width(s.Fill))
+				})
 			})
 			next := myui.ButtonBase().Label("下一章").Disabled(func() bool {
 				return rs.chapterIdx.Get()+1 >= len(rs.chapters.Get())
 			}).OnClick(func() { rs.nextChapter() }).Style(
 				s.Width(36), s.Height(36), s.MinWidth(36), s.MinHeight(36), s.Padding(0),
-				s.Radius(9), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
+				s.Radius(kit.RadiusPill), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Dynamic(func() s.Attr { return s.TextColor(readerThemeGet(a).FG) }),
 			)

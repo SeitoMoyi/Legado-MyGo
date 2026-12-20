@@ -320,8 +320,6 @@ func (a *App) searchView() {
 			s.Width(s.Fill),
 			s.NoShrink(true),
 			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
 			s.Padding(10, 16),
 			s.Gap(8),
 			s.Align(s.Center),
@@ -336,7 +334,7 @@ func (a *App) searchView() {
 				s.Background(s.Palette.Background),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
-				s.Radius(kit.RadiusLG),
+				s.Radius(kit.RadiusPill),
 				s.FocusWithin(s.BorderColor(s.Palette.Accent)),
 			).Children(func() {
 				myui.Icon(kit.Search()).Style(
@@ -385,9 +383,7 @@ func (a *App) searchView() {
 			s.Width(s.Fill),
 			s.NoShrink(true),
 			s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0),
-			s.BorderColor(s.Palette.Border),
-			s.Padding(2, 16),
+			s.Padding(0, 8),
 			s.Gap(4),
 			s.Align(s.Center),
 		).Children(func() {
@@ -445,7 +441,7 @@ func (a *App) searchView() {
 				myui.Box().Style(
 					s.Width(7),
 					s.Height(7),
-					s.Radius(999),
+					s.Radius(kit.RadiusPill),
 					s.Dynamic(func() s.Attr {
 						if a.searchAggregate.Get() {
 							return s.Of(s.Background(s.Palette.Accent))
@@ -472,10 +468,8 @@ func (a *App) searchView() {
 					myui.For(a.keywords, func(k string) string { return k }, func(k string) {
 						kw := k
 						myui.Row().Style(
-							s.Background(s.Palette.Surface),
-							s.BorderWidth(1),
-							s.BorderColor(s.Palette.Border),
-							s.Radius(999),
+							s.Background(s.Palette.SurfaceHover),
+							s.Radius(kit.RadiusPill),
 							s.Align(s.Center),
 							s.Overflow(s.Clip),
 						).Children(func() {
@@ -743,7 +737,7 @@ func (a *App) searchSourcePickerView() {
 					} else {
 						latest = "最新：" + latest
 					}
-					kit.ClickableCard("选择书源:"+name, func() {
+					kit.ClickableRow("选择书源:"+name, func() {
 						a.searchPickOpen.Set(false)
 						a.openDetail(item.Book(), false)
 					}, func() {
@@ -779,6 +773,7 @@ func (a *App) searchErrorDialogView() {
 		return
 	}
 	myui.Dialog(a.searchErrorsOpen, func(panel myui.Element) {
+		panel.Style(s.Radius(kit.RadiusSheet))
 		panel.Style(
 			s.Width(460),
 			s.MaxWidth(s.Percent(92)),
@@ -805,7 +800,7 @@ func (a *App) searchErrorDialogView() {
 						s.Background(s.Palette.Background),
 						s.BorderWidth(1),
 						s.BorderColor(s.Palette.Border),
-						s.Radius(kit.RadiusMD),
+						s.Radius(kit.RadiusXL),
 						s.FontSize(12),
 						s.TextColor(s.Palette.Danger),
 					)

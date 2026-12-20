@@ -25,11 +25,11 @@ func (a *App) bookResultCard(sb *model.SearchBook, label, badge string, onTap fu
 		return
 	}
 	book := sb.Book()
-	kit.ClickableCard(label, onTap, func() {
+	kit.ClickableRow(label, onTap, func() {
 		myui.Row().Style(
 			s.Width(s.Fill),
-			s.Padding(12, 14),
-			s.Gap(10),
+			s.Padding(10, 10),
+			s.Gap(12),
 			s.Align(s.Start),
 			s.Reverse(true),
 		).Children(func() {

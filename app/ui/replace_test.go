@@ -64,25 +64,25 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 	addReplaceRuleViaUI(t, tt, "第二条", "其他", "baz", "qux")
 
 	// Move down, up, top and bottom through the real row buttons.
-	click(t, tt, "置顶规则:第二条")
+	clickMenu(t, tt, "规则操作:第二条", "置顶")
 	waitUntil(t, tt, 3*time.Second, "moved to top", func() bool {
 		list, _ := db.ReplaceRules()
 		ui := app.replace.rules.Peek()
 		return len(list) == 2 && list[0].Name == "第二条" && len(ui) == 2 && ui[0].Name == "第二条"
 	})
-	click(t, tt, "下移规则:第二条")
+	clickMenu(t, tt, "规则操作:第二条", "下移")
 	waitUntil(t, tt, 3*time.Second, "moved down", func() bool {
 		list, _ := db.ReplaceRules()
 		ui := app.replace.rules.Peek()
 		return len(list) == 2 && list[1].Name == "第二条" && len(ui) == 2 && ui[1].Name == "第二条"
 	})
-	click(t, tt, "上移规则:第二条")
+	clickMenu(t, tt, "规则操作:第二条", "上移")
 	waitUntil(t, tt, 3*time.Second, "moved up", func() bool {
 		list, _ := db.ReplaceRules()
 		ui := app.replace.rules.Peek()
 		return len(list) == 2 && list[0].Name == "第二条" && len(ui) == 2 && ui[0].Name == "第二条"
 	})
-	click(t, tt, "置底规则:第二条")
+	clickMenu(t, tt, "规则操作:第二条", "置底")
 	waitUntil(t, tt, 3*time.Second, "moved to bottom", func() bool {
 		list, _ := db.ReplaceRules()
 		ui := app.replace.rules.Peek()
@@ -117,7 +117,7 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 	// Multi-select, batch group, export, disable, filter and enable.
 	click(t, tt, "选择当前列表")
 	waitUntil(t, tt, 2*time.Second, "two selected", func() bool { return tt.HasText("已选择 2 条") })
-	click(t, tt, "设置分组")
+	clickMenu(t, tt, "批量操作", "设置分组")
 	waitUntil(t, tt, 2*time.Second, "group dialog", func() bool { return tt.HasText("设置替换规则分组") })
 	setReplaceField(t, tt, "替换规则分组", "批量")
 	click(t, tt, "应用分组")
@@ -138,14 +138,14 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 
 	var exported string
 	app.cfg.Clipboard = func(text string) { exported = text }
-	click(t, tt, "复制选中")
+	clickMenu(t, tt, "批量操作", "复制选中")
 	waitUntil(t, tt, 2*time.Second, "export clipboard", func() bool { return exported != "" })
 	parsed, skipped, err := model.ParseReplaceRules(exported)
 	if err != nil || skipped != 0 || len(parsed) != 2 {
 		t.Fatalf("exported JSON = %q, %v, skipped=%d", exported, err, skipped)
 	}
 
-	click(t, tt, "停用选中")
+	clickMenu(t, tt, "批量操作", "停用选中")
 	waitUntil(t, tt, 3*time.Second, "batch disabled", func() bool {
 		list, _ := db.ReplaceRules()
 		ui := app.replace.rules.Peek()
@@ -158,7 +158,7 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 	})
 	click(t, tt, "筛选:全部")
 	waitUntil(t, tt, 2*time.Second, "rows before batch enable", func() bool { return tt.HasText("清理规则") })
-	click(t, tt, "启用选中")
+	clickMenu(t, tt, "批量操作", "启用选中")
 	waitUntil(t, tt, 3*time.Second, "batch enabled", func() bool {
 		list, _ := db.ReplaceRules()
 		ui := app.replace.rules.Peek()
@@ -186,7 +186,7 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "all rows before edit", func() bool { return tt.HasText("第二条") })
 
 	// Editing keeps the row and changes the stored pattern.
-	click(t, tt, "编辑规则:清理规则")
+	clickMenu(t, tt, "规则操作:清理规则", "编辑")
 	waitUntil(t, tt, 2*time.Second, "edit dialog", func() bool { return tt.HasText("编辑替换规则") })
 	setReplaceField(t, tt, "替换内容", "changed")
 	click(t, tt, "保存替换规则")
@@ -203,7 +203,7 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 	})
 
 	// Delete asks first, then removes the rule.
-	click(t, tt, "删除规则:清理规则")
+	clickMenu(t, tt, "规则操作:清理规则", "删除")
 	waitUntil(t, tt, 2*time.Second, "delete confirmation", func() bool { return tt.HasText("确认删除替换规则") })
 	click(t, tt, "确认删除替换规则")
 	waitUntil(t, tt, 3*time.Second, "rule deleted", func() bool {
@@ -215,7 +215,7 @@ func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {
 	addReplaceRuleViaUI(t, tt, "第三条", "批量", "third", "ok")
 	click(t, tt, "选择当前列表")
 	waitUntil(t, tt, 2*time.Second, "two rows selected for delete", func() bool { return tt.HasText("已选择 2 条") })
-	click(t, tt, "删除选中")
+	clickMenu(t, tt, "批量操作", "删除选中")
 	waitUntil(t, tt, 2*time.Second, "batch delete confirmation", func() bool { return tt.HasText("确定删除选中的 2 条替换规则吗？") })
 	click(t, tt, "确认删除替换规则")
 	waitUntil(t, tt, 3*time.Second, "all rules deleted", func() bool {
@@ -278,7 +278,7 @@ func TestReplaceRuleImportPasteFileURLAndPreview(t *testing.T) {
 	click(t, tt, "打开替换净化管理")
 
 	// Paste preview: nothing is written until confirmation.
-	click(t, tt, "导入")
+	clickMenu(t, tt, "替换规则更多选项", "导入")
 	setReplaceField(t, tt, "替换规则 JSON 或网址", pasted)
 	click(t, tt, "解析预览")
 	waitUntil(t, tt, 3*time.Second, "paste preview", func() bool {
@@ -305,7 +305,7 @@ func TestReplaceRuleImportPasteFileURLAndPreview(t *testing.T) {
 	})
 
 	// File import enters the same preview before saving.
-	click(t, tt, "从文件导入")
+	clickMenu(t, tt, "替换规则更多选项", "从文件导入")
 	waitUntil(t, tt, 3*time.Second, "file preview", func() bool {
 		return tt.HasText("文件新增") && tt.HasText("新增 1 · 更新 0 · 已有 0 · 跳过无效 0")
 	})
@@ -319,7 +319,7 @@ func TestReplaceRuleImportPasteFileURLAndPreview(t *testing.T) {
 	})
 
 	// URL import fetches in the background, previews, then saves.
-	click(t, tt, "导入")
+	clickMenu(t, tt, "替换规则更多选项", "导入")
 	setReplaceField(t, tt, "替换规则 JSON 或网址", srv.URL+"/replace.json")
 	click(t, tt, "解析预览")
 	waitUntil(t, tt, 5*time.Second, "url preview", func() bool { return tt.HasText("网址新增") })
@@ -338,7 +338,7 @@ func TestReplaceRuleImportPasteFileURLAndPreview(t *testing.T) {
 		saved <- string(data)
 		return name, nil
 	}
-	click(t, tt, "导出全部")
+	clickMenu(t, tt, "替换规则更多选项", "导出全部")
 	exported := <-saved
 	list, skipped, err := model.ParseReplaceRules(exported)
 	if err != nil || skipped != 0 || len(list) != 5 {

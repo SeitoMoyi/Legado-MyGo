@@ -5,6 +5,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
+
+	"legado-mygo/app/ui/kit"
 )
 
 const (
@@ -159,14 +161,14 @@ func (a *App) tapZoneGridView() {
 		})
 	}
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
-		myui.Button("恢复默认").Label("恢复默认点击区域").OnClick(func() {
+		kit.PlainButton("恢复默认").Label("恢复默认点击区域").OnClick(func() {
 			a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 				p.ClickActions = defaultClickActions()
 				return p
 			})
 			a.Toast("已恢复默认点击区域", false)
 		})
-		myui.Button("关闭").Label("关闭点击区域").OnClick(func() {
+		kit.PlainButton("关闭").Label("关闭点击区域").OnClick(func() {
 			a.tapZones.dialog.Set(false)
 		})
 	})
@@ -189,7 +191,7 @@ func (a *App) tapZoneActionListView() {
 		myui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 			for _, def := range clickActionDefs {
 				def := def
-				myui.Button(def.Label).Label("操作:"+def.Label).OnClick(func() {
+				kit.PlainButton(def.Label).Label("操作:"+def.Label).OnClick(func() {
 					a.setClickAction(zone, def.Value)
 					a.tapZones.editing.Set(-1)
 				}).Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
@@ -202,7 +204,7 @@ func (a *App) tapZoneActionListView() {
 		})
 	})
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-		myui.Button("返回").Label("返回点击区域").OnClick(func() {
+		kit.PlainButton("返回").Label("返回点击区域").OnClick(func() {
 			a.tapZones.editing.Set(-1)
 		})
 	})
@@ -221,15 +223,6 @@ func (a *App) setClickAction(zone, action int) {
 	if repaired {
 		a.Toast("当前没有配置菜单区域，已自动恢复中间区域为菜单", true)
 	}
-}
-
-func (a *App) readerTapControls() {
-	myui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		myui.Text("点击区域").Style(s.Width(64), s.FontSize(13))
-		myui.Button("调整点击区域").Label("调整点击区域").OnClick(func() {
-			a.openTapZoneDialog()
-		}).Style(s.Grow(1))
-	})
 }
 
 func (rs *readerState) runClickAction(action int, scrollViewH float32) {

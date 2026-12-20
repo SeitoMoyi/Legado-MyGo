@@ -11,6 +11,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 )
@@ -539,21 +541,21 @@ func (a *App) sourceImportDialog() {
 			Label("书源 JSON 或网址").
 			Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-			myui.PrimaryButton("解析预览").Disabled(st.busy).OnClick(func() {
+			kit.PlainPrimaryButton("解析预览").Disabled(st.busy).OnClick(func() {
 				a.parseSourceImport()
 			})
-			myui.Button("从文件导入").OnClick(func() { a.pickSourceFiles() })
-			myui.Button("从图片识别二维码").Label("从图片识别二维码").OnClick(func() {
+			kit.PlainButton("从文件导入").OnClick(func() { a.pickSourceFiles() })
+			kit.PlainButton("从图片识别二维码").Label("从图片识别二维码").OnClick(func() {
 				a.pickSourceQRImage(false)
 			})
 			if a.canScanCamera() {
-				myui.Button("扫二维码").Label("用相机扫描二维码").OnClick(func() {
+				kit.PlainButton("扫二维码").Label("用相机扫描二维码").OnClick(func() {
 					a.openSourceScanner()
 				})
 			}
 			myui.Spacer()
-			myui.Button("取消").OnClick(func() { a.closeSourceImport() })
-			myui.PrimaryButton("确认导入").Label("确认导入选中的书源").Disabled(func() bool {
+			kit.PlainButton("取消").OnClick(func() { a.closeSourceImport() })
+			kit.PlainPrimaryButton("确认导入").Label("确认导入选中的书源").Disabled(func() bool {
 				return st.busy.Get() || len(a.selectedSourceImportItems()) == 0
 			}).OnClick(func() { a.confirmSourceImport() })
 		})
@@ -571,9 +573,9 @@ func (a *App) sourceImportDialog() {
 				}).Style(s.FontSize(12), s.FontWeight(s.Semibold))
 			})
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
-				myui.Button("全选").Label("全选书源").OnClick(func() { a.setSourceImportSelection("all") })
-				myui.Button("取消全选").Label("取消全选书源").OnClick(func() { a.setSourceImportSelection("none") })
-				myui.Button("选择新增和更新").Label("只选择新增和更新的书源").OnClick(func() {
+				kit.PlainButton("全选").Label("全选书源").OnClick(func() { a.setSourceImportSelection("all") })
+				kit.PlainButton("取消全选").Label("取消全选书源").OnClick(func() { a.setSourceImportSelection("none") })
+				kit.PlainButton("选择新增和更新").Label("只选择新增和更新的书源").OnClick(func() {
 					a.setSourceImportSelection("changed")
 				})
 			})

@@ -104,8 +104,9 @@ func (a *App) sourcesView() {
 			myui.Show(func() bool { return len(a.sources.Get()) == 0 }, func() {
 				kit.EmptyState(kit.Layers(), "还没有书源", "支持导入安卓 Legado 格式的 JSON 文件、网址、JSON 文本或二维码。", func() {
 					kit.Button("导入书源", kit.Primary, kit.MD, func() { a.openSourceImport("") })
-					kit.Button("从文件导入", kit.Outline, kit.MD, func() { a.pickSourceFiles() })
-					kit.Button("二维码导入", kit.Outline, kit.MD, func() { a.startSourceQRImport() })
+				}, func() {
+					kit.Button("从文件导入", kit.Ghost, kit.MD, func() { a.pickSourceFiles() })
+					kit.Button("二维码导入", kit.Ghost, kit.MD, func() { a.startSourceQRImport() })
 				})
 			}, func() {
 				kit.EmptyState(kit.Search(), "没有匹配的书源", "换一个关键词、筛选条件或分组试试。", func() {
@@ -117,7 +118,7 @@ func (a *App) sourcesView() {
 		}, func() {
 			myui.List(filtered, func(src *model.BookSource) string { return src.URL }, func(src *model.BookSource, row myui.ListRow) {
 				a.sourceRow(src, row)
-			}).TrackScroll(a.sourcesScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(6, 16, 12, 16))
+			}).TrackScroll(a.sourcesScroll).Style(s.Grow(1), s.Width(s.Fill), s.Padding(0, 6, 12, 6))
 		})
 	})
 
@@ -127,9 +128,9 @@ func (a *App) sourcesView() {
 
 func (a *App) sourcesHeader() {
 	m := a.sourceManage
-	kit.PageHeader("", nil, func() {
-		myui.Row().Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0), s.NoShrink(true)).Children(func() {
-			myui.Text("书源").Style(s.FontSize(18), s.FontWeight(s.Semibold), s.SingleLine(true))
+	kit.PageHeader(func() myui.Element {
+		return myui.Row().Style(s.Gap(8), s.Align(s.Center), s.MinWidth(0), s.NoShrink(true)).Children(func() {
+			myui.Text("书源").Style(s.FontSize(20), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Dynamic(func() {
 				all := a.sources.Get()
 				enabled := 0
@@ -141,12 +142,12 @@ func (a *App) sourcesHeader() {
 				kit.Badge(fmt.Sprintf("%d/%d", enabled, len(all)), kit.Neutral)
 			})
 		})
-	}, func() {
-		kit.AdaptiveButton(kit.Plus(), "导入", "导入书源", kit.Primary, func() {
+	}, nil, nil, func() {
+		kit.AdaptiveButton(kit.Plus(), "导入", "导入书源", kit.Ghost, func() {
 			a.openSourceImport("")
 		})
 		more := kit.IconButton(kit.MoreHorizontal(), "书源更多选项", kit.Ghost, nil)
-		more.PopoverMenuButton(func(menu *myui.Menu) {
+		kit.WithMenu(more, func(menu *myui.Menu) {
 			menu.Item("从文件导入").OnClick(func() { a.pickSourceFiles() })
 			menu.Item("二维码导入").OnClick(func() { a.startSourceQRImport() })
 			menu.Separator()
@@ -175,7 +176,7 @@ func (a *App) sourceSearchBar() {
 		s.Wrap(true),
 		s.Align(s.Center),
 		s.Gap(8),
-		s.Padding(2, 16, 6, 16),
+		s.Padding(4, 16, 8, 16),
 	).Children(func() {
 		myui.Row().Style(
 			s.Grow(1),
@@ -187,7 +188,7 @@ func (a *App) sourceSearchBar() {
 			myui.TextInput(a.sourceFilter).
 				Placeholder("按名称、分组、网址或备注筛选书源").
 				Label("筛选书源").
-				Style(s.Grow(1), s.MinWidth(0))
+				Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
 			myui.Show(func() bool { return a.sourceFilter.Get() != "" }, func() {
 				smallIconButton(kit.X(), "清除搜索", func() {
 					a.sourceFilter.Set("")
@@ -201,7 +202,7 @@ func (a *App) sourceSearchBar() {
 				s.MinHeight(32),
 				s.Padding(4, 10),
 				s.Gap(4),
-				s.Radius(999),
+				s.Radius(kit.RadiusPill),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
 				s.Background(transparentColor),
@@ -240,7 +241,7 @@ func (a *App) sourceSelectionBar() {
 			kit.Button("全选", kit.Outline, kit.XS, func() { a.selectAllVisible() })
 			kit.Button("反选", kit.Outline, kit.XS, func() { a.invertVisibleSelection() })
 			batch := kit.Button("批量操作", kit.Outline, kit.XS, nil)
-			batch.PopoverMenuButton(func(menu *myui.Menu) {
+			kit.WithMenu(batch, func(menu *myui.Menu) {
 				empty := m.selection.PeekLen() == 0
 				disabled := m.busy.Peek() || empty
 				menu.Item("启用所选").Disabled(disabled).OnClick(func() { a.batchSetEnabled(true) })
@@ -272,7 +273,7 @@ func smallIconButton(icon *myui.SVG, label string, onClick func()) myui.Element 
 		s.MinHeight(28),
 		s.Padding(0),
 		s.Background(transparentColor),
-		s.Radius(kit.RadiusSM),
+		s.Radius(kit.RadiusPill),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Background(s.Palette.SurfacePressed)),
@@ -342,7 +343,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 			s.Width(22),
 			s.Height(22),
 			s.MinWidth(22),
-			s.Radius(999),
+			s.Radius(kit.RadiusPill),
 			s.Align(s.Center),
 			s.Justify(s.Center),
 			s.Dynamic(func() s.Attr {
@@ -359,8 +360,8 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 	}
 
 	myui.Show(func() bool { return m.selectMode.Get() }, func() {
-		card := kit.Card(false, func() {
-			myui.Row().Style(s.Width(s.Fill), s.Padding(12, 12), s.Gap(10), s.Align(s.Center)).Children(func() {
+		card := kit.FlatRow(func() {
+			myui.Row().Style(s.Width(s.Fill), s.Padding(10, 2, 10, 10), s.Gap(10), s.Align(s.Center)).Children(func() {
 				sourceMainInfo(item, unsup, loggedIn)
 				selectionIndicator()
 			})
@@ -372,9 +373,9 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 			s.Pressed(s.Background(s.Palette.SurfacePressed)),
 			s.Dynamic(func() s.Attr {
 				if m.selection.Has(item.URL) {
-					return s.Of(s.Background(s.Palette.Selection), s.BorderColor(s.Palette.Accent))
+					return s.Background(s.Palette.Selection)
 				}
-				return s.Of(s.Background(s.Palette.Surface), s.BorderColor(s.Palette.Border))
+				return s.Background(transparentColor)
 			}),
 		).Label("选择书源:" + item.Name).
 			Role(myui.RoleCheckBox).
@@ -386,8 +387,8 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 				}
 			})
 	}, func() {
-		card := kit.Card(false, func() {
-			myui.Row().Style(s.Width(s.Fill), s.Padding(12, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
+		card := kit.FlatRow(func() {
+			myui.Row().Style(s.Width(s.Fill), s.Padding(10, 2, 10, 10), s.Gap(8), s.Align(s.Center)).Children(func() {
 				sourceMainInfo(item, unsup, loggedIn)
 				myui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					if unsup == "" {
@@ -409,7 +410,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 						})
 					}
 					more := kit.IconButton(kit.MoreHorizontal(), "书源操作:"+item.Name, kit.Ghost, nil)
-					more.PopoverMenuButton(func(menu *myui.Menu) {
+					kit.WithMenu(more, func(menu *myui.Menu) {
 						disabled := m.busy.Peek()
 						hasItem := false
 						if unsup == "" {

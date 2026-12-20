@@ -289,7 +289,7 @@ func TestReplaceControlsFitNarrowScreen(t *testing.T) {
 	click(t, tt, "底部:设置")
 	click(t, tt, "打开替换净化管理")
 	waitUntil(t, tt, 2*time.Second, "narrow management", func() bool { return tt.HasText("窄屏规则") })
-	click(t, tt, "编辑规则:窄屏规则")
+	clickMenu(t, tt, "规则操作:窄屏规则", "编辑")
 	waitUntil(t, tt, 2*time.Second, "narrow editor", func() bool { return tt.HasText("编辑替换规则") })
 	click(t, tt, "取消")
 	waitUntil(t, tt, 2*time.Second, "editor closed", func() bool { return !tt.HasText("编辑替换规则") })

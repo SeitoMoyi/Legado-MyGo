@@ -14,6 +14,12 @@ const (
 	RadiusLG  float32 = 10
 	RadiusXL  float32 = 12
 	Radius2XL float32 = 16
+
+	// The shapes of the app: buttons and chips are pills, cards 2XL, rows and
+	// fields inside them XL, bottom sheets and dialogs Sheet, covers Cover.
+	RadiusPill  float32 = 999
+	RadiusSheet float32 = 22
+	RadiusCover float32 = 5
 )
 
 // Tokens holds the neutral coss design tokens for one appearance.
@@ -190,7 +196,7 @@ func AppTheme(dark bool) *myui.Theme {
 	base.FocusRingOffset = 1
 	base.Inverse = t.Primary
 	base.InverseText = t.PrimaryForeground
-	base.Radius = t.RadiusLG
+	base.Radius = t.RadiusXL
 	base.FontSize = 14
 	thumbAlpha := float32(0.14)
 	hoverAlpha := float32(0.28)

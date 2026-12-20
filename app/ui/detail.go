@@ -476,7 +476,7 @@ func (a *App) detailErrorBanner() {
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Danger),
-			s.Radius(8),
+			s.Radius(kit.Radius2XL),
 			s.Gap(8),
 		).Children(func() {
 			myui.Text(func() string { return a.detailErr.Get() }).Style(
@@ -502,7 +502,7 @@ func (a *App) detailShelfButton(variant kit.ButtonVariant) myui.Element {
 		}
 		return "加入书架"
 	}
-	return myui.Button(label).OnClick(func() {
+	return kit.PlainButton(label).OnClick(func() {
 		a.toggleDetailShelf()
 	}).Style(kit.ButtonStyle(variant, kit.MD))
 }
@@ -517,7 +517,7 @@ func (a *App) detailReadButton() myui.Element {
 	disabled := func() bool {
 		return len(a.detailChapters.Get()) == 0
 	}
-	return myui.Button(label).Disabled(disabled).OnClick(func() {
+	return kit.PlainButton(label).Disabled(disabled).OnClick(func() {
 		b := a.detailBook.Peek()
 		chs := a.detailChapters.Peek()
 		if b != nil && len(chs) > 0 {
@@ -669,11 +669,6 @@ func (a *App) detailDirectoryPreviewCard() {
 		myui.Column().Style(s.Width(s.Fill), s.Padding(14), s.Gap(8)).Children(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				myui.Text("目录").Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1))
-				myui.Show(func() bool { return len(a.detailChapters.Get()) > 0 }, func() {
-					kit.Badge(func() string {
-						return fmt.Sprintf("共 %d 章", len(a.detailChapters.Get()))
-					}, kit.Neutral)
-				})
 			})
 			myui.Show(func() bool { return detailStarted(a.detailBook.Get()) }, func() {
 				myui.Text(func() string {
@@ -697,7 +692,7 @@ func (a *App) detailDirectoryPreviewCard() {
 				myui.Dynamic(func() {
 					n := len(a.detailChapters.Get())
 					label := fmt.Sprintf("查看完整目录 (%d 章)", n)
-					kit.ListRowLabeled(kit.List(), label, "全部章节与目录规则", fmt.Sprintf("%d 章", n), label, func() {
+					kit.ListRowLabeled(kit.List(), label, "全部章节与目录规则", nil, label, func() {
 						a.detailShowTOC.Set(true)
 					})
 				})
@@ -850,7 +845,7 @@ func (a *App) detailDirectoryPanel() {
 					s.Grow(1),
 					s.MinWidth(0),
 				)
-				myui.Button(func() string {
+				kit.PlainButton(func() string {
 					if reversed.Get() {
 						return "正序"
 					}
@@ -858,7 +853,7 @@ func (a *App) detailDirectoryPanel() {
 				}).OnClick(func() {
 					reversed.Update(func(v bool) bool { return !v })
 				}).Style(kit.ButtonStyle(kit.Ghost, kit.SM))
-				myui.Button(func() string {
+				kit.PlainButton(func() string {
 					return fmt.Sprintf("查看完整目录 (%d 章)", len(a.detailChapters.Get()))
 				}).Disabled(func() bool {
 					return len(a.detailChapters.Get()) == 0

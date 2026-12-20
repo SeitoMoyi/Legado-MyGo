@@ -202,29 +202,41 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 		return r != nil && r.URLRule == "https://x.test/?q={{key}}" && r.ShowRule == "#x@text" && !app.dictRules.formOpen.Peek() && tt.HasText("测试词典")
 	})
 	// Enable / disable through the switch.
+	// The list reloads after each write and would close an open menu, so wait
+	// for what is shown too.
+	enabledAs := func(want bool) func() bool {
+		return func() bool {
+			r, _ := db.DictRule("测试词典")
+			if r == nil || r.Enabled != want {
+				return false
+			}
+			for _, shown := range app.dictRules.rules.Peek() {
+				if shown.Name == "测试词典" {
+					return shown.Enabled == want
+				}
+			}
+			return false
+		}
+	}
 	click(t, tt, "启用字典:测试词典")
-	waitUntil(t, tt, 3*time.Second, "dict disabled", func() bool {
-		r, _ := db.DictRule("测试词典")
-		return r != nil && !r.Enabled
-	})
+	waitUntil(t, tt, 3*time.Second, "dict disabled", enabledAs(false))
 	click(t, tt, "启用字典:测试词典")
-	waitUntil(t, tt, 3*time.Second, "dict enabled", func() bool {
-		r, _ := db.DictRule("测试词典")
-		return r != nil && r.Enabled
-	})
+	waitUntil(t, tt, 3*time.Second, "dict enabled", enabledAs(true))
 	// Order.
-	click(t, tt, "置顶字典:测试词典")
+	clickMenu(t, tt, "字典操作:测试词典", "置顶")
 	waitUntil(t, tt, 3*time.Second, "dict on top", func() bool {
 		list, _ := db.DictRules()
-		return len(list) > 0 && list[0].Name == "测试词典"
+		shown := app.dictRules.rules.Peek()
+		return len(list) > 0 && list[0].Name == "测试词典" && len(shown) > 0 && shown[0].Name == "测试词典"
 	})
-	click(t, tt, "下移字典:测试词典")
+	clickMenu(t, tt, "字典操作:测试词典", "下移")
 	waitUntil(t, tt, 3*time.Second, "dict moved down", func() bool {
 		list, _ := db.DictRules()
-		return len(list) > 1 && list[1].Name == "测试词典"
+		shown := app.dictRules.rules.Peek()
+		return len(list) > 1 && list[1].Name == "测试词典" && len(shown) > 1 && shown[1].Name == "测试词典"
 	})
 	// Edit.
-	click(t, tt, "编辑字典:测试词典")
+	clickMenu(t, tt, "字典操作:测试词典", "编辑")
 	waitUntil(t, tt, 2*time.Second, "edit dict dialog", func() bool { return tt.HasText("编辑字典规则") })
 	setReplaceField(t, tt, "字典显示规则", "#y@all")
 	click(t, tt, "保存")
@@ -242,7 +254,7 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 		saved <- data
 		return "/tmp/" + name, nil
 	}
-	click(t, tt, "导出全部字典规则")
+	clickMenu(t, tt, "字典规则更多选项", "导出全部")
 	savedData := <-saved
 	var exported []model.DictRule
 	if err := json.Unmarshal(savedData, &exported); err != nil {
@@ -253,11 +265,11 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 	}
 	var copied string
 	app.cfg.Clipboard = func(text string) { copied = text }
-	click(t, tt, "复制全部字典规则")
+	clickMenu(t, tt, "字典规则更多选项", "复制全部")
 	waitUntil(t, tt, 2*time.Second, "dict copied", func() bool { return strings.Contains(copied, "测试词典") })
 
 	// Import by text: one new rule and one update.
-	click(t, tt, "导入")
+	clickMenu(t, tt, "字典规则更多选项", "导入")
 	waitUntil(t, tt, 2*time.Second, "import dialog", func() bool { return tt.HasText("导入字典规则") })
 	importText := `[{"name":"导入新","urlRule":"https://n.test/{{key}}","showRule":"body@text","enabled":true,"sortNumber":9,"future":"keep"},
 		{"name":"测试词典","urlRule":"https://x.test/v2?q={{key}}","showRule":"#z@text","enabled":false,"sortNumber":8}]`
@@ -281,7 +293,7 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "rules.json"), []byte(fileJSON), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	click(t, tt, "从文件导入")
+	clickMenu(t, tt, "字典规则更多选项", "从文件导入")
 	waitUntil(t, tt, 3*time.Second, "file import preview", func() bool {
 		return tt.HasText("导入字典规则") && strings.Contains(app.dictRules.importSummary.Peek(), "新增 1")
 	})
@@ -296,7 +308,7 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 		fmt.Fprint(w, `[{"name":"网址规则","urlRule":"https://url.test/{{key}}","showRule":"#u@text","enabled":true,"sortNumber":11}]`)
 	}))
 	defer srv.Close()
-	click(t, tt, "导入")
+	clickMenu(t, tt, "字典规则更多选项", "导入")
 	waitUntil(t, tt, 2*time.Second, "import dialog again", func() bool { return tt.HasText("导入字典规则") })
 	setReplaceField(t, tt, "字典规则 JSON 或网址", srv.URL+"/dict.json")
 	click(t, tt, "解析预览")
@@ -310,20 +322,20 @@ func TestDictRulesManageCRUDImportExportDefaults(t *testing.T) {
 	})
 
 	// Delete a default rule and restore defaults.
-	click(t, tt, "删除字典:海词英文")
+	clickMenu(t, tt, "字典操作:海词英文", "删除")
 	waitUntil(t, tt, 2*time.Second, "delete confirm", func() bool { return tt.HasText("删除字典规则") })
 	click(t, tt, "确认删除字典规则")
 	waitUntil(t, tt, 3*time.Second, "default deleted", func() bool {
 		r, _ := db.DictRule("海词英文")
 		return r == nil && !app.dictRules.deleteOpen.Peek() && !hasDictRule(app.dictRules.rules.Peek(), "海词英文")
 	})
-	click(t, tt, "恢复默认字典规则")
+	clickMenu(t, tt, "字典规则更多选项", "恢复默认")
 	waitUntil(t, tt, 3*time.Second, "defaults restored", func() bool {
 		r, _ := db.DictRule("海词英文")
 		return r != nil && hasDictRule(app.dictRules.rules.Peek(), "海词英文")
 	})
 	// Bad JSON reports an error.
-	click(t, tt, "导入")
+	clickMenu(t, tt, "字典规则更多选项", "导入")
 	waitUntil(t, tt, 2*time.Second, "import dialog bad json", func() bool { return tt.HasText("导入字典规则") })
 	setReplaceField(t, tt, "字典规则 JSON 或网址", "not json")
 	click(t, tt, "解析预览")

@@ -9,6 +9,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
@@ -208,7 +210,7 @@ func (a *App) loginDialog() {
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(10)).Children(func() {
 			for i, x := range f.fields {
 				if x.Type == "button" {
-					myui.Button(x.Name).Disabled(f.busy).OnClick(func() { a.loginButton(f, x) })
+					kit.PlainButton(x.Name).Disabled(f.busy).OnClick(func() { a.loginButton(f, x) })
 					continue
 				}
 				myui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
@@ -231,9 +233,9 @@ func (a *App) loginDialog() {
 			myui.Text("登录信息"+a.cfg.SecretsNote()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 		}
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() { a.login.Set(nil) })
+			kit.PlainButton("取消").OnClick(func() { a.login.Set(nil) })
 			if !f.broken {
-				myui.PrimaryButton(func() string {
+				kit.PlainPrimaryButton(func() string {
 					if f.busy.Get() {
 						return "正在登录…"
 					}
@@ -402,7 +404,7 @@ func (a *App) webLoginView() {
 			s.Padding(10, 12),
 			s.Gap(8),
 		).Children(func() {
-			myui.Button("取消").Label("取消登录").OnClick(func() { a.closeWebLogin(w) })
+			kit.PlainButton("取消").Label("取消登录").OnClick(func() { a.closeWebLogin(w) })
 			myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 				myui.Text("登录 · "+w.src.Name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 				// Where a password is about to go must be plain to see.
@@ -413,13 +415,13 @@ func (a *App) webLoginView() {
 					return "正在打开…"
 				}).Label("当前网站").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			})
-			myui.Button("刷新").Label("刷新网页").Disabled(func() bool { return w.page.Get() == nil }).OnClick(func() {
+			kit.PlainButton("刷新").Label("刷新网页").Disabled(func() bool { return w.page.Get() == nil }).OnClick(func() {
 				if p := w.page.Peek(); p != nil {
 					w.err.Set("")
 					go p.Reload()
 				}
 			})
-			myui.PrimaryButton(func() string {
+			kit.PlainPrimaryButton(func() string {
 				if w.busy.Get() {
 					return "正在确认…"
 				}
@@ -432,7 +434,7 @@ func (a *App) webLoginView() {
 			myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 12), s.Gap(8), s.Background(s.Palette.Surface)).Children(func() {
 				myui.Text(w.err).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Danger))
 				myui.Show(w.doubt, func() {
-					myui.Button("仍然保存").OnClick(func() { a.finishWebLogin(w, true) })
+					kit.PlainButton("仍然保存").OnClick(func() { a.finishWebLogin(w, true) })
 				})
 			})
 		})
@@ -458,8 +460,8 @@ func (a *App) loginButtons(src *model.BookSource, saved bool) {
 	if saved {
 		label = "重新登录"
 	}
-	myui.Button(label).Label("登录书源:" + src.Name).OnClick(func() { a.startLogin(src, nil) })
+	kit.PlainButton(label).Label("登录书源:" + src.Name).OnClick(func() { a.startLogin(src, nil) })
 	if saved {
-		myui.Button("退出登录").Label("退出登录:" + src.Name).OnClick(func() { a.logout(src) })
+		kit.PlainButton("退出登录").Label("退出登录:" + src.Name).OnClick(func() { a.logout(src) })
 	}
 }

@@ -13,6 +13,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/text"
@@ -678,7 +680,7 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 	panel.OverlayShortcut(0, myui.KeyBack, func() { a.verifyBack(p) })
 	panel.Label("书源验证页面").Style(
 		s.Width(s.Percent(96)), s.MaxWidth(s.Percent(96)), s.Height(s.Percent(94)),
-		s.Padding(0), s.Gap(0), s.Radius(8),
+		s.Padding(0), s.Gap(0), s.Radius(kit.RadiusSheet),
 	)
 	title := strings.TrimSpace(req.title)
 	if title == "" {
@@ -688,7 +690,7 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 		s.Width(s.Fill), s.NoShrink(true), s.Padding(10, 12), s.Gap(8),
 		s.Background(s.Palette.Surface), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
 	).Children(func() {
-		myui.Button("关闭").Label("关闭验证页面").Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
+		kit.PlainButton("关闭").Label("关闭验证页面").Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
 		myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
 			myui.Text(title).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 			myui.Text(func() string {
@@ -703,7 +705,7 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 				return name + " · " + text.BaseURL(u)
 			}).Label("当前网站").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
-		myui.Button("刷新").Label("刷新验证网页").Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() {
+		kit.PlainButton("刷新").Label("刷新验证网页").Disabled(func() bool { return p.page.Get() == nil || p.busy.Get() }).OnClick(func() {
 			if page := p.page.Peek(); page != nil {
 				p.err.Set("")
 				go page.Reload()
@@ -728,8 +730,8 @@ func (a *App) verifyPagePanel(p *verifyPrompt, panel myui.Element) {
 			s.Width(s.Fill), s.NoShrink(true), s.Padding(10, 12), s.Gap(8),
 			s.Justify(s.End), s.Background(s.Palette.Surface), s.BorderWidth(1, 0, 0, 0), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			myui.Button("取消").Label("取消验证").Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
-			myui.PrimaryButton(func() string {
+			kit.PlainButton("取消").Label("取消验证").Disabled(p.busy).OnClick(func() { a.verify.cancelActive(req) })
+			kit.PlainPrimaryButton(func() string {
 				if p.busy.Get() {
 					return "正在完成…"
 				}
@@ -800,7 +802,7 @@ func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 				if p.loading.Get() {
 					myui.Spinner().Label("正在加载验证码图片")
 				} else {
-					myui.Button("重新加载").Label("重新加载验证码图片").OnClick(func() {
+					kit.PlainButton("重新加载").Label("重新加载验证码图片").OnClick(func() {
 						p.imageAt++
 						a.verify.loadImage(p, p.imageAt)
 					})
@@ -813,7 +815,7 @@ func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 				p.imageAt++
 				a.verify.loadImage(p, p.imageAt)
 			}
-		}).Style(s.Width(s.Fill), s.Height(120), s.Radius(6), s.Background(s.Palette.Surface))
+		}).Style(s.Width(s.Fill), s.Height(120), s.Radius(kit.RadiusXL), s.Background(s.Palette.Surface))
 	})
 	myui.Show(func() bool { return p.err.Get() != "" }, func() {
 		myui.Text(p.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
@@ -821,8 +823,8 @@ func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 	myui.TextInput(p.code).Placeholder("输入图片上的字符").Capitalize(myui.CapitalizeNone).Autocorrect(false).
 		ReturnKey(myui.ReturnDone).OnSubmit(func() { a.confirmVerifyCode(p) }).Label("验证码").Style(s.Width(s.Fill))
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-		myui.Button("取消").OnClick(func() { a.verify.cancelActive(req) })
-		myui.PrimaryButton("确定").Label("确定验证码").OnClick(func() { a.confirmVerifyCode(p) })
+		kit.PlainButton("取消").OnClick(func() { a.verify.cancelActive(req) })
+		kit.PlainPrimaryButton("确定").Label("确定验证码").OnClick(func() { a.confirmVerifyCode(p) })
 	})
 }
 
@@ -850,8 +852,8 @@ func (a *App) verifyExternalPanel(p *verifyPrompt, panel myui.Element) {
 	}
 	myui.Text("应用类型："+kind).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-		myui.Button("取消").OnClick(func() { a.verify.cancelActive(req) })
-		myui.PrimaryButton(func() string {
+		kit.PlainButton("取消").OnClick(func() { a.verify.cancelActive(req) })
+		kit.PlainPrimaryButton(func() string {
 			if p.busy.Get() {
 				return "正在打开…"
 			}

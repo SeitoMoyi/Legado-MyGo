@@ -246,7 +246,7 @@ func TestAllBookmarksGroupSearchExportAndOpen(t *testing.T) {
 	}
 	setReplaceField(t, tt, "搜索全部书签", "")
 	waitUntil(t, tt, 2*time.Second, "all restored", func() bool { return tt.HasText("起点备注") })
-	click(t, tt, "导出书签 JSON")
+	clickMenu(t, tt, "导出书签", "导出 JSON")
 	savedData := nextExport(".json")
 	var arr []map[string]any
 	if err := json.Unmarshal(savedData, &arr); err != nil {
@@ -260,7 +260,7 @@ func TestAllBookmarksGroupSearchExportAndOpen(t *testing.T) {
 			t.Errorf("exported JSON missing %q: %v", key, arr[0])
 		}
 	}
-	click(t, tt, "导出书签 Markdown")
+	clickMenu(t, tt, "导出书签", "导出 Markdown")
 	md := string(nextExport(".md"))
 	if !strings.Contains(md, "## 另一本 乙作者") || !strings.Contains(md, "#### 楔子") || !strings.Contains(md, "###### 原文\n 关键内容") || !strings.Contains(md, "###### 摘要\n 关键字备注") {
 		t.Fatalf("markdown export = %q", md)

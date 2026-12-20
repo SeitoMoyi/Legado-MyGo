@@ -10,6 +10,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/backup"
 	"legado-mygo/core/model"
 )
@@ -508,10 +510,10 @@ func (ps *progressSyncState) dialog() {
 		myui.Text(ps.confirmTitle).Style(s.FontSize(16), s.FontWeight(s.Bold))
 		myui.Text(ps.confirmBody).Style(s.FontSize(13))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			myui.Button("取消").OnClick(func() {
+			kit.PlainButton("取消").OnClick(func() {
 				ps.confirmOpen.Set(false)
 			})
-			myui.PrimaryButton("同步").OnClick(func() {
+			kit.PlainPrimaryButton("同步").OnClick(func() {
 				ps.confirmOpen.Set(false)
 				if ps.confirmRun != ps.sessionRun {
 					return

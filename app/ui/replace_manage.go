@@ -7,6 +7,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
 
+	"legado-mygo/app/ui/kit"
+
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 )
@@ -52,36 +54,29 @@ func (a *App) replaceManageView() {
 	}, nil)
 
 	myui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		myui.Row().Style(
-			s.Width(s.Fill), s.NoShrink(true), s.Background(s.Palette.Surface),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border),
-			s.Padding(10, 14), s.Gap(8), s.Wrap(true), s.Align(s.Center),
-		).Children(func() {
-			myui.Button("返回").Label("返回设置").OnClick(func() { a.closeReplaceManage() })
-			myui.Text("替换净化").Style(s.FontSize(18), s.FontWeight(s.Bold), s.SingleLine(true))
-			myui.Text(func() string {
-				rules := a.replace.rules.Get()
-				enabled := 0
-				for _, rule := range rules {
-					if rule.IsEnabled {
-						enabled++
-					}
+		subpageHeader("替换净化", func() string {
+			rules := a.replace.rules.Get()
+			enabled := 0
+			for _, rule := range rules {
+				if rule.IsEnabled {
+					enabled++
 				}
-				return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(rules))
-			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			myui.Spacer()
-			myui.PrimaryButton("新建规则").OnClick(func() {
-				a.openReplaceEditor(nil, true)
-			})
-			myui.Button("导入").OnClick(func() { a.openReplaceImport("") })
-			myui.Button("从文件导入").OnClick(func() { a.pickReplaceImportFile() })
-			myui.Button("导出全部").Disabled(func() bool { return len(a.replace.rules.Get()) == 0 }).OnClick(func() {
-				a.exportReplaceRules(a.replace.rules.Peek())
+			}
+			return fmt.Sprintf("%d 启用 / %d 总计", enabled, len(rules))
+		}, "返回设置", func() { a.closeReplaceManage() }, func() {
+			kit.IconButton(kit.Plus(), "新建规则", kit.Ghost, func() { a.openReplaceEditor(nil, true) })
+			overflowMenu("替换规则更多选项", func(m *myui.Menu) {
+				m.Item("导入").OnClick(func() { a.openReplaceImport("") })
+				m.Item("从文件导入").OnClick(func() { a.pickReplaceImportFile() })
+				m.Separator()
+				m.Item("导出全部").Disabled(len(a.replace.rules.Peek()) == 0).OnClick(func() {
+					a.exportReplaceRules(a.replace.rules.Peek())
+				})
 			})
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(10, 14, 12, 14), s.Gap(8)).Children(func() {
-			myui.TextInput(a.replace.search).Placeholder("按名称、分组或替换内容搜索").Label("搜索替换规则").Style(s.Width(s.Fill))
+			myui.TextInput(a.replace.search).Placeholder("按名称、分组或替换内容搜索").Label("搜索替换规则").Style(kit.SearchField(), s.Width(s.Fill))
 
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6)).Children(func() {
 				a.replaceFilterButton("全部", replaceFilterAll)
@@ -91,7 +86,7 @@ func (a *App) replaceManageView() {
 				for _, group := range replaceRuleGroupNames(a.replace.rules.Get()) {
 					g := group
 					key := replaceFilterGroupPre + g
-					myui.Button(g).Label("分组:" + g).OnClick(func() { a.replace.filter.Set(key) }).Style(s.Dynamic(func() s.Attr {
+					kit.PlainButton(g).Label("分组:" + g).OnClick(func() { a.replace.filter.Set(key) }).Style(s.Dynamic(func() s.Attr {
 						if a.replace.filter.Get() == key {
 							return selectedButtonStyle()
 						}
@@ -101,8 +96,7 @@ func (a *App) replaceManageView() {
 			})
 
 			myui.Row().Style(
-				s.Width(s.Fill), s.Padding(8, 10), s.Background(s.Palette.Surface),
-				s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(8), s.Gap(7), s.Wrap(true), s.Align(s.Center),
+				s.Width(s.Fill), s.MinHeight(38), s.Gap(8), s.Align(s.Center),
 			).Children(func() {
 				visible := filtered.Get()
 				allOn := len(visible) > 0 && a.replaceVisibleAllSelected(visible)
@@ -110,31 +104,27 @@ func (a *App) replaceManageView() {
 				if allOn {
 					label = "取消全选"
 				}
-				myui.Button(label).Label("选择当前列表").OnClick(func() {
+				kit.PlainButton(label).Label("选择当前列表").OnClick(func() {
 					a.setReplaceVisibleSelection(filtered.Peek(), !allOn)
 				})
 				myui.Text(func() string {
 					return fmt.Sprintf("已选择 %d 条", a.replace.selectedCount.Get())
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				none := func() bool { return a.replace.selectedCount.Get() == 0 }
-				myui.Button("启用选中").Disabled(none).OnClick(func() {
-					a.setReplaceRulesEnabled(a.replace.selectedIDs(), true)
-				})
-				myui.Button("停用选中").Disabled(none).OnClick(func() {
-					a.setReplaceRulesEnabled(a.replace.selectedIDs(), false)
-				})
-				myui.Button("设置分组").Disabled(none).OnClick(func() {
-					a.replace.groupText.Set("")
-					a.replace.groupOpen.Set(true)
-				})
-				myui.Button("导出选中").Disabled(none).OnClick(func() {
-					a.exportReplaceRules(a.replace.selectedRules())
-				})
-				myui.Button("复制选中").Disabled(none).OnClick(func() {
-					a.copyReplaceRules(a.replace.selectedRules())
-				})
-				myui.Button("删除选中").Disabled(none).OnClick(func() {
-					a.replace.openDelete(a.replace.selectedIDs())
+				myui.Spacer()
+				myui.Show(func() bool { return a.replace.selectedCount.Get() > 0 }, func() {
+					kit.WithMenu(kit.PlainButton("批量操作"), func(m *myui.Menu) {
+						m.Item("启用选中").OnClick(func() { a.setReplaceRulesEnabled(a.replace.selectedIDs(), true) })
+						m.Item("停用选中").OnClick(func() { a.setReplaceRulesEnabled(a.replace.selectedIDs(), false) })
+						m.Item("设置分组").OnClick(func() {
+							a.replace.groupText.Set("")
+							a.replace.groupOpen.Set(true)
+						})
+						m.Separator()
+						m.Item("导出选中").OnClick(func() { a.exportReplaceRules(a.replace.selectedRules()) })
+						m.Item("复制选中").OnClick(func() { a.copyReplaceRules(a.replace.selectedRules()) })
+						m.Separator()
+						m.Item("删除选中").Danger().OnClick(func() { a.replace.openDelete(a.replace.selectedIDs()) })
+					}, myui.PopoverMenuButtonOptions{Placement: myui.Placement{Align: s.End}})
 				})
 			})
 
@@ -150,7 +140,7 @@ func (a *App) replaceManageView() {
 						}
 						return "没有符合条件的替换规则"
 					}).Style(s.FontSize(16), s.FontWeight(s.Semibold))
-					myui.PrimaryButton("新建规则").OnClick(func() { a.openReplaceEditor(nil, true) })
+					kit.PlainPrimaryButton("新建规则").OnClick(func() { a.openReplaceEditor(nil, true) })
 				})
 			}, func() {
 				myui.List(filtered, func(rule *model.ReplaceRule) string {
@@ -164,7 +154,7 @@ func (a *App) replaceManageView() {
 }
 
 func (a *App) replaceFilterButton(label, key string) {
-	myui.Button(label).Label("筛选:" + label).OnClick(func() {
+	kit.PlainButton(label).Label("筛选:" + label).OnClick(func() {
 		a.replace.filter.Set(key)
 	}).Style(s.Dynamic(func() s.Attr {
 		if a.replace.filter.Get() == key {
@@ -227,12 +217,19 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 	})
 
 	myui.Column().Style(
-		s.Width(s.Fill), s.Padding(10, 12), s.Margin(0, 0, 8, 0), s.Gap(7),
-		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(8),
+		s.Width(s.Fill), s.Padding(8, 6, 12, 14), s.Margin(0, 0, 8, 0), s.Gap(7),
+		s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL),
 	).Children(func() {
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			myui.Checkbox(check, "").Label("选择替换规则:" + label)
-			myui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(120))
+			myui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0))
+			myui.Switch(enabled, "").Label("启用规则:" + label)
+			ruleRowMenu("规则操作:"+label,
+				func() { a.openReplaceEditor(item, false) },
+				func(to string) { a.moveReplaceRule(item.ID, to) },
+				func() { a.replace.openDelete([]int64{item.ID}) })
+		})
+		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			if item.Group != "" {
 				myui.Badge(item.Group)
 			}
@@ -260,18 +257,5 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 			}
 			myui.Text(scope).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		}
-
-		ruleButton := s.Of(s.Padding(5, 10), s.FontSize(12))
-		myui.Row().Style(
-			s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center),
-		).Children(func() {
-			myui.Switch(enabled, "启用").Label("启用规则:" + label)
-			myui.Button("置顶").Label("置顶规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "top") }).Style(ruleButton)
-			myui.Button("上移").Label("上移规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "up") }).Style(ruleButton)
-			myui.Button("下移").Label("下移规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "down") }).Style(ruleButton)
-			myui.Button("置底").Label("置底规则:" + label).OnClick(func() { a.moveReplaceRule(item.ID, "bottom") }).Style(ruleButton)
-			myui.Button("编辑").Label("编辑规则:" + label).OnClick(func() { a.openReplaceEditor(item, false) }).Style(ruleButton)
-			myui.Button("删除").Label("删除规则:" + label).OnClick(func() { a.replace.openDelete([]int64{item.ID}) }).Style(ruleButton)
-		})
 	})
 }
