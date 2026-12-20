@@ -605,7 +605,7 @@ func (a *App) shelfView() {
 						a.shelfGridRow(r, sortMode)
 					})
 					gridList.TrackScroll(a.shelfScroll)
-					gridList.PullToRefresh(a.shelfRefreshBusy, a.pullRefreshShelf)
+					kit.PullToRefresh(gridList.Element, a.shelfScroll, a.shelfRefreshBusy, a.pullRefreshShelf)
 					gridList.Style(s.Grow(1), s.Width(s.Fill), s.Padding(10, shelfGridPadX))
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
 						if url == "" {
@@ -624,7 +624,7 @@ func (a *App) shelfView() {
 						a.shelfBookRow(b, sortMode)
 					})
 					list.TrackScroll(a.shelfScroll)
-					list.PullToRefresh(a.shelfRefreshBusy, a.pullRefreshShelf)
+					kit.PullToRefresh(list.Element, a.shelfScroll, a.shelfRefreshBusy, a.pullRefreshShelf)
 					list.Style(s.Grow(1), s.Width(s.Fill), s.Padding(2, 6, 12, 6))
 					// Show a book just imported: the list keeps its place as it grows.
 					myui.Watch(func() string { return a.shelfReveal.Get() }, func(url, _ string) {
@@ -718,7 +718,7 @@ func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
 
 	state := &mobile.SwipeState{}
 	mobile.SwipeRow(state, mobile.SwipeOptions{
-		Leading: []mobile.SwipeAction{{
+		Trailing: []mobile.SwipeAction{{
 			Label:       "删除",
 			Icon:        kit.Trash2(),
 			Destructive: true,

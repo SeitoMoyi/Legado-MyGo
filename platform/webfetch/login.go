@@ -152,7 +152,7 @@ func cookieSeedDomain(rawURL string) (string, error) {
 const maxSeen = 16
 
 func (l *LoginPage) visit(url string) {
-	if !isWeb(url) || !sameCookieDomain(l.o.SourceURL, url) {
+	if !isWeb(url) || (!sameCookieDomain(l.o.SourceURL, url) && !sameCookieDomain(l.o.URL, url)) {
 		return
 	}
 	url, _, _ = strings.Cut(url, "#")
@@ -173,43 +173,59 @@ func (l *LoginPage) visit(url string) {
 func (l *LoginPage) View() myui.NativeWebView { return l.view }
 
 // Cookies returns the cookies that the site of the source has left so far, and
-// "" if there are none. Not for the main thread.
+// "" if there are none. If the source's configured loginUrl is on a different
+// registered domain (e.g. a mirror domain) and the source domain itself has no
+// cookies, falls back to cookies from the loginUrl's domain. Not for the main thread.
 func (l *LoginPage) Cookies(ctx context.Context) (string, error) {
 	if !isWeb(l.o.SourceURL) {
 		return "", nil
 	}
 	l.mu.Lock()
-	urls := append([]string(nil), l.seen...)
+	seen := append([]string(nil), l.seen...)
 	l.mu.Unlock()
-	if sameCookieDomain(l.o.SourceURL, l.o.URL) {
-		urls = append([]string{l.o.URL}, urls...)
-	}
 	cur := ""
 	if l.view != nil {
 		cur = l.view.Page().URL()
-		if isWeb(cur) && sameCookieDomain(l.o.SourceURL, cur) {
-			urls = append(urls, cur)
-		}
 	}
-	// What the address of the source itself is sent counts most: that is where
-	// the cookies are going to be used.
-	s, _, _ := strings.Cut(l.o.SourceURL, "#")
-	c, err := l.jar.list(ctx, text.SubDomain(s), append(urls, s))
-	if err != nil {
-		return "", fmt.Errorf("读取网页 Cookie 失败：%w", err)
-	}
-	merged := net.MergeCookies(c)
-	// Fallback/supplement with document.cookie from the live page if on the
-	// source's domain (covers OEM Android WebViews where CookieManager misses
-	// host-only or recently-set non-HttpOnly cookies).
-	if l.view != nil && (cur == "" || sameCookieDomain(l.o.SourceURL, cur)) {
-		if v, evalErr := l.view.Page().EvalContext(ctx, "document.cookie"); evalErr == nil {
-			if dc, ok := v.(string); ok && strings.TrimSpace(dc) != "" {
-				merged = net.MergeCookies(dc, merged)
+	collect := func(target string) (string, error) {
+		var urls []string
+		for _, u := range seen {
+			if sameCookieDomain(target, u) {
+				urls = append(urls, u)
 			}
 		}
+		if isWeb(l.o.URL) && sameCookieDomain(target, l.o.URL) {
+			urls = append([]string{l.o.URL}, urls...)
+		}
+		if isWeb(cur) && sameCookieDomain(target, cur) {
+			urls = append(urls, cur)
+		}
+		s, _, _ := strings.Cut(target, "#")
+		c, err := l.jar.list(ctx, text.SubDomain(s), append(urls, s))
+		if err != nil {
+			return "", fmt.Errorf("读取网页 Cookie 失败：%w", err)
+		}
+		merged := net.MergeCookies(c)
+		// Fallback/supplement with document.cookie from the live page if on the
+		// target domain (covers OEM Android WebViews where CookieManager misses
+		// host-only or recently-set non-HttpOnly cookies).
+		if l.view != nil && (cur == "" || sameCookieDomain(target, cur)) {
+			if v, evalErr := l.view.Page().EvalContext(ctx, "document.cookie"); evalErr == nil {
+				if dc, ok := v.(string); ok && strings.TrimSpace(dc) != "" {
+					merged = net.MergeCookies(dc, merged)
+				}
+			}
+		}
+		return merged, nil
 	}
-	return merged, nil
+	merged, err := collect(l.o.SourceURL)
+	if err != nil || merged != "" {
+		return merged, err
+	}
+	if isWeb(l.o.URL) && !sameCookieDomain(l.o.SourceURL, l.o.URL) {
+		return collect(l.o.URL)
+	}
+	return "", nil
 }
 
 // Back goes to the page before, if there is one.

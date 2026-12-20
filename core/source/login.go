@@ -221,6 +221,9 @@ func (e *Engine) webLoggedIn(ctx context.Context, src *model.BookSource) (bool, 
 	if err != nil {
 		return false, err
 	}
+	if !strings.EqualFold(text.SubDomain(w.URL), text.SubDomain(src.URL)) {
+		return false, errors.New("登录地址与书源主域名不同，无法自动确认登录状态")
+	}
 	a, err := e.task(ctx, src).address(w.URL)
 	if err != nil {
 		return false, err

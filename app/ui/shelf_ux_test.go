@@ -176,16 +176,16 @@ func TestShelfRefreshTopButtonSpinnerAndNoPerBookSpinner(t *testing.T) {
 	}
 }
 
-func TestShelfSwipeRightOpensRemoveConfirmation(t *testing.T) {
+func TestShelfSwipeLeftOpensRemoveConfirmation(t *testing.T) {
 	fx := newShelfRefreshFixture(t, model.BookshelfLayoutList, false, "滑动书")
 	bookURL := fx.srv.URL + "/book/0"
-	swipeRight := func() {
+	swipeLeft := func() {
 		row, ok := fx.tt.Find("打开书籍:滑动书")
 		if !ok {
 			t.Fatalf("book row missing: %q", fx.tt.Texts())
 		}
-		from := myui.Point{X: 100, Y: row.Center().Y}
-		to := myui.Point{X: 260, Y: row.Center().Y}
+		from := myui.Point{X: 300, Y: row.Center().Y}
+		to := myui.Point{X: 120, Y: row.Center().Y}
 		fx.tt.FingerDown(from)
 		fingerDrag(fx.tt, from, to, 8)
 		fx.tt.Advance(200 * time.Millisecond)
@@ -193,9 +193,9 @@ func TestShelfSwipeRightOpensRemoveConfirmation(t *testing.T) {
 		fx.tt.Advance(time.Second)
 		fx.tt.Frame()
 	}
-	swipeRight()
+	swipeLeft()
 	if _, ok := fx.tt.Find("删除"); !ok {
-		t.Fatalf("swipe right did not reveal delete action: %q", fx.tt.Texts())
+		t.Fatalf("swipe left did not reveal delete action: %q", fx.tt.Texts())
 	}
 	click(t, fx.tt, "删除")
 	waitUntil(t, fx.tt, 3*time.Second, "remove confirmation", func() bool {
@@ -210,7 +210,7 @@ func TestShelfSwipeRightOpensRemoveConfirmation(t *testing.T) {
 		b, _ := fx.db.Book(bookURL)
 		return b != nil && !fx.app.shelf.confirmRemoveOpen.Peek()
 	})
-	swipeRight()
+	swipeLeft()
 	click(t, fx.tt, "删除")
 	waitUntil(t, fx.tt, 3*time.Second, "remove confirmation again", func() bool {
 		return fx.app.shelf.confirmRemoveOpen.Peek()

@@ -329,4 +329,15 @@ func TestSaveWebLoginAntiBotAndSlowCheck(t *testing.T) {
 	if !e.LoginSaved(slow) || !strings.Contains(e.Net.Cookies.Get(slow.URL), "ews_key=abc") {
 		t.Fatal("slow check: cookies were not kept")
 	}
+
+	// Cross-domain loginUrl (e.g. mirror domain): cannot send source cookies
+	// across domains during verification, so save as unverified instead of ErrNotLoggedIn.
+	mirror := &model.BookSource{URL: "https://www.esjzone.cc/", Name: "Mirror", LoginURL: srv.URL + "/plain-403"}
+	ok, err = e.SaveWebLogin(ctx, mirror, "e_key=mirror123", false)
+	if err != nil || ok {
+		t.Fatalf("cross-domain loginUrl: got checked=%v err=%v; want checked=false err=nil", ok, err)
+	}
+	if !e.LoginSaved(mirror) || !strings.Contains(e.Net.Cookies.Get(mirror.URL), "e_key=mirror123") {
+		t.Fatal("cross-domain loginUrl: cookies were not kept")
+	}
 }

@@ -735,22 +735,24 @@ func (a *App) detailMobileLayout() {
 		myui.Show(loading, func() {
 			a.detailLoadingView()
 		}, func() {
-			myui.ScrollView().
-				PullToRefresh(a.detailRefreshBusy, a.pullRefreshDetail).
+			mobileScroll := myui.NewScrollState()
+			sv := myui.ScrollView().TrackScroll(mobileScroll).
 				Style(
 					s.Grow(1),
 					s.Width(s.Fill),
 					s.MinHeight(0),
 					s.Padding(12),
 					s.Gap(12),
-				).Children(func() {
-				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
-					a.detailErrorBanner()
-					a.detailHeroCard(false)
-					a.detailIntroCard()
-					a.detailDirectoryPreviewCard()
+				)
+			kit.PullToRefresh(sv, mobileScroll, a.detailRefreshBusy, a.pullRefreshDetail).
+				Children(func() {
+					myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+						a.detailErrorBanner()
+						a.detailHeroCard(false)
+						a.detailIntroCard()
+						a.detailDirectoryPreviewCard()
+					})
 				})
-			})
 		})
 		a.detailStickyBar()
 	})
@@ -788,21 +790,23 @@ func (a *App) detailWideLayout() {
 			s.BorderWidth(0, 1, 0, 0),
 			s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			myui.ScrollView().
-				PullToRefresh(a.detailRefreshBusy, a.pullRefreshDetail).
+			wideScroll := myui.NewScrollState()
+			sv := myui.ScrollView().TrackScroll(wideScroll).
 				Style(
 					s.Grow(1),
 					s.Width(s.Fill),
 					s.MinHeight(0),
 					s.Padding(14, 16, 14, 12),
 					s.Gap(12),
-				).Children(func() {
-				myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
-					a.detailErrorBanner()
-					a.detailHeroCard(true)
-					a.detailIntroCard()
+				)
+			kit.PullToRefresh(sv, wideScroll, a.detailRefreshBusy, a.pullRefreshDetail).
+				Children(func() {
+					myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+						a.detailErrorBanner()
+						a.detailHeroCard(true)
+						a.detailIntroCard()
+					})
 				})
-			})
 		})
 		myui.Column().Style(
 			s.Grow(1),
