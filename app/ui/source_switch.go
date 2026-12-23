@@ -33,6 +33,8 @@ const (
 	sourceSwitchChapter
 )
 
+const sourceSwitchTimeout = 60 * time.Second
+
 // sourceSwitchState holds the dialog's target book, its mode and the work
 // that may still be running. The dialog never changes the book until the
 // user finishes the whole flow.
@@ -236,7 +238,7 @@ func (a *App) chooseSource(c *sourceCandidate) {
 	st.busy.Set(false)
 	st.err.Set("")
 	st.moving.Set(true)
-	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), sourceSwitchTimeout)
 	st.cancel = cancel
 	run := st.run
 	oldSnap := old.Clone()
@@ -350,7 +352,7 @@ func (a *App) chooseChapterSource(c *sourceCandidate) {
 	st.tocCand.Set(nil)
 	st.tocBook.Set(nil)
 	st.matchIdx.Set(-1)
-	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), sourceSwitchTimeout)
 	st.cancel = cancel
 	run := st.run
 	curIdx, curTitle, curTotal := st.chapterIdx, st.chapterTitle, st.chapterTotal
@@ -428,7 +430,7 @@ func (a *App) chooseChapterContent(idx int) {
 	st.stopWork()
 	st.err.Set("")
 	st.moving.Set(true)
-	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), sourceSwitchTimeout)
 	st.cancel = cancel
 	run := st.run
 	src := cand.src

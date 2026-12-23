@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
@@ -69,7 +68,7 @@ func (a *App) parseReplaceImport() {
 	}
 	a.replace.importRun++
 	run := a.replace.importRun
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), importTimeout)
 	a.replace.importCancel = cancel
 	a.replace.importBusy.Set(true)
 	a.replace.importErr.Set("")

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
@@ -178,7 +177,7 @@ func parseRuleImport[T any](a *App, st *ruleImportState[T], spec ruleImportSpec[
 	if st.importCancel != nil {
 		st.importCancel()
 	}
-	ctx, cancel := host.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), importTimeout)
 	st.importCancel = cancel
 	st.importBusy.Set(true)
 	st.importErr.Set("")

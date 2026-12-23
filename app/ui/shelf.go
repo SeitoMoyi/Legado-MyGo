@@ -47,7 +47,7 @@ func shelfGridGap(cols int) float32 {
 
 func shelfGridContentWidth(viewWidth float32) float32 {
 	contentW := viewWidth - 2*shelfGridPadX
-	if viewWidth >= 720 {
+	if viewWidth >= wideBreakpoint {
 		contentW -= sidebarWidth
 	}
 	if contentW < 120 {
@@ -546,7 +546,7 @@ func (a *App) shelfView() {
 				m.Item(locales.ShelfMenuManageGroups()).OnClick(func() { a.shelf.manageOpen.Set(true) })
 				m.Separator()
 				m.Item(locales.ShelfMenuOfflineCache()).OnClick(func() { a.cache.openScreen() })
-				if w := c.Size().Peek().Width; w > 0 && w < 720 {
+				if w := c.Size().Peek().Width; w > 0 && w < wideBreakpoint {
 					m.Separator()
 					m.Item(locales.ShelfMenuToggleTheme()).OnClick(func() { a.toggleDayNight() })
 				}

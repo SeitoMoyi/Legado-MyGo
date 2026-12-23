@@ -291,7 +291,7 @@ func narrowList() func() bool {
 	c := myui.Current()
 	return func() bool {
 		w := c.Size().Get().Width
-		if w >= 720 {
+		if w >= wideBreakpoint {
 			w -= sidebarWidth
 		}
 		return w < 560

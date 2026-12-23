@@ -92,7 +92,7 @@ func (a *App) SetAppActive(active bool) {
 	// A phone may end an app in the background without a word.
 	if !active && a.reader != nil && a.reader.open {
 		a.reader.persistProgress()
-		a.progressSync.pushOnClose(10 * time.Second)
+		a.progressSync.pushOnClose(pushOnCloseTimeout)
 	}
 }
 

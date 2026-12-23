@@ -641,9 +641,9 @@ func (a *App) View() {
 					} else if a.reader.showMenu.Get() {
 						bottom = max(bottom, 160)
 					}
-				} else if size.Width < 720 && a.screen.Get() == ScreenMain {
+				} else if size.Width < wideBreakpoint && a.screen.Get() == ScreenMain {
 					bottom = 72
-				} else if size.Width < 720 && a.screen.Get() == ScreenDetail {
+				} else if size.Width < wideBreakpoint && a.screen.Get() == ScreenDetail {
 					bottom = 84
 				}
 				return s.Bottom(bottom)
@@ -750,7 +750,7 @@ func readerWindowTheme(base *myui.Theme, rt ReaderTheme) *myui.Theme {
 func (a *App) mainShellView() {
 	c := myui.Current()
 	wide := myui.NewMemo(func() bool {
-		return c.Size().Get().Width >= 720
+		return c.Size().Get().Width >= wideBreakpoint
 	})
 
 	myui.Show(wide, func() {

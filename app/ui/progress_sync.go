@@ -16,6 +16,12 @@ import (
 	"legado-mygo/locales"
 )
 
+const (
+	sessionSyncTimeout  = 15 * time.Second
+	progressSyncTimeout = 20 * time.Second
+	pushOnCloseTimeout  = 10 * time.Second
+)
+
 type progressSyncState struct {
 	app *App
 
@@ -156,7 +162,7 @@ func (ps *progressSyncState) startSessionWatchers(ctx context.Context, run uint6
 					}
 					bookURL := b.URL
 					go func() {
-						upCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+						upCtx, cancel := context.WithTimeout(ctx, sessionSyncTimeout)
 						defer cancel()
 						ps.uploadSessionProgress(upCtx, client, bookURL, localP, run)
 					}()
@@ -189,7 +195,7 @@ func (ps *progressSyncState) startSessionWatchers(ctx context.Context, run uint6
 }
 
 func (ps *progressSyncState) runTwoWayCheck(parent context.Context, client *backup.WebDAVClient, bookURL string, localP backup.BookProgress, total int, plus bool, run uint64) {
-	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
+	ctx, cancel := context.WithTimeout(parent, sessionSyncTimeout)
 	defer cancel()
 	remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
 	if err != nil {
@@ -324,7 +330,7 @@ func (ps *progressSyncState) pullManual() {
 	}
 	run := ps.sessionRun
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), progressSyncTimeout)
 		defer cancel()
 		remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
 		ps.app.post(func() {
@@ -362,7 +368,7 @@ func (ps *progressSyncState) pushManual() {
 	}
 	bookURL := b.URL
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), progressSyncTimeout)
 		defer cancel()
 		if err := client.UploadProgress(ctx, localP); err != nil {
 			ps.app.post(func() { ps.app.Toast(formatError(err), true) })
@@ -430,7 +436,7 @@ func (ps *progressSyncState) pullAllOnLaunch() {
 		return
 	}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), progressSyncTimeout)
 		defer cancel()
 		files, err := client.ListProgressFiles(ctx)
 		if err != nil || len(files) == 0 {

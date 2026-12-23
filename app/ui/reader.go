@@ -330,7 +330,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 		}
 	}
 
-	ctx, cancel := host.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := host.WithTimeout(context.Background(), bookLoadTimeout)
 	rs.loadCancel = cancel
 
 	bookSnap := book.Clone()
@@ -677,7 +677,7 @@ func (rs *readerState) closeReader() {
 	rs.stopContentWork()
 	rs.persistProgress()
 	if rs.app.progressSync != nil {
-		rs.app.progressSync.pushOnClose(10 * time.Second)
+		rs.app.progressSync.pushOnClose(pushOnCloseTimeout)
 		rs.app.progressSync.cancelSession()
 	}
 	rs.overflowOpen.Set(false)
@@ -947,7 +947,7 @@ func (a *App) readerView() {
 					}, drawer)
 				}
 				myui.Dynamic(func() {
-					if sz := c.Size().Get(); sz.Width >= 720 {
+					if sz := c.Size().Get(); sz.Width >= wideBreakpoint {
 						myui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 							buildTOC(true)
 							myui.Box().Label(locales.ReaderTapBlankToCloseToc()).OnClick(func() {
