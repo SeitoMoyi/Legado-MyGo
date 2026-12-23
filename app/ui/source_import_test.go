@@ -800,7 +800,9 @@ func TestOpenSourceJSONFileReportsResult(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	openAndWait := func(path string) string {
+	// Intentional behavior change: opening a .json file now previews first and
+	// saves only after the user confirms the preview.
+	openAndWaitStatus := func(path string) string {
 		t.Helper()
 		app.sourcesStatus.Set("")
 		start := time.Now()
@@ -814,36 +816,42 @@ func TestOpenSourceJSONFileReportsResult(t *testing.T) {
 		return app.sourcesStatus.Peek()
 	}
 
-	if msg := openAndWait(broken); !strings.HasPrefix(msg, locales.SourceImportFailedPrefix()) {
+	if msg := openAndWaitStatus(broken); !strings.HasPrefix(msg, locales.SourceImportFailedPrefix()) {
 		t.Fatalf("broken file status = %q, want prefix %q", msg, locales.SourceImportFailedPrefix())
 	}
-	if msg := openAndWait(missing); !strings.HasPrefix(msg, locales.SourceImportReadFileFailedPrefix()) {
+	waitUntil(t, tt, 2*time.Second, "broken notice shown", func() bool { return app.extLinks.noticeOpen.Peek() })
+	click(t, tt, "知道了")
+	if msg := openAndWaitStatus(missing); !strings.HasPrefix(msg, locales.SourceImportReadFileFailedPrefix()) {
 		t.Fatalf("missing file status = %q, want prefix %q", msg, locales.SourceImportReadFileFailedPrefix())
 	}
+	click(t, tt, "知道了")
 	if list, _ := db.Sources(); len(list) != 0 {
 		t.Fatalf("failed imports saved %d sources, want 0", len(list))
 	}
 
-	if msg := openAndWait(good); msg != locales.SourceImportDoneTitle(2) {
-		t.Fatalf("good file status = %q, want %q", msg, locales.SourceImportDoneTitle(2))
+	app.OpenSourceJSONFile(good)
+	waitUntil(t, tt, 3*time.Second, "good file opens preview", func() bool {
+		return app.sourceImport.open.Peek() && tt.HasText("文件导入源一") && tt.HasText("文件导入源二")
+	})
+	if list, _ := db.Sources(); len(list) != 0 {
+		t.Fatalf("file saved %d sources before confirmation, want 0", len(list))
 	}
-	if list, _ := db.Sources(); len(list) != 2 {
-		t.Fatalf("good file saved %d sources, want 2", len(list))
-	}
-	if len(app.sources.Peek()) != 2 {
-		t.Fatalf("sources signal has %d items, want 2", len(app.sources.Peek()))
-	}
+	click(t, tt, "确认导入选中的书源")
+	waitUntil(t, tt, 3*time.Second, "confirmed file import saved", func() bool {
+		list, _ := db.Sources()
+		return len(list) == 2 && len(app.sources.Peek()) == 2
+	})
 
 	// Messages follow the app language, in English when English is active.
 	tt.SetLocale("en")
 	defer tt.SetLocale("")
-	if msg := openAndWait(missing); !strings.HasPrefix(msg, "Failed to read source file: ") {
+	if msg := openAndWaitStatus(missing); !strings.HasPrefix(msg, "Failed to read source file: ") {
 		t.Fatalf("English missing file status = %q", msg)
 	}
-	if msg := openAndWait(broken); !strings.HasPrefix(msg, "Failed to import sources: ") {
+	click(t, tt, "OK")
+	if msg := openAndWaitStatus(broken); !strings.HasPrefix(msg, "Failed to import sources: ") {
 		t.Fatalf("English broken file status = %q", msg)
 	}
-	if msg := openAndWait(good); msg != "Imported 2 sources" {
-		t.Fatalf("English good file status = %q", msg)
-	}
+	click(t, tt, "OK")
+	assertCleanTester(t, tt)
 }

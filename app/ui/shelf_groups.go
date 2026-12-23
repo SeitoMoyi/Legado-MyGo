@@ -34,6 +34,8 @@ type shelfUIState struct {
 	editRefresh    *myui.Signal[bool]
 	editErr        *myui.Signal[string]
 
+	zipImport *zipImportState
+
 	assignOpen   *myui.Signal[bool]
 	assignBook   *myui.Signal[*model.Book]
 	assignChecks map[int64]*myui.Signal[bool]
@@ -515,6 +517,7 @@ func (a *App) shelfDialogs() {
 	a.bookGroupManageDialog()
 	a.bookGroupAssignDialog()
 	a.bookGroupEditDialog()
+	a.zipImportDialog()
 }
 
 func (a *App) layoutSortDialog() {

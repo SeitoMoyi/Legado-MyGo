@@ -164,7 +164,7 @@ func (b *BackupTx) DeletePassthrough(name string) error {
 // at the given addresses. Kept books keep their cached chapters, and kept
 // sources their certificate permission.
 func (b *BackupTx) KeepOnly(bookURLs, sourceURLs map[string]bool) error {
-	for _, table := range []string{"replace_rules", "bookmarks", "read_records", "search_keywords", "dict_rules", "txt_toc_rules", "book_groups", "backup_passthrough"} {
+	for _, table := range []string{"replace_rules", "bookmarks", "read_records", "search_keywords", "dict_rules", "txt_toc_rules", "book_groups", "rule_subs", "backup_passthrough"} {
 		if _, err := b.tx.Exec("DELETE FROM " + table); err != nil {
 			return err
 		}

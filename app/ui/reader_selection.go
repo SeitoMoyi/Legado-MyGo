@@ -13,6 +13,7 @@ import (
 
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/model"
+	"legado-mygo/core/text"
 	"legado-mygo/locales"
 )
 
@@ -113,7 +114,7 @@ func (rs *readerState) selectionText() string {
 	if rs.sel == nil || !rs.sel.active.Peek() {
 		return ""
 	}
-	return typeset.TextRange(rs.chapterBody.Peek(), rs.sel.start.Peek(), rs.sel.end.Peek())
+	return text.StripImageTags(typeset.TextRange(rs.chapterBody.Peek(), rs.sel.start.Peek(), rs.sel.end.Peek()))
 }
 
 // selectionLines returns the lines selection may cover and the offset of the
@@ -583,6 +584,14 @@ func (a *App) readerSelectionMenuView() {
 					rule.ScopeContent = true
 					rule.ScopeTitle = false
 					a.openReplaceEditor(rule, true)
+				})
+				m.Item(locales.ContentSearchTitle()).OnClick(func() {
+					text := rs.selectionText()
+					rs.clearSelection()
+					if strings.TrimSpace(text) == "" {
+						return
+					}
+					a.openContentSearch(text, true)
 				})
 				m.Item(locales.ReaderSearch()).OnClick(func() {
 					text := rs.selectionText()

@@ -161,6 +161,27 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 			if p == "" {
 				continue
 			}
+			if strings.EqualFold(filepath.Ext(p), ".zip") {
+				entries, err := local.ListZipBookEntries(p)
+				if err != nil {
+					errs = append(errs, locales.ShelfImportFileError(filepath.Base(p), formatError(err)))
+					continue
+				}
+				if len(entries) == 0 {
+					errs = append(errs, locales.ShelfImportFileError(filepath.Base(p), locales.ArchiveZipNoBooks()))
+					continue
+				}
+				for _, e := range entries {
+					b, err := local.ImportZipEntryToStore(context.Background(), a.cfg.Store, p, e.Name, a.cfg.UserDataDir)
+					if err != nil {
+						errs = append(errs, locales.ShelfImportFileError(e.Name, formatError(err)))
+						continue
+					}
+					imported++
+					lastURL = b.URL
+				}
+				continue
+			}
 			b, _, err := local.ImportToStorePersistent(a.cfg.Store, p, a.cfg.UserDataDir)
 			if err != nil {
 				errs = append(errs, locales.ShelfImportFileError(filepath.Base(p), formatError(err)))
@@ -174,31 +195,14 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 			if done != nil {
 				defer done()
 			}
-			a.shelfBusy.Set(false)
-			a.books.Set(list)
-			a.shelfReveal.Set(lastURL)
-			if imported > 0 && len(errs) == 0 {
-				msg := locales.ShelfImportedCount(imported)
-				a.shelfStatus.Set(msg)
-				a.Toast(msg, false)
-			} else if imported > 0 {
-				msg := locales.ShelfImportedPartial(imported, len(errs), errs[0])
-				a.shelfStatus.Set(msg)
-				a.Toast(msg, true)
-			} else if len(errs) > 0 {
-				msg := locales.ShelfImportFailed(errs[0])
-				a.shelfStatus.Set(msg)
-				a.Toast(msg, true)
-			} else {
-				a.shelfStatus.Set("")
-			}
+			a.finishShelfImport(list, imported, lastURL, errs)
 		})
 	}()
 }
 
 func (a *App) pickLocalBookFiles() {
 	go func() {
-		paths, err := a.cfg.PickFiles(locales.ShelfPickFilesTitle(), []string{"txt", "epub", "mobi", "azw3", "azw"})
+		paths, err := a.cfg.PickFiles(locales.ArchiveZipPickFilesTitle(), []string{"txt", "epub", "mobi", "azw3", "azw", "zip"})
 		if err != nil {
 			if !isPickerCancel(err) {
 				a.Toast(locales.ShelfPickFilesFailed(formatError(err)), true)
@@ -209,7 +213,7 @@ func (a *App) pickLocalBookFiles() {
 			return
 		}
 		a.post(func() {
-			a.ImportLocalFiles(paths)
+			a.handlePickedLocalFiles(paths)
 		})
 	}()
 }
@@ -542,10 +546,14 @@ func (a *App) shelfView() {
 			})
 			importBtn.Disabled(a.shelfBusy)
 			kit.IconMenuButton(kit.MoreHorizontal(), locales.ShelfMoreOptions(), kit.Ghost, func(m *myui.Menu) {
+				m.Item(locales.BookListImportMenu()).OnClick(func() { a.openBookListImport() })
+				m.Item(locales.BookListExportMenu()).OnClick(func() { a.openBookListExport() })
+				m.Separator()
 				m.Item(locales.ShelfMenuLayoutSort()).OnClick(func() { a.shelf.layoutOpen.Set(true) })
 				m.Item(locales.ShelfMenuManageGroups()).OnClick(func() { a.shelf.manageOpen.Set(true) })
 				m.Separator()
 				m.Item(locales.ShelfMenuOfflineCache()).OnClick(func() { a.cache.openScreen() })
+				m.Item(locales.RemoteMenuOpen()).OnClick(func() { a.remote.openScreen() })
 				if w := c.Size().Peek().Width; w > 0 && w < wideBreakpoint {
 					m.Separator()
 					m.Item(locales.ShelfMenuToggleTheme()).OnClick(func() { a.toggleDayNight() })

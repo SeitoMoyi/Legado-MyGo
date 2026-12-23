@@ -2,6 +2,7 @@ package local
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image/color"
 	"os"
@@ -187,5 +188,33 @@ func TestMOBIImageSrcAndKindleVariants(t *testing.T) {
 	}
 	if idx, ok := mobi.ResolveImageSrc("kindle:embed:001G?mime=image/png"); !ok || idx < 0 {
 		t.Fatalf("base32 embed resolve: %d %v", idx, ok)
+	}
+}
+
+func TestImportMOBIFromZip(t *testing.T) {
+	dir := t.TempDir()
+	data := mobitest.BuildBytes(mobitest.Options{
+		Title: "包内书", Author: "甲",
+		HTML: `<html><body><p>一</p><mbp:pagebreak/><p>二</p></body></html>`,
+		TOC:  []mobitest.TOCEntry{{Title: "甲章", Anchor: "<p>一"}, {Title: "乙章", Anchor: "<p>二"}},
+	})
+	zipPath := filepath.Join(dir, "books.zip")
+	makeZipWithEntries(t, zipPath, []struct {
+		rawName []byte
+		nonUTF8 bool
+		body    []byte
+	}{{rawName: []byte("包内书.azw3"), body: data}, {rawName: []byte("说明.pdf"), body: []byte("x")}})
+	entries, err := ListZipBookEntries(zipPath)
+	if err != nil || len(entries) != 1 || entries[0].Name != "包内书.azw3" {
+		t.Fatalf("entries = %+v, %v", entries, err)
+	}
+	db, err := store.Open(filepath.Join(dir, "zip.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	book, err := ImportZipEntryToStore(context.Background(), db, zipPath, entries[0].Name, filepath.Join(dir, "data"))
+	if err != nil || book.Name != "包内书" {
+		t.Fatalf("book %+v, %v", book, err)
 	}
 }

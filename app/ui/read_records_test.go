@@ -23,6 +23,15 @@ func seedReadRecord(t *testing.T, db *store.Store, device, book string, elapsed 
 func openReadRecordsUI(t *testing.T, tt *myui.Tester) {
 	t.Helper()
 	click(t, tt, "底部:设置")
+	clickReadRecords(t, tt)
+}
+
+// clickReadRecords opens the records from the settings. It scrolls first: the
+// row starts behind the toast of an import.
+func clickReadRecords(t *testing.T, tt *myui.Tester) {
+	t.Helper()
+	tt.Scroll(myui.Point{X: 200, Y: 400}, 0, 200)
+	tt.Frame()
 	click(t, tt, "打开阅读记录")
 }
 
@@ -202,7 +211,7 @@ func TestReadRecordTapOpensShelfOrSearches(t *testing.T) {
 	tt.Key(0, myui.KeyEscape)
 	waitUntil(t, tt, 3*time.Second, "reader closed", func() bool { return app.screen.Peek() == ScreenMain })
 
-	click(t, tt, "打开阅读记录")
+	clickReadRecords(t, tt)
 	waitUntil(t, tt, 3*time.Second, "records loaded again", func() bool { return !app.readRecords.busy.Peek() && tt.HasText("无书架书") })
 	click(t, tt, "阅读记录:无书架书")
 	waitUntil(t, tt, 3*time.Second, "search fallback", func() bool {
