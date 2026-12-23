@@ -263,8 +263,8 @@ func TestUnsupportedSourceGBKAndXML(t *testing.T) {
 	eng, _ := newTestEngine(t)
 	ctx := context.Background()
 
-	// Unsupported audio/image/file sources return ErrUnsupported.
-	for _, typ := range []int{model.SourceAudio, model.SourceImage, model.SourceFile} {
+	// Unsupported audio/image sources return ErrUnsupported.
+	for _, typ := range []int{model.SourceAudio, model.SourceImage} {
 		s := &model.BookSource{URL: srv.URL, Name: "u", Type: typ, SearchURL: "/search?q={{key}}"}
 		if _, err := eng.Search(ctx, s, "x", 1); !errors.Is(err, ErrUnsupported) {
 			t.Errorf("Type %d Search err = %v, want ErrUnsupported", typ, err)

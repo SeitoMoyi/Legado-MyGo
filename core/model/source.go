@@ -194,14 +194,12 @@ func orEmpty[T any](p *T) *T {
 // Unsupported says why the source cannot be used here, or "".
 func (s *BookSource) Unsupported() string {
 	switch s.Type {
-	case SourceText:
+	case SourceText, SourceFile:
 		return ""
 	case SourceAudio:
 		return "音频书源不支持"
 	case SourceImage:
 		return "图片（漫画）书源不支持"
-	case SourceFile:
-		return "下载类书源不支持"
 	}
 	return fmt.Sprintf("未知类型 %d 的书源不支持", s.Type)
 }

@@ -68,6 +68,11 @@ func (s *Store) migrate() error {
 			return fmt.Errorf("升级到版本 %d：%w", i+1, err)
 		}
 	}
+	// File sources (type 3) are supported now; clear the stale flag left by
+	// earlier versions without changing the schema.
+	if _, err := s.db.Exec("UPDATE book_sources SET unsupported = '' WHERE type = 3 AND unsupported = '下载类书源不支持'"); err != nil {
+		return err
+	}
 	return nil
 }
 

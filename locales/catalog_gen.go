@@ -226,13 +226,13 @@ func (msgs Messages) ErrCertificate() string {
 	return Catalog.Format(msgs.locale, "errCertificate", nil)
 }
 
-// ErrUnsupportedSource says "该书源为音频、图片或下载类型，当前版本不支持"
+// ErrUnsupportedSource says "该书源为音频或图片类型，当前版本不支持"
 // in the language the app shows.
 func ErrUnsupportedSource() string {
 	return Catalog.Say("errUnsupportedSource", nil)
 }
 
-// ErrUnsupportedSource says "该书源为音频、图片或下载类型，当前版本不支持"
+// ErrUnsupportedSource says "该书源为音频或图片类型，当前版本不支持"
 // in the language of msgs.
 func (msgs Messages) ErrUnsupportedSource() string {
 	return Catalog.Format(msgs.locale, "errUnsupportedSource", nil)
@@ -20134,1470 +20134,6 @@ func (msgs Messages) StepLabelPassword() string {
 	return Catalog.Format(msgs.locale, "stepLabelPassword", nil)
 }
 
-// ExportBookMenu says "导出"
-// in the language the app shows.
-func ExportBookMenu() string {
-	return Catalog.Say("exportBookMenu", nil)
-}
-
-// ExportBookMenu says "导出"
-// in the language of msgs.
-func (msgs Messages) ExportBookMenu() string {
-	return Catalog.Format(msgs.locale, "exportBookMenu", nil)
-}
-
-// ExportBookA11y says "导出《{name}》"
-// in the language the app shows.
-func ExportBookA11y(name string) string {
-	return Catalog.Say("exportBookA11y", map[string]any{"name": name})
-}
-
-// ExportBookA11y says "导出《{name}》"
-// in the language of msgs.
-func (msgs Messages) ExportBookA11y(name string) string {
-	return Catalog.Format(msgs.locale, "exportBookA11y", map[string]any{"name": name})
-}
-
-// ExportBookTitle says "导出书籍"
-// in the language the app shows.
-func ExportBookTitle() string {
-	return Catalog.Say("exportBookTitle", nil)
-}
-
-// ExportBookTitle says "导出书籍"
-// in the language of msgs.
-func (msgs Messages) ExportBookTitle() string {
-	return Catalog.Format(msgs.locale, "exportBookTitle", nil)
-}
-
-// ExportBookSummaryLoading says "正在统计章节与缓存…"
-// in the language the app shows.
-func ExportBookSummaryLoading() string {
-	return Catalog.Say("exportBookSummaryLoading", nil)
-}
-
-// ExportBookSummaryLoading says "正在统计章节与缓存…"
-// in the language of msgs.
-func (msgs Messages) ExportBookSummaryLoading() string {
-	return Catalog.Format(msgs.locale, "exportBookSummaryLoading", nil)
-}
-
-// ExportBookSummary says "共 {total} 章，已缓存 {cached} 章，未缓存 {missing} 章"
-// in the language the app shows.
-func ExportBookSummary(total int, cached int, missing int) string {
-	return Catalog.Say("exportBookSummary", map[string]any{"total": total, "cached": cached, "missing": missing})
-}
-
-// ExportBookSummary says "共 {total} 章，已缓存 {cached} 章，未缓存 {missing} 章"
-// in the language of msgs.
-func (msgs Messages) ExportBookSummary(total int, cached int, missing int) string {
-	return Catalog.Format(msgs.locale, "exportBookSummary", map[string]any{"total": total, "cached": cached, "missing": missing})
-}
-
-// ExportBookSummaryLocal says "共 {total} 章（本地书籍直接读取文件）"
-// in the language the app shows.
-func ExportBookSummaryLocal(total int) string {
-	return Catalog.Say("exportBookSummaryLocal", map[string]any{"total": total})
-}
-
-// ExportBookSummaryLocal says "共 {total} 章（本地书籍直接读取文件）"
-// in the language of msgs.
-func (msgs Messages) ExportBookSummaryLocal(total int) string {
-	return Catalog.Format(msgs.locale, "exportBookSummaryLocal", map[string]any{"total": total})
-}
-
-// ExportBookFormatLabel says "导出格式"
-// in the language the app shows.
-func ExportBookFormatLabel() string {
-	return Catalog.Say("exportBookFormatLabel", nil)
-}
-
-// ExportBookFormatLabel says "导出格式"
-// in the language of msgs.
-func (msgs Messages) ExportBookFormatLabel() string {
-	return Catalog.Format(msgs.locale, "exportBookFormatLabel", nil)
-}
-
-// ExportBookCharsetLabel says "文本编码（TXT）"
-// in the language the app shows.
-func ExportBookCharsetLabel() string {
-	return Catalog.Say("exportBookCharsetLabel", nil)
-}
-
-// ExportBookCharsetLabel says "文本编码（TXT）"
-// in the language of msgs.
-func (msgs Messages) ExportBookCharsetLabel() string {
-	return Catalog.Format(msgs.locale, "exportBookCharsetLabel", nil)
-}
-
-// ExportBookUseReplace says "使用替换规则"
-// in the language the app shows.
-func ExportBookUseReplace() string {
-	return Catalog.Say("exportBookUseReplace", nil)
-}
-
-// ExportBookUseReplace says "使用替换规则"
-// in the language of msgs.
-func (msgs Messages) ExportBookUseReplace() string {
-	return Catalog.Format(msgs.locale, "exportBookUseReplace", nil)
-}
-
-// ExportBookIncludeTitle says "包含章节标题（TXT）"
-// in the language the app shows.
-func ExportBookIncludeTitle() string {
-	return Catalog.Say("exportBookIncludeTitle", nil)
-}
-
-// ExportBookIncludeTitle says "包含章节标题（TXT）"
-// in the language of msgs.
-func (msgs Messages) ExportBookIncludeTitle() string {
-	return Catalog.Format(msgs.locale, "exportBookIncludeTitle", nil)
-}
-
-// ExportBookCustom says "自定义导出范围"
-// in the language the app shows.
-func ExportBookCustom() string {
-	return Catalog.Say("exportBookCustom", nil)
-}
-
-// ExportBookCustom says "自定义导出范围"
-// in the language of msgs.
-func (msgs Messages) ExportBookCustom() string {
-	return Catalog.Format(msgs.locale, "exportBookCustom", nil)
-}
-
-// ExportBookScopeLabel says "章节范围（如 1-5,8,10-18）"
-// in the language the app shows.
-func ExportBookScopeLabel() string {
-	return Catalog.Say("exportBookScopeLabel", nil)
-}
-
-// ExportBookScopeLabel says "章节范围（如 1-5,8,10-18）"
-// in the language of msgs.
-func (msgs Messages) ExportBookScopeLabel() string {
-	return Catalog.Format(msgs.locale, "exportBookScopeLabel", nil)
-}
-
-// ExportBookScopePlaceholder says "留空导出全部章节"
-// in the language the app shows.
-func ExportBookScopePlaceholder() string {
-	return Catalog.Say("exportBookScopePlaceholder", nil)
-}
-
-// ExportBookScopePlaceholder says "留空导出全部章节"
-// in the language of msgs.
-func (msgs Messages) ExportBookScopePlaceholder() string {
-	return Catalog.Format(msgs.locale, "exportBookScopePlaceholder", nil)
-}
-
-// ExportBookEpubSizeLabel says "EPUB 每卷章节数"
-// in the language the app shows.
-func ExportBookEpubSizeLabel() string {
-	return Catalog.Say("exportBookEpubSizeLabel", nil)
-}
-
-// ExportBookEpubSizeLabel says "EPUB 每卷章节数"
-// in the language of msgs.
-func (msgs Messages) ExportBookEpubSizeLabel() string {
-	return Catalog.Format(msgs.locale, "exportBookEpubSizeLabel", nil)
-}
-
-// ExportBookEpisodeRuleLabel says "分卷文件名规则（JavaScript，可用 name、author、epubIndex）"
-// in the language the app shows.
-func ExportBookEpisodeRuleLabel() string {
-	return Catalog.Say("exportBookEpisodeRuleLabel", nil)
-}
-
-// ExportBookEpisodeRuleLabel says "分卷文件名规则（JavaScript，可用 name、author、epubIndex）"
-// in the language of msgs.
-func (msgs Messages) ExportBookEpisodeRuleLabel() string {
-	return Catalog.Format(msgs.locale, "exportBookEpisodeRuleLabel", nil)
-}
-
-// ExportBookFileNameRuleLabel says "文件名规则（JavaScript，可用 name、author）"
-// in the language the app shows.
-func ExportBookFileNameRuleLabel() string {
-	return Catalog.Say("exportBookFileNameRuleLabel", nil)
-}
-
-// ExportBookFileNameRuleLabel says "文件名规则（JavaScript，可用 name、author）"
-// in the language of msgs.
-func (msgs Messages) ExportBookFileNameRuleLabel() string {
-	return Catalog.Format(msgs.locale, "exportBookFileNameRuleLabel", nil)
-}
-
-// ExportBookToWebDAV says "同时上传到 WebDAV（books 文件夹）"
-// in the language the app shows.
-func ExportBookToWebDAV() string {
-	return Catalog.Say("exportBookToWebDAV", nil)
-}
-
-// ExportBookToWebDAV says "同时上传到 WebDAV（books 文件夹）"
-// in the language of msgs.
-func (msgs Messages) ExportBookToWebDAV() string {
-	return Catalog.Format(msgs.locale, "exportBookToWebDAV", nil)
-}
-
-// ExportBookStart says "开始导出"
-// in the language the app shows.
-func ExportBookStart() string {
-	return Catalog.Say("exportBookStart", nil)
-}
-
-// ExportBookStart says "开始导出"
-// in the language of msgs.
-func (msgs Messages) ExportBookStart() string {
-	return Catalog.Format(msgs.locale, "exportBookStart", nil)
-}
-
-// ExportBookScopeInvalid says "章节范围格式不正确"
-// in the language the app shows.
-func ExportBookScopeInvalid() string {
-	return Catalog.Say("exportBookScopeInvalid", nil)
-}
-
-// ExportBookScopeInvalid says "章节范围格式不正确"
-// in the language of msgs.
-func (msgs Messages) ExportBookScopeInvalid() string {
-	return Catalog.Format(msgs.locale, "exportBookScopeInvalid", nil)
-}
-
-// ExportBookEpubSizeInvalid says "EPUB 每卷章节数必须是大于 0 的整数"
-// in the language the app shows.
-func ExportBookEpubSizeInvalid() string {
-	return Catalog.Say("exportBookEpubSizeInvalid", nil)
-}
-
-// ExportBookEpubSizeInvalid says "EPUB 每卷章节数必须是大于 0 的整数"
-// in the language of msgs.
-func (msgs Messages) ExportBookEpubSizeInvalid() string {
-	return Catalog.Format(msgs.locale, "exportBookEpubSizeInvalid", nil)
-}
-
-// ExportBookCharsetInvalid says "不支持的编码：{charset}"
-// in the language the app shows.
-func ExportBookCharsetInvalid(charset string) string {
-	return Catalog.Say("exportBookCharsetInvalid", map[string]any{"charset": charset})
-}
-
-// ExportBookCharsetInvalid says "不支持的编码：{charset}"
-// in the language of msgs.
-func (msgs Messages) ExportBookCharsetInvalid(charset string) string {
-	return Catalog.Format(msgs.locale, "exportBookCharsetInvalid", map[string]any{"charset": charset})
-}
-
-// ExportBookNoChapters says "没有可导出的章节"
-// in the language the app shows.
-func ExportBookNoChapters() string {
-	return Catalog.Say("exportBookNoChapters", nil)
-}
-
-// ExportBookNoChapters says "没有可导出的章节"
-// in the language of msgs.
-func (msgs Messages) ExportBookNoChapters() string {
-	return Catalog.Format(msgs.locale, "exportBookNoChapters", nil)
-}
-
-// ExportBookMissingTitle says "部分章节未缓存"
-// in the language the app shows.
-func ExportBookMissingTitle() string {
-	return Catalog.Say("exportBookMissingTitle", nil)
-}
-
-// ExportBookMissingTitle says "部分章节未缓存"
-// in the language of msgs.
-func (msgs Messages) ExportBookMissingTitle() string {
-	return Catalog.Format(msgs.locale, "exportBookMissingTitle", nil)
-}
-
-// ExportBookMissingBody says "所选范围中有 {count} 章未缓存，导出时将标记为 null。可先下载再导出，或直接导出。"
-// in the language the app shows.
-func ExportBookMissingBody(count int) string {
-	return Catalog.Say("exportBookMissingBody", map[string]any{"count": count})
-}
-
-// ExportBookMissingBody says "所选范围中有 {count} 章未缓存，导出时将标记为 null。可先下载再导出，或直接导出。"
-// in the language of msgs.
-func (msgs Messages) ExportBookMissingBody(count int) string {
-	return Catalog.Format(msgs.locale, "exportBookMissingBody", map[string]any{"count": count})
-}
-
-// ExportBookDownloadFirst says "先下载再导出"
-// in the language the app shows.
-func ExportBookDownloadFirst() string {
-	return Catalog.Say("exportBookDownloadFirst", nil)
-}
-
-// ExportBookDownloadFirst says "先下载再导出"
-// in the language of msgs.
-func (msgs Messages) ExportBookDownloadFirst() string {
-	return Catalog.Format(msgs.locale, "exportBookDownloadFirst", nil)
-}
-
-// ExportBookExportAnyway says "直接导出"
-// in the language the app shows.
-func ExportBookExportAnyway() string {
-	return Catalog.Say("exportBookExportAnyway", nil)
-}
-
-// ExportBookExportAnyway says "直接导出"
-// in the language of msgs.
-func (msgs Messages) ExportBookExportAnyway() string {
-	return Catalog.Format(msgs.locale, "exportBookExportAnyway", nil)
-}
-
-// ExportBookProgressTitle says "正在导出书籍"
-// in the language the app shows.
-func ExportBookProgressTitle() string {
-	return Catalog.Say("exportBookProgressTitle", nil)
-}
-
-// ExportBookProgressTitle says "正在导出书籍"
-// in the language of msgs.
-func (msgs Messages) ExportBookProgressTitle() string {
-	return Catalog.Format(msgs.locale, "exportBookProgressTitle", nil)
-}
-
-// ExportBookProgressPrepare says "正在准备导出…"
-// in the language the app shows.
-func ExportBookProgressPrepare() string {
-	return Catalog.Say("exportBookProgressPrepare", nil)
-}
-
-// ExportBookProgressPrepare says "正在准备导出…"
-// in the language of msgs.
-func (msgs Messages) ExportBookProgressPrepare() string {
-	return Catalog.Format(msgs.locale, "exportBookProgressPrepare", nil)
-}
-
-// ExportBookProgressDownloading says "正在下载未缓存章节：已缓存 {done} / {total} 章"
-// in the language the app shows.
-func ExportBookProgressDownloading(done int, total int) string {
-	return Catalog.Say("exportBookProgressDownloading", map[string]any{"done": done, "total": total})
-}
-
-// ExportBookProgressDownloading says "正在下载未缓存章节：已缓存 {done} / {total} 章"
-// in the language of msgs.
-func (msgs Messages) ExportBookProgressDownloading(done int, total int) string {
-	return Catalog.Format(msgs.locale, "exportBookProgressDownloading", map[string]any{"done": done, "total": total})
-}
-
-// ExportBookProgressPart says "正在导出第 {part} / {parts} 个文件：{done} / {total} 章"
-// in the language the app shows.
-func ExportBookProgressPart(part int, parts int, done int, total int) string {
-	return Catalog.Say("exportBookProgressPart", map[string]any{"part": part, "parts": parts, "done": done, "total": total})
-}
-
-// ExportBookProgressPart says "正在导出第 {part} / {parts} 个文件：{done} / {total} 章"
-// in the language of msgs.
-func (msgs Messages) ExportBookProgressPart(part int, parts int, done int, total int) string {
-	return Catalog.Format(msgs.locale, "exportBookProgressPart", map[string]any{"part": part, "parts": parts, "done": done, "total": total})
-}
-
-// ExportBookProgressSaving says "请在系统窗口中选择保存位置…"
-// in the language the app shows.
-func ExportBookProgressSaving() string {
-	return Catalog.Say("exportBookProgressSaving", nil)
-}
-
-// ExportBookProgressSaving says "请在系统窗口中选择保存位置…"
-// in the language of msgs.
-func (msgs Messages) ExportBookProgressSaving() string {
-	return Catalog.Format(msgs.locale, "exportBookProgressSaving", nil)
-}
-
-// ExportBookProgressWebDAV says "正在上传到 WebDAV…"
-// in the language the app shows.
-func ExportBookProgressWebDAV() string {
-	return Catalog.Say("exportBookProgressWebDAV", nil)
-}
-
-// ExportBookProgressWebDAV says "正在上传到 WebDAV…"
-// in the language of msgs.
-func (msgs Messages) ExportBookProgressWebDAV() string {
-	return Catalog.Format(msgs.locale, "exportBookProgressWebDAV", nil)
-}
-
-// ExportBookDone says "已导出 {saved} 个文件"
-// in the language the app shows.
-func ExportBookDone(saved int) string {
-	return Catalog.Say("exportBookDone", map[string]any{"saved": saved})
-}
-
-// ExportBookDone says "已导出 {saved} 个文件"
-// in the language of msgs.
-func (msgs Messages) ExportBookDone(saved int) string {
-	return Catalog.Format(msgs.locale, "exportBookDone", map[string]any{"saved": saved})
-}
-
-// ExportBookDoneWithMissing says "已导出 {saved} 个文件，{missing} 章未缓存"
-// in the language the app shows.
-func ExportBookDoneWithMissing(saved int, missing int) string {
-	return Catalog.Say("exportBookDoneWithMissing", map[string]any{"saved": saved, "missing": missing})
-}
-
-// ExportBookDoneWithMissing says "已导出 {saved} 个文件，{missing} 章未缓存"
-// in the language of msgs.
-func (msgs Messages) ExportBookDoneWithMissing(saved int, missing int) string {
-	return Catalog.Format(msgs.locale, "exportBookDoneWithMissing", map[string]any{"saved": saved, "missing": missing})
-}
-
-// ExportBookCanceled says "已取消导出"
-// in the language the app shows.
-func ExportBookCanceled() string {
-	return Catalog.Say("exportBookCanceled", nil)
-}
-
-// ExportBookCanceled says "已取消导出"
-// in the language of msgs.
-func (msgs Messages) ExportBookCanceled() string {
-	return Catalog.Format(msgs.locale, "exportBookCanceled", nil)
-}
-
-// ExportBookFailed says "导出失败：{err}"
-// in the language the app shows.
-func ExportBookFailed(err string) string {
-	return Catalog.Say("exportBookFailed", map[string]any{"err": err})
-}
-
-// ExportBookFailed says "导出失败：{err}"
-// in the language of msgs.
-func (msgs Messages) ExportBookFailed(err string) string {
-	return Catalog.Format(msgs.locale, "exportBookFailed", map[string]any{"err": err})
-}
-
-// ExportBookWebDAVFailed says "文件已保存，但 WebDAV 上传失败：{err}"
-// in the language the app shows.
-func ExportBookWebDAVFailed(err string) string {
-	return Catalog.Say("exportBookWebDAVFailed", map[string]any{"err": err})
-}
-
-// ExportBookWebDAVFailed says "文件已保存，但 WebDAV 上传失败：{err}"
-// in the language of msgs.
-func (msgs Messages) ExportBookWebDAVFailed(err string) string {
-	return Catalog.Format(msgs.locale, "exportBookWebDAVFailed", map[string]any{"err": err})
-}
-
-// ExportBookWebDAVNotConfigured says "文件已保存，但未配置 WebDAV 账号或密码"
-// in the language the app shows.
-func ExportBookWebDAVNotConfigured() string {
-	return Catalog.Say("exportBookWebDAVNotConfigured", nil)
-}
-
-// ExportBookWebDAVNotConfigured says "文件已保存，但未配置 WebDAV 账号或密码"
-// in the language of msgs.
-func (msgs Messages) ExportBookWebDAVNotConfigured() string {
-	return Catalog.Format(msgs.locale, "exportBookWebDAVNotConfigured", nil)
-}
-
-// ExportBookScopeInputA11y says "导出范围输入框"
-// in the language the app shows.
-func ExportBookScopeInputA11y() string {
-	return Catalog.Say("exportBookScopeInputA11y", nil)
-}
-
-// ExportBookScopeInputA11y says "导出范围输入框"
-// in the language of msgs.
-func (msgs Messages) ExportBookScopeInputA11y() string {
-	return Catalog.Format(msgs.locale, "exportBookScopeInputA11y", nil)
-}
-
-// ExportBookEpubSizeInputA11y says "每卷章节数输入框"
-// in the language the app shows.
-func ExportBookEpubSizeInputA11y() string {
-	return Catalog.Say("exportBookEpubSizeInputA11y", nil)
-}
-
-// ExportBookEpubSizeInputA11y says "每卷章节数输入框"
-// in the language of msgs.
-func (msgs Messages) ExportBookEpubSizeInputA11y() string {
-	return Catalog.Format(msgs.locale, "exportBookEpubSizeInputA11y", nil)
-}
-
-// ExportBookFileRuleInputA11y says "文件名规则输入框"
-// in the language the app shows.
-func ExportBookFileRuleInputA11y() string {
-	return Catalog.Say("exportBookFileRuleInputA11y", nil)
-}
-
-// ExportBookFileRuleInputA11y says "文件名规则输入框"
-// in the language of msgs.
-func (msgs Messages) ExportBookFileRuleInputA11y() string {
-	return Catalog.Format(msgs.locale, "exportBookFileRuleInputA11y", nil)
-}
-
-// ExportBookEpisodeRuleInputA11y says "分卷文件名规则输入框"
-// in the language the app shows.
-func ExportBookEpisodeRuleInputA11y() string {
-	return Catalog.Say("exportBookEpisodeRuleInputA11y", nil)
-}
-
-// ExportBookEpisodeRuleInputA11y says "分卷文件名规则输入框"
-// in the language of msgs.
-func (msgs Messages) ExportBookEpisodeRuleInputA11y() string {
-	return Catalog.Format(msgs.locale, "exportBookEpisodeRuleInputA11y", nil)
-}
-
-// ErrMobiDRM says "这本书受 DRM 保护，当前版本不支持阅读"
-// in the language the app shows.
-func ErrMobiDRM() string {
-	return Catalog.Say("errMobiDRM", nil)
-}
-
-// ErrMobiDRM says "这本书受 DRM 保护，当前版本不支持阅读"
-// in the language of msgs.
-func (msgs Messages) ErrMobiDRM() string {
-	return Catalog.Format(msgs.locale, "errMobiDRM", nil)
-}
-
-// ErrMobiCharset says "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）"
-// in the language the app shows.
-func ErrMobiCharset() string {
-	return Catalog.Say("errMobiCharset", nil)
-}
-
-// ErrMobiCharset says "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）"
-// in the language of msgs.
-func (msgs Messages) ErrMobiCharset() string {
-	return Catalog.Format(msgs.locale, "errMobiCharset", nil)
-}
-
-// ErrMobiCompression says "MOBI 压缩格式不受支持"
-// in the language the app shows.
-func ErrMobiCompression() string {
-	return Catalog.Say("errMobiCompression", nil)
-}
-
-// ErrMobiCompression says "MOBI 压缩格式不受支持"
-// in the language of msgs.
-func (msgs Messages) ErrMobiCompression() string {
-	return Catalog.Format(msgs.locale, "errMobiCompression", nil)
-}
-
-// ErrMobiNoChapters says "MOBI 中没有可阅读的章节"
-// in the language the app shows.
-func ErrMobiNoChapters() string {
-	return Catalog.Say("errMobiNoChapters", nil)
-}
-
-// ErrMobiNoChapters says "MOBI 中没有可阅读的章节"
-// in the language of msgs.
-func (msgs Messages) ErrMobiNoChapters() string {
-	return Catalog.Format(msgs.locale, "errMobiNoChapters", nil)
-}
-
-// ErrMobiOpen says "打开 MOBI 文件失败：{detail}"
-// in the language the app shows.
-func ErrMobiOpen(detail string) string {
-	return Catalog.Say("errMobiOpen", map[string]any{"detail": detail})
-}
-
-// ErrMobiOpen says "打开 MOBI 文件失败：{detail}"
-// in the language of msgs.
-func (msgs Messages) ErrMobiOpen(detail string) string {
-	return Catalog.Format(msgs.locale, "errMobiOpen", map[string]any{"detail": detail})
-}
-
-// ErrMobiChapter says "读取 MOBI 章节失败：{detail}"
-// in the language the app shows.
-func ErrMobiChapter(detail string) string {
-	return Catalog.Say("errMobiChapter", map[string]any{"detail": detail})
-}
-
-// ErrMobiChapter says "读取 MOBI 章节失败：{detail}"
-// in the language of msgs.
-func (msgs Messages) ErrMobiChapter(detail string) string {
-	return Catalog.Format(msgs.locale, "errMobiChapter", map[string]any{"detail": detail})
-}
-
-// ErrMobiImage says "读取 MOBI 图片失败：{detail}"
-// in the language the app shows.
-func ErrMobiImage(detail string) string {
-	return Catalog.Say("errMobiImage", map[string]any{"detail": detail})
-}
-
-// ErrMobiImage says "读取 MOBI 图片失败：{detail}"
-// in the language of msgs.
-func (msgs Messages) ErrMobiImage(detail string) string {
-	return Catalog.Format(msgs.locale, "errMobiImage", map[string]any{"detail": detail})
-}
-
-// ErrMobiCover says "读取 MOBI 封面失败：{detail}"
-// in the language the app shows.
-func ErrMobiCover(detail string) string {
-	return Catalog.Say("errMobiCover", map[string]any{"detail": detail})
-}
-
-// ErrMobiCover says "读取 MOBI 封面失败：{detail}"
-// in the language of msgs.
-func (msgs Messages) ErrMobiCover(detail string) string {
-	return Catalog.Format(msgs.locale, "errMobiCover", map[string]any{"detail": detail})
-}
-
-// ReaderImageRetry says "重试"
-// in the language the app shows.
-func ReaderImageRetry() string {
-	return Catalog.Say("readerImageRetry", nil)
-}
-
-// ReaderImageRetry says "重试"
-// in the language of msgs.
-func (msgs Messages) ReaderImageRetry() string {
-	return Catalog.Format(msgs.locale, "readerImageRetry", nil)
-}
-
-// RemoteMenuOpen says "远程书籍"
-// in the language the app shows.
-func RemoteMenuOpen() string {
-	return Catalog.Say("remoteMenuOpen", nil)
-}
-
-// RemoteMenuOpen says "远程书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteMenuOpen() string {
-	return Catalog.Format(msgs.locale, "remoteMenuOpen", nil)
-}
-
-// RemoteBack says "返回"
-// in the language the app shows.
-func RemoteBack() string {
-	return Catalog.Say("remoteBack", nil)
-}
-
-// RemoteBack says "返回"
-// in the language of msgs.
-func (msgs Messages) RemoteBack() string {
-	return Catalog.Format(msgs.locale, "remoteBack", nil)
-}
-
-// RemoteRefresh says "刷新远程列表"
-// in the language the app shows.
-func RemoteRefresh() string {
-	return Catalog.Say("remoteRefresh", nil)
-}
-
-// RemoteRefresh says "刷新远程列表"
-// in the language of msgs.
-func (msgs Messages) RemoteRefresh() string {
-	return Catalog.Format(msgs.locale, "remoteRefresh", nil)
-}
-
-// RemoteMoreOptions says "远程书籍更多选项"
-// in the language the app shows.
-func RemoteMoreOptions() string {
-	return Catalog.Say("remoteMoreOptions", nil)
-}
-
-// RemoteMoreOptions says "远程书籍更多选项"
-// in the language of msgs.
-func (msgs Messages) RemoteMoreOptions() string {
-	return Catalog.Format(msgs.locale, "remoteMoreOptions", nil)
-}
-
-// RemoteSortByName says "按名称排序"
-// in the language the app shows.
-func RemoteSortByName() string {
-	return Catalog.Say("remoteSortByName", nil)
-}
-
-// RemoteSortByName says "按名称排序"
-// in the language of msgs.
-func (msgs Messages) RemoteSortByName() string {
-	return Catalog.Format(msgs.locale, "remoteSortByName", nil)
-}
-
-// RemoteSortByTime says "按修改时间排序"
-// in the language the app shows.
-func RemoteSortByTime() string {
-	return Catalog.Say("remoteSortByTime", nil)
-}
-
-// RemoteSortByTime says "按修改时间排序"
-// in the language of msgs.
-func (msgs Messages) RemoteSortByTime() string {
-	return Catalog.Format(msgs.locale, "remoteSortByTime", nil)
-}
-
-// RemoteSortAscBadge says "升序"
-// in the language the app shows.
-func RemoteSortAscBadge() string {
-	return Catalog.Say("remoteSortAscBadge", nil)
-}
-
-// RemoteSortAscBadge says "升序"
-// in the language of msgs.
-func (msgs Messages) RemoteSortAscBadge() string {
-	return Catalog.Format(msgs.locale, "remoteSortAscBadge", nil)
-}
-
-// RemoteSortDescBadge says "降序"
-// in the language the app shows.
-func RemoteSortDescBadge() string {
-	return Catalog.Say("remoteSortDescBadge", nil)
-}
-
-// RemoteSortDescBadge says "降序"
-// in the language of msgs.
-func (msgs Messages) RemoteSortDescBadge() string {
-	return Catalog.Format(msgs.locale, "remoteSortDescBadge", nil)
-}
-
-// RemoteServerConfig says "服务器管理"
-// in the language the app shows.
-func RemoteServerConfig() string {
-	return Catalog.Say("remoteServerConfig", nil)
-}
-
-// RemoteServerConfig says "服务器管理"
-// in the language of msgs.
-func (msgs Messages) RemoteServerConfig() string {
-	return Catalog.Format(msgs.locale, "remoteServerConfig", nil)
-}
-
-// RemoteFilterPlaceholder says "筛选文件名"
-// in the language the app shows.
-func RemoteFilterPlaceholder() string {
-	return Catalog.Say("remoteFilterPlaceholder", nil)
-}
-
-// RemoteFilterPlaceholder says "筛选文件名"
-// in the language of msgs.
-func (msgs Messages) RemoteFilterPlaceholder() string {
-	return Catalog.Format(msgs.locale, "remoteFilterPlaceholder", nil)
-}
-
-// RemoteFilterInputLabel says "筛选远程书籍"
-// in the language the app shows.
-func RemoteFilterInputLabel() string {
-	return Catalog.Say("remoteFilterInputLabel", nil)
-}
-
-// RemoteFilterInputLabel says "筛选远程书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteFilterInputLabel() string {
-	return Catalog.Format(msgs.locale, "remoteFilterInputLabel", nil)
-}
-
-// RemoteUpFolder says "上一级目录"
-// in the language the app shows.
-func RemoteUpFolder() string {
-	return Catalog.Say("remoteUpFolder", nil)
-}
-
-// RemoteUpFolder says "上一级目录"
-// in the language of msgs.
-func (msgs Messages) RemoteUpFolder() string {
-	return Catalog.Format(msgs.locale, "remoteUpFolder", nil)
-}
-
-// RemoteEmptyFolder says "这个目录里没有支持的电子书"
-// in the language the app shows.
-func RemoteEmptyFolder() string {
-	return Catalog.Say("remoteEmptyFolder", nil)
-}
-
-// RemoteEmptyFolder says "这个目录里没有支持的电子书"
-// in the language of msgs.
-func (msgs Messages) RemoteEmptyFolder() string {
-	return Catalog.Format(msgs.locale, "remoteEmptyFolder", nil)
-}
-
-// RemoteEmptyFilter says "没有符合筛选条件的远程书籍"
-// in the language the app shows.
-func RemoteEmptyFilter() string {
-	return Catalog.Say("remoteEmptyFilter", nil)
-}
-
-// RemoteEmptyFilter says "没有符合筛选条件的远程书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteEmptyFilter() string {
-	return Catalog.Format(msgs.locale, "remoteEmptyFilter", nil)
-}
-
-// RemoteLoading says "正在获取远程目录…"
-// in the language the app shows.
-func RemoteLoading() string {
-	return Catalog.Say("remoteLoading", nil)
-}
-
-// RemoteLoading says "正在获取远程目录…"
-// in the language of msgs.
-func (msgs Messages) RemoteLoading() string {
-	return Catalog.Format(msgs.locale, "remoteLoading", nil)
-}
-
-// RemoteOnShelfBadge says "已在书架"
-// in the language the app shows.
-func RemoteOnShelfBadge() string {
-	return Catalog.Say("remoteOnShelfBadge", nil)
-}
-
-// RemoteOnShelfBadge says "已在书架"
-// in the language of msgs.
-func (msgs Messages) RemoteOnShelfBadge() string {
-	return Catalog.Format(msgs.locale, "remoteOnShelfBadge", nil)
-}
-
-// RemoteFolderBadge says "文件夹"
-// in the language the app shows.
-func RemoteFolderBadge() string {
-	return Catalog.Say("remoteFolderBadge", nil)
-}
-
-// RemoteFolderBadge says "文件夹"
-// in the language of msgs.
-func (msgs Messages) RemoteFolderBadge() string {
-	return Catalog.Format(msgs.locale, "remoteFolderBadge", nil)
-}
-
-// RemoteSelectAll says "全选本页"
-// in the language the app shows.
-func RemoteSelectAll() string {
-	return Catalog.Say("remoteSelectAll", nil)
-}
-
-// RemoteSelectAll says "全选本页"
-// in the language of msgs.
-func (msgs Messages) RemoteSelectAll() string {
-	return Catalog.Format(msgs.locale, "remoteSelectAll", nil)
-}
-
-// RemoteCancelSelect says "取消选择"
-// in the language the app shows.
-func RemoteCancelSelect() string {
-	return Catalog.Say("remoteCancelSelect", nil)
-}
-
-// RemoteCancelSelect says "取消选择"
-// in the language of msgs.
-func (msgs Messages) RemoteCancelSelect() string {
-	return Catalog.Format(msgs.locale, "remoteCancelSelect", nil)
-}
-
-// RemoteRedownload says "重新下载"
-// in the language the app shows.
-func RemoteRedownload() string {
-	return Catalog.Say("remoteRedownload", nil)
-}
-
-// RemoteRedownload says "重新下载"
-// in the language of msgs.
-func (msgs Messages) RemoteRedownload() string {
-	return Catalog.Format(msgs.locale, "remoteRedownload", nil)
-}
-
-// RemoteDownloading says "正在下载远程书籍…"
-// in the language the app shows.
-func RemoteDownloading() string {
-	return Catalog.Say("remoteDownloading", nil)
-}
-
-// RemoteDownloading says "正在下载远程书籍…"
-// in the language of msgs.
-func (msgs Messages) RemoteDownloading() string {
-	return Catalog.Format(msgs.locale, "remoteDownloading", nil)
-}
-
-// RemoteCancelDownload says "取消下载"
-// in the language the app shows.
-func RemoteCancelDownload() string {
-	return Catalog.Say("remoteCancelDownload", nil)
-}
-
-// RemoteCancelDownload says "取消下载"
-// in the language of msgs.
-func (msgs Messages) RemoteCancelDownload() string {
-	return Catalog.Format(msgs.locale, "remoteCancelDownload", nil)
-}
-
-// RemoteDefaultServerName says "默认 WebDAV（备份设置）"
-// in the language the app shows.
-func RemoteDefaultServerName() string {
-	return Catalog.Say("remoteDefaultServerName", nil)
-}
-
-// RemoteDefaultServerName says "默认 WebDAV（备份设置）"
-// in the language of msgs.
-func (msgs Messages) RemoteDefaultServerName() string {
-	return Catalog.Format(msgs.locale, "remoteDefaultServerName", nil)
-}
-
-// RemoteCurrentServer says "当前服务器"
-// in the language the app shows.
-func RemoteCurrentServer() string {
-	return Catalog.Say("remoteCurrentServer", nil)
-}
-
-// RemoteCurrentServer says "当前服务器"
-// in the language of msgs.
-func (msgs Messages) RemoteCurrentServer() string {
-	return Catalog.Format(msgs.locale, "remoteCurrentServer", nil)
-}
-
-// RemoteAddServer says "添加服务器"
-// in the language the app shows.
-func RemoteAddServer() string {
-	return Catalog.Say("remoteAddServer", nil)
-}
-
-// RemoteAddServer says "添加服务器"
-// in the language of msgs.
-func (msgs Messages) RemoteAddServer() string {
-	return Catalog.Format(msgs.locale, "remoteAddServer", nil)
-}
-
-// RemoteEditServerTitle says "编辑服务器"
-// in the language the app shows.
-func RemoteEditServerTitle() string {
-	return Catalog.Say("remoteEditServerTitle", nil)
-}
-
-// RemoteEditServerTitle says "编辑服务器"
-// in the language of msgs.
-func (msgs Messages) RemoteEditServerTitle() string {
-	return Catalog.Format(msgs.locale, "remoteEditServerTitle", nil)
-}
-
-// RemoteAddServerTitle says "添加 WebDAV 服务器"
-// in the language the app shows.
-func RemoteAddServerTitle() string {
-	return Catalog.Say("remoteAddServerTitle", nil)
-}
-
-// RemoteAddServerTitle says "添加 WebDAV 服务器"
-// in the language of msgs.
-func (msgs Messages) RemoteAddServerTitle() string {
-	return Catalog.Format(msgs.locale, "remoteAddServerTitle", nil)
-}
-
-// RemoteSave says "保存"
-// in the language the app shows.
-func RemoteSave() string {
-	return Catalog.Say("remoteSave", nil)
-}
-
-// RemoteSave says "保存"
-// in the language of msgs.
-func (msgs Messages) RemoteSave() string {
-	return Catalog.Format(msgs.locale, "remoteSave", nil)
-}
-
-// RemoteFieldServerName says "服务器名称"
-// in the language the app shows.
-func RemoteFieldServerName() string {
-	return Catalog.Say("remoteFieldServerName", nil)
-}
-
-// RemoteFieldServerName says "服务器名称"
-// in the language of msgs.
-func (msgs Messages) RemoteFieldServerName() string {
-	return Catalog.Format(msgs.locale, "remoteFieldServerName", nil)
-}
-
-// RemoteFieldServerURL says "服务器地址"
-// in the language the app shows.
-func RemoteFieldServerURL() string {
-	return Catalog.Say("remoteFieldServerURL", nil)
-}
-
-// RemoteFieldServerURL says "服务器地址"
-// in the language of msgs.
-func (msgs Messages) RemoteFieldServerURL() string {
-	return Catalog.Format(msgs.locale, "remoteFieldServerURL", nil)
-}
-
-// RemoteFieldServerUser says "用户名"
-// in the language the app shows.
-func RemoteFieldServerUser() string {
-	return Catalog.Say("remoteFieldServerUser", nil)
-}
-
-// RemoteFieldServerUser says "用户名"
-// in the language of msgs.
-func (msgs Messages) RemoteFieldServerUser() string {
-	return Catalog.Format(msgs.locale, "remoteFieldServerUser", nil)
-}
-
-// RemoteFieldServerPassword says "密码"
-// in the language the app shows.
-func RemoteFieldServerPassword() string {
-	return Catalog.Say("remoteFieldServerPassword", nil)
-}
-
-// RemoteFieldServerPassword says "密码"
-// in the language of msgs.
-func (msgs Messages) RemoteFieldServerPassword() string {
-	return Catalog.Format(msgs.locale, "remoteFieldServerPassword", nil)
-}
-
-// RemoteFieldServerPasswordHint says "留空则不修改已保存密码"
-// in the language the app shows.
-func RemoteFieldServerPasswordHint() string {
-	return Catalog.Say("remoteFieldServerPasswordHint", nil)
-}
-
-// RemoteFieldServerPasswordHint says "留空则不修改已保存密码"
-// in the language of msgs.
-func (msgs Messages) RemoteFieldServerPasswordHint() string {
-	return Catalog.Format(msgs.locale, "remoteFieldServerPasswordHint", nil)
-}
-
-// RemoteErrServerNotFound says "服务器配置不存在或已删除"
-// in the language the app shows.
-func RemoteErrServerNotFound() string {
-	return Catalog.Say("remoteErrServerNotFound", nil)
-}
-
-// RemoteErrServerNotFound says "服务器配置不存在或已删除"
-// in the language of msgs.
-func (msgs Messages) RemoteErrServerNotFound() string {
-	return Catalog.Format(msgs.locale, "remoteErrServerNotFound", nil)
-}
-
-// RemoteErrSecretsUnavailable says "当前环境不支持保存密码到凭据库"
-// in the language the app shows.
-func RemoteErrSecretsUnavailable() string {
-	return Catalog.Say("remoteErrSecretsUnavailable", nil)
-}
-
-// RemoteErrSecretsUnavailable says "当前环境不支持保存密码到凭据库"
-// in the language of msgs.
-func (msgs Messages) RemoteErrSecretsUnavailable() string {
-	return Catalog.Format(msgs.locale, "remoteErrSecretsUnavailable", nil)
-}
-
-// RemoteErrServerURL says "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）"
-// in the language the app shows.
-func RemoteErrServerURL() string {
-	return Catalog.Say("remoteErrServerURL", nil)
-}
-
-// RemoteErrServerURL says "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）"
-// in the language of msgs.
-func (msgs Messages) RemoteErrServerURL() string {
-	return Catalog.Format(msgs.locale, "remoteErrServerURL", nil)
-}
-
-// RemoteErrBadFileName says "文件名不合法，已拒绝保存"
-// in the language the app shows.
-func RemoteErrBadFileName() string {
-	return Catalog.Say("remoteErrBadFileName", nil)
-}
-
-// RemoteErrBadFileName says "文件名不合法，已拒绝保存"
-// in the language of msgs.
-func (msgs Messages) RemoteErrBadFileName() string {
-	return Catalog.Format(msgs.locale, "remoteErrBadFileName", nil)
-}
-
-// RemoteErrNotLocalBook says "只能上传本地书籍"
-// in the language the app shows.
-func RemoteErrNotLocalBook() string {
-	return Catalog.Say("remoteErrNotLocalBook", nil)
-}
-
-// RemoteErrNotLocalBook says "只能上传本地书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteErrNotLocalBook() string {
-	return Catalog.Format(msgs.locale, "remoteErrNotLocalBook", nil)
-}
-
-// RemoteErrNoBookDir says "没有设置书籍保存位置，无法保存远程书籍"
-// in the language the app shows.
-func RemoteErrNoBookDir() string {
-	return Catalog.Say("remoteErrNoBookDir", nil)
-}
-
-// RemoteErrNoBookDir says "没有设置书籍保存位置，无法保存远程书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteErrNoBookDir() string {
-	return Catalog.Format(msgs.locale, "remoteErrNoBookDir", nil)
-}
-
-// RemoteErrNotRemoteBook says "这本书不是 WebDAV 远程书籍"
-// in the language the app shows.
-func RemoteErrNotRemoteBook() string {
-	return Catalog.Say("remoteErrNotRemoteBook", nil)
-}
-
-// RemoteErrNotRemoteBook says "这本书不是 WebDAV 远程书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteErrNotRemoteBook() string {
-	return Catalog.Format(msgs.locale, "remoteErrNotRemoteBook", nil)
-}
-
-// RemoteErrFileTooLarge says "文件超过大小限制（上限 256 MB）"
-// in the language the app shows.
-func RemoteErrFileTooLarge() string {
-	return Catalog.Say("remoteErrFileTooLarge", nil)
-}
-
-// RemoteErrFileTooLarge says "文件超过大小限制（上限 256 MB）"
-// in the language of msgs.
-func (msgs Messages) RemoteErrFileTooLarge() string {
-	return Catalog.Format(msgs.locale, "remoteErrFileTooLarge", nil)
-}
-
-// RemoteErrUploadNotFile says "不能上传文件夹"
-// in the language the app shows.
-func RemoteErrUploadNotFile() string {
-	return Catalog.Say("remoteErrUploadNotFile", nil)
-}
-
-// RemoteErrUploadNotFile says "不能上传文件夹"
-// in the language of msgs.
-func (msgs Messages) RemoteErrUploadNotFile() string {
-	return Catalog.Format(msgs.locale, "remoteErrUploadNotFile", nil)
-}
-
-// RemoteServerSaved says "服务器配置已保存"
-// in the language the app shows.
-func RemoteServerSaved() string {
-	return Catalog.Say("remoteServerSaved", nil)
-}
-
-// RemoteServerSaved says "服务器配置已保存"
-// in the language of msgs.
-func (msgs Messages) RemoteServerSaved() string {
-	return Catalog.Format(msgs.locale, "remoteServerSaved", nil)
-}
-
-// RemoteServerDeleted says "已删除服务器"
-// in the language the app shows.
-func RemoteServerDeleted() string {
-	return Catalog.Say("remoteServerDeleted", nil)
-}
-
-// RemoteServerDeleted says "已删除服务器"
-// in the language of msgs.
-func (msgs Messages) RemoteServerDeleted() string {
-	return Catalog.Format(msgs.locale, "remoteServerDeleted", nil)
-}
-
-// RemoteDetailUpload says "上传到 WebDAV"
-// in the language the app shows.
-func RemoteDetailUpload() string {
-	return Catalog.Say("remoteDetailUpload", nil)
-}
-
-// RemoteDetailUpload says "上传到 WebDAV"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpload() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpload", nil)
-}
-
-// RemoteDetailUploadTitle says "上传本地书到 WebDAV"
-// in the language the app shows.
-func RemoteDetailUploadTitle() string {
-	return Catalog.Say("remoteDetailUploadTitle", nil)
-}
-
-// RemoteDetailUploadTitle says "上传本地书到 WebDAV"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUploadTitle() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUploadTitle", nil)
-}
-
-// RemoteDetailUploadBody says "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。"
-// in the language the app shows.
-func RemoteDetailUploadBody() string {
-	return Catalog.Say("remoteDetailUploadBody", nil)
-}
-
-// RemoteDetailUploadBody says "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUploadBody() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUploadBody", nil)
-}
-
-// RemoteDetailUploadConfirm says "上传"
-// in the language the app shows.
-func RemoteDetailUploadConfirm() string {
-	return Catalog.Say("remoteDetailUploadConfirm", nil)
-}
-
-// RemoteDetailUploadConfirm says "上传"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUploadConfirm() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUploadConfirm", nil)
-}
-
-// RemoteDetailUploaded says "已上传到 WebDAV"
-// in the language the app shows.
-func RemoteDetailUploaded() string {
-	return Catalog.Say("remoteDetailUploaded", nil)
-}
-
-// RemoteDetailUploaded says "已上传到 WebDAV"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUploaded() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUploaded", nil)
-}
-
-// RemoteDetailUploading says "正在上传到 WebDAV…"
-// in the language the app shows.
-func RemoteDetailUploading() string {
-	return Catalog.Say("remoteDetailUploading", nil)
-}
-
-// RemoteDetailUploading says "正在上传到 WebDAV…"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUploading() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUploading", nil)
-}
-
-// RemoteDetailCheckUpdate says "检查远程更新"
-// in the language the app shows.
-func RemoteDetailCheckUpdate() string {
-	return Catalog.Say("remoteDetailCheckUpdate", nil)
-}
-
-// RemoteDetailCheckUpdate says "检查远程更新"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailCheckUpdate() string {
-	return Catalog.Format(msgs.locale, "remoteDetailCheckUpdate", nil)
-}
-
-// RemoteDetailCheckingUpdate says "正在检查远程更新…"
-// in the language the app shows.
-func RemoteDetailCheckingUpdate() string {
-	return Catalog.Say("remoteDetailCheckingUpdate", nil)
-}
-
-// RemoteDetailCheckingUpdate says "正在检查远程更新…"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailCheckingUpdate() string {
-	return Catalog.Format(msgs.locale, "remoteDetailCheckingUpdate", nil)
-}
-
-// RemoteDetailUpdateLatest says "远程没有更新的版本"
-// in the language the app shows.
-func RemoteDetailUpdateLatest() string {
-	return Catalog.Say("remoteDetailUpdateLatest", nil)
-}
-
-// RemoteDetailUpdateLatest says "远程没有更新的版本"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpdateLatest() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpdateLatest", nil)
-}
-
-// RemoteDetailUpdateMissing says "远程服务器上已找不到该文件"
-// in the language the app shows.
-func RemoteDetailUpdateMissing() string {
-	return Catalog.Say("remoteDetailUpdateMissing", nil)
-}
-
-// RemoteDetailUpdateMissing says "远程服务器上已找不到该文件"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpdateMissing() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpdateMissing", nil)
-}
-
-// RemoteDetailUpdateTitle says "远程有新版本"
-// in the language the app shows.
-func RemoteDetailUpdateTitle() string {
-	return Catalog.Say("remoteDetailUpdateTitle", nil)
-}
-
-// RemoteDetailUpdateTitle says "远程有新版本"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpdateTitle() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpdateTitle", nil)
-}
-
-// RemoteDetailUpdateBody says "检测到远程文件更新，是否下载更新？会保留阅读进度。"
-// in the language the app shows.
-func RemoteDetailUpdateBody() string {
-	return Catalog.Say("remoteDetailUpdateBody", nil)
-}
-
-// RemoteDetailUpdateBody says "检测到远程文件更新，是否下载更新？会保留阅读进度。"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpdateBody() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpdateBody", nil)
-}
-
-// RemoteDetailUpdateConfirm says "下载更新"
-// in the language the app shows.
-func RemoteDetailUpdateConfirm() string {
-	return Catalog.Say("remoteDetailUpdateConfirm", nil)
-}
-
-// RemoteDetailUpdateConfirm says "下载更新"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpdateConfirm() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpdateConfirm", nil)
-}
-
-// RemoteDetailUpdated says "已从远程更新本地书籍"
-// in the language the app shows.
-func RemoteDetailUpdated() string {
-	return Catalog.Say("remoteDetailUpdated", nil)
-}
-
-// RemoteDetailUpdated says "已从远程更新本地书籍"
-// in the language of msgs.
-func (msgs Messages) RemoteDetailUpdated() string {
-	return Catalog.Format(msgs.locale, "remoteDetailUpdated", nil)
-}
-
-// RemoteOpenFolderA11y says "打开目录 {name}"
-// in the language the app shows.
-func RemoteOpenFolderA11y(name string) string {
-	return Catalog.Say("remoteOpenFolderA11y", map[string]any{"name": name})
-}
-
-// RemoteOpenFolderA11y says "打开目录 {name}"
-// in the language of msgs.
-func (msgs Messages) RemoteOpenFolderA11y(name string) string {
-	return Catalog.Format(msgs.locale, "remoteOpenFolderA11y", map[string]any{"name": name})
-}
-
-// RemoteToggleSelectA11y says "选择文件 {name}"
-// in the language the app shows.
-func RemoteToggleSelectA11y(name string) string {
-	return Catalog.Say("remoteToggleSelectA11y", map[string]any{"name": name})
-}
-
-// RemoteToggleSelectA11y says "选择文件 {name}"
-// in the language of msgs.
-func (msgs Messages) RemoteToggleSelectA11y(name string) string {
-	return Catalog.Format(msgs.locale, "remoteToggleSelectA11y", map[string]any{"name": name})
-}
-
-// RemoteOpenBookA11y says "打开书架上的 {name}"
-// in the language the app shows.
-func RemoteOpenBookA11y(name string) string {
-	return Catalog.Say("remoteOpenBookA11y", map[string]any{"name": name})
-}
-
-// RemoteOpenBookA11y says "打开书架上的 {name}"
-// in the language of msgs.
-func (msgs Messages) RemoteOpenBookA11y(name string) string {
-	return Catalog.Format(msgs.locale, "remoteOpenBookA11y", map[string]any{"name": name})
-}
-
-// RemoteRedownloadA11y says "重新下载 {name}"
-// in the language the app shows.
-func RemoteRedownloadA11y(name string) string {
-	return Catalog.Say("remoteRedownloadA11y", map[string]any{"name": name})
-}
-
-// RemoteRedownloadA11y says "重新下载 {name}"
-// in the language of msgs.
-func (msgs Messages) RemoteRedownloadA11y(name string) string {
-	return Catalog.Format(msgs.locale, "remoteRedownloadA11y", map[string]any{"name": name})
-}
-
-// RemoteEditServerA11y says "编辑服务器 {name}"
-// in the language the app shows.
-func RemoteEditServerA11y(name string) string {
-	return Catalog.Say("remoteEditServerA11y", map[string]any{"name": name})
-}
-
-// RemoteEditServerA11y says "编辑服务器 {name}"
-// in the language of msgs.
-func (msgs Messages) RemoteEditServerA11y(name string) string {
-	return Catalog.Format(msgs.locale, "remoteEditServerA11y", map[string]any{"name": name})
-}
-
-// RemoteDeleteServerA11y says "删除服务器 {name}"
-// in the language the app shows.
-func RemoteDeleteServerA11y(name string) string {
-	return Catalog.Say("remoteDeleteServerA11y", map[string]any{"name": name})
-}
-
-// RemoteDeleteServerA11y says "删除服务器 {name}"
-// in the language of msgs.
-func (msgs Messages) RemoteDeleteServerA11y(name string) string {
-	return Catalog.Format(msgs.locale, "remoteDeleteServerA11y", map[string]any{"name": name})
-}
-
-// RemoteAddSelected says "加入书架（{count}）"
-// in the language the app shows.
-func RemoteAddSelected(count int) string {
-	return Catalog.Say("remoteAddSelected", map[string]any{"count": count})
-}
-
-// RemoteAddSelected says "加入书架（{count}）"
-// in the language of msgs.
-func (msgs Messages) RemoteAddSelected(count int) string {
-	return Catalog.Format(msgs.locale, "remoteAddSelected", map[string]any{"count": count})
-}
-
-// RemoteDownloadDone says "已加入书架 {count} 本"
-// in the language the app shows.
-func RemoteDownloadDone(count int) string {
-	return Catalog.Say("remoteDownloadDone", map[string]any{"count": count})
-}
-
-// RemoteDownloadDone says "已加入书架 {count} 本"
-// in the language of msgs.
-func (msgs Messages) RemoteDownloadDone(count int) string {
-	return Catalog.Format(msgs.locale, "remoteDownloadDone", map[string]any{"count": count})
-}
-
-// RemoteDownloadPartial says "已加入 {ok} 本，{fail} 本失败：{first}"
-// in the language the app shows.
-func RemoteDownloadPartial(ok int, fail int, first string) string {
-	return Catalog.Say("remoteDownloadPartial", map[string]any{"ok": ok, "fail": fail, "first": first})
-}
-
-// RemoteDownloadPartial says "已加入 {ok} 本，{fail} 本失败：{first}"
-// in the language of msgs.
-func (msgs Messages) RemoteDownloadPartial(ok int, fail int, first string) string {
-	return Catalog.Format(msgs.locale, "remoteDownloadPartial", map[string]any{"ok": ok, "fail": fail, "first": first})
-}
-
-// RemoteConfirmRedownloadTitle says "重新下载到书架"
-// in the language the app shows.
-func RemoteConfirmRedownloadTitle() string {
-	return Catalog.Say("remoteConfirmRedownloadTitle", nil)
-}
-
-// RemoteConfirmRedownloadTitle says "重新下载到书架"
-// in the language of msgs.
-func (msgs Messages) RemoteConfirmRedownloadTitle() string {
-	return Catalog.Format(msgs.locale, "remoteConfirmRedownloadTitle", nil)
-}
-
-// RemoteConfirmRedownloadBody says "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。"
-// in the language the app shows.
-func RemoteConfirmRedownloadBody(name string) string {
-	return Catalog.Say("remoteConfirmRedownloadBody", map[string]any{"name": name})
-}
-
-// RemoteConfirmRedownloadBody says "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。"
-// in the language of msgs.
-func (msgs Messages) RemoteConfirmRedownloadBody(name string) string {
-	return Catalog.Format(msgs.locale, "remoteConfirmRedownloadBody", map[string]any{"name": name})
-}
-
-// RemoteConfirmDeleteServerTitle says "删除服务器"
-// in the language the app shows.
-func RemoteConfirmDeleteServerTitle() string {
-	return Catalog.Say("remoteConfirmDeleteServerTitle", nil)
-}
-
-// RemoteConfirmDeleteServerTitle says "删除服务器"
-// in the language of msgs.
-func (msgs Messages) RemoteConfirmDeleteServerTitle() string {
-	return Catalog.Format(msgs.locale, "remoteConfirmDeleteServerTitle", nil)
-}
-
-// RemoteConfirmDeleteServerBody says "确定删除服务器“{name}”吗？其保存的密码也会删除。"
-// in the language the app shows.
-func RemoteConfirmDeleteServerBody(name string) string {
-	return Catalog.Say("remoteConfirmDeleteServerBody", map[string]any{"name": name})
-}
-
-// RemoteConfirmDeleteServerBody says "确定删除服务器“{name}”吗？其保存的密码也会删除。"
-// in the language of msgs.
-func (msgs Messages) RemoteConfirmDeleteServerBody(name string) string {
-	return Catalog.Format(msgs.locale, "remoteConfirmDeleteServerBody", map[string]any{"name": name})
-}
-
 // ChapterEditTitle says "编辑内容"
 // in the language the app shows.
 func ChapterEditTitle() string {
@@ -23902,18 +22438,6 @@ func (msgs Messages) CoverRuleHint() string {
 	return Catalog.Format(msgs.locale, "coverRuleHint", nil)
 }
 
-// CoverRuleSettingsDesc says "换封面时多搜索一个网站"
-// in the language the app shows.
-func CoverRuleSettingsDesc() string {
-	return Catalog.Say("coverRuleSettingsDesc", nil)
-}
-
-// CoverRuleSettingsDesc says "换封面时多搜索一个网站"
-// in the language of msgs.
-func (msgs Messages) CoverRuleSettingsDesc() string {
-	return Catalog.Format(msgs.locale, "coverRuleSettingsDesc", nil)
-}
-
 // CoverRuleSave says "保存封面规则"
 // in the language the app shows.
 func CoverRuleSave() string {
@@ -24104,6 +22628,1854 @@ func ArchiveZipNoBooks() string {
 // in the language of msgs.
 func (msgs Messages) ArchiveZipNoBooks() string {
 	return Catalog.Format(msgs.locale, "archiveZipNoBooks", nil)
+}
+
+// PayChapterMenu says "购买本章"
+// in the language the app shows.
+func PayChapterMenu() string {
+	return Catalog.Say("payChapterMenu", nil)
+}
+
+// PayChapterMenu says "购买本章"
+// in the language of msgs.
+func (msgs Messages) PayChapterMenu() string {
+	return Catalog.Format(msgs.locale, "payChapterMenu", nil)
+}
+
+// PayChapterTitle says "购买付费章节"
+// in the language the app shows.
+func PayChapterTitle() string {
+	return Catalog.Say("payChapterTitle", nil)
+}
+
+// PayChapterTitle says "购买付费章节"
+// in the language of msgs.
+func (msgs Messages) PayChapterTitle() string {
+	return Catalog.Format(msgs.locale, "payChapterTitle", nil)
+}
+
+// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？"
+// in the language the app shows.
+func PayChapterConfirmBody(book string, chapter string) string {
+	return Catalog.Say("payChapterConfirmBody", map[string]any{"book": book, "chapter": chapter})
+}
+
+// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？"
+// in the language of msgs.
+func (msgs Messages) PayChapterConfirmBody(book string, chapter string) string {
+	return Catalog.Format(msgs.locale, "payChapterConfirmBody", map[string]any{"book": book, "chapter": chapter})
+}
+
+// PayChapterConfirm says "购买"
+// in the language the app shows.
+func PayChapterConfirm() string {
+	return Catalog.Say("payChapterConfirm", nil)
+}
+
+// PayChapterConfirm says "购买"
+// in the language of msgs.
+func (msgs Messages) PayChapterConfirm() string {
+	return Catalog.Format(msgs.locale, "payChapterConfirm", nil)
+}
+
+// PayChapterRunning says "正在运行购买规则…"
+// in the language the app shows.
+func PayChapterRunning() string {
+	return Catalog.Say("payChapterRunning", nil)
+}
+
+// PayChapterRunning says "正在运行购买规则…"
+// in the language of msgs.
+func (msgs Messages) PayChapterRunning() string {
+	return Catalog.Format(msgs.locale, "payChapterRunning", nil)
+}
+
+// PayChapterOpenedPage says "已打开购买网页，完成支付并关闭网页后将刷新本章"
+// in the language the app shows.
+func PayChapterOpenedPage() string {
+	return Catalog.Say("payChapterOpenedPage", nil)
+}
+
+// PayChapterOpenedPage says "已打开购买网页，完成支付并关闭网页后将刷新本章"
+// in the language of msgs.
+func (msgs Messages) PayChapterOpenedPage() string {
+	return Catalog.Format(msgs.locale, "payChapterOpenedPage", nil)
+}
+
+// PayChapterLockedBadge says "未购买"
+// in the language the app shows.
+func PayChapterLockedBadge() string {
+	return Catalog.Say("payChapterLockedBadge", nil)
+}
+
+// PayChapterLockedBadge says "未购买"
+// in the language of msgs.
+func (msgs Messages) PayChapterLockedBadge() string {
+	return Catalog.Format(msgs.locale, "payChapterLockedBadge", nil)
+}
+
+// PayChapterSuccess says "本章已解锁"
+// in the language the app shows.
+func PayChapterSuccess() string {
+	return Catalog.Say("payChapterSuccess", nil)
+}
+
+// PayChapterSuccess says "本章已解锁"
+// in the language of msgs.
+func (msgs Messages) PayChapterSuccess() string {
+	return Catalog.Format(msgs.locale, "payChapterSuccess", nil)
+}
+
+// PayChapterStillLocked says "本章尚未解锁，若已完成支付请稍后刷新重试"
+// in the language the app shows.
+func PayChapterStillLocked() string {
+	return Catalog.Say("payChapterStillLocked", nil)
+}
+
+// PayChapterStillLocked says "本章尚未解锁，若已完成支付请稍后刷新重试"
+// in the language of msgs.
+func (msgs Messages) PayChapterStillLocked() string {
+	return Catalog.Format(msgs.locale, "payChapterStillLocked", nil)
+}
+
+// PayChapterFailed says "购买未完成（规则返回：{result}）"
+// in the language the app shows.
+func PayChapterFailed(result string) string {
+	return Catalog.Say("payChapterFailed", map[string]any{"result": result})
+}
+
+// PayChapterFailed says "购买未完成（规则返回：{result}）"
+// in the language of msgs.
+func (msgs Messages) PayChapterFailed(result string) string {
+	return Catalog.Format(msgs.locale, "payChapterFailed", map[string]any{"result": result})
+}
+
+// WebFilePanelTitle says "下载文件"
+// in the language the app shows.
+func WebFilePanelTitle() string {
+	return Catalog.Say("webFilePanelTitle", nil)
+}
+
+// WebFilePanelTitle says "下载文件"
+// in the language of msgs.
+func (msgs Messages) WebFilePanelTitle() string {
+	return Catalog.Format(msgs.locale, "webFilePanelTitle", nil)
+}
+
+// WebFileFileCount says "{count} 个下载地址"
+// in the language the app shows.
+func WebFileFileCount(count int) string {
+	return Catalog.Say("webFileFileCount", map[string]any{"count": count})
+}
+
+// WebFileFileCount says "{count} 个下载地址"
+// in the language of msgs.
+func (msgs Messages) WebFileFileCount(count int) string {
+	return Catalog.Format(msgs.locale, "webFileFileCount", map[string]any{"count": count})
+}
+
+// WebFileChooseAndDownload says "选择文件并下载"
+// in the language the app shows.
+func WebFileChooseAndDownload() string {
+	return Catalog.Say("webFileChooseAndDownload", nil)
+}
+
+// WebFileChooseAndDownload says "选择文件并下载"
+// in the language of msgs.
+func (msgs Messages) WebFileChooseAndDownload() string {
+	return Catalog.Format(msgs.locale, "webFileChooseAndDownload", nil)
+}
+
+// WebFileChooseTitle says "选择下载文件"
+// in the language the app shows.
+func WebFileChooseTitle() string {
+	return Catalog.Say("webFileChooseTitle", nil)
+}
+
+// WebFileChooseTitle says "选择下载文件"
+// in the language of msgs.
+func (msgs Messages) WebFileChooseTitle() string {
+	return Catalog.Format(msgs.locale, "webFileChooseTitle", nil)
+}
+
+// WebFileChooseBody says "该书提供多个下载地址，请选择要下载的文件："
+// in the language the app shows.
+func WebFileChooseBody() string {
+	return Catalog.Say("webFileChooseBody", nil)
+}
+
+// WebFileChooseBody says "该书提供多个下载地址，请选择要下载的文件："
+// in the language of msgs.
+func (msgs Messages) WebFileChooseBody() string {
+	return Catalog.Format(msgs.locale, "webFileChooseBody", nil)
+}
+
+// WebFileDownloadRead says "下载并阅读"
+// in the language the app shows.
+func WebFileDownloadRead() string {
+	return Catalog.Say("webFileDownloadRead", nil)
+}
+
+// WebFileDownloadRead says "下载并阅读"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloadRead() string {
+	return Catalog.Format(msgs.locale, "webFileDownloadRead", nil)
+}
+
+// WebFileDownloadShelf says "下载并加入书架"
+// in the language the app shows.
+func WebFileDownloadShelf() string {
+	return Catalog.Say("webFileDownloadShelf", nil)
+}
+
+// WebFileDownloadShelf says "下载并加入书架"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloadShelf() string {
+	return Catalog.Format(msgs.locale, "webFileDownloadShelf", nil)
+}
+
+// WebFileResolving says "正在获取下载文件信息…"
+// in the language the app shows.
+func WebFileResolving() string {
+	return Catalog.Say("webFileResolving", nil)
+}
+
+// WebFileResolving says "正在获取下载文件信息…"
+// in the language of msgs.
+func (msgs Messages) WebFileResolving() string {
+	return Catalog.Format(msgs.locale, "webFileResolving", nil)
+}
+
+// WebFileDownloading says "正在下载文件…"
+// in the language the app shows.
+func WebFileDownloading() string {
+	return Catalog.Say("webFileDownloading", nil)
+}
+
+// WebFileDownloading says "正在下载文件…"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloading() string {
+	return Catalog.Format(msgs.locale, "webFileDownloading", nil)
+}
+
+// WebFileDownloadProgress says "正在下载 {name}：{progress}"
+// in the language the app shows.
+func WebFileDownloadProgress(name string, progress string) string {
+	return Catalog.Say("webFileDownloadProgress", map[string]any{"name": name, "progress": progress})
+}
+
+// WebFileDownloadProgress says "正在下载 {name}：{progress}"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloadProgress(name string, progress string) string {
+	return Catalog.Format(msgs.locale, "webFileDownloadProgress", map[string]any{"name": name, "progress": progress})
+}
+
+// WebFileCancel says "取消下载"
+// in the language the app shows.
+func WebFileCancel() string {
+	return Catalog.Say("webFileCancel", nil)
+}
+
+// WebFileCancel says "取消下载"
+// in the language of msgs.
+func (msgs Messages) WebFileCancel() string {
+	return Catalog.Format(msgs.locale, "webFileCancel", nil)
+}
+
+// WebFileImporting says "正在导入文件…"
+// in the language the app shows.
+func WebFileImporting() string {
+	return Catalog.Say("webFileImporting", nil)
+}
+
+// WebFileImporting says "正在导入文件…"
+// in the language of msgs.
+func (msgs Messages) WebFileImporting() string {
+	return Catalog.Format(msgs.locale, "webFileImporting", nil)
+}
+
+// WebFileImported says "已下载并导入为本地书籍"
+// in the language the app shows.
+func WebFileImported() string {
+	return Catalog.Say("webFileImported", nil)
+}
+
+// WebFileImported says "已下载并导入为本地书籍"
+// in the language of msgs.
+func (msgs Messages) WebFileImported() string {
+	return Catalog.Format(msgs.locale, "webFileImported", nil)
+}
+
+// WebFileUnsupportedTitle says "文件已下载，格式暂不支持直接阅读"
+// in the language the app shows.
+func WebFileUnsupportedTitle() string {
+	return Catalog.Say("webFileUnsupportedTitle", nil)
+}
+
+// WebFileUnsupportedTitle says "文件已下载，格式暂不支持直接阅读"
+// in the language of msgs.
+func (msgs Messages) WebFileUnsupportedTitle() string {
+	return Catalog.Format(msgs.locale, "webFileUnsupportedTitle", nil)
+}
+
+// WebFileUnsupportedBody says "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。"
+// in the language the app shows.
+func WebFileUnsupportedBody(name string) string {
+	return Catalog.Say("webFileUnsupportedBody", map[string]any{"name": name})
+}
+
+// WebFileUnsupportedBody says "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。"
+// in the language of msgs.
+func (msgs Messages) WebFileUnsupportedBody(name string) string {
+	return Catalog.Format(msgs.locale, "webFileUnsupportedBody", map[string]any{"name": name})
+}
+
+// WebFileSaveToLocal says "保存到本地"
+// in the language the app shows.
+func WebFileSaveToLocal() string {
+	return Catalog.Say("webFileSaveToLocal", nil)
+}
+
+// WebFileSaveToLocal says "保存到本地"
+// in the language of msgs.
+func (msgs Messages) WebFileSaveToLocal() string {
+	return Catalog.Format(msgs.locale, "webFileSaveToLocal", nil)
+}
+
+// WebFileOpenExternal says "用其他应用打开"
+// in the language the app shows.
+func WebFileOpenExternal() string {
+	return Catalog.Say("webFileOpenExternal", nil)
+}
+
+// WebFileOpenExternal says "用其他应用打开"
+// in the language of msgs.
+func (msgs Messages) WebFileOpenExternal() string {
+	return Catalog.Format(msgs.locale, "webFileOpenExternal", nil)
+}
+
+// WebFileSavedTo says "已保存到 {path}"
+// in the language the app shows.
+func WebFileSavedTo(path string) string {
+	return Catalog.Say("webFileSavedTo", map[string]any{"path": path})
+}
+
+// WebFileSavedTo says "已保存到 {path}"
+// in the language of msgs.
+func (msgs Messages) WebFileSavedTo(path string) string {
+	return Catalog.Format(msgs.locale, "webFileSavedTo", map[string]any{"path": path})
+}
+
+// WebFileSaveFailed says "保存文件失败：{err}"
+// in the language the app shows.
+func WebFileSaveFailed(err string) string {
+	return Catalog.Say("webFileSaveFailed", map[string]any{"err": err})
+}
+
+// WebFileSaveFailed says "保存文件失败：{err}"
+// in the language of msgs.
+func (msgs Messages) WebFileSaveFailed(err string) string {
+	return Catalog.Format(msgs.locale, "webFileSaveFailed", map[string]any{"err": err})
+}
+
+// WebFileOpenFailed says "打开文件失败：{err}"
+// in the language the app shows.
+func WebFileOpenFailed(err string) string {
+	return Catalog.Say("webFileOpenFailed", map[string]any{"err": err})
+}
+
+// WebFileOpenFailed says "打开文件失败：{err}"
+// in the language of msgs.
+func (msgs Messages) WebFileOpenFailed(err string) string {
+	return Catalog.Format(msgs.locale, "webFileOpenFailed", map[string]any{"err": err})
+}
+
+// WebFileNoDownloadURL says "详情页没有返回下载链接"
+// in the language the app shows.
+func WebFileNoDownloadURL() string {
+	return Catalog.Say("webFileNoDownloadURL", nil)
+}
+
+// WebFileNoDownloadURL says "详情页没有返回下载链接"
+// in the language of msgs.
+func (msgs Messages) WebFileNoDownloadURL() string {
+	return Catalog.Format(msgs.locale, "webFileNoDownloadURL", nil)
+}
+
+// ExportBookMenu says "导出"
+// in the language the app shows.
+func ExportBookMenu() string {
+	return Catalog.Say("exportBookMenu", nil)
+}
+
+// ExportBookMenu says "导出"
+// in the language of msgs.
+func (msgs Messages) ExportBookMenu() string {
+	return Catalog.Format(msgs.locale, "exportBookMenu", nil)
+}
+
+// ExportBookA11y says "导出《{name}》"
+// in the language the app shows.
+func ExportBookA11y(name string) string {
+	return Catalog.Say("exportBookA11y", map[string]any{"name": name})
+}
+
+// ExportBookA11y says "导出《{name}》"
+// in the language of msgs.
+func (msgs Messages) ExportBookA11y(name string) string {
+	return Catalog.Format(msgs.locale, "exportBookA11y", map[string]any{"name": name})
+}
+
+// ExportBookTitle says "导出书籍"
+// in the language the app shows.
+func ExportBookTitle() string {
+	return Catalog.Say("exportBookTitle", nil)
+}
+
+// ExportBookTitle says "导出书籍"
+// in the language of msgs.
+func (msgs Messages) ExportBookTitle() string {
+	return Catalog.Format(msgs.locale, "exportBookTitle", nil)
+}
+
+// ExportBookSummaryLoading says "正在统计章节与缓存…"
+// in the language the app shows.
+func ExportBookSummaryLoading() string {
+	return Catalog.Say("exportBookSummaryLoading", nil)
+}
+
+// ExportBookSummaryLoading says "正在统计章节与缓存…"
+// in the language of msgs.
+func (msgs Messages) ExportBookSummaryLoading() string {
+	return Catalog.Format(msgs.locale, "exportBookSummaryLoading", nil)
+}
+
+// ExportBookSummary says "共 {total} 章，已缓存 {cached} 章，未缓存 {missing} 章"
+// in the language the app shows.
+func ExportBookSummary(total int, cached int, missing int) string {
+	return Catalog.Say("exportBookSummary", map[string]any{"total": total, "cached": cached, "missing": missing})
+}
+
+// ExportBookSummary says "共 {total} 章，已缓存 {cached} 章，未缓存 {missing} 章"
+// in the language of msgs.
+func (msgs Messages) ExportBookSummary(total int, cached int, missing int) string {
+	return Catalog.Format(msgs.locale, "exportBookSummary", map[string]any{"total": total, "cached": cached, "missing": missing})
+}
+
+// ExportBookSummaryLocal says "共 {total} 章（本地书籍直接读取文件）"
+// in the language the app shows.
+func ExportBookSummaryLocal(total int) string {
+	return Catalog.Say("exportBookSummaryLocal", map[string]any{"total": total})
+}
+
+// ExportBookSummaryLocal says "共 {total} 章（本地书籍直接读取文件）"
+// in the language of msgs.
+func (msgs Messages) ExportBookSummaryLocal(total int) string {
+	return Catalog.Format(msgs.locale, "exportBookSummaryLocal", map[string]any{"total": total})
+}
+
+// ExportBookFormatLabel says "导出格式"
+// in the language the app shows.
+func ExportBookFormatLabel() string {
+	return Catalog.Say("exportBookFormatLabel", nil)
+}
+
+// ExportBookFormatLabel says "导出格式"
+// in the language of msgs.
+func (msgs Messages) ExportBookFormatLabel() string {
+	return Catalog.Format(msgs.locale, "exportBookFormatLabel", nil)
+}
+
+// ExportBookCharsetLabel says "文本编码（TXT）"
+// in the language the app shows.
+func ExportBookCharsetLabel() string {
+	return Catalog.Say("exportBookCharsetLabel", nil)
+}
+
+// ExportBookCharsetLabel says "文本编码（TXT）"
+// in the language of msgs.
+func (msgs Messages) ExportBookCharsetLabel() string {
+	return Catalog.Format(msgs.locale, "exportBookCharsetLabel", nil)
+}
+
+// ExportBookUseReplace says "使用替换规则"
+// in the language the app shows.
+func ExportBookUseReplace() string {
+	return Catalog.Say("exportBookUseReplace", nil)
+}
+
+// ExportBookUseReplace says "使用替换规则"
+// in the language of msgs.
+func (msgs Messages) ExportBookUseReplace() string {
+	return Catalog.Format(msgs.locale, "exportBookUseReplace", nil)
+}
+
+// ExportBookIncludeTitle says "包含章节标题（TXT）"
+// in the language the app shows.
+func ExportBookIncludeTitle() string {
+	return Catalog.Say("exportBookIncludeTitle", nil)
+}
+
+// ExportBookIncludeTitle says "包含章节标题（TXT）"
+// in the language of msgs.
+func (msgs Messages) ExportBookIncludeTitle() string {
+	return Catalog.Format(msgs.locale, "exportBookIncludeTitle", nil)
+}
+
+// ExportBookCustom says "自定义导出范围"
+// in the language the app shows.
+func ExportBookCustom() string {
+	return Catalog.Say("exportBookCustom", nil)
+}
+
+// ExportBookCustom says "自定义导出范围"
+// in the language of msgs.
+func (msgs Messages) ExportBookCustom() string {
+	return Catalog.Format(msgs.locale, "exportBookCustom", nil)
+}
+
+// ExportBookScopeLabel says "章节范围（如 1-5,8,10-18）"
+// in the language the app shows.
+func ExportBookScopeLabel() string {
+	return Catalog.Say("exportBookScopeLabel", nil)
+}
+
+// ExportBookScopeLabel says "章节范围（如 1-5,8,10-18）"
+// in the language of msgs.
+func (msgs Messages) ExportBookScopeLabel() string {
+	return Catalog.Format(msgs.locale, "exportBookScopeLabel", nil)
+}
+
+// ExportBookScopePlaceholder says "留空导出全部章节"
+// in the language the app shows.
+func ExportBookScopePlaceholder() string {
+	return Catalog.Say("exportBookScopePlaceholder", nil)
+}
+
+// ExportBookScopePlaceholder says "留空导出全部章节"
+// in the language of msgs.
+func (msgs Messages) ExportBookScopePlaceholder() string {
+	return Catalog.Format(msgs.locale, "exportBookScopePlaceholder", nil)
+}
+
+// ExportBookEpubSizeLabel says "EPUB 每卷章节数"
+// in the language the app shows.
+func ExportBookEpubSizeLabel() string {
+	return Catalog.Say("exportBookEpubSizeLabel", nil)
+}
+
+// ExportBookEpubSizeLabel says "EPUB 每卷章节数"
+// in the language of msgs.
+func (msgs Messages) ExportBookEpubSizeLabel() string {
+	return Catalog.Format(msgs.locale, "exportBookEpubSizeLabel", nil)
+}
+
+// ExportBookEpisodeRuleLabel says "分卷文件名规则（JavaScript，可用 name、author、epubIndex）"
+// in the language the app shows.
+func ExportBookEpisodeRuleLabel() string {
+	return Catalog.Say("exportBookEpisodeRuleLabel", nil)
+}
+
+// ExportBookEpisodeRuleLabel says "分卷文件名规则（JavaScript，可用 name、author、epubIndex）"
+// in the language of msgs.
+func (msgs Messages) ExportBookEpisodeRuleLabel() string {
+	return Catalog.Format(msgs.locale, "exportBookEpisodeRuleLabel", nil)
+}
+
+// ExportBookFileNameRuleLabel says "文件名规则（JavaScript，可用 name、author）"
+// in the language the app shows.
+func ExportBookFileNameRuleLabel() string {
+	return Catalog.Say("exportBookFileNameRuleLabel", nil)
+}
+
+// ExportBookFileNameRuleLabel says "文件名规则（JavaScript，可用 name、author）"
+// in the language of msgs.
+func (msgs Messages) ExportBookFileNameRuleLabel() string {
+	return Catalog.Format(msgs.locale, "exportBookFileNameRuleLabel", nil)
+}
+
+// ExportBookToWebDAV says "同时上传到 WebDAV（books 文件夹）"
+// in the language the app shows.
+func ExportBookToWebDAV() string {
+	return Catalog.Say("exportBookToWebDAV", nil)
+}
+
+// ExportBookToWebDAV says "同时上传到 WebDAV（books 文件夹）"
+// in the language of msgs.
+func (msgs Messages) ExportBookToWebDAV() string {
+	return Catalog.Format(msgs.locale, "exportBookToWebDAV", nil)
+}
+
+// ExportBookStart says "开始导出"
+// in the language the app shows.
+func ExportBookStart() string {
+	return Catalog.Say("exportBookStart", nil)
+}
+
+// ExportBookStart says "开始导出"
+// in the language of msgs.
+func (msgs Messages) ExportBookStart() string {
+	return Catalog.Format(msgs.locale, "exportBookStart", nil)
+}
+
+// ExportBookScopeInvalid says "章节范围格式不正确"
+// in the language the app shows.
+func ExportBookScopeInvalid() string {
+	return Catalog.Say("exportBookScopeInvalid", nil)
+}
+
+// ExportBookScopeInvalid says "章节范围格式不正确"
+// in the language of msgs.
+func (msgs Messages) ExportBookScopeInvalid() string {
+	return Catalog.Format(msgs.locale, "exportBookScopeInvalid", nil)
+}
+
+// ExportBookEpubSizeInvalid says "EPUB 每卷章节数必须是大于 0 的整数"
+// in the language the app shows.
+func ExportBookEpubSizeInvalid() string {
+	return Catalog.Say("exportBookEpubSizeInvalid", nil)
+}
+
+// ExportBookEpubSizeInvalid says "EPUB 每卷章节数必须是大于 0 的整数"
+// in the language of msgs.
+func (msgs Messages) ExportBookEpubSizeInvalid() string {
+	return Catalog.Format(msgs.locale, "exportBookEpubSizeInvalid", nil)
+}
+
+// ExportBookCharsetInvalid says "不支持的编码：{charset}"
+// in the language the app shows.
+func ExportBookCharsetInvalid(charset string) string {
+	return Catalog.Say("exportBookCharsetInvalid", map[string]any{"charset": charset})
+}
+
+// ExportBookCharsetInvalid says "不支持的编码：{charset}"
+// in the language of msgs.
+func (msgs Messages) ExportBookCharsetInvalid(charset string) string {
+	return Catalog.Format(msgs.locale, "exportBookCharsetInvalid", map[string]any{"charset": charset})
+}
+
+// ExportBookNoChapters says "没有可导出的章节"
+// in the language the app shows.
+func ExportBookNoChapters() string {
+	return Catalog.Say("exportBookNoChapters", nil)
+}
+
+// ExportBookNoChapters says "没有可导出的章节"
+// in the language of msgs.
+func (msgs Messages) ExportBookNoChapters() string {
+	return Catalog.Format(msgs.locale, "exportBookNoChapters", nil)
+}
+
+// ExportBookMissingTitle says "部分章节未缓存"
+// in the language the app shows.
+func ExportBookMissingTitle() string {
+	return Catalog.Say("exportBookMissingTitle", nil)
+}
+
+// ExportBookMissingTitle says "部分章节未缓存"
+// in the language of msgs.
+func (msgs Messages) ExportBookMissingTitle() string {
+	return Catalog.Format(msgs.locale, "exportBookMissingTitle", nil)
+}
+
+// ExportBookMissingBody says "所选范围中有 {count} 章未缓存，导出时将标记为 null。可先下载再导出，或直接导出。"
+// in the language the app shows.
+func ExportBookMissingBody(count int) string {
+	return Catalog.Say("exportBookMissingBody", map[string]any{"count": count})
+}
+
+// ExportBookMissingBody says "所选范围中有 {count} 章未缓存，导出时将标记为 null。可先下载再导出，或直接导出。"
+// in the language of msgs.
+func (msgs Messages) ExportBookMissingBody(count int) string {
+	return Catalog.Format(msgs.locale, "exportBookMissingBody", map[string]any{"count": count})
+}
+
+// ExportBookDownloadFirst says "先下载再导出"
+// in the language the app shows.
+func ExportBookDownloadFirst() string {
+	return Catalog.Say("exportBookDownloadFirst", nil)
+}
+
+// ExportBookDownloadFirst says "先下载再导出"
+// in the language of msgs.
+func (msgs Messages) ExportBookDownloadFirst() string {
+	return Catalog.Format(msgs.locale, "exportBookDownloadFirst", nil)
+}
+
+// ExportBookExportAnyway says "直接导出"
+// in the language the app shows.
+func ExportBookExportAnyway() string {
+	return Catalog.Say("exportBookExportAnyway", nil)
+}
+
+// ExportBookExportAnyway says "直接导出"
+// in the language of msgs.
+func (msgs Messages) ExportBookExportAnyway() string {
+	return Catalog.Format(msgs.locale, "exportBookExportAnyway", nil)
+}
+
+// ExportBookProgressTitle says "正在导出书籍"
+// in the language the app shows.
+func ExportBookProgressTitle() string {
+	return Catalog.Say("exportBookProgressTitle", nil)
+}
+
+// ExportBookProgressTitle says "正在导出书籍"
+// in the language of msgs.
+func (msgs Messages) ExportBookProgressTitle() string {
+	return Catalog.Format(msgs.locale, "exportBookProgressTitle", nil)
+}
+
+// ExportBookProgressPrepare says "正在准备导出…"
+// in the language the app shows.
+func ExportBookProgressPrepare() string {
+	return Catalog.Say("exportBookProgressPrepare", nil)
+}
+
+// ExportBookProgressPrepare says "正在准备导出…"
+// in the language of msgs.
+func (msgs Messages) ExportBookProgressPrepare() string {
+	return Catalog.Format(msgs.locale, "exportBookProgressPrepare", nil)
+}
+
+// ExportBookProgressDownloading says "正在下载未缓存章节：已缓存 {done} / {total} 章"
+// in the language the app shows.
+func ExportBookProgressDownloading(done int, total int) string {
+	return Catalog.Say("exportBookProgressDownloading", map[string]any{"done": done, "total": total})
+}
+
+// ExportBookProgressDownloading says "正在下载未缓存章节：已缓存 {done} / {total} 章"
+// in the language of msgs.
+func (msgs Messages) ExportBookProgressDownloading(done int, total int) string {
+	return Catalog.Format(msgs.locale, "exportBookProgressDownloading", map[string]any{"done": done, "total": total})
+}
+
+// ExportBookProgressPart says "正在导出第 {part} / {parts} 个文件：{done} / {total} 章"
+// in the language the app shows.
+func ExportBookProgressPart(part int, parts int, done int, total int) string {
+	return Catalog.Say("exportBookProgressPart", map[string]any{"part": part, "parts": parts, "done": done, "total": total})
+}
+
+// ExportBookProgressPart says "正在导出第 {part} / {parts} 个文件：{done} / {total} 章"
+// in the language of msgs.
+func (msgs Messages) ExportBookProgressPart(part int, parts int, done int, total int) string {
+	return Catalog.Format(msgs.locale, "exportBookProgressPart", map[string]any{"part": part, "parts": parts, "done": done, "total": total})
+}
+
+// ExportBookProgressSaving says "请在系统窗口中选择保存位置…"
+// in the language the app shows.
+func ExportBookProgressSaving() string {
+	return Catalog.Say("exportBookProgressSaving", nil)
+}
+
+// ExportBookProgressSaving says "请在系统窗口中选择保存位置…"
+// in the language of msgs.
+func (msgs Messages) ExportBookProgressSaving() string {
+	return Catalog.Format(msgs.locale, "exportBookProgressSaving", nil)
+}
+
+// ExportBookProgressWebDAV says "正在上传到 WebDAV…"
+// in the language the app shows.
+func ExportBookProgressWebDAV() string {
+	return Catalog.Say("exportBookProgressWebDAV", nil)
+}
+
+// ExportBookProgressWebDAV says "正在上传到 WebDAV…"
+// in the language of msgs.
+func (msgs Messages) ExportBookProgressWebDAV() string {
+	return Catalog.Format(msgs.locale, "exportBookProgressWebDAV", nil)
+}
+
+// ExportBookDone says "已导出 {saved} 个文件"
+// in the language the app shows.
+func ExportBookDone(saved int) string {
+	return Catalog.Say("exportBookDone", map[string]any{"saved": saved})
+}
+
+// ExportBookDone says "已导出 {saved} 个文件"
+// in the language of msgs.
+func (msgs Messages) ExportBookDone(saved int) string {
+	return Catalog.Format(msgs.locale, "exportBookDone", map[string]any{"saved": saved})
+}
+
+// ExportBookDoneWithMissing says "已导出 {saved} 个文件，{missing} 章未缓存"
+// in the language the app shows.
+func ExportBookDoneWithMissing(saved int, missing int) string {
+	return Catalog.Say("exportBookDoneWithMissing", map[string]any{"saved": saved, "missing": missing})
+}
+
+// ExportBookDoneWithMissing says "已导出 {saved} 个文件，{missing} 章未缓存"
+// in the language of msgs.
+func (msgs Messages) ExportBookDoneWithMissing(saved int, missing int) string {
+	return Catalog.Format(msgs.locale, "exportBookDoneWithMissing", map[string]any{"saved": saved, "missing": missing})
+}
+
+// ExportBookCanceled says "已取消导出"
+// in the language the app shows.
+func ExportBookCanceled() string {
+	return Catalog.Say("exportBookCanceled", nil)
+}
+
+// ExportBookCanceled says "已取消导出"
+// in the language of msgs.
+func (msgs Messages) ExportBookCanceled() string {
+	return Catalog.Format(msgs.locale, "exportBookCanceled", nil)
+}
+
+// ExportBookFailed says "导出失败：{err}"
+// in the language the app shows.
+func ExportBookFailed(err string) string {
+	return Catalog.Say("exportBookFailed", map[string]any{"err": err})
+}
+
+// ExportBookFailed says "导出失败：{err}"
+// in the language of msgs.
+func (msgs Messages) ExportBookFailed(err string) string {
+	return Catalog.Format(msgs.locale, "exportBookFailed", map[string]any{"err": err})
+}
+
+// ExportBookWebDAVFailed says "文件已保存，但 WebDAV 上传失败：{err}"
+// in the language the app shows.
+func ExportBookWebDAVFailed(err string) string {
+	return Catalog.Say("exportBookWebDAVFailed", map[string]any{"err": err})
+}
+
+// ExportBookWebDAVFailed says "文件已保存，但 WebDAV 上传失败：{err}"
+// in the language of msgs.
+func (msgs Messages) ExportBookWebDAVFailed(err string) string {
+	return Catalog.Format(msgs.locale, "exportBookWebDAVFailed", map[string]any{"err": err})
+}
+
+// ExportBookWebDAVNotConfigured says "文件已保存，但未配置 WebDAV 账号或密码"
+// in the language the app shows.
+func ExportBookWebDAVNotConfigured() string {
+	return Catalog.Say("exportBookWebDAVNotConfigured", nil)
+}
+
+// ExportBookWebDAVNotConfigured says "文件已保存，但未配置 WebDAV 账号或密码"
+// in the language of msgs.
+func (msgs Messages) ExportBookWebDAVNotConfigured() string {
+	return Catalog.Format(msgs.locale, "exportBookWebDAVNotConfigured", nil)
+}
+
+// ExportBookScopeInputA11y says "导出范围输入框"
+// in the language the app shows.
+func ExportBookScopeInputA11y() string {
+	return Catalog.Say("exportBookScopeInputA11y", nil)
+}
+
+// ExportBookScopeInputA11y says "导出范围输入框"
+// in the language of msgs.
+func (msgs Messages) ExportBookScopeInputA11y() string {
+	return Catalog.Format(msgs.locale, "exportBookScopeInputA11y", nil)
+}
+
+// ExportBookEpubSizeInputA11y says "每卷章节数输入框"
+// in the language the app shows.
+func ExportBookEpubSizeInputA11y() string {
+	return Catalog.Say("exportBookEpubSizeInputA11y", nil)
+}
+
+// ExportBookEpubSizeInputA11y says "每卷章节数输入框"
+// in the language of msgs.
+func (msgs Messages) ExportBookEpubSizeInputA11y() string {
+	return Catalog.Format(msgs.locale, "exportBookEpubSizeInputA11y", nil)
+}
+
+// ExportBookFileRuleInputA11y says "文件名规则输入框"
+// in the language the app shows.
+func ExportBookFileRuleInputA11y() string {
+	return Catalog.Say("exportBookFileRuleInputA11y", nil)
+}
+
+// ExportBookFileRuleInputA11y says "文件名规则输入框"
+// in the language of msgs.
+func (msgs Messages) ExportBookFileRuleInputA11y() string {
+	return Catalog.Format(msgs.locale, "exportBookFileRuleInputA11y", nil)
+}
+
+// ExportBookEpisodeRuleInputA11y says "分卷文件名规则输入框"
+// in the language the app shows.
+func ExportBookEpisodeRuleInputA11y() string {
+	return Catalog.Say("exportBookEpisodeRuleInputA11y", nil)
+}
+
+// ExportBookEpisodeRuleInputA11y says "分卷文件名规则输入框"
+// in the language of msgs.
+func (msgs Messages) ExportBookEpisodeRuleInputA11y() string {
+	return Catalog.Format(msgs.locale, "exportBookEpisodeRuleInputA11y", nil)
+}
+
+// ErrMobiDRM says "这本书受 DRM 保护，当前版本不支持阅读"
+// in the language the app shows.
+func ErrMobiDRM() string {
+	return Catalog.Say("errMobiDRM", nil)
+}
+
+// ErrMobiDRM says "这本书受 DRM 保护，当前版本不支持阅读"
+// in the language of msgs.
+func (msgs Messages) ErrMobiDRM() string {
+	return Catalog.Format(msgs.locale, "errMobiDRM", nil)
+}
+
+// ErrMobiCharset says "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）"
+// in the language the app shows.
+func ErrMobiCharset() string {
+	return Catalog.Say("errMobiCharset", nil)
+}
+
+// ErrMobiCharset says "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）"
+// in the language of msgs.
+func (msgs Messages) ErrMobiCharset() string {
+	return Catalog.Format(msgs.locale, "errMobiCharset", nil)
+}
+
+// ErrMobiCompression says "MOBI 压缩格式不受支持"
+// in the language the app shows.
+func ErrMobiCompression() string {
+	return Catalog.Say("errMobiCompression", nil)
+}
+
+// ErrMobiCompression says "MOBI 压缩格式不受支持"
+// in the language of msgs.
+func (msgs Messages) ErrMobiCompression() string {
+	return Catalog.Format(msgs.locale, "errMobiCompression", nil)
+}
+
+// ErrMobiNoChapters says "MOBI 中没有可阅读的章节"
+// in the language the app shows.
+func ErrMobiNoChapters() string {
+	return Catalog.Say("errMobiNoChapters", nil)
+}
+
+// ErrMobiNoChapters says "MOBI 中没有可阅读的章节"
+// in the language of msgs.
+func (msgs Messages) ErrMobiNoChapters() string {
+	return Catalog.Format(msgs.locale, "errMobiNoChapters", nil)
+}
+
+// ErrMobiOpen says "打开 MOBI 文件失败：{detail}"
+// in the language the app shows.
+func ErrMobiOpen(detail string) string {
+	return Catalog.Say("errMobiOpen", map[string]any{"detail": detail})
+}
+
+// ErrMobiOpen says "打开 MOBI 文件失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiOpen(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiOpen", map[string]any{"detail": detail})
+}
+
+// ErrMobiChapter says "读取 MOBI 章节失败：{detail}"
+// in the language the app shows.
+func ErrMobiChapter(detail string) string {
+	return Catalog.Say("errMobiChapter", map[string]any{"detail": detail})
+}
+
+// ErrMobiChapter says "读取 MOBI 章节失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiChapter(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiChapter", map[string]any{"detail": detail})
+}
+
+// ErrMobiImage says "读取 MOBI 图片失败：{detail}"
+// in the language the app shows.
+func ErrMobiImage(detail string) string {
+	return Catalog.Say("errMobiImage", map[string]any{"detail": detail})
+}
+
+// ErrMobiImage says "读取 MOBI 图片失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiImage(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiImage", map[string]any{"detail": detail})
+}
+
+// ErrMobiCover says "读取 MOBI 封面失败：{detail}"
+// in the language the app shows.
+func ErrMobiCover(detail string) string {
+	return Catalog.Say("errMobiCover", map[string]any{"detail": detail})
+}
+
+// ErrMobiCover says "读取 MOBI 封面失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiCover(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiCover", map[string]any{"detail": detail})
+}
+
+// ReaderImageRetry says "重试"
+// in the language the app shows.
+func ReaderImageRetry() string {
+	return Catalog.Say("readerImageRetry", nil)
+}
+
+// ReaderImageRetry says "重试"
+// in the language of msgs.
+func (msgs Messages) ReaderImageRetry() string {
+	return Catalog.Format(msgs.locale, "readerImageRetry", nil)
+}
+
+// RemoteMenuOpen says "远程书籍"
+// in the language the app shows.
+func RemoteMenuOpen() string {
+	return Catalog.Say("remoteMenuOpen", nil)
+}
+
+// RemoteMenuOpen says "远程书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteMenuOpen() string {
+	return Catalog.Format(msgs.locale, "remoteMenuOpen", nil)
+}
+
+// RemoteBack says "返回"
+// in the language the app shows.
+func RemoteBack() string {
+	return Catalog.Say("remoteBack", nil)
+}
+
+// RemoteBack says "返回"
+// in the language of msgs.
+func (msgs Messages) RemoteBack() string {
+	return Catalog.Format(msgs.locale, "remoteBack", nil)
+}
+
+// RemoteRefresh says "刷新远程列表"
+// in the language the app shows.
+func RemoteRefresh() string {
+	return Catalog.Say("remoteRefresh", nil)
+}
+
+// RemoteRefresh says "刷新远程列表"
+// in the language of msgs.
+func (msgs Messages) RemoteRefresh() string {
+	return Catalog.Format(msgs.locale, "remoteRefresh", nil)
+}
+
+// RemoteMoreOptions says "远程书籍更多选项"
+// in the language the app shows.
+func RemoteMoreOptions() string {
+	return Catalog.Say("remoteMoreOptions", nil)
+}
+
+// RemoteMoreOptions says "远程书籍更多选项"
+// in the language of msgs.
+func (msgs Messages) RemoteMoreOptions() string {
+	return Catalog.Format(msgs.locale, "remoteMoreOptions", nil)
+}
+
+// RemoteSortByName says "按名称排序"
+// in the language the app shows.
+func RemoteSortByName() string {
+	return Catalog.Say("remoteSortByName", nil)
+}
+
+// RemoteSortByName says "按名称排序"
+// in the language of msgs.
+func (msgs Messages) RemoteSortByName() string {
+	return Catalog.Format(msgs.locale, "remoteSortByName", nil)
+}
+
+// RemoteSortByTime says "按修改时间排序"
+// in the language the app shows.
+func RemoteSortByTime() string {
+	return Catalog.Say("remoteSortByTime", nil)
+}
+
+// RemoteSortByTime says "按修改时间排序"
+// in the language of msgs.
+func (msgs Messages) RemoteSortByTime() string {
+	return Catalog.Format(msgs.locale, "remoteSortByTime", nil)
+}
+
+// RemoteSortAscBadge says "升序"
+// in the language the app shows.
+func RemoteSortAscBadge() string {
+	return Catalog.Say("remoteSortAscBadge", nil)
+}
+
+// RemoteSortAscBadge says "升序"
+// in the language of msgs.
+func (msgs Messages) RemoteSortAscBadge() string {
+	return Catalog.Format(msgs.locale, "remoteSortAscBadge", nil)
+}
+
+// RemoteSortDescBadge says "降序"
+// in the language the app shows.
+func RemoteSortDescBadge() string {
+	return Catalog.Say("remoteSortDescBadge", nil)
+}
+
+// RemoteSortDescBadge says "降序"
+// in the language of msgs.
+func (msgs Messages) RemoteSortDescBadge() string {
+	return Catalog.Format(msgs.locale, "remoteSortDescBadge", nil)
+}
+
+// RemoteServerConfig says "服务器管理"
+// in the language the app shows.
+func RemoteServerConfig() string {
+	return Catalog.Say("remoteServerConfig", nil)
+}
+
+// RemoteServerConfig says "服务器管理"
+// in the language of msgs.
+func (msgs Messages) RemoteServerConfig() string {
+	return Catalog.Format(msgs.locale, "remoteServerConfig", nil)
+}
+
+// RemoteFilterPlaceholder says "筛选文件名"
+// in the language the app shows.
+func RemoteFilterPlaceholder() string {
+	return Catalog.Say("remoteFilterPlaceholder", nil)
+}
+
+// RemoteFilterPlaceholder says "筛选文件名"
+// in the language of msgs.
+func (msgs Messages) RemoteFilterPlaceholder() string {
+	return Catalog.Format(msgs.locale, "remoteFilterPlaceholder", nil)
+}
+
+// RemoteFilterInputLabel says "筛选远程书籍"
+// in the language the app shows.
+func RemoteFilterInputLabel() string {
+	return Catalog.Say("remoteFilterInputLabel", nil)
+}
+
+// RemoteFilterInputLabel says "筛选远程书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteFilterInputLabel() string {
+	return Catalog.Format(msgs.locale, "remoteFilterInputLabel", nil)
+}
+
+// RemoteUpFolder says "上一级目录"
+// in the language the app shows.
+func RemoteUpFolder() string {
+	return Catalog.Say("remoteUpFolder", nil)
+}
+
+// RemoteUpFolder says "上一级目录"
+// in the language of msgs.
+func (msgs Messages) RemoteUpFolder() string {
+	return Catalog.Format(msgs.locale, "remoteUpFolder", nil)
+}
+
+// RemoteEmptyFolder says "这个目录里没有支持的电子书"
+// in the language the app shows.
+func RemoteEmptyFolder() string {
+	return Catalog.Say("remoteEmptyFolder", nil)
+}
+
+// RemoteEmptyFolder says "这个目录里没有支持的电子书"
+// in the language of msgs.
+func (msgs Messages) RemoteEmptyFolder() string {
+	return Catalog.Format(msgs.locale, "remoteEmptyFolder", nil)
+}
+
+// RemoteEmptyFilter says "没有符合筛选条件的远程书籍"
+// in the language the app shows.
+func RemoteEmptyFilter() string {
+	return Catalog.Say("remoteEmptyFilter", nil)
+}
+
+// RemoteEmptyFilter says "没有符合筛选条件的远程书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteEmptyFilter() string {
+	return Catalog.Format(msgs.locale, "remoteEmptyFilter", nil)
+}
+
+// RemoteLoading says "正在获取远程目录…"
+// in the language the app shows.
+func RemoteLoading() string {
+	return Catalog.Say("remoteLoading", nil)
+}
+
+// RemoteLoading says "正在获取远程目录…"
+// in the language of msgs.
+func (msgs Messages) RemoteLoading() string {
+	return Catalog.Format(msgs.locale, "remoteLoading", nil)
+}
+
+// RemoteOnShelfBadge says "已在书架"
+// in the language the app shows.
+func RemoteOnShelfBadge() string {
+	return Catalog.Say("remoteOnShelfBadge", nil)
+}
+
+// RemoteOnShelfBadge says "已在书架"
+// in the language of msgs.
+func (msgs Messages) RemoteOnShelfBadge() string {
+	return Catalog.Format(msgs.locale, "remoteOnShelfBadge", nil)
+}
+
+// RemoteFolderBadge says "文件夹"
+// in the language the app shows.
+func RemoteFolderBadge() string {
+	return Catalog.Say("remoteFolderBadge", nil)
+}
+
+// RemoteFolderBadge says "文件夹"
+// in the language of msgs.
+func (msgs Messages) RemoteFolderBadge() string {
+	return Catalog.Format(msgs.locale, "remoteFolderBadge", nil)
+}
+
+// RemoteSelectAll says "全选本页"
+// in the language the app shows.
+func RemoteSelectAll() string {
+	return Catalog.Say("remoteSelectAll", nil)
+}
+
+// RemoteSelectAll says "全选本页"
+// in the language of msgs.
+func (msgs Messages) RemoteSelectAll() string {
+	return Catalog.Format(msgs.locale, "remoteSelectAll", nil)
+}
+
+// RemoteCancelSelect says "取消选择"
+// in the language the app shows.
+func RemoteCancelSelect() string {
+	return Catalog.Say("remoteCancelSelect", nil)
+}
+
+// RemoteCancelSelect says "取消选择"
+// in the language of msgs.
+func (msgs Messages) RemoteCancelSelect() string {
+	return Catalog.Format(msgs.locale, "remoteCancelSelect", nil)
+}
+
+// RemoteRedownload says "重新下载"
+// in the language the app shows.
+func RemoteRedownload() string {
+	return Catalog.Say("remoteRedownload", nil)
+}
+
+// RemoteRedownload says "重新下载"
+// in the language of msgs.
+func (msgs Messages) RemoteRedownload() string {
+	return Catalog.Format(msgs.locale, "remoteRedownload", nil)
+}
+
+// RemoteDownloading says "正在下载远程书籍…"
+// in the language the app shows.
+func RemoteDownloading() string {
+	return Catalog.Say("remoteDownloading", nil)
+}
+
+// RemoteDownloading says "正在下载远程书籍…"
+// in the language of msgs.
+func (msgs Messages) RemoteDownloading() string {
+	return Catalog.Format(msgs.locale, "remoteDownloading", nil)
+}
+
+// RemoteCancelDownload says "取消下载"
+// in the language the app shows.
+func RemoteCancelDownload() string {
+	return Catalog.Say("remoteCancelDownload", nil)
+}
+
+// RemoteCancelDownload says "取消下载"
+// in the language of msgs.
+func (msgs Messages) RemoteCancelDownload() string {
+	return Catalog.Format(msgs.locale, "remoteCancelDownload", nil)
+}
+
+// RemoteDefaultServerName says "默认 WebDAV（备份设置）"
+// in the language the app shows.
+func RemoteDefaultServerName() string {
+	return Catalog.Say("remoteDefaultServerName", nil)
+}
+
+// RemoteDefaultServerName says "默认 WebDAV（备份设置）"
+// in the language of msgs.
+func (msgs Messages) RemoteDefaultServerName() string {
+	return Catalog.Format(msgs.locale, "remoteDefaultServerName", nil)
+}
+
+// RemoteCurrentServer says "当前服务器"
+// in the language the app shows.
+func RemoteCurrentServer() string {
+	return Catalog.Say("remoteCurrentServer", nil)
+}
+
+// RemoteCurrentServer says "当前服务器"
+// in the language of msgs.
+func (msgs Messages) RemoteCurrentServer() string {
+	return Catalog.Format(msgs.locale, "remoteCurrentServer", nil)
+}
+
+// RemoteAddServer says "添加服务器"
+// in the language the app shows.
+func RemoteAddServer() string {
+	return Catalog.Say("remoteAddServer", nil)
+}
+
+// RemoteAddServer says "添加服务器"
+// in the language of msgs.
+func (msgs Messages) RemoteAddServer() string {
+	return Catalog.Format(msgs.locale, "remoteAddServer", nil)
+}
+
+// RemoteEditServerTitle says "编辑服务器"
+// in the language the app shows.
+func RemoteEditServerTitle() string {
+	return Catalog.Say("remoteEditServerTitle", nil)
+}
+
+// RemoteEditServerTitle says "编辑服务器"
+// in the language of msgs.
+func (msgs Messages) RemoteEditServerTitle() string {
+	return Catalog.Format(msgs.locale, "remoteEditServerTitle", nil)
+}
+
+// RemoteAddServerTitle says "添加 WebDAV 服务器"
+// in the language the app shows.
+func RemoteAddServerTitle() string {
+	return Catalog.Say("remoteAddServerTitle", nil)
+}
+
+// RemoteAddServerTitle says "添加 WebDAV 服务器"
+// in the language of msgs.
+func (msgs Messages) RemoteAddServerTitle() string {
+	return Catalog.Format(msgs.locale, "remoteAddServerTitle", nil)
+}
+
+// RemoteSave says "保存"
+// in the language the app shows.
+func RemoteSave() string {
+	return Catalog.Say("remoteSave", nil)
+}
+
+// RemoteSave says "保存"
+// in the language of msgs.
+func (msgs Messages) RemoteSave() string {
+	return Catalog.Format(msgs.locale, "remoteSave", nil)
+}
+
+// RemoteFieldServerName says "服务器名称"
+// in the language the app shows.
+func RemoteFieldServerName() string {
+	return Catalog.Say("remoteFieldServerName", nil)
+}
+
+// RemoteFieldServerName says "服务器名称"
+// in the language of msgs.
+func (msgs Messages) RemoteFieldServerName() string {
+	return Catalog.Format(msgs.locale, "remoteFieldServerName", nil)
+}
+
+// RemoteFieldServerURL says "服务器地址"
+// in the language the app shows.
+func RemoteFieldServerURL() string {
+	return Catalog.Say("remoteFieldServerURL", nil)
+}
+
+// RemoteFieldServerURL says "服务器地址"
+// in the language of msgs.
+func (msgs Messages) RemoteFieldServerURL() string {
+	return Catalog.Format(msgs.locale, "remoteFieldServerURL", nil)
+}
+
+// RemoteFieldServerUser says "用户名"
+// in the language the app shows.
+func RemoteFieldServerUser() string {
+	return Catalog.Say("remoteFieldServerUser", nil)
+}
+
+// RemoteFieldServerUser says "用户名"
+// in the language of msgs.
+func (msgs Messages) RemoteFieldServerUser() string {
+	return Catalog.Format(msgs.locale, "remoteFieldServerUser", nil)
+}
+
+// RemoteFieldServerPassword says "密码"
+// in the language the app shows.
+func RemoteFieldServerPassword() string {
+	return Catalog.Say("remoteFieldServerPassword", nil)
+}
+
+// RemoteFieldServerPassword says "密码"
+// in the language of msgs.
+func (msgs Messages) RemoteFieldServerPassword() string {
+	return Catalog.Format(msgs.locale, "remoteFieldServerPassword", nil)
+}
+
+// RemoteFieldServerPasswordHint says "留空则不修改已保存密码"
+// in the language the app shows.
+func RemoteFieldServerPasswordHint() string {
+	return Catalog.Say("remoteFieldServerPasswordHint", nil)
+}
+
+// RemoteFieldServerPasswordHint says "留空则不修改已保存密码"
+// in the language of msgs.
+func (msgs Messages) RemoteFieldServerPasswordHint() string {
+	return Catalog.Format(msgs.locale, "remoteFieldServerPasswordHint", nil)
+}
+
+// RemoteErrServerNotFound says "服务器配置不存在或已删除"
+// in the language the app shows.
+func RemoteErrServerNotFound() string {
+	return Catalog.Say("remoteErrServerNotFound", nil)
+}
+
+// RemoteErrServerNotFound says "服务器配置不存在或已删除"
+// in the language of msgs.
+func (msgs Messages) RemoteErrServerNotFound() string {
+	return Catalog.Format(msgs.locale, "remoteErrServerNotFound", nil)
+}
+
+// RemoteErrSecretsUnavailable says "当前环境不支持保存密码到凭据库"
+// in the language the app shows.
+func RemoteErrSecretsUnavailable() string {
+	return Catalog.Say("remoteErrSecretsUnavailable", nil)
+}
+
+// RemoteErrSecretsUnavailable says "当前环境不支持保存密码到凭据库"
+// in the language of msgs.
+func (msgs Messages) RemoteErrSecretsUnavailable() string {
+	return Catalog.Format(msgs.locale, "remoteErrSecretsUnavailable", nil)
+}
+
+// RemoteErrServerURL says "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）"
+// in the language the app shows.
+func RemoteErrServerURL() string {
+	return Catalog.Say("remoteErrServerURL", nil)
+}
+
+// RemoteErrServerURL says "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）"
+// in the language of msgs.
+func (msgs Messages) RemoteErrServerURL() string {
+	return Catalog.Format(msgs.locale, "remoteErrServerURL", nil)
+}
+
+// RemoteErrBadFileName says "文件名不合法，已拒绝保存"
+// in the language the app shows.
+func RemoteErrBadFileName() string {
+	return Catalog.Say("remoteErrBadFileName", nil)
+}
+
+// RemoteErrBadFileName says "文件名不合法，已拒绝保存"
+// in the language of msgs.
+func (msgs Messages) RemoteErrBadFileName() string {
+	return Catalog.Format(msgs.locale, "remoteErrBadFileName", nil)
+}
+
+// RemoteErrNotLocalBook says "只能上传本地书籍"
+// in the language the app shows.
+func RemoteErrNotLocalBook() string {
+	return Catalog.Say("remoteErrNotLocalBook", nil)
+}
+
+// RemoteErrNotLocalBook says "只能上传本地书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteErrNotLocalBook() string {
+	return Catalog.Format(msgs.locale, "remoteErrNotLocalBook", nil)
+}
+
+// RemoteErrNoBookDir says "没有设置书籍保存位置，无法保存远程书籍"
+// in the language the app shows.
+func RemoteErrNoBookDir() string {
+	return Catalog.Say("remoteErrNoBookDir", nil)
+}
+
+// RemoteErrNoBookDir says "没有设置书籍保存位置，无法保存远程书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteErrNoBookDir() string {
+	return Catalog.Format(msgs.locale, "remoteErrNoBookDir", nil)
+}
+
+// RemoteErrNotRemoteBook says "这本书不是 WebDAV 远程书籍"
+// in the language the app shows.
+func RemoteErrNotRemoteBook() string {
+	return Catalog.Say("remoteErrNotRemoteBook", nil)
+}
+
+// RemoteErrNotRemoteBook says "这本书不是 WebDAV 远程书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteErrNotRemoteBook() string {
+	return Catalog.Format(msgs.locale, "remoteErrNotRemoteBook", nil)
+}
+
+// RemoteErrFileTooLarge says "文件超过大小限制（上限 256 MB）"
+// in the language the app shows.
+func RemoteErrFileTooLarge() string {
+	return Catalog.Say("remoteErrFileTooLarge", nil)
+}
+
+// RemoteErrFileTooLarge says "文件超过大小限制（上限 256 MB）"
+// in the language of msgs.
+func (msgs Messages) RemoteErrFileTooLarge() string {
+	return Catalog.Format(msgs.locale, "remoteErrFileTooLarge", nil)
+}
+
+// RemoteErrUploadNotFile says "不能上传文件夹"
+// in the language the app shows.
+func RemoteErrUploadNotFile() string {
+	return Catalog.Say("remoteErrUploadNotFile", nil)
+}
+
+// RemoteErrUploadNotFile says "不能上传文件夹"
+// in the language of msgs.
+func (msgs Messages) RemoteErrUploadNotFile() string {
+	return Catalog.Format(msgs.locale, "remoteErrUploadNotFile", nil)
+}
+
+// RemoteServerSaved says "服务器配置已保存"
+// in the language the app shows.
+func RemoteServerSaved() string {
+	return Catalog.Say("remoteServerSaved", nil)
+}
+
+// RemoteServerSaved says "服务器配置已保存"
+// in the language of msgs.
+func (msgs Messages) RemoteServerSaved() string {
+	return Catalog.Format(msgs.locale, "remoteServerSaved", nil)
+}
+
+// RemoteServerDeleted says "已删除服务器"
+// in the language the app shows.
+func RemoteServerDeleted() string {
+	return Catalog.Say("remoteServerDeleted", nil)
+}
+
+// RemoteServerDeleted says "已删除服务器"
+// in the language of msgs.
+func (msgs Messages) RemoteServerDeleted() string {
+	return Catalog.Format(msgs.locale, "remoteServerDeleted", nil)
+}
+
+// RemoteDetailUpload says "上传到 WebDAV"
+// in the language the app shows.
+func RemoteDetailUpload() string {
+	return Catalog.Say("remoteDetailUpload", nil)
+}
+
+// RemoteDetailUpload says "上传到 WebDAV"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpload() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpload", nil)
+}
+
+// RemoteDetailUploadTitle says "上传本地书到 WebDAV"
+// in the language the app shows.
+func RemoteDetailUploadTitle() string {
+	return Catalog.Say("remoteDetailUploadTitle", nil)
+}
+
+// RemoteDetailUploadTitle says "上传本地书到 WebDAV"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUploadTitle() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUploadTitle", nil)
+}
+
+// RemoteDetailUploadBody says "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。"
+// in the language the app shows.
+func RemoteDetailUploadBody() string {
+	return Catalog.Say("remoteDetailUploadBody", nil)
+}
+
+// RemoteDetailUploadBody says "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUploadBody() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUploadBody", nil)
+}
+
+// RemoteDetailUploadConfirm says "上传"
+// in the language the app shows.
+func RemoteDetailUploadConfirm() string {
+	return Catalog.Say("remoteDetailUploadConfirm", nil)
+}
+
+// RemoteDetailUploadConfirm says "上传"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUploadConfirm() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUploadConfirm", nil)
+}
+
+// RemoteDetailUploaded says "已上传到 WebDAV"
+// in the language the app shows.
+func RemoteDetailUploaded() string {
+	return Catalog.Say("remoteDetailUploaded", nil)
+}
+
+// RemoteDetailUploaded says "已上传到 WebDAV"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUploaded() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUploaded", nil)
+}
+
+// RemoteDetailUploading says "正在上传到 WebDAV…"
+// in the language the app shows.
+func RemoteDetailUploading() string {
+	return Catalog.Say("remoteDetailUploading", nil)
+}
+
+// RemoteDetailUploading says "正在上传到 WebDAV…"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUploading() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUploading", nil)
+}
+
+// RemoteDetailCheckUpdate says "检查远程更新"
+// in the language the app shows.
+func RemoteDetailCheckUpdate() string {
+	return Catalog.Say("remoteDetailCheckUpdate", nil)
+}
+
+// RemoteDetailCheckUpdate says "检查远程更新"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailCheckUpdate() string {
+	return Catalog.Format(msgs.locale, "remoteDetailCheckUpdate", nil)
+}
+
+// RemoteDetailCheckingUpdate says "正在检查远程更新…"
+// in the language the app shows.
+func RemoteDetailCheckingUpdate() string {
+	return Catalog.Say("remoteDetailCheckingUpdate", nil)
+}
+
+// RemoteDetailCheckingUpdate says "正在检查远程更新…"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailCheckingUpdate() string {
+	return Catalog.Format(msgs.locale, "remoteDetailCheckingUpdate", nil)
+}
+
+// RemoteDetailUpdateLatest says "远程没有更新的版本"
+// in the language the app shows.
+func RemoteDetailUpdateLatest() string {
+	return Catalog.Say("remoteDetailUpdateLatest", nil)
+}
+
+// RemoteDetailUpdateLatest says "远程没有更新的版本"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpdateLatest() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpdateLatest", nil)
+}
+
+// RemoteDetailUpdateMissing says "远程服务器上已找不到该文件"
+// in the language the app shows.
+func RemoteDetailUpdateMissing() string {
+	return Catalog.Say("remoteDetailUpdateMissing", nil)
+}
+
+// RemoteDetailUpdateMissing says "远程服务器上已找不到该文件"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpdateMissing() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpdateMissing", nil)
+}
+
+// RemoteDetailUpdateTitle says "远程有新版本"
+// in the language the app shows.
+func RemoteDetailUpdateTitle() string {
+	return Catalog.Say("remoteDetailUpdateTitle", nil)
+}
+
+// RemoteDetailUpdateTitle says "远程有新版本"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpdateTitle() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpdateTitle", nil)
+}
+
+// RemoteDetailUpdateBody says "检测到远程文件更新，是否下载更新？会保留阅读进度。"
+// in the language the app shows.
+func RemoteDetailUpdateBody() string {
+	return Catalog.Say("remoteDetailUpdateBody", nil)
+}
+
+// RemoteDetailUpdateBody says "检测到远程文件更新，是否下载更新？会保留阅读进度。"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpdateBody() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpdateBody", nil)
+}
+
+// RemoteDetailUpdateConfirm says "下载更新"
+// in the language the app shows.
+func RemoteDetailUpdateConfirm() string {
+	return Catalog.Say("remoteDetailUpdateConfirm", nil)
+}
+
+// RemoteDetailUpdateConfirm says "下载更新"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpdateConfirm() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpdateConfirm", nil)
+}
+
+// RemoteDetailUpdated says "已从远程更新本地书籍"
+// in the language the app shows.
+func RemoteDetailUpdated() string {
+	return Catalog.Say("remoteDetailUpdated", nil)
+}
+
+// RemoteDetailUpdated says "已从远程更新本地书籍"
+// in the language of msgs.
+func (msgs Messages) RemoteDetailUpdated() string {
+	return Catalog.Format(msgs.locale, "remoteDetailUpdated", nil)
+}
+
+// RemoteOpenFolderA11y says "打开目录 {name}"
+// in the language the app shows.
+func RemoteOpenFolderA11y(name string) string {
+	return Catalog.Say("remoteOpenFolderA11y", map[string]any{"name": name})
+}
+
+// RemoteOpenFolderA11y says "打开目录 {name}"
+// in the language of msgs.
+func (msgs Messages) RemoteOpenFolderA11y(name string) string {
+	return Catalog.Format(msgs.locale, "remoteOpenFolderA11y", map[string]any{"name": name})
+}
+
+// RemoteToggleSelectA11y says "选择文件 {name}"
+// in the language the app shows.
+func RemoteToggleSelectA11y(name string) string {
+	return Catalog.Say("remoteToggleSelectA11y", map[string]any{"name": name})
+}
+
+// RemoteToggleSelectA11y says "选择文件 {name}"
+// in the language of msgs.
+func (msgs Messages) RemoteToggleSelectA11y(name string) string {
+	return Catalog.Format(msgs.locale, "remoteToggleSelectA11y", map[string]any{"name": name})
+}
+
+// RemoteOpenBookA11y says "打开书架上的 {name}"
+// in the language the app shows.
+func RemoteOpenBookA11y(name string) string {
+	return Catalog.Say("remoteOpenBookA11y", map[string]any{"name": name})
+}
+
+// RemoteOpenBookA11y says "打开书架上的 {name}"
+// in the language of msgs.
+func (msgs Messages) RemoteOpenBookA11y(name string) string {
+	return Catalog.Format(msgs.locale, "remoteOpenBookA11y", map[string]any{"name": name})
+}
+
+// RemoteRedownloadA11y says "重新下载 {name}"
+// in the language the app shows.
+func RemoteRedownloadA11y(name string) string {
+	return Catalog.Say("remoteRedownloadA11y", map[string]any{"name": name})
+}
+
+// RemoteRedownloadA11y says "重新下载 {name}"
+// in the language of msgs.
+func (msgs Messages) RemoteRedownloadA11y(name string) string {
+	return Catalog.Format(msgs.locale, "remoteRedownloadA11y", map[string]any{"name": name})
+}
+
+// RemoteEditServerA11y says "编辑服务器 {name}"
+// in the language the app shows.
+func RemoteEditServerA11y(name string) string {
+	return Catalog.Say("remoteEditServerA11y", map[string]any{"name": name})
+}
+
+// RemoteEditServerA11y says "编辑服务器 {name}"
+// in the language of msgs.
+func (msgs Messages) RemoteEditServerA11y(name string) string {
+	return Catalog.Format(msgs.locale, "remoteEditServerA11y", map[string]any{"name": name})
+}
+
+// RemoteDeleteServerA11y says "删除服务器 {name}"
+// in the language the app shows.
+func RemoteDeleteServerA11y(name string) string {
+	return Catalog.Say("remoteDeleteServerA11y", map[string]any{"name": name})
+}
+
+// RemoteDeleteServerA11y says "删除服务器 {name}"
+// in the language of msgs.
+func (msgs Messages) RemoteDeleteServerA11y(name string) string {
+	return Catalog.Format(msgs.locale, "remoteDeleteServerA11y", map[string]any{"name": name})
+}
+
+// RemoteAddSelected says "加入书架（{count}）"
+// in the language the app shows.
+func RemoteAddSelected(count int) string {
+	return Catalog.Say("remoteAddSelected", map[string]any{"count": count})
+}
+
+// RemoteAddSelected says "加入书架（{count}）"
+// in the language of msgs.
+func (msgs Messages) RemoteAddSelected(count int) string {
+	return Catalog.Format(msgs.locale, "remoteAddSelected", map[string]any{"count": count})
+}
+
+// RemoteDownloadDone says "已加入书架 {count} 本"
+// in the language the app shows.
+func RemoteDownloadDone(count int) string {
+	return Catalog.Say("remoteDownloadDone", map[string]any{"count": count})
+}
+
+// RemoteDownloadDone says "已加入书架 {count} 本"
+// in the language of msgs.
+func (msgs Messages) RemoteDownloadDone(count int) string {
+	return Catalog.Format(msgs.locale, "remoteDownloadDone", map[string]any{"count": count})
+}
+
+// RemoteDownloadPartial says "已加入 {ok} 本，{fail} 本失败：{first}"
+// in the language the app shows.
+func RemoteDownloadPartial(ok int, fail int, first string) string {
+	return Catalog.Say("remoteDownloadPartial", map[string]any{"ok": ok, "fail": fail, "first": first})
+}
+
+// RemoteDownloadPartial says "已加入 {ok} 本，{fail} 本失败：{first}"
+// in the language of msgs.
+func (msgs Messages) RemoteDownloadPartial(ok int, fail int, first string) string {
+	return Catalog.Format(msgs.locale, "remoteDownloadPartial", map[string]any{"ok": ok, "fail": fail, "first": first})
+}
+
+// RemoteConfirmRedownloadTitle says "重新下载到书架"
+// in the language the app shows.
+func RemoteConfirmRedownloadTitle() string {
+	return Catalog.Say("remoteConfirmRedownloadTitle", nil)
+}
+
+// RemoteConfirmRedownloadTitle says "重新下载到书架"
+// in the language of msgs.
+func (msgs Messages) RemoteConfirmRedownloadTitle() string {
+	return Catalog.Format(msgs.locale, "remoteConfirmRedownloadTitle", nil)
+}
+
+// RemoteConfirmRedownloadBody says "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。"
+// in the language the app shows.
+func RemoteConfirmRedownloadBody(name string) string {
+	return Catalog.Say("remoteConfirmRedownloadBody", map[string]any{"name": name})
+}
+
+// RemoteConfirmRedownloadBody says "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。"
+// in the language of msgs.
+func (msgs Messages) RemoteConfirmRedownloadBody(name string) string {
+	return Catalog.Format(msgs.locale, "remoteConfirmRedownloadBody", map[string]any{"name": name})
+}
+
+// RemoteConfirmDeleteServerTitle says "删除服务器"
+// in the language the app shows.
+func RemoteConfirmDeleteServerTitle() string {
+	return Catalog.Say("remoteConfirmDeleteServerTitle", nil)
+}
+
+// RemoteConfirmDeleteServerTitle says "删除服务器"
+// in the language of msgs.
+func (msgs Messages) RemoteConfirmDeleteServerTitle() string {
+	return Catalog.Format(msgs.locale, "remoteConfirmDeleteServerTitle", nil)
+}
+
+// RemoteConfirmDeleteServerBody says "确定删除服务器“{name}”吗？其保存的密码也会删除。"
+// in the language the app shows.
+func RemoteConfirmDeleteServerBody(name string) string {
+	return Catalog.Say("remoteConfirmDeleteServerBody", map[string]any{"name": name})
+}
+
+// RemoteConfirmDeleteServerBody says "确定删除服务器“{name}”吗？其保存的密码也会删除。"
+// in the language of msgs.
+func (msgs Messages) RemoteConfirmDeleteServerBody(name string) string {
+	return Catalog.Format(msgs.locale, "remoteConfirmDeleteServerBody", map[string]any{"name": name})
+}
+
+// CoverRuleSettingsDesc says "换封面时多搜索一个网站"
+// in the language the app shows.
+func CoverRuleSettingsDesc() string {
+	return Catalog.Say("coverRuleSettingsDesc", nil)
+}
+
+// CoverRuleSettingsDesc says "换封面时多搜索一个网站"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSettingsDesc() string {
+	return Catalog.Format(msgs.locale, "coverRuleSettingsDesc", nil)
 }
 
 // RuleSubSettingsTitle says "规则订阅"
