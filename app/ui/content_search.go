@@ -16,6 +16,7 @@ import (
 	"legado-mygo/core/content"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
+	"legado-mygo/core/text"
 	"legado-mygo/locales"
 )
 
@@ -59,16 +60,40 @@ func findLiteralHits(text, query string, maxCount int) []literalHit {
 
 // snippetAround returns context runes before and after the literal match so a
 // row can mark the query without re-searching the snippet.
-func snippetAround(text string, matchByte int, query string, pad int) (before, after string) {
+func snippetAround(s string, matchByte int, query string, pad int) (before, after string) {
 	from, to := matchByte, matchByte+len(query)
 	end := to
 	for range pad {
-		_, n := utf8.DecodeLastRuneInString(text[:from])
+		_, n := utf8.DecodeLastRuneInString(s[:from])
 		from -= n
-		_, n = utf8.DecodeRuneInString(text[end:])
+		_, n = utf8.DecodeRuneInString(s[end:])
 		end += n
 	}
-	return text[from:matchByte], text[to:end]
+	return s[from:matchByte], s[to:end]
+}
+
+// findChapterHits is findLiteralHits with snippets, blind to <img> tags: the
+// reader shows pictures there, not text.
+func findChapterHits(body, query string, maxCount int) (hits []literalHit, snippets [][2]string) {
+	tags := text.FindImageTags(body)
+	from, u16 := 0, 0 // the text after the previous picture
+	for i := 0; i <= len(tags) && len(hits) < maxCount; i++ {
+		to := len(body)
+		if i < len(tags) {
+			to = tags[i].Start
+		}
+		part := body[from:to]
+		for _, h := range findLiteralHits(part, query, maxCount-len(hits)) {
+			before, after := snippetAround(part, h.byteStart, query, contentSearchSnippetRunes)
+			snippets = append(snippets, [2]string{before, after})
+			hits = append(hits, literalHit{byteStart: from + h.byteStart, posUTF16: u16 + h.posUTF16})
+		}
+		if i < len(tags) {
+			u16 += typeset.UTF16Len(body[from:tags[i].End])
+			from = tags[i].End
+		}
+	}
+	return hits, snippets
 }
 
 type contentSearchHit struct {
@@ -391,7 +416,7 @@ func (st *contentSearchState) start(rawQuery string) {
 				title = chCopy.Title
 			}
 			perCap := maxContentSearchPerChapter
-			hits := findLiteralHits(res.Text, query, perCap+1)
+			hits, snippets := findChapterHits(res.Text, query, perCap+1)
 			if len(hits) > perCap {
 				hits = hits[:perCap]
 				truncated = true
@@ -401,7 +426,7 @@ func (st *contentSearchState) start(rawQuery string) {
 					truncated = true
 					break
 				}
-				before, after := snippetAround(res.Text, h.byteStart, query, contentSearchSnippetRunes)
+				before, after := snippets[ordinal][0], snippets[ordinal][1]
 				batch = append(batch, contentSearchHit{
 					ID:           totalFound,
 					ChapterURL:   chCopy.URL,

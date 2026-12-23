@@ -1511,6 +1511,7 @@
   "readerImageLoading": "图片加载中...",
   "readerImagePreview": "图片预览",
   "readerImageCannotDisplay": "图片无法显示",
+  "readerImageRetry": "重试",
   "readerIllustrationPreview": "插图预览",
   "readerClose": "关闭",
   "readerCloseImagePreview": "关闭图片预览",
@@ -4584,406 +4585,160 @@
   },
   "stepLabelConfig": "恢复配置失败",
   "stepLabelPassword": "保存 WebDAV 密码到凭据库失败",
-  "ruleSubSettingsTitle": "规则订阅",
-  "ruleSubSettingsDesc": "订阅书源或替换规则，点开预览后再导入",
-  "ruleSubSettingsOpen": "管理规则订阅",
-  "ruleSubTitle": "规则订阅",
-  "ruleSubSummary": "共 {count} 个订阅",
-  "@ruleSubSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "ruleSubListHint": "点「打开」会先抓取并显示导入预览；RSS 订阅源不支持导入，数据会保留。",
-  "ruleSubEmpty": "还没有规则订阅",
-  "ruleSubNewButton": "添加订阅",
-  "ruleSubNewLabel": "添加规则订阅",
-  "ruleSubNewTitle": "新建规则订阅",
-  "ruleSubEditTitle": "编辑规则订阅",
-  "ruleSubTypeBookSource": "书源",
-  "ruleSubTypeReplaceRule": "替换规则",
-  "ruleSubTypeRSS": "订阅源(RSS)",
-  "ruleSubTypeOther": "其他类型",
-  "ruleSubOpenButton": "打开",
-  "ruleSubOpenLabel": "打开订阅 {name}",
-  "@ruleSubOpenLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubActionsLabel": "订阅操作 {name}",
-  "@ruleSubActionsLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubUnsupportedBadgeHint": "此类型不支持导入，数据已保留",
-  "ruleSubRSSUnsupported": "RSS 订阅源类型当前版本不支持导入，条目数据已保留",
-  "ruleSubTypeUnsupported": "类型 {type} 的规则订阅不支持打开",
-  "@ruleSubTypeUnsupported": {
-    "placeholders": {
-      "type": {
-        "type": "int"
-      }
-    }
-  },
-  "ruleSubNamePlaceholder": "名称，例如：精选书源",
-  "ruleSubNameLabel": "订阅名称",
-  "ruleSubURLPlaceholder": "规则地址（http(s) 网址、JSON 或 legado:// 链接）",
-  "ruleSubURLLabel": "订阅地址",
-  "ruleSubFormHint": "自动更新字段会随备份保留；当前与安卓版一致，不会在后台静默覆盖规则。",
-  "ruleSubSave": "保存",
-  "ruleSubSaveLabel": "保存规则订阅",
-  "ruleSubDeleteTitle": "删除规则订阅",
-  "ruleSubDeleteConfirmLabel": "确认删除订阅",
-  "ruleSubDeleteConfirm": "确定删除订阅「{name}」吗？",
-  "@ruleSubDeleteConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubDuplicateURLError": "这个地址已经在订阅中（{name}）",
-  "@ruleSubDuplicateURLError": {
+  "remoteMenuOpen": "远程书籍",
+  "remoteBack": "返回",
+  "remoteRefresh": "刷新远程列表",
+  "remoteMoreOptions": "远程书籍更多选项",
+  "remoteSortByName": "按名称排序",
+  "remoteSortByTime": "按修改时间排序",
+  "remoteSortAscBadge": "升序",
+  "remoteSortDescBadge": "降序",
+  "remoteServerConfig": "服务器管理",
+  "remoteFilterPlaceholder": "筛选文件名",
+  "remoteFilterInputLabel": "筛选远程书籍",
+  "remoteUpFolder": "上一级目录",
+  "remoteEmptyFolder": "这个目录里没有支持的电子书",
+  "remoteEmptyFilter": "没有符合筛选条件的远程书籍",
+  "remoteLoading": "正在获取远程目录…",
+  "remoteOnShelfBadge": "已在书架",
+  "remoteFolderBadge": "文件夹",
+  "remoteSelectAll": "全选本页",
+  "remoteCancelSelect": "取消选择",
+  "remoteRedownload": "重新下载",
+  "remoteDownloading": "正在下载远程书籍…",
+  "remoteCancelDownload": "取消下载",
+  "remoteDefaultServerName": "默认 WebDAV（备份设置）",
+  "remoteCurrentServer": "当前服务器",
+  "remoteAddServer": "添加服务器",
+  "remoteEditServerTitle": "编辑服务器",
+  "remoteAddServerTitle": "添加 WebDAV 服务器",
+  "remoteSave": "保存",
+  "remoteFieldServerName": "服务器名称",
+  "remoteFieldServerURL": "服务器地址",
+  "remoteFieldServerUser": "用户名",
+  "remoteFieldServerPassword": "密码",
+  "remoteFieldServerPasswordHint": "留空则不修改已保存密码",
+  "remoteErrServerNotFound": "服务器配置不存在或已删除",
+  "remoteErrSecretsUnavailable": "当前环境不支持保存密码到凭据库",
+  "remoteErrServerURL": "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）",
+  "remoteErrBadFileName": "文件名不合法，已拒绝保存",
+  "remoteErrNotLocalBook": "只能上传本地书籍",
+  "remoteErrNoBookDir": "没有设置书籍保存位置，无法保存远程书籍",
+  "remoteErrNotRemoteBook": "这本书不是 WebDAV 远程书籍",
+  "remoteErrFileTooLarge": "文件超过大小限制（上限 256 MB）",
+  "remoteErrUploadNotFile": "不能上传文件夹",
+  "remoteServerSaved": "服务器配置已保存",
+  "remoteServerDeleted": "已删除服务器",
+  "remoteDetailUpload": "上传到 WebDAV",
+  "remoteDetailUploadTitle": "上传本地书到 WebDAV",
+  "remoteDetailUploadBody": "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。",
+  "remoteDetailUploadConfirm": "上传",
+  "remoteDetailUploaded": "已上传到 WebDAV",
+  "remoteDetailUploading": "正在上传到 WebDAV…",
+  "remoteDetailCheckUpdate": "检查远程更新",
+  "remoteDetailCheckingUpdate": "正在检查远程更新…",
+  "remoteDetailUpdateLatest": "远程没有更新的版本",
+  "remoteDetailUpdateMissing": "远程服务器上已找不到该文件",
+  "remoteDetailUpdateTitle": "远程有新版本",
+  "remoteDetailUpdateBody": "检测到远程文件更新，是否下载更新？会保留阅读进度。",
+  "remoteDetailUpdateConfirm": "下载更新",
+  "remoteDetailUpdated": "已从远程更新本地书籍",
+  "remoteOpenFolderA11y": "打开目录 {name}",
+  "@remoteOpenFolderA11y": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "ruleSubLoadError": "读取规则订阅失败：{err}",
-  "@ruleSubLoadError": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubErrNoDB": "数据库尚未就绪",
-  "ruleSubSaveError": "保存失败：{err}",
-  "@ruleSubSaveError": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubSaved": "规则订阅已保存",
-  "ruleSubMoveError": "移动失败：{err}",
-  "@ruleSubMoveError": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubDeleteError": "删除失败：{err}",
-  "@ruleSubDeleteError": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleSubDeleted": "已删除订阅「{name}」",
-  "@ruleSubDeleted": {
+  "remoteToggleSelectA11y": "选择文件 {name}",
+  "@remoteToggleSelectA11y": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "stepLabelRuleSubs": "恢复规则订阅",
-  "bookListExportMenu": "导出书单",
-  "bookListImportMenu": "导入书单",
-  "bookListExportTitle": "导出书单",
-  "bookListExportDesc": "按 Legado 书单格式导出 name、author、intro 三个字段，可用于导入书单或与其他阅读器分享。",
-  "bookListExportScopeCurrent": "当前分组",
-  "bookListExportScopeAll": "全部书架",
-  "bookListExportCount": "将导出 {count} 本书",
-  "@bookListExportCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListExportSave": "保存为文件",
-  "bookListExportSaveLabel": "保存书单 JSON 文件",
-  "bookListExportCopy": "复制到剪贴板",
-  "bookListExported": "已导出书单（{count} 本）",
-  "@bookListExported": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListExportFailed": "导出书单失败：{error}",
-  "@bookListExportFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "bookListCopied": "书单已复制到剪贴板（{count} 本）",
-  "@bookListCopied": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListImportTitle": "导入书单",
-  "bookListImportHint": "粘贴 Legado 书单 JSON 数组或网络地址，也可从文件读取。导入时按书名和作者搜索已启用的书源。",
-  "bookListInputLabel": "书单内容或地址",
-  "bookListInputPlaceholder": "粘贴 JSON 数组或 https:// 地址",
-  "bookListReadFile": "从文件读取",
-  "bookListReadFileFailed": "读取书单文件失败：{error}",
-  "@bookListReadFileFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "bookListParseButton": "解析书单",
-  "bookListParseLabel": "解析书单内容",
-  "bookListEmpty": "书单内容不能为空",
-  "bookListBadFormat": "格式不对：需要包含 name 字段的 JSON 数组，或有效的网络地址",
-  "bookListParsedSummary": "识别到 {count} 本书",
-  "@bookListParsedSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListSkippedItems": "，已忽略 {count} 条无书名记录",
-  "@bookListSkippedItems": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListGroupLabel": "新加入的书放进分组",
-  "bookListGroupNone": "不分组",
-  "bookListGroupOptionLabel": "书单分组 {name}",
-  "@bookListGroupOptionLabel": {
+  "remoteOpenBookA11y": "打开书架上的 {name}",
+  "@remoteOpenBookA11y": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "bookListStartButton": "开始导入",
-  "bookListStartLabel": "开始导入书单",
-  "bookListNoSources": "没有可搜索的已启用书源，请先在书源页启用书源",
-  "bookListProgress": "已处理 {done}/{total} · 新增 {added} · 跳过 {skipped} · 未找到 {missed}",
-  "@bookListProgress": {
+  "remoteRedownloadA11y": "重新下载 {name}",
+  "@remoteRedownloadA11y": {
     "placeholders": {
-      "done": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteEditServerA11y": "编辑服务器 {name}",
+  "@remoteEditServerA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDeleteServerA11y": "删除服务器 {name}",
+  "@remoteDeleteServerA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteAddSelected": "加入书架（{count}）",
+  "@remoteAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDownloadDone": "已加入书架 {count} 本",
+  "@remoteDownloadDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDownloadPartial": "已加入 {ok} 本，{fail} 本失败：{first}",
+  "@remoteDownloadPartial": {
+    "placeholders": {
+      "ok": {
         "type": "int"
       },
-      "total": {
+      "fail": {
         "type": "int"
       },
-      "added": {
-        "type": "int"
-      },
-      "skipped": {
-        "type": "int"
-      },
-      "missed": {
-        "type": "int"
+      "first": {
+        "type": "String"
       }
     }
   },
-  "bookListRecentBook": "最近完成：{name}",
-  "@bookListRecentBook": {
+  "remoteConfirmRedownloadTitle": "重新下载到书架",
+  "remoteConfirmRedownloadBody": "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。",
+  "@remoteConfirmRedownloadBody": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "bookListRunningHint": "正在后台搜索书源，遇到验证会自动跳过而不弹窗。",
-  "bookListCancelButton": "取消导入",
-  "bookListDoneTitle": "书单导入完成",
-  "bookListCancelledTitle": "书单导入已取消",
-  "bookListSummary": "共 {total} 本：新加入 {added} 本，跳过已在书架的 {skipped} 本，未找到 {missed} 本",
-  "@bookListSummary": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      },
-      "added": {
-        "type": "int"
-      },
-      "skipped": {
-        "type": "int"
-      },
-      "missed": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListFailedSummary": "，保存失败 {count} 本",
-  "@bookListFailedSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListMissTitle": "未找到的书（{count}）",
-  "@bookListMissTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListMissLine": "{name}（{author}）",
-  "@bookListMissLine": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "author": {
-        "type": "String"
-      }
-    }
-  },
-  "bookListMissNoAuthor": "{name}",
-  "@bookListMissNoAuthor": {
+  "remoteConfirmDeleteServerTitle": "删除服务器",
+  "remoteConfirmDeleteServerBody": "确定删除服务器“{name}”吗？其保存的密码也会删除。",
+  "@remoteConfirmDeleteServerBody": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "bookListCopyMiss": "复制未找到书名",
-  "bookListMissCopied": "已复制 {count} 条未找到的书名",
-  "@bookListMissCopied": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "bookListClose": "关闭",
-  "bookListCloseLabel": "关闭书单窗口",
-  "bookListBackInput": "返回修改内容",
-  "bookListParsing": "正在解析书单…",
-  "extLinkConfirmTitle": "打开外部链接",
-  "extLinkActionLabel": "操作：{type}",
-  "@extLinkActionLabel": {
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkAddressLabel": "目标地址：{address}",
-  "@extLinkAddressLabel": {
-    "placeholders": {
-      "address": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkSourceLabel": "来源链接：{link}",
-  "@extLinkSourceLabel": {
-    "placeholders": {
-      "link": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkHint": "链接来自外部应用。请核对地址后再继续；规则与书源还需在随后的导入预览中确认才会保存。",
-  "extLinkKindBookSource": "导入书源",
-  "extLinkKindReplaceRule": "导入替换规则",
-  "extLinkKindDictRule": "导入字典规则",
-  "extLinkKindTextTocRule": "导入 TXT 目录规则",
-  "extLinkKindAuto": "识别链接内容并导入",
-  "extLinkKindAddShelf": "按书籍地址打开详情并加入书架",
-  "extLinkConfirmButton": "继续",
-  "extLinkConfirmLabel": "确认继续处理外部链接",
-  "extLinkBusyFetch": "正在获取并识别内容…",
-  "extLinkBusyBook": "正在匹配书源并读取书籍信息…",
-  "extLinkOK": "知道了",
-  "extLinkOKLabel": "关闭链接提示",
-  "extLinkNoticeTitle": "外部链接提示",
-  "extLinkUnsupportedTypeName": "类型 {type}",
-  "@extLinkUnsupportedTypeName": {
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkUnsupportedBody": "链接类型「{type}」当前版本不支持导入，未发起网络请求，也未修改任何数据。",
-  "@extLinkUnsupportedBody": {
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkTypeRSS": "RSS 订阅源",
-  "extLinkTypeTTS": "朗读规则 (httpTTS)",
-  "extLinkTypeTheme": "主题",
-  "extLinkTypeReadConfig": "阅读排版配置",
-  "extLinkTypeZipConfig": "阅读排版压缩包 (readConfig)",
-  "extLinkInvalidLink": "无法识别的链接格式",
-  "extLinkMissingSrc": "链接缺少 src 参数",
-  "extLinkFetchFailed": "获取链接内容失败：{error}",
-  "@extLinkFetchFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkDetectFailed": "无法识别内容的导入格式",
-  "extLinkBookOnShelf": "《{name}》已在书架，无需重复添加",
-  "@extLinkBookOnShelf": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkBookFailed": "未能通过链接打开书籍：{error}",
-  "@extLinkBookFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkSharedSearchToast": "已按分享的文字开始搜索",
-  "extLinkFileUnsupported": "该文件内容不支持导入，未修改任何数据",
-  "bookListPickTitle": "选择书单文件",
-  "bookListLoadError": "读取书架或书源失败：{error}",
-  "@bookListLoadError": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "extLinkNoMatchingSource": "未找到匹配书源",
   "chapterEditTitle": "编辑内容",
   "chapterEditFieldLabel": "章节正文编辑框",
   "chapterEditLoading": "正在载入章节内容…",
@@ -5384,158 +5139,404 @@
   },
   "archiveZipLoading": "正在读取压缩包目录...",
   "archiveZipNoBooks": "压缩包内没有可导入的 TXT 或 EPUB 文件",
-  "remoteMenuOpen": "远程书籍",
-  "remoteBack": "返回",
-  "remoteRefresh": "刷新远程列表",
-  "remoteMoreOptions": "远程书籍更多选项",
-  "remoteSortByName": "按名称排序",
-  "remoteSortByTime": "按修改时间排序",
-  "remoteSortAscBadge": "升序",
-  "remoteSortDescBadge": "降序",
-  "remoteServerConfig": "服务器管理",
-  "remoteFilterPlaceholder": "筛选文件名",
-  "remoteFilterInputLabel": "筛选远程书籍",
-  "remoteUpFolder": "上一级目录",
-  "remoteEmptyFolder": "这个目录里没有支持的电子书",
-  "remoteEmptyFilter": "没有符合筛选条件的远程书籍",
-  "remoteLoading": "正在获取远程目录…",
-  "remoteOnShelfBadge": "已在书架",
-  "remoteFolderBadge": "文件夹",
-  "remoteSelectAll": "全选本页",
-  "remoteCancelSelect": "取消选择",
-  "remoteRedownload": "重新下载",
-  "remoteDownloading": "正在下载远程书籍…",
-  "remoteCancelDownload": "取消下载",
-  "remoteDefaultServerName": "默认 WebDAV（备份设置）",
-  "remoteCurrentServer": "当前服务器",
-  "remoteAddServer": "添加服务器",
-  "remoteEditServerTitle": "编辑服务器",
-  "remoteAddServerTitle": "添加 WebDAV 服务器",
-  "remoteSave": "保存",
-  "remoteFieldServerName": "服务器名称",
-  "remoteFieldServerURL": "服务器地址",
-  "remoteFieldServerUser": "用户名",
-  "remoteFieldServerPassword": "密码",
-  "remoteFieldServerPasswordHint": "留空则不修改已保存密码",
-  "remoteErrServerNotFound": "服务器配置不存在或已删除",
-  "remoteErrSecretsUnavailable": "当前环境不支持保存密码到凭据库",
-  "remoteErrServerURL": "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）",
-  "remoteErrBadFileName": "文件名不合法，已拒绝保存",
-  "remoteErrNotLocalBook": "只能上传本地书籍",
-  "remoteErrNoBookDir": "没有设置书籍保存位置，无法保存远程书籍",
-  "remoteErrNotRemoteBook": "这本书不是 WebDAV 远程书籍",
-  "remoteErrFileTooLarge": "文件超过大小限制（上限 256 MB）",
-  "remoteErrUploadNotFile": "不能上传文件夹",
-  "remoteServerSaved": "服务器配置已保存",
-  "remoteServerDeleted": "已删除服务器",
-  "remoteDetailUpload": "上传到 WebDAV",
-  "remoteDetailUploadTitle": "上传本地书到 WebDAV",
-  "remoteDetailUploadBody": "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。",
-  "remoteDetailUploadConfirm": "上传",
-  "remoteDetailUploaded": "已上传到 WebDAV",
-  "remoteDetailUploading": "正在上传到 WebDAV…",
-  "remoteDetailCheckUpdate": "检查远程更新",
-  "remoteDetailCheckingUpdate": "正在检查远程更新…",
-  "remoteDetailUpdateLatest": "远程没有更新的版本",
-  "remoteDetailUpdateMissing": "远程服务器上已找不到该文件",
-  "remoteDetailUpdateTitle": "远程有新版本",
-  "remoteDetailUpdateBody": "检测到远程文件更新，是否下载更新？会保留阅读进度。",
-  "remoteDetailUpdateConfirm": "下载更新",
-  "remoteDetailUpdated": "已从远程更新本地书籍",
-  "remoteOpenFolderA11y": "打开目录 {name}",
-  "@remoteOpenFolderA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteToggleSelectA11y": "选择文件 {name}",
-  "@remoteToggleSelectA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteOpenBookA11y": "打开书架上的 {name}",
-  "@remoteOpenBookA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteRedownloadA11y": "重新下载 {name}",
-  "@remoteRedownloadA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteEditServerA11y": "编辑服务器 {name}",
-  "@remoteEditServerA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteDeleteServerA11y": "删除服务器 {name}",
-  "@remoteDeleteServerA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteAddSelected": "加入书架（{count}）",
-  "@remoteAddSelected": {
+  "ruleSubSettingsTitle": "规则订阅",
+  "ruleSubSettingsDesc": "订阅书源或替换规则，点开预览后再导入",
+  "ruleSubSettingsOpen": "管理规则订阅",
+  "ruleSubTitle": "规则订阅",
+  "ruleSubSummary": "共 {count} 个订阅",
+  "@ruleSubSummary": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "remoteDownloadDone": "已加入书架 {count} 本",
-  "@remoteDownloadDone": {
+  "ruleSubListHint": "点「打开」会先抓取并显示导入预览；RSS 订阅源不支持导入，数据会保留。",
+  "ruleSubEmpty": "还没有规则订阅",
+  "ruleSubNewButton": "添加订阅",
+  "ruleSubNewLabel": "添加规则订阅",
+  "ruleSubNewTitle": "新建规则订阅",
+  "ruleSubEditTitle": "编辑规则订阅",
+  "ruleSubTypeBookSource": "书源",
+  "ruleSubTypeReplaceRule": "替换规则",
+  "ruleSubTypeRSS": "订阅源(RSS)",
+  "ruleSubTypeOther": "其他类型",
+  "ruleSubOpenButton": "打开",
+  "ruleSubOpenLabel": "打开订阅 {name}",
+  "@ruleSubOpenLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubActionsLabel": "订阅操作 {name}",
+  "@ruleSubActionsLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubUnsupportedBadgeHint": "此类型不支持导入，数据已保留",
+  "ruleSubRSSUnsupported": "RSS 订阅源类型当前版本不支持导入，条目数据已保留",
+  "ruleSubTypeUnsupported": "类型 {type} 的规则订阅不支持打开",
+  "@ruleSubTypeUnsupported": {
+    "placeholders": {
+      "type": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleSubNamePlaceholder": "名称，例如：精选书源",
+  "ruleSubNameLabel": "订阅名称",
+  "ruleSubURLPlaceholder": "规则地址（http(s) 网址、JSON 或 legado:// 链接）",
+  "ruleSubURLLabel": "订阅地址",
+  "ruleSubFormHint": "自动更新字段会随备份保留；当前与安卓版一致，不会在后台静默覆盖规则。",
+  "ruleSubSave": "保存",
+  "ruleSubSaveLabel": "保存规则订阅",
+  "ruleSubDeleteTitle": "删除规则订阅",
+  "ruleSubDeleteConfirmLabel": "确认删除订阅",
+  "ruleSubDeleteConfirm": "确定删除订阅「{name}」吗？",
+  "@ruleSubDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubDuplicateURLError": "这个地址已经在订阅中（{name}）",
+  "@ruleSubDuplicateURLError": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubLoadError": "读取规则订阅失败：{err}",
+  "@ruleSubLoadError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubErrNoDB": "数据库尚未就绪",
+  "ruleSubSaveError": "保存失败：{err}",
+  "@ruleSubSaveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubSaved": "规则订阅已保存",
+  "ruleSubMoveError": "移动失败：{err}",
+  "@ruleSubMoveError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubDeleteError": "删除失败：{err}",
+  "@ruleSubDeleteError": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleSubDeleted": "已删除订阅「{name}」",
+  "@ruleSubDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepLabelRuleSubs": "恢复规则订阅",
+  "bookListExportMenu": "导出书单",
+  "bookListImportMenu": "导入书单",
+  "bookListExportTitle": "导出书单",
+  "bookListExportDesc": "按 Legado 书单格式导出 name、author、intro 三个字段，可用于导入书单或与其他阅读器分享。",
+  "bookListExportScopeCurrent": "当前分组",
+  "bookListExportScopeAll": "全部书架",
+  "bookListExportCount": "将导出 {count} 本书",
+  "@bookListExportCount": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "remoteDownloadPartial": "已加入 {ok} 本，{fail} 本失败：{first}",
-  "@remoteDownloadPartial": {
+  "bookListExportSave": "保存为文件",
+  "bookListExportSaveLabel": "保存书单 JSON 文件",
+  "bookListExportCopy": "复制到剪贴板",
+  "bookListExported": "已导出书单（{count} 本）",
+  "@bookListExported": {
     "placeholders": {
-      "ok": {
+      "count": {
         "type": "int"
-      },
-      "fail": {
-        "type": "int"
-      },
-      "first": {
+      }
+    }
+  },
+  "bookListExportFailed": "导出书单失败：{error}",
+  "@bookListExportFailed": {
+    "placeholders": {
+      "error": {
         "type": "String"
       }
     }
   },
-  "remoteConfirmRedownloadTitle": "重新下载到书架",
-  "remoteConfirmRedownloadBody": "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。",
-  "@remoteConfirmRedownloadBody": {
+  "bookListCopied": "书单已复制到剪贴板（{count} 本）",
+  "@bookListCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListImportTitle": "导入书单",
+  "bookListImportHint": "粘贴 Legado 书单 JSON 数组或网络地址，也可从文件读取。导入时按书名和作者搜索已启用的书源。",
+  "bookListInputLabel": "书单内容或地址",
+  "bookListInputPlaceholder": "粘贴 JSON 数组或 https:// 地址",
+  "bookListReadFile": "从文件读取",
+  "bookListReadFileFailed": "读取书单文件失败：{error}",
+  "@bookListReadFileFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bookListParseButton": "解析书单",
+  "bookListParseLabel": "解析书单内容",
+  "bookListEmpty": "书单内容不能为空",
+  "bookListBadFormat": "格式不对：需要包含 name 字段的 JSON 数组，或有效的网络地址",
+  "bookListParsedSummary": "识别到 {count} 本书",
+  "@bookListParsedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListSkippedItems": "，已忽略 {count} 条无书名记录",
+  "@bookListSkippedItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListGroupLabel": "新加入的书放进分组",
+  "bookListGroupNone": "不分组",
+  "bookListGroupOptionLabel": "书单分组 {name}",
+  "@bookListGroupOptionLabel": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "remoteConfirmDeleteServerTitle": "删除服务器",
-  "remoteConfirmDeleteServerBody": "确定删除服务器“{name}”吗？其保存的密码也会删除。",
-  "@remoteConfirmDeleteServerBody": {
+  "bookListStartButton": "开始导入",
+  "bookListStartLabel": "开始导入书单",
+  "bookListNoSources": "没有可搜索的已启用书源，请先在书源页启用书源",
+  "bookListProgress": "已处理 {done}/{total} · 新增 {added} · 跳过 {skipped} · 未找到 {missed}",
+  "@bookListProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "missed": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListRecentBook": "最近完成：{name}",
+  "@bookListRecentBook": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
-  }
+  },
+  "bookListRunningHint": "正在后台搜索书源，遇到验证会自动跳过而不弹窗。",
+  "bookListCancelButton": "取消导入",
+  "bookListDoneTitle": "书单导入完成",
+  "bookListCancelledTitle": "书单导入已取消",
+  "bookListSummary": "共 {total} 本：新加入 {added} 本，跳过已在书架的 {skipped} 本，未找到 {missed} 本",
+  "@bookListSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "missed": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListFailedSummary": "，保存失败 {count} 本",
+  "@bookListFailedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListMissTitle": "未找到的书（{count}）",
+  "@bookListMissTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListMissLine": "{name}（{author}）",
+  "@bookListMissLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "bookListMissNoAuthor": "{name}",
+  "@bookListMissNoAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookListCopyMiss": "复制未找到书名",
+  "bookListMissCopied": "已复制 {count} 条未找到的书名",
+  "@bookListMissCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookListClose": "关闭",
+  "bookListCloseLabel": "关闭书单窗口",
+  "bookListBackInput": "返回修改内容",
+  "bookListParsing": "正在解析书单…",
+  "extLinkConfirmTitle": "打开外部链接",
+  "extLinkActionLabel": "操作：{type}",
+  "@extLinkActionLabel": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkAddressLabel": "目标地址：{address}",
+  "@extLinkAddressLabel": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkSourceLabel": "来源链接：{link}",
+  "@extLinkSourceLabel": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkHint": "链接来自外部应用。请核对地址后再继续；规则与书源还需在随后的导入预览中确认才会保存。",
+  "extLinkKindBookSource": "导入书源",
+  "extLinkKindReplaceRule": "导入替换规则",
+  "extLinkKindDictRule": "导入字典规则",
+  "extLinkKindTextTocRule": "导入 TXT 目录规则",
+  "extLinkKindAuto": "识别链接内容并导入",
+  "extLinkKindAddShelf": "按书籍地址打开详情并加入书架",
+  "extLinkConfirmButton": "继续",
+  "extLinkConfirmLabel": "确认继续处理外部链接",
+  "extLinkBusyFetch": "正在获取并识别内容…",
+  "extLinkBusyBook": "正在匹配书源并读取书籍信息…",
+  "extLinkOK": "知道了",
+  "extLinkOKLabel": "关闭链接提示",
+  "extLinkNoticeTitle": "外部链接提示",
+  "extLinkUnsupportedTypeName": "类型 {type}",
+  "@extLinkUnsupportedTypeName": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkUnsupportedBody": "链接类型「{type}」当前版本不支持导入，未发起网络请求，也未修改任何数据。",
+  "@extLinkUnsupportedBody": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkTypeRSS": "RSS 订阅源",
+  "extLinkTypeTTS": "朗读规则 (httpTTS)",
+  "extLinkTypeTheme": "主题",
+  "extLinkTypeReadConfig": "阅读排版配置",
+  "extLinkTypeZipConfig": "阅读排版压缩包 (readConfig)",
+  "extLinkInvalidLink": "无法识别的链接格式",
+  "extLinkMissingSrc": "链接缺少 src 参数",
+  "extLinkFetchFailed": "获取链接内容失败：{error}",
+  "@extLinkFetchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkDetectFailed": "无法识别内容的导入格式",
+  "extLinkBookOnShelf": "《{name}》已在书架，无需重复添加",
+  "@extLinkBookOnShelf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkBookFailed": "未能通过链接打开书籍：{error}",
+  "@extLinkBookFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkSharedSearchToast": "已按分享的文字开始搜索",
+  "extLinkFileUnsupported": "该文件内容不支持导入，未修改任何数据",
+  "bookListPickTitle": "选择书单文件",
+  "bookListLoadError": "读取书架或书源失败：{error}",
+  "@bookListLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "extLinkNoMatchingSource": "未找到匹配书源"
 }

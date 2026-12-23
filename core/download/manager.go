@@ -167,6 +167,7 @@ type ContentResult struct {
 type Manager struct {
 	store  *store.Store
 	engine *source.Engine
+	images *source.ImageStore
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -203,6 +204,7 @@ func New(db *store.Store, eng *source.Engine, opts Options) *Manager {
 	m := &Manager{
 		store:        db,
 		engine:       eng,
+		images:       source.NewImageStore(eng, eng.DecodeImage),
 		ctx:          ctx,
 		cancel:       cancel,
 		threads:      model.Clamp(opts.Threads, model.MinThreads, model.MaxThreads),
@@ -535,6 +537,7 @@ func (m *Manager) downloadOne(ctx context.Context, j *job) (fetchResult, error) 
 		}
 		return res, ErrStaleCache
 	}
+	m.ensureChapterImages(ctx, src, j.book, res.body)
 	return res, nil
 }
 
@@ -795,6 +798,8 @@ func (m *Manager) loadRange(bookURL string, epoch uint64, start, end int) {
 	if err == nil && len(chapters) > 0 {
 		cached, err = m.store.CachedChapterURLs(bookURL)
 	}
+
+	m.ensureCachedRangeImages(bookURL, epoch, chapters, cached, start, end)
 
 	m.mu.Lock()
 	t := m.tasks[bookURL]
@@ -1209,9 +1214,13 @@ func (m *Manager) ClearBook(bookURL string) error {
 		}
 	}
 	m.mu.Unlock()
+	var imgErr error
+	if m.images != nil {
+		imgErr = m.images.ClearBook(bookURL)
+	}
 	err := m.store.ClearContents(bookURL)
 	m.emit(bookURL)
-	return err
+	return errors.Join(err, imgErr)
 }
 
 // ClearAll cancels all work, clears every cached chapter, and compacts the
@@ -1235,6 +1244,10 @@ func (m *Manager) ClearAll() error {
 	}
 	m.cached = map[fetchKey]bool{}
 	m.mu.Unlock()
+	var imgErr error
+	if m.images != nil {
+		imgErr = m.images.ClearAll()
+	}
 	if err := m.store.ClearAllContents(); err != nil {
 		return err
 	}
@@ -1247,7 +1260,7 @@ func (m *Manager) ClearAll() error {
 	for _, url := range urls {
 		m.emit(url)
 	}
-	return nil
+	return imgErr
 }
 
 // Close cancels every active request and waits for worker goroutines to stop.
