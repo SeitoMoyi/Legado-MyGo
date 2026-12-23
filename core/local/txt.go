@@ -306,6 +306,9 @@ func ParseTXT(path string) (*model.Book, []*model.Chapter, error) {
 // matched by name and author, so it must not change or be translated.
 const DefaultTXTAuthor = "本地书籍"
 
+// DefaultEPUBAuthor is the same for an EPUB that names no author.
+const DefaultEPUBAuthor = "未知作者"
+
 func newTXTBook(path string) *model.Book {
 	return &model.Book{
 		URL:        path,

@@ -38,8 +38,11 @@ func bookAuthorLabel(b *model.Book) string {
 
 // localAuthorLabel is the author to show for a local book by author.
 func localAuthorLabel(author string) string {
-	if author == local.DefaultTXTAuthor {
+	switch author {
+	case local.DefaultTXTAuthor:
 		return locales.LocalBookAuthor()
+	case local.DefaultEPUBAuthor:
+		return locales.ShelfUnknownAuthor()
 	}
 	return author
 }

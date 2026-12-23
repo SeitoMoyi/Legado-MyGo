@@ -463,7 +463,7 @@ func ParseEPUB(filePath string) (*model.Book, []*model.Chapter, error) {
 	}
 	author := a.author
 	if author == "" {
-		author = "未知作者"
+		author = DefaultEPUBAuthor
 	}
 	book := &model.Book{
 		URL:        filePath,

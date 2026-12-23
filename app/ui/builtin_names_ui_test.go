@@ -336,3 +336,29 @@ func TestBackupFromEnglishUIKeepsChineseNames(t *testing.T) {
 		t.Errorf("backup books = %+v", parsed.Books)
 	}
 }
+
+func TestLocalAuthorLabels(t *testing.T) {
+	var shown, online string
+	author := myui.NewSignal("")
+	tt := myui.NewTester(func() {
+		myui.Text(func() string {
+			shown = bookAuthorLabel(&model.Book{Origin: model.LocalOrigin, Type: model.BookText | model.BookLocal, Author: author.Get()})
+			online = bookAuthorLabel(&model.Book{Origin: "https://a.example", Author: author.Get()})
+			return shown
+		})
+	}, 360, 200)
+	t.Cleanup(tt.Close)
+	tt.SetLocale("en")
+	for stored, want := range map[string]string{
+		local.DefaultTXTAuthor: "Local book", local.DefaultEPUBAuthor: "Unknown author", "鲁迅": "鲁迅",
+	} {
+		author.Set(stored)
+		settle(tt)
+		if shown != want || !tt.HasText(want) {
+			t.Errorf("local book by %q shows %q, want %q", stored, shown, want)
+		}
+		if online != stored {
+			t.Errorf("online book by %q shows %q", stored, online)
+		}
+	}
+}
