@@ -165,10 +165,11 @@ func (c *readerImageCache) request(bookURL, src string) {
 	ctx, cancel := context.WithCancel(context.Background())
 	gen := c.gen
 	c.inflight[key] = cancel
-	zipPath, isEPUB := local.ParseEPUBImageSrc(src)
+	_, inEPUB := local.ParseEPUBImageSrc(src)
+	_, inMOBI := local.ParseMOBIImageSrc(src)
 	c.mu.Unlock()
-	if isEPUB {
-		go c.load(ctx, gen, key, zipPath)
+	if inEPUB || inMOBI {
+		go c.load(ctx, gen, key)
 	} else {
 		var book *model.Book
 		if rs := c.app.reader; rs != nil {
@@ -280,8 +281,8 @@ func (c *readerImageCache) loadOnline(ctx context.Context, gen uint64, key reade
 	c.finish(ctx, gen, key, w, h, bm, err, true)
 }
 
-func (c *readerImageCache) load(ctx context.Context, gen uint64, key readerImageKey, zipPath string) {
-	w, h, bm, err := decodeReaderEPUBImage(key.bookURL, zipPath)
+func (c *readerImageCache) load(ctx context.Context, gen uint64, key readerImageKey) {
+	w, h, bm, err := decodeReaderLocalImage(key.bookURL, key.src)
 	c.finish(ctx, gen, key, w, h, bm, err, false)
 }
 
@@ -374,8 +375,15 @@ func (c *readerImageCache) lookup(bookURL, src string) (*myui.Bitmap, readerImag
 	return nil, readerImageLoading, ""
 }
 
-func decodeReaderEPUBImage(bookURL, zipPath string) (w, h int, bm *myui.Bitmap, err error) {
-	data, err := local.ReadEPUBImage(&model.Book{URL: bookURL}, zipPath)
+func decodeReaderLocalImage(bookURL, src string) (w, h int, bm *myui.Bitmap, err error) {
+	var data []byte
+	if zipPath, ok := local.ParseEPUBImageSrc(src); ok {
+		data, err = local.ReadEPUBImage(&model.Book{URL: bookURL}, zipPath)
+	} else if relIdx, ok := local.ParseMOBIImageSrc(src); ok {
+		data, err = local.ReadMOBIImage(&model.Book{URL: bookURL}, relIdx)
+	} else {
+		return 0, 0, nil, errors.New(locales.ReaderInvalidImageURL())
+	}
 	if err != nil {
 		return 0, 0, nil, err
 	}

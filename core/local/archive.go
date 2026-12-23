@@ -53,14 +53,14 @@ func ListZipBookEntries(zipPath string) ([]ZipBookEntry, error) {
 
 func isZipBookEntry(name string) bool {
 	switch strings.ToLower(path.Ext(name)) {
-	case ".txt", ".epub":
+	case ".txt", ".epub", ".mobi", ".azw3", ".azw":
 		return true
 	default:
 		return false
 	}
 }
 
-// ImportZipEntryToStore extracts one TXT or EPUB entry and imports it into db
+// ImportZipEntryToStore extracts one book entry and imports it into db
 // through ImportToStorePersistent so the file outlives the archive and temporary
 // folder, and re-imports keep reading progress.
 func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryName, userDataDir string) (*model.Book, error) {
@@ -72,7 +72,7 @@ func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryN
 		return nil, err
 	}
 	if isDir || clean == "" || !isZipBookEntry(clean) {
-		return nil, fmt.Errorf("压缩包内不是可导入的 TXT 或 EPUB 文件：%s", entryName)
+		return nil, fmt.Errorf("压缩包内不是可导入的 TXT、EPUB 或 MOBI 文件：%s", entryName)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err

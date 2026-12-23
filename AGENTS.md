@@ -15,7 +15,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 
 ## Code map
 
-- `core/model` data types; `core/store` SQLite; `core/source` search, details, contents and text flow; `core/rule` CSS, XPath, JSONPath, regex; `core/script` JavaScript (goja) and the `java.*` bridge; `core/jre` Java-compatible regex, JSON and URL; `core/net` requests, cookies, rate limits; `core/host` interfaces to the platform; `core/content` replacement rules and Simplified/Traditional; `core/local` TXT and EPUB; `core/download` offline cache; `core/backup` backup files, WebDAV, progress sync.
+- `core/model` data types; `core/store` SQLite; `core/source` search, details, contents and text flow; `core/rule` CSS, XPath, JSONPath, regex; `core/script` JavaScript (goja) and the `java.*` bridge; `core/jre` Java-compatible regex, JSON and URL; `core/net` requests, cookies, rate limits; `core/host` interfaces to the platform; `core/content` replacement rules and Simplified/Traditional; `core/local` TXT, EPUB and MOBI; `core/download` offline cache; `core/backup` backup files, WebDAV, progress sync.
 - `app/ui` has one `*App` holding signals. `app.go` is the shell and tabs; `reader.go` is the reader; `prefs.go` holds reader settings, saved as JSON under `reader_prefs_v1`; `source_switch.go` is a good example of a dialog with cancellable work.
 - `main.go` connects platform parts to `appui.Config`.
 

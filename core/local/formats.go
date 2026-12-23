@@ -8,7 +8,7 @@ import (
 // SupportedExts returns the extensions (with dot, lowercase) of local book
 // formats that core/local can import.
 func SupportedExts() []string {
-	return []string{".txt", ".text", ".epub"}
+	return []string{".txt", ".text", ".epub", ".mobi", ".azw3", ".azw"}
 }
 
 // IsSupportedFile reports whether name has an extension core/local imports.

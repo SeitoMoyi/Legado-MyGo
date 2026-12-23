@@ -17,6 +17,17 @@ func Cover(path string, maxBytes int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if format == FormatMOBI {
+		b, err := openMOBICached(path)
+		if err != nil {
+			return nil, wrapMOBIError("cover", err)
+		}
+		data, err := b.Cover(maxBytes)
+		if err != nil {
+			return nil, wrapMOBIError("cover", err)
+		}
+		return data, nil
+	}
 	if format != FormatEPUB {
 		return nil, nil
 	}

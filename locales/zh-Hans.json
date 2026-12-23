@@ -283,7 +283,6 @@
       }
     }
   },
-  "shelfPickFilesTitle": "选择本地 TXT 或 EPUB 书籍",
   "shelfPickFilesFailed": "无法打开文件选择器：{error}",
   "@shelfPickFilesFailed": {
     "placeholders": {
@@ -386,7 +385,7 @@
   },
   "shelfDismissStatus": "关闭提示",
   "shelfEmptyTitle": "书架还是空的",
-  "shelfEmptyDesc": "可以导入本地 TXT / EPUB 书籍，或导入书源后搜索网络小说。",
+  "shelfEmptyDesc": "可以导入本地 TXT / EPUB / MOBI / AZW3 书籍，或导入书源后搜索网络小说。",
   "shelfImportLocalBooks": "导入本地书籍",
   "shelfGoSearch": "去搜索",
   "shelfManageSources": "管理书源",
@@ -1511,7 +1510,6 @@
   "readerImageLoading": "图片加载中...",
   "readerImagePreview": "图片预览",
   "readerImageCannotDisplay": "图片无法显示",
-  "readerImageRetry": "重试",
   "readerIllustrationPreview": "插图预览",
   "readerClose": "关闭",
   "readerCloseImagePreview": "关闭图片预览",
@@ -4321,10 +4319,10 @@
   "errNoSearchURL": "搜索url不能为空",
   "errLocalEmptyFile": "文件内容为空",
   "errLocalEmptyTXT": "TXT 文件为空",
-  "errLocalImportDir": "不能导入目录，请选择 TXT 或 EPUB 文件",
+  "errLocalImportDir": "不能导入目录，请选择 TXT、EPUB、MOBI、AZW3 或 AZW 文件",
   "errEPUBNoOPF": "EPUB 缺少 package (.opf) 文件",
   "errEPUBNoChapters": "EPUB 中没有可阅读的章节",
-  "errUnsupportedFormat": "暂不支持该本地格式：{ext}",
+  "errUnsupportedFormat": "暂不支持该本地格式：{ext}（支持 TXT、EPUB、MOBI、AZW3、AZW）",
   "@errUnsupportedFormat": {
     "placeholders": {
       "ext": {
@@ -4585,6 +4583,43 @@
   },
   "stepLabelConfig": "恢复配置失败",
   "stepLabelPassword": "保存 WebDAV 密码到凭据库失败",
+  "errMobiDRM": "这本书受 DRM 保护，当前版本不支持阅读",
+  "errMobiCharset": "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）",
+  "errMobiCompression": "MOBI 压缩格式不受支持",
+  "errMobiNoChapters": "MOBI 中没有可阅读的章节",
+  "errMobiOpen": "打开 MOBI 文件失败：{detail}",
+  "@errMobiOpen": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiChapter": "读取 MOBI 章节失败：{detail}",
+  "@errMobiChapter": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiImage": "读取 MOBI 图片失败：{detail}",
+  "@errMobiImage": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiCover": "读取 MOBI 封面失败：{detail}",
+  "@errMobiCover": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "readerImageRetry": "重试",
   "remoteMenuOpen": "远程书籍",
   "remoteBack": "返回",
   "remoteRefresh": "刷新远程列表",
@@ -5119,7 +5154,7 @@
       }
     }
   },
-  "archiveZipPickFilesTitle": "选择本地 TXT、EPUB 或 ZIP 书籍",
+  "archiveZipPickFilesTitle": "选择本地 TXT、EPUB、MOBI 或 ZIP 书籍",
   "archiveZipChooseTitle": "选择压缩包内书籍",
   "archiveZipChooseBody": "从 {name} 中选择要导入的书籍文件：",
   "@archiveZipChooseBody": {
@@ -5138,7 +5173,7 @@
     }
   },
   "archiveZipLoading": "正在读取压缩包目录...",
-  "archiveZipNoBooks": "压缩包内没有可导入的 TXT 或 EPUB 文件",
+  "archiveZipNoBooks": "压缩包内没有可导入的 TXT、EPUB 或 MOBI 文件",
   "ruleSubSettingsTitle": "规则订阅",
   "ruleSubSettingsDesc": "订阅书源或替换规则，点开预览后再导入",
   "ruleSubSettingsOpen": "管理规则订阅",

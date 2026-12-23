@@ -70,7 +70,7 @@ func registerLinks(db *store.Store) {
 
 func main() {
 	mygo.App.SetName("Legado")
-	mygo.App.SetOpenFileExtensions("txt", "epub", "json")
+	mygo.App.SetOpenFileExtensions("txt", "epub", "mobi", "azw3", "azw", "json")
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
@@ -273,7 +273,7 @@ func main() {
 				if a := appPtr.Load(); a != nil {
 					a.OpenSourceJSONFile(path)
 				}
-			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
+			case local.IsSupportedFile(path):
 				importLocalBatch([]string{path})
 			}
 		})

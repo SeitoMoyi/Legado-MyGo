@@ -118,7 +118,6 @@
   "shelfImportedPartial": "Imported {imported}, {failed} failed: {firstError}",
   "shelfImportFailed": "Import failed: {error}",
   "shelfImportFileError": "{file}: {error}",
-  "shelfPickFilesTitle": "Select Local TXT or EPUB Books",
   "shelfPickFilesFailed": "Unable to open file picker: {error}",
   "shelfGroupRefreshDisabled": "Chapter refresh is disabled for group \"{group}\"",
   "shelfNoUpdatableBooks": "No online books on the bookshelf can be updated",
@@ -144,7 +143,7 @@
   "shelfGroupTabA11y": "Shelf group:{group}",
   "shelfDismissStatus": "Dismiss",
   "shelfEmptyTitle": "Your bookshelf is empty",
-  "shelfEmptyDesc": "Import local TXT / EPUB books, or add book sources and search for online novels.",
+  "shelfEmptyDesc": "Import local TXT / EPUB / MOBI / AZW3 books, or add book sources and search for online novels.",
   "shelfImportLocalBooks": "Import Local Books",
   "shelfGoSearch": "Search",
   "shelfManageSources": "Manage Sources",
@@ -511,7 +510,6 @@
   "readerImageLoading": "Loading image...",
   "readerImagePreview": "Image preview",
   "readerImageCannotDisplay": "Image unavailable",
-  "readerImageRetry": "Retry",
   "readerIllustrationPreview": "Illustration preview",
   "readerClose": "Close",
   "readerCloseImagePreview": "Close image preview",
@@ -1610,10 +1608,10 @@
   "errNoSearchURL": "The source has no search URL rule.",
   "errLocalEmptyFile": "The file is empty.",
   "errLocalEmptyTXT": "The TXT file is empty.",
-  "errLocalImportDir": "Folders cannot be imported. Choose a TXT or EPUB file.",
+  "errLocalImportDir": "Folders cannot be imported. Choose a TXT, EPUB, MOBI, AZW3, or AZW file.",
   "errEPUBNoOPF": "The EPUB is missing its package (.opf) file.",
   "errEPUBNoChapters": "The EPUB contains no readable chapters.",
-  "errUnsupportedFormat": "This file format is not supported: {ext}",
+  "errUnsupportedFormat": "This file format is not supported: {ext}. Supported formats: TXT, EPUB, MOBI, AZW3, AZW",
   "errOpenLocalTXT": "Could not open the local TXT file: {detail}",
   "errOpenLocalFile": "Could not open the local file: {detail}",
   "errReadTXT": "Could not read the TXT file: {detail}",
@@ -1677,6 +1675,43 @@
   "stepLabelPassthrough": "Saving passthrough file {name}",
   "stepLabelConfig": "Restoring settings",
   "stepLabelPassword": "Saving the WebDAV password to the credential store",
+  "errMobiDRM": "This book is DRM-protected and cannot be read",
+  "errMobiCharset": "Unsupported MOBI text encoding (only UTF-8 and CP1252 are supported)",
+  "errMobiCompression": "This MOBI compression format is not supported",
+  "errMobiNoChapters": "No readable chapters found in this MOBI file",
+  "errMobiOpen": "Could not open MOBI file: {detail}",
+  "@errMobiOpen": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiChapter": "Could not read MOBI chapter: {detail}",
+  "@errMobiChapter": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiImage": "Could not read MOBI image: {detail}",
+  "@errMobiImage": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiCover": "Could not read MOBI cover: {detail}",
+  "@errMobiCover": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "readerImageRetry": "Retry",
   "remoteMenuOpen": "Remote Books",
   "remoteBack": "Back",
   "remoteRefresh": "Refresh remote list",
@@ -2056,12 +2091,12 @@
   "coverRuleResetDone": "Default cover search rule restored",
   "coverRuleSaveFailed": "Failed to save cover search rule: {error}",
   "backupAutoFailed": "Automatic backup failed: {err}",
-  "archiveZipPickFilesTitle": "Select Local TXT, EPUB or ZIP Books",
+  "archiveZipPickFilesTitle": "Select Local TXT, EPUB, MOBI or ZIP Books",
   "archiveZipChooseTitle": "Choose Book in Archive",
   "archiveZipChooseBody": "Choose a book file to import from {name}:",
   "archiveZipEntryA11y": "Import archive entry: {name}",
   "archiveZipLoading": "Reading archive contents...",
-  "archiveZipNoBooks": "No importable TXT or EPUB files in this ZIP archive",
+  "archiveZipNoBooks": "No importable TXT, EPUB or MOBI files in this ZIP archive",
   "ruleSubSettingsTitle": "Rule Subscriptions",
   "ruleSubSettingsDesc": "Subscribe to book sources or replace rules and import after preview",
   "ruleSubSettingsOpen": "Manage rule subscriptions",

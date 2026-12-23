@@ -24,6 +24,18 @@
       "mimeType": "application/epub+zip"
     },
     {
+      "ext": ["mobi"],
+      "name": "MOBI Book",
+      "role": "Viewer",
+      "mimeType": "application/x-mobipocket-ebook"
+    },
+    {
+      "ext": ["azw3", "azw"],
+      "name": "Kindle Book",
+      "role": "Viewer",
+      "mimeType": "application/vnd.amazon.ebook"
+    },
+    {
       "ext": ["json"],
       "name": "Legado JSON",
       "role": "Viewer",
