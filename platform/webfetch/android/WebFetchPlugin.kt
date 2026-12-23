@@ -311,9 +311,15 @@ class WebFetchPlugin : MyGoPlugin {
         }
 
         override fun onPageFinished(v: WebView, u: String) {
-            if (source != null || over != null) return
             main.removeCallbacksAndMessages(this)
-            main.postDelayed({ poll(v, u) }, a.optLong("delay"))
+            if (source != null || over != null) {
+                // The script only starts what is waited for, such as playback.
+                if (a.optString("js").isNotEmpty()) {
+                    main.postDelayed({ if (!done) v.evaluateJavascript(js, null) }, this, a.optLong("delay"))
+                }
+                return
+            }
+            main.postDelayed({ poll(v, u) }, this, a.optLong("delay"))
         }
 
         private fun poll(v: WebView, u: String) {
@@ -323,7 +329,7 @@ class WebFetchPlugin : MyGoPlugin {
                 if (s != null && s != JSONObject.NULL && s.toString().isNotEmpty()) {
                     finish(s.toString(), u)
                 } else if (tries++ < 300) {
-                    main.postDelayed({ poll(v, u) }, 100)
+                    main.postDelayed({ poll(v, u) }, this, 100)
                 } else {
                     fail("Timeout", "脚本一直返回空值")
                 }

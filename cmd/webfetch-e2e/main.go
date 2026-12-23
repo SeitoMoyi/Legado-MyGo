@@ -125,6 +125,14 @@ func runE2E() (string, bool) {
 			_, _ = fmt.Fprintf(w, `<html><body><div id="out"></div><script>
 				fetch(%q, {credentials:'include'}).then(r=>r.text()).then(t=>{document.getElementById('out').textContent='SUB:'+t}).catch(e=>{document.getElementById('out').textContent='ERR:'+e});
 			</script></body></html>`, urlB+"/subresource")
+		case "/late":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(`<html><body><p id="x"></p><script>setTimeout(() => { document.getElementById('x').textContent = 'LATE' }, 500)</script></body></html>`))
+		case "/player":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(`<html><body><script>function play() { fetch('/media/1.mp3') }</script></body></html>`))
+		case "/media/1.mp3":
+			_, _ = w.Write([]byte("sound"))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -232,6 +240,20 @@ func runE2E() (string, bool) {
 		return fmt.Sprintf("step7 err: %v", err), false
 	}
 	check("7_B_still_authenticated", r7, "PRIVATE:session=SECRET_B_TOKEN")
+
+	// 8. A page that a script fills after it loaded is read once it is filled.
+	r8, err := evalWV(urlA, "SourceA", fmt.Sprintf(`/LATE</.test(java.webView(null, %q, null)) ? "filled" : "empty"`, urlA+"/late"))
+	if err != nil {
+		return fmt.Sprintf("step8 err: %v", err), false
+	}
+	check("8_late_page", r8, "filled")
+
+	// 9. A script starts the playback whose address is waited for.
+	r9, err := evalWV(urlA, "SourceA", fmt.Sprintf(`java.webViewGetSource(null, %q, "play()", ".*[.]mp3")`, urlA+"/player"))
+	if err != nil {
+		return fmt.Sprintf("step9 err: %v", err), false
+	}
+	check("9_media_address", r9, urlA+"/media/1.mp3")
 
 	return strings.Join(report, "\n"), allOK
 }

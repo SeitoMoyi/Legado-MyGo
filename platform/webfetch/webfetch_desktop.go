@@ -147,7 +147,13 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 		js = "(window.__res||[]).find(u=>new RegExp(" + fmt.Sprintf("%q", p.SourceRegex) + ").test(u))||null"
 	}
 
-	delay := time.Duration(p.DelayMS) * time.Millisecond
+	// With an address to wait for, the script only starts it, such as playback.
+	var start string
+	if p.SourceRegex != "" || overRe != nil {
+		start = p.JS
+	}
+
+	delay := settle + time.Duration(p.DelayMS)*time.Millisecond
 	tick := time.NewTicker(100 * time.Millisecond)
 	defer tick.Stop()
 
@@ -181,10 +187,18 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 				ready = time.Now().Add(delay)
 			}
 		case <-tick.C:
-			if ready.IsZero() || time.Now().Before(ready) || overRe != nil {
+			if ready.IsZero() || (p.SourceRegex == "" || start != "") && time.Now().Before(ready) {
 				continue
 			}
 			ec, cancel := context.WithTimeout(ctx, 2*time.Second)
+			if start != "" {
+				_, _ = pg.EvalContext(ec, start)
+				start = ""
+			}
+			if overRe != nil {
+				cancel()
+				continue
+			}
 			v, err := pg.EvalContext(ec, js)
 			cancel()
 			if err != nil && ctx.Err() == nil && !errors.Is(err, context.DeadlineExceeded) {

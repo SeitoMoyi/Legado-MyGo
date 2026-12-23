@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
@@ -18,6 +19,10 @@ var jobSeq atomic.Uint64
 func nextJobID() string {
 	return fmt.Sprintf("wf-%d", jobSeq.Add(1))
 }
+
+// settle is how long a page may go on after it loaded before it is read, as on
+// Android: many pages build their content with a script.
+const settle = time.Second
 
 // Fetcher implements host.WebView using the platform's hidden web view.
 type Fetcher struct {

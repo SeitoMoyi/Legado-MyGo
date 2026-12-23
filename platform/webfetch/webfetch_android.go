@@ -93,7 +93,7 @@ func (f *Fetcher) Load(ctx context.Context, p *host.WebPage) (string, string, er
 		JS:           p.JS,
 		SourceRegex:  p.SourceRegex,
 		Override:     p.OverrideURLRegex,
-		DelayMS:      p.DelayMS,
+		DelayMS:      settle.Milliseconds() + p.DelayMS,
 		BlockImages:  p.SourceRegex == "",
 		AllowSSL:     p.AllowBadCert,
 		AllowCookies: allowCookies,
