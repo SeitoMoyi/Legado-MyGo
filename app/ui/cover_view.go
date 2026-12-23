@@ -44,7 +44,7 @@ func (a *App) coverCell(b *model.Book, width, height float32, maxSide int) myui.
 	if name == "" {
 		name = locales.CoverUntitled()
 	}
-	author := strings.TrimSpace(b.Author)
+	author := strings.TrimSpace(bookAuthorLabel(b))
 	if author == "" {
 		author = locales.CoverUnknownAuthor()
 	}

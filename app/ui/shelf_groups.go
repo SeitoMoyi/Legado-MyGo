@@ -29,6 +29,7 @@ type shelfUIState struct {
 	editIsNew      bool
 	editFromAssign bool
 	editName       *myui.Signal[string]
+	editShownName  string // editName as first filled in
 	editSort       *myui.Signal[int]
 	editRefresh    *myui.Signal[bool]
 	editErr        *myui.Signal[string]
@@ -305,7 +306,8 @@ func (a *App) openEditBookGroup(g *model.BookGroup) {
 	st.editID = g.GroupID
 	st.editIsNew = false
 	st.editFromAssign = false
-	st.editName.Set(g.GroupName)
+	st.editShownName = bookGroupLabel(g)
+	st.editName.Set(st.editShownName)
 	st.editSort.Set(g.BookSort)
 	st.editRefresh.Set(g.EnableRefresh)
 	st.editErr.Set("")
@@ -348,7 +350,10 @@ func (a *App) saveBookGroupForm() {
 		return
 	}
 	next := *old
-	next.GroupName = name
+	// An untouched name may be a translation: keep the stored one.
+	if name != strings.TrimSpace(st.editShownName) {
+		next.GroupName = name
+	}
 	next.BookSort = sortMode
 	next.EnableRefresh = enableRefresh
 	if err := a.cfg.Store.SaveBookGroup(&next); err != nil {
@@ -358,7 +363,7 @@ func (a *App) saveBookGroupForm() {
 	st.editOpen.Set(false)
 	a.reloadBookGroups()
 	a.reloadShelf()
-	a.Toast(locales.GroupSaved(name), false)
+	a.Toast(locales.GroupSaved(bookGroupLabel(&next)), false)
 }
 
 func (a *App) openBookGroupAssignFor(b *model.Book) {
@@ -419,6 +424,7 @@ func (a *App) confirmBookGroupAssign() {
 
 func (a *App) bookGroupManageRow(g *model.BookGroup) {
 	item := *g
+	name := bookGroupLabel(g)
 	all := item.GroupID == model.BookGroupAll
 	groups := a.bookGroups.Peek()
 	idx := -1
@@ -458,7 +464,7 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 		s.Radius(kit.Radius2XL),
 	).Children(func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			myui.Text(item.GroupName).Style(s.FontSize(14), s.FontWeight(s.Semibold))
+			myui.Text(name).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 			if item.GroupID < 0 {
 				myui.Badge(locales.GroupBadgeSystem())
 			} else {
@@ -475,18 +481,18 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 			}
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			kit.Switch(showSig, locales.GroupShow()).Label(locales.GroupShowA11y(item.GroupName)).Disabled(all)
-			kit.PlainButton(locales.GroupMoveUp()).Label(locales.GroupMoveUpA11y(item.GroupName)).Disabled(idx <= 0).OnClick(func() {
+			kit.Switch(showSig, locales.GroupShow()).Label(locales.GroupShowA11y(name)).Disabled(all)
+			kit.PlainButton(locales.GroupMoveUp()).Label(locales.GroupMoveUpA11y(name)).Disabled(idx <= 0).OnClick(func() {
 				a.moveBookGroup(item.GroupID, -1)
 			}).Style(compact)
-			kit.PlainButton(locales.GroupMoveDown()).Label(locales.GroupMoveDownA11y(item.GroupName)).Disabled(idx < 0 || idx >= len(groups)-1).OnClick(func() {
+			kit.PlainButton(locales.GroupMoveDown()).Label(locales.GroupMoveDownA11y(name)).Disabled(idx < 0 || idx >= len(groups)-1).OnClick(func() {
 				a.moveBookGroup(item.GroupID, 1)
 			}).Style(compact)
-			kit.PlainButton(locales.GroupEdit()).Label(locales.GroupEditA11y(item.GroupName)).OnClick(func() {
+			kit.PlainButton(locales.GroupEdit()).Label(locales.GroupEditA11y(name)).OnClick(func() {
 				a.openEditBookGroup(g)
 			}).Style(compact)
 			if item.GroupID > 0 {
-				kit.PlainButton(locales.GroupDelete()).Label(locales.GroupDeleteA11y(item.GroupName)).OnClick(func() {
+				kit.PlainButton(locales.GroupDelete()).Label(locales.GroupDeleteA11y(name)).OnClick(func() {
 					a.askDeleteCustomBookGroup(item.GroupID, item.GroupName)
 				}).Style(compact)
 			}

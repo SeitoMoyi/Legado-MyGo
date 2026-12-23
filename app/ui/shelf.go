@@ -226,7 +226,7 @@ func (a *App) refreshShelfTOC() {
 	}
 	active := a.activeBookGroup()
 	if !active.EnableRefresh {
-		msg := locales.ShelfGroupRefreshDisabled(active.GroupName)
+		msg := locales.ShelfGroupRefreshDisabled(bookGroupLabel(active))
 		a.shelfStatus.Set(msg)
 		a.Toast(msg, false)
 		return
@@ -243,7 +243,7 @@ func (a *App) refreshShelfTOC() {
 	if len(online) == 0 {
 		msg := locales.ShelfNoUpdatableBooks()
 		if active.GroupID != model.BookGroupAll {
-			msg = locales.ShelfGroupNoUpdatableBooks(active.GroupName)
+			msg = locales.ShelfGroupNoUpdatableBooks(bookGroupLabel(active))
 		}
 		a.Toast(msg, false)
 		return
@@ -564,7 +564,8 @@ func (a *App) shelfView() {
 		).Children(func() {
 			myui.For(visibleGroups, func(g *model.BookGroup) int64 { return g.GroupID }, func(g *model.BookGroup) {
 				group := *g
-				kit.PlainButton(group.GroupName).Label(locales.ShelfGroupTabA11y(group.GroupName)).OnClick(func() {
+				name := bookGroupLabel(g)
+				kit.PlainButton(name).Label(locales.ShelfGroupTabA11y(name)).OnClick(func() {
 					a.setActiveBookGroup(group.GroupID)
 				}).Style(
 					s.Padding(6, 14),
@@ -732,7 +733,7 @@ func (a *App) shelfManualSortControls(b *model.Book, size float32, compact bool)
 }
 
 func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
-	author := b.Author
+	author := bookAuthorLabel(b)
 	if author == "" {
 		author = locales.ShelfUnknownAuthor()
 	}

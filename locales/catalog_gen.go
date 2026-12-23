@@ -2230,6 +2230,54 @@ func (msgs Messages) GroupAllFallback() string {
 	return Catalog.Format(msgs.locale, "groupAllFallback", nil)
 }
 
+// GroupAudio says "音频"
+// in the language the app shows.
+func GroupAudio() string {
+	return Catalog.Say("groupAudio", nil)
+}
+
+// GroupAudio says "音频"
+// in the language of msgs.
+func (msgs Messages) GroupAudio() string {
+	return Catalog.Format(msgs.locale, "groupAudio", nil)
+}
+
+// GroupNetNone says "网络未分组"
+// in the language the app shows.
+func GroupNetNone() string {
+	return Catalog.Say("groupNetNone", nil)
+}
+
+// GroupNetNone says "网络未分组"
+// in the language of msgs.
+func (msgs Messages) GroupNetNone() string {
+	return Catalog.Format(msgs.locale, "groupNetNone", nil)
+}
+
+// GroupLocalNone says "本地未分组"
+// in the language the app shows.
+func GroupLocalNone() string {
+	return Catalog.Say("groupLocalNone", nil)
+}
+
+// GroupLocalNone says "本地未分组"
+// in the language of msgs.
+func (msgs Messages) GroupLocalNone() string {
+	return Catalog.Format(msgs.locale, "groupLocalNone", nil)
+}
+
+// LocalBookAuthor says "本地书籍"
+// in the language the app shows.
+func LocalBookAuthor() string {
+	return Catalog.Say("localBookAuthor", nil)
+}
+
+// LocalBookAuthor says "本地书籍"
+// in the language of msgs.
+func (msgs Messages) LocalBookAuthor() string {
+	return Catalog.Format(msgs.locale, "localBookAuthor", nil)
+}
+
 // GroupReorderFailed says "调整分组顺序失败：{error}"
 // in the language the app shows.
 func GroupReorderFailed(error string) string {
@@ -6826,18 +6874,6 @@ func (msgs Messages) ReaderReplaceButton() string {
 	return Catalog.Format(msgs.locale, "readerReplaceButton", nil)
 }
 
-// ReaderNewReplaceRuleLabel says "用选中文字新建替换规则"
-// in the language the app shows.
-func ReaderNewReplaceRuleLabel() string {
-	return Catalog.Say("readerNewReplaceRuleLabel", nil)
-}
-
-// ReaderNewReplaceRuleLabel says "用选中文字新建替换规则"
-// in the language of msgs.
-func (msgs Messages) ReaderNewReplaceRuleLabel() string {
-	return Catalog.Format(msgs.locale, "readerNewReplaceRuleLabel", nil)
-}
-
 // ReaderSearch says "搜索"
 // in the language the app shows.
 func ReaderSearch() string {
@@ -6850,18 +6886,6 @@ func (msgs Messages) ReaderSearch() string {
 	return Catalog.Format(msgs.locale, "readerSearch", nil)
 }
 
-// ReaderSearchSelectionLabel says "搜索选中文字"
-// in the language the app shows.
-func ReaderSearchSelectionLabel() string {
-	return Catalog.Say("readerSearchSelectionLabel", nil)
-}
-
-// ReaderSearchSelectionLabel says "搜索选中文字"
-// in the language of msgs.
-func (msgs Messages) ReaderSearchSelectionLabel() string {
-	return Catalog.Format(msgs.locale, "readerSearchSelectionLabel", nil)
-}
-
 // ReaderBrowserSearch says "浏览器搜索"
 // in the language the app shows.
 func ReaderBrowserSearch() string {
@@ -6872,18 +6896,6 @@ func ReaderBrowserSearch() string {
 // in the language of msgs.
 func (msgs Messages) ReaderBrowserSearch() string {
 	return Catalog.Format(msgs.locale, "readerBrowserSearch", nil)
-}
-
-// ReaderBrowserSearchLabel says "用浏览器搜索选中文字"
-// in the language the app shows.
-func ReaderBrowserSearchLabel() string {
-	return Catalog.Say("readerBrowserSearchLabel", nil)
-}
-
-// ReaderBrowserSearchLabel says "用浏览器搜索选中文字"
-// in the language of msgs.
-func (msgs Messages) ReaderBrowserSearchLabel() string {
-	return Catalog.Format(msgs.locale, "readerBrowserSearchLabel", nil)
 }
 
 // ReaderBrowserUnavailable says "当前环境无法打开浏览器"

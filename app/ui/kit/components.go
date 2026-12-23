@@ -435,7 +435,6 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 			textValueEl(title).Style(
 				s.FontSize(14),
 				s.FontWeight(s.Medium),
-				s.SingleLine(true),
 				s.MinWidth(0),
 			)
 			if !isBlank(subtitle) {
@@ -443,7 +442,6 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 					textValueEl(subtitle).Style(
 						s.FontSize(12),
 						s.TextColor(s.Palette.TextMuted),
-						s.SingleLine(true),
 						s.MinWidth(0),
 					)
 				})
@@ -454,6 +452,7 @@ func listRow(icon *myui.SVG, title, subtitle, trailing any, label string, onClic
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
 				s.SingleLine(true),
+				s.NoShrink(true),
 			)
 		}
 		myui.Icon(ChevronRight()).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
@@ -701,10 +700,14 @@ const (
 	stepperCapsuleWidth  float32 = 88
 	stepperCapsuleHeight float32 = 36
 	stepperButtonWidth   float32 = 28
+	// stepperMinWidth leaves the label room for a word of about 50 DIP.
+	stepperMinWidth float32 = 140
 )
 
 // Stepper shows the label on the left and a compact right-aligned capsule with
-// minus and plus at its ends and the value centered between them.
+// minus and plus at its ends and the value centered between them. A long label
+// takes two lines at the same height. In a row that wraps, steppers go below
+// each other where the window is too narrow for two.
 func Stepper(label, decLabel, incLabel string, value func() string, onDec, onInc func()) myui.Element {
 	step := func(text, a11y string, fn func()) myui.Element {
 		el := myui.ButtonBase().Label(a11y).OnClick(fn).Style(
@@ -722,12 +725,12 @@ func Stepper(label, decLabel, incLabel string, value func() string, onDec, onInc
 		return el
 	}
 	return myui.Row().Style(
-		s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(ControlHeight),
-		s.Gap(4), s.Align(s.Center),
+		s.Grow(1), s.Basis(0), s.MinWidth(stepperMinWidth), s.Height(ControlHeight),
+		s.Gap(2), s.Align(s.Center),
 	).Children(func() {
 		myui.Text(label).Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted),
-			s.SingleLine(true), s.Grow(1), s.MinWidth(0),
+			s.MaxLines(2), s.Grow(1), s.MinWidth(0),
 		)
 		myui.Row().Style(
 			s.Width(stepperCapsuleWidth), s.MinWidth(stepperCapsuleWidth),

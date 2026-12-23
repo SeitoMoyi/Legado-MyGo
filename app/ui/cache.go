@@ -600,7 +600,7 @@ func (c *cacheUI) settingsControls() {
 			c.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { change(&p); return p })
 		}
 	}
-	myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+	myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
 		kit.Stepper(locales.CacheThreadsLabel(), locales.CacheThreadsDecrease(), locales.CacheThreadsIncrease(),
 			func() string { return fmt.Sprintf("%d", c.app.prefs.Get().ThreadCount) },
 			step(func(p *ReaderPrefs) { p.ThreadCount-- }), step(func(p *ReaderPrefs) { p.ThreadCount++ }))

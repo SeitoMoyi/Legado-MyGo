@@ -10,6 +10,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unicode"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -397,8 +398,29 @@ func (a *App) Toast(msg string, long bool) {
 		if long {
 			timeout = 6 * time.Second
 		}
-		c.AddToast(myui.Toast{Title: msg, Timeout: timeout})
+		c.AddToast(myui.Toast{Title: toastText(msg), Timeout: timeout})
 	})
+}
+
+// toastText makes msg fit a toast on a phone: it cuts very long messages, and
+// lets long unbroken words, such as addresses in errors, wrap. MyGo widens a
+// toast to its longest word, past the window.
+func toastText(msg string) string {
+	const maxRunes, wordPart = 300, 20
+	if r := []rune(msg); len(r) > maxRunes {
+		msg = string(r[:maxRunes]) + "…"
+	}
+	var b strings.Builder
+	run := 0
+	for _, r := range msg {
+		if r <= ' ' || r > unicode.MaxLatin1 { // other scripts wrap by themselves
+			run = 0
+		} else if run++; run > 1 && run%wordPart == 1 {
+			b.WriteRune('\u200b') // zero width space: a line may end here
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // exitWait is how long quitting waits for uploads still under way.
@@ -629,11 +651,12 @@ func (a *App) View() {
 		c.SetTheme(kit.AppTheme(prefs.EffectiveDark(systemDark)))
 	})
 	myui.ToastViewport(func(v myui.Element) {
+		// In the layer's flow, not absolute: MyGo sizes an absolute box to the
+		// whole window, so a long message would go past the left edge.
 		v.Style(
-			s.Position(s.Absolute),
-			s.Right(16),
+			s.AlignSelf(s.Center),
 			s.Dynamic(func() s.Attr {
-				size := c.Size().Get()
+				size, in := c.Size().Get(), c.SafeArea().Get()
 				bottom := float32(20)
 				if a.screen.Get() == ScreenReader && a.reader != nil {
 					if a.reader.showConfig.Get() {
@@ -646,9 +669,8 @@ func (a *App) View() {
 				} else if size.Width < wideBreakpoint && a.screen.Get() == ScreenDetail {
 					bottom = 84
 				}
-				return s.Bottom(bottom)
+				return s.Margin(s.AutoMargin, 16+in.Right, bottom+in.Bottom, 16+in.Left)
 			}),
-			s.Gap(8),
 		)
 	})
 

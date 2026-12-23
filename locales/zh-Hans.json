@@ -497,6 +497,10 @@
   "shelfSortAuthor": "按作者",
   "shelfSortFollowGlobal": "跟随全局",
   "groupAllFallback": "全部",
+  "groupAudio": "音频",
+  "groupNetNone": "网络未分组",
+  "groupLocalNone": "本地未分组",
+  "localBookAuthor": "本地书籍",
   "groupReorderFailed": "调整分组顺序失败：{error}",
   "@groupReorderFailed": {
     "placeholders": {
@@ -1586,11 +1590,8 @@
   "readerDictionary": "字典",
   "readerLookupDictionaryLabel": "查字典",
   "readerReplaceButton": "替换",
-  "readerNewReplaceRuleLabel": "用选中文字新建替换规则",
   "readerSearch": "搜索",
-  "readerSearchSelectionLabel": "搜索选中文字",
   "readerBrowserSearch": "浏览器搜索",
-  "readerBrowserSearchLabel": "用浏览器搜索选中文字",
   "readerBrowserUnavailable": "当前环境无法打开浏览器",
   "readerOpenBrowserFailed": "打开浏览器失败：{err}",
   "@readerOpenBrowserFailed": {
