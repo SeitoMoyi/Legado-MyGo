@@ -400,17 +400,20 @@ func (a *App) readerBgControls() myui.Element {
 				})
 			})
 		})
-		a.readerStep(locales.RlBgAlphaLabel(), locales.RlBgAlphaDec(), locales.RlBgAlphaInc(), "%.0f%%",
-			func(p ReaderPrefs) float32 {
-				_, alpha := p.BgImageFor(readerThemeGet(a).ID)
-				return float32(alpha)
-			},
-			func(p *ReaderPrefs, dir float32) {
-				rtID := readerThemeGet(a).ID
-				file, alpha := p.BgImageFor(rtID)
-				p.setBgImageFor(rtID, file, alpha+int(dir)*5)
-			},
-		)
+		// A stepper grows along its parent, so it needs a row to keep its height.
+		myui.Row().Style(s.Width(s.Fill)).Children(func() {
+			a.readerStep(locales.RlBgAlphaLabel(), locales.RlBgAlphaDec(), locales.RlBgAlphaInc(), "%.0f%%",
+				func(p ReaderPrefs) float32 {
+					_, alpha := p.BgImageFor(readerThemeGet(a).ID)
+					return float32(alpha)
+				},
+				func(p *ReaderPrefs, dir float32) {
+					rtID := readerThemeGet(a).ID
+					file, alpha := p.BgImageFor(rtID)
+					p.setBgImageFor(rtID, file, alpha+int(dir)*5)
+				},
+			)
+		})
 	})
 	return col
 }

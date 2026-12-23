@@ -1175,6 +1175,9 @@ func (a *App) readerPagedSurface() {
 		topHeaderY := r.Y + 6
 		bodyTopY := r.Y + prefs.MarginY + 26
 
+		rs.drawSpreadAt(p, r, lay, pgIdx, leftX, bodyTopY, rt)
+		rs.drawAutoSweep(p, r, lay, leftX, bodyTopY, rt)
+
 		// Top subtle header (chapter title)
 		if title := rs.chapterTitlePeek(); title != "" {
 			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
@@ -1184,9 +1187,6 @@ func (a *App) readerPagedSurface() {
 			badge := p.ShapeText(locales.ReaderOfflineCache(), s.FontSize(10), 0)
 			p.Text(badge, r.X+r.W-prefs.MarginX-badge.Width, topHeaderY+1, rt.Muted)
 		}
-
-		rs.drawSpreadAt(p, r, lay, pgIdx, leftX, bodyTopY, rt)
-		rs.drawAutoSweep(p, r, lay, leftX, bodyTopY, rt)
 
 		// Bottom footer (page progress & chapter progress)
 		totalChs := len(rs.chapters.Peek())

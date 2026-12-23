@@ -457,6 +457,11 @@ func TestReaderBackgroundImageUI(t *testing.T) {
 
 	// Opacity stepper changes bgAlpha (image opacity) and saves it.
 	clickInSettings(t, tt, locales.RlBgAlphaDec())
+	choose, ok1 := tt.Find(locales.RlBgChoose())
+	dec, ok2 := tt.Find(locales.RlBgAlphaDec())
+	if !ok1 || !ok2 || dec.Y < choose.Y+choose.H {
+		t.Fatalf("the opacity control %v covers the picture buttons %v", dec, choose)
+	}
 	clickInSettings(t, tt, locales.RlBgAlphaDec())
 	if got := loadPrefs(app.cfg.Store).BgAlphaPaper; got != 90 {
 		t.Fatalf("bgAlphaPaper = %d, want 90", got)
