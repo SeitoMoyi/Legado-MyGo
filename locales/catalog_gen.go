@@ -23518,13 +23518,13 @@ func (msgs Messages) BackupAutoFailed(err string) string {
 	return Catalog.Format(msgs.locale, "backupAutoFailed", map[string]any{"err": err})
 }
 
-// ArchiveZipPickFilesTitle says "选择本地 TXT、EPUB、MOBI 或 ZIP 书籍"
+// ArchiveZipPickFilesTitle says "选择本地 TXT、EPUB、MOBI、ZIP 或 RAR 书籍"
 // in the language the app shows.
 func ArchiveZipPickFilesTitle() string {
 	return Catalog.Say("archiveZipPickFilesTitle", nil)
 }
 
-// ArchiveZipPickFilesTitle says "选择本地 TXT、EPUB、MOBI 或 ZIP 书籍"
+// ArchiveZipPickFilesTitle says "选择本地 TXT、EPUB、MOBI、ZIP 或 RAR 书籍"
 // in the language of msgs.
 func (msgs Messages) ArchiveZipPickFilesTitle() string {
 	return Catalog.Format(msgs.locale, "archiveZipPickFilesTitle", nil)

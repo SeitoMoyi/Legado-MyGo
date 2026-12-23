@@ -1,5 +1,6 @@
 // Package archive reads compressed archives with path, symlink and bomb
-// guards. ZIP uses the standard library; other formats plug in a Backend.
+// guards. ZIP uses the standard library and RAR uses rardecode; 7z has no
+// Backend yet.
 package archive
 
 import (
@@ -105,7 +106,7 @@ func ForFormat(format string) (Backend, error) {
 		return b, nil
 	}
 	switch f {
-	case "rar", "7z":
+	case "7z":
 		return nil, fmt.Errorf("%w：当前版本未集成 %s 解压库", ErrUnsupportedFormat, strings.ToUpper(f))
 	default:
 		return nil, fmt.Errorf("%w：%s", ErrUnsupportedFormat, format)

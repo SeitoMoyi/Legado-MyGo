@@ -204,7 +204,7 @@ func TestImportMOBIFromZip(t *testing.T) {
 		nonUTF8 bool
 		body    []byte
 	}{{rawName: []byte("包内书.azw3"), body: data}, {rawName: []byte("说明.pdf"), body: []byte("x")}})
-	entries, err := ListZipBookEntries(zipPath)
+	entries, err := ListArchiveBooks(zipPath)
 	if err != nil || len(entries) != 1 || entries[0].Name != "包内书.azw3" {
 		t.Fatalf("entries = %+v, %v", entries, err)
 	}
@@ -213,7 +213,7 @@ func TestImportMOBIFromZip(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	book, err := ImportZipEntryToStore(context.Background(), db, zipPath, entries[0].Name, filepath.Join(dir, "data"))
+	book, err := ImportArchiveBook(context.Background(), db, zipPath, entries[0].Name, filepath.Join(dir, "data"))
 	if err != nil || book.Name != "包内书" {
 		t.Fatalf("book %+v, %v", book, err)
 	}

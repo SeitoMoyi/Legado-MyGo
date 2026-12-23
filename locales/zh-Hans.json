@@ -5154,7 +5154,7 @@
       }
     }
   },
-  "archiveZipPickFilesTitle": "选择本地 TXT、EPUB、MOBI 或 ZIP 书籍",
+  "archiveZipPickFilesTitle": "选择本地 TXT、EPUB、MOBI、ZIP 或 RAR 书籍",
   "archiveZipChooseTitle": "选择压缩包内书籍",
   "archiveZipChooseBody": "从 {name} 中选择要导入的书籍文件：",
   "@archiveZipChooseBody": {

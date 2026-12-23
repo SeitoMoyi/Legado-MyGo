@@ -18,6 +18,7 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 
 	"legado-mygo/core/model"
+	"legado-mygo/internal/rartest"
 )
 
 func buildTestZipBytes(t *testing.T, entries []struct {
@@ -160,7 +161,8 @@ func TestJSArchiveMethods(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cacheDir, "pack", "books.zip"), zipData, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cacheDir, "pack", "archive.rar"), []byte("Rar!\x1a\x07"), 0o600); err != nil {
+	rarData := rartest.Build(rartest.File{Name: "a.txt", Body: gbkBody})
+	if err := os.WriteFile(filepath.Join(cacheDir, "pack", "archive.rar"), rarData, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cacheDir, "pack", "archive.7z"), []byte("7z\xbc\xaf\x27\x1c"), 0o600); err != nil {
@@ -208,11 +210,21 @@ func TestJSArchiveMethods(t *testing.T) {
 		t.Fatalf("getZip* = %q, want %q", got, want)
 	}
 
-	// RAR and 7z return clear errors naming the missing backend.
+	got, err = eval(`
+		var hexRar = '` + hex.EncodeToString(rarData) + `';
+		[java.getTxtInFolder(java.unrarFile('pack/archive.rar')),
+			java.getTxtInFolder(java.unArchiveFile('pack/archive.rar')),
+			java.getRarStringContent(hexRar, 'a.txt', 'GBK'),
+			java.bytesToStr(java.getRarByteArrayContent(hexRar, 'a.txt'), 'GBK'),
+			java.getRarByteArrayContent(hexRar, 'missing.txt') === null].join('|');
+	`)
+	if err != nil || got != strings.Repeat(wantGBKDecoded+"|", 4)+"true" {
+		t.Fatalf("RAR methods = %q, %v", got, err)
+	}
+
+	// Bad RAR data and 7z return clear errors naming the format.
 	for _, tc := range []struct{ code, want string }{
-		{`java.unrarFile('pack/archive.rar')`, "RAR"},
 		{`java.un7zFile('pack/archive.7z')`, "7z"},
-		{`java.unArchiveFile('pack/archive.rar')`, "RAR"},
 		{`java.getRarByteArrayContent('504b0506', 'a.txt')`, "RAR"},
 		{`java.get7zByteArrayContent('504b0506', 'a.txt')`, "7z"},
 		{`java.getRarStringContent('504b0506', 'a.txt', 'GBK')`, "RAR"},

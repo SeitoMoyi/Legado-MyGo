@@ -13,7 +13,7 @@ func TestSupportedFileHelpers(t *testing.T) {
 			t.Errorf("IsSupportedFile(%q) = true", s)
 		}
 	}
-	if !IsArchiveFile("a.zip") || !IsArchiveFile("A.ZIP") || IsArchiveFile("a.rar") || IsArchiveFile("a.zip.txt") {
+	if !IsArchiveFile("a.zip") || !IsArchiveFile("A.ZIP") || !IsArchiveFile("a.RAR") || IsArchiveFile("a.7z") || IsArchiveFile("a.zip.txt") {
 		t.Fatal("IsArchiveFile mismatch")
 	}
 }

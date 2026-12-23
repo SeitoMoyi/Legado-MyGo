@@ -32,7 +32,7 @@ type detailWebFileState struct {
 
 	zipOpen    *myui.Signal[bool]
 	zipName    *myui.Signal[string]
-	zipEntries *myui.Signal[[]local.ZipBookEntry]
+	zipEntries *myui.Signal[[]local.ArchiveBook]
 
 	unsupOpen *myui.Signal[bool]
 	unsupName *myui.Signal[string]
@@ -58,7 +58,7 @@ func newDetailWebFileState() *detailWebFileState {
 		choiceOpen:  myui.NewSignal(false),
 		zipOpen:     myui.NewSignal(false),
 		zipName:     myui.NewSignal(""),
-		zipEntries:  myui.NewSignalFunc([]local.ZipBookEntry(nil), nil),
+		zipEntries:  myui.NewSignalFunc([]local.ArchiveBook(nil), nil),
 		unsupOpen:   myui.NewSignal(false),
 		unsupName:   myui.NewSignal(""),
 		downloading: myui.NewSignal(false),
@@ -357,7 +357,7 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 				a.finishWebFileImported(merged, chs)
 			})
 		case local.IsArchiveFile(name):
-			entries, zerr := local.ListZipBookEntries(dst)
+			entries, zerr := local.ListArchiveBooks(dst)
 			if zerr != nil {
 				a.failWebFileRun(run, workDir, zerr)
 				return
@@ -375,7 +375,7 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 				return
 			}
 			if len(entries) == 1 {
-				lb, err := local.ImportZipEntryToStore(ctx, a.cfg.Store, dst, entries[0].Name, a.webFileDataDir())
+				lb, err := local.ImportArchiveBook(ctx, a.cfg.Store, dst, entries[0].Name, a.webFileDataDir())
 				if err != nil {
 					a.failWebFileRun(run, workDir, err)
 					return
@@ -533,7 +533,7 @@ func (a *App) importWebFileZipEntry(entryName string) {
 	run := wf.run
 
 	go func() {
-		lb, err := local.ImportZipEntryToStore(context.Background(), a.cfg.Store, zipPath, entryName, a.webFileDataDir())
+		lb, err := local.ImportArchiveBook(context.Background(), a.cfg.Store, zipPath, entryName, a.webFileDataDir())
 		if err != nil {
 			a.failWebFileRun(run, workDir, err)
 			return

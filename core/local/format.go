@@ -6,7 +6,8 @@ import (
 )
 
 // IsArchiveFile reports whether name is a compressed archive that core/local
-// can open with ListZipBookEntries.
+// can open with ListArchiveBooks.
 func IsArchiveFile(name string) bool {
-	return strings.EqualFold(filepath.Ext(name), ".zip")
+	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(name)))
+	return ext == ".zip" || ext == ".rar"
 }

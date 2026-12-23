@@ -14,18 +14,19 @@ import (
 	"legado-mygo/core/store"
 )
 
-// ZipBookEntry is one importable TXT or EPUB inside a ZIP archive.
-type ZipBookEntry struct {
+// ArchiveBook is one importable book file inside a ZIP or RAR archive.
+type ArchiveBook struct {
 	Name string
 	Size uint64
 }
 
-// ListZipBookEntries lists safe, non-directory TXT and EPUB entries in a ZIP.
-func ListZipBookEntries(zipPath string) ([]ZipBookEntry, error) {
-	if !strings.EqualFold(filepath.Ext(zipPath), ".zip") {
-		return nil, fmt.Errorf("本地压缩包导入仅支持 ZIP 格式：%s", filepath.Base(zipPath))
+// ListArchiveBooks lists the book files in a ZIP or RAR.
+func ListArchiveBooks(archivePath string) ([]ArchiveBook, error) {
+	backend, err := archive.ForFormat(filepath.Ext(archivePath))
+	if err != nil {
+		return nil, err
 	}
-	f, err := os.Open(zipPath)
+	f, err := os.Open(archivePath)
 	if err != nil {
 		return nil, err
 	}
@@ -34,24 +35,20 @@ func ListZipBookEntries(zipPath string) ([]ZipBookEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	backend, err := archive.ForFormat("zip")
-	if err != nil {
-		return nil, err
-	}
 	entries, err := backend.List(f, st.Size(), archive.DefaultLimits())
 	if err != nil {
 		return nil, err
 	}
-	out := make([]ZipBookEntry, 0, len(entries))
+	out := make([]ArchiveBook, 0, len(entries))
 	for _, e := range entries {
-		if isZipBookEntry(e.Name) {
-			out = append(out, ZipBookEntry{Name: e.Name, Size: e.UncompressedSize})
+		if isArchiveBook(e.Name) {
+			out = append(out, ArchiveBook{Name: e.Name, Size: e.UncompressedSize})
 		}
 	}
 	return out, nil
 }
 
-func isZipBookEntry(name string) bool {
+func isArchiveBook(name string) bool {
 	switch strings.ToLower(path.Ext(name)) {
 	case ".txt", ".epub", ".mobi", ".azw3", ".azw":
 		return true
@@ -60,10 +57,10 @@ func isZipBookEntry(name string) bool {
 	}
 }
 
-// ImportZipEntryToStore extracts one book entry and imports it into db
+// ImportArchiveBook extracts one book entry and imports it into db
 // through ImportToStorePersistent so the file outlives the archive and temporary
 // folder, and re-imports keep reading progress.
-func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryName, userDataDir string) (*model.Book, error) {
+func ImportArchiveBook(ctx context.Context, db *store.Store, archivePath, entryName, userDataDir string) (*model.Book, error) {
 	if db == nil {
 		return nil, errors.New("数据库不可用")
 	}
@@ -71,13 +68,13 @@ func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryN
 	if err != nil {
 		return nil, err
 	}
-	if isDir || clean == "" || !isZipBookEntry(clean) {
+	if isDir || clean == "" || !isArchiveBook(clean) {
 		return nil, fmt.Errorf("压缩包内不是可导入的 TXT、EPUB 或 MOBI 文件：%s", entryName)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	f, err := os.Open(zipPath)
+	f, err := os.Open(archivePath)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +83,7 @@ func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryN
 	if err != nil {
 		return nil, err
 	}
-	backend, err := archive.ForFormat("zip")
+	backend, err := archive.ForFormat(filepath.Ext(archivePath))
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +94,7 @@ func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryN
 			return nil, err
 		}
 	}
-	tmpDir, err := os.MkdirTemp(tmpBase, "zip-book-*")
+	tmpDir, err := os.MkdirTemp(tmpBase, "archive-book-*")
 	if err != nil {
 		return nil, err
 	}

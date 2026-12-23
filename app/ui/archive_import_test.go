@@ -10,7 +10,9 @@ import (
 	"time"
 
 	myui "github.com/egoist/mygo/ui"
+	"golang.org/x/text/encoding/simplifiedchinese"
 
+	"legado-mygo/internal/rartest"
 	"legado-mygo/locales"
 )
 
@@ -43,13 +45,34 @@ func zipTestBookText(chapterSeed string) string {
 }
 
 func TestLocalZipImportChooseEntryFlow(t *testing.T) {
-	dir := t.TempDir()
-	zipPath := filepath.Join(dir, "合集.zip")
-	writeZipEntriesForUITest(t, zipPath, map[string]string{
+	path := filepath.Join(t.TempDir(), "合集.zip")
+	writeZipEntriesForUITest(t, path, map[string]string{
 		"第一本.txt": zipTestBookText("甲"),
 		"第二本.txt": zipTestBookText("乙"),
 		"说明.md":   "not a book",
 	})
+	testChooseArchiveEntry(t, path)
+}
+
+func TestLocalRarImportChooseEntryFlow(t *testing.T) {
+	var files []rartest.File
+	for _, f := range [][2]string{{"第一本.txt", zipTestBookText("甲")}, {"第二本.txt", zipTestBookText("乙")}, {"说明.md", "not a book"}} {
+		name, err := simplifiedchinese.GBK.NewEncoder().String(f[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, rartest.File{Name: name, Body: []byte(f[1])})
+	}
+	path := filepath.Join(t.TempDir(), "合集.rar")
+	if err := os.WriteFile(path, rartest.Build(files...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	testChooseArchiveEntry(t, path)
+}
+
+func testChooseArchiveEntry(t *testing.T, zipPath string) {
+	t.Helper()
+	dir := t.TempDir()
 
 	called := make(chan []string, 2)
 	app, db := newTestApp(t, filepath.Join(dir, "zip.db"), func(_ string, exts []string) ([]string, error) {
@@ -70,8 +93,8 @@ func TestLocalZipImportChooseEntryFlow(t *testing.T) {
 		t.Fatal("picker not called")
 	}
 	joinedExts := strings.Join(pickerExts, ",")
-	if !strings.Contains(joinedExts, "zip") {
-		t.Fatalf("picker extensions = %v, want zip included", pickerExts)
+	if !strings.Contains(joinedExts, "zip") || !strings.Contains(joinedExts, "rar") {
+		t.Fatalf("picker extensions = %v, want zip and rar included", pickerExts)
 	}
 
 	waitUntil(t, tt, 5*time.Second, "zip entry chooser listing both books", func() bool {

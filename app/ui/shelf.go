@@ -162,8 +162,8 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 			if p == "" {
 				continue
 			}
-			if strings.EqualFold(filepath.Ext(p), ".zip") {
-				entries, err := local.ListZipBookEntries(p)
+			if local.IsArchiveFile(p) {
+				entries, err := local.ListArchiveBooks(p)
 				if err != nil {
 					errs = append(errs, locales.ShelfImportFileError(filepath.Base(p), formatError(err)))
 					continue
@@ -173,7 +173,7 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 					continue
 				}
 				for _, e := range entries {
-					b, err := local.ImportZipEntryToStore(context.Background(), a.cfg.Store, p, e.Name, a.cfg.UserDataDir)
+					b, err := local.ImportArchiveBook(context.Background(), a.cfg.Store, p, e.Name, a.cfg.UserDataDir)
 					if err != nil {
 						errs = append(errs, locales.ShelfImportFileError(e.Name, formatError(err)))
 						continue
@@ -202,7 +202,7 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 }
 
 func (a *App) pickLocalBookFiles() {
-	exts := []string{"txt", "epub", "mobi", "azw3", "azw", "zip"}
+	exts := []string{"txt", "epub", "mobi", "azw3", "azw", "zip", "rar"}
 	if runtime.GOOS == "android" {
 		// Android knows no type for azw3 and azw and greys them out. It gives them
 		// the type of "bin", application/octet-stream.

@@ -19,7 +19,7 @@ type zipImportState struct {
 	open    *myui.Signal[bool]
 	loading *myui.Signal[bool]
 	zipName *myui.Signal[string]
-	entries *myui.Signal[[]local.ZipBookEntry]
+	entries *myui.Signal[[]local.ArchiveBook]
 	listErr *myui.Signal[string]
 
 	zipPath string // UI goroutine only
@@ -33,7 +33,7 @@ func (a *App) zipImportUI() *zipImportState {
 			open:    myui.NewSignal(false),
 			loading: myui.NewSignal(false),
 			zipName: myui.NewSignal(""),
-			entries: myui.NewSignalFunc[[]local.ZipBookEntry](nil, slices.Equal),
+			entries: myui.NewSignalFunc[[]local.ArchiveBook](nil, slices.Equal),
 			listErr: myui.NewSignal(""),
 		}
 	}
@@ -41,9 +41,9 @@ func (a *App) zipImportUI() *zipImportState {
 }
 
 // handlePickedLocalFiles runs on the UI goroutine after the file picker returns.
-// A single picked ZIP opens an entry chooser; multi-selections import directly.
+// A single picked archive opens an entry chooser; multi-selections import directly.
 func (a *App) handlePickedLocalFiles(paths []string) {
-	if len(paths) == 1 && strings.EqualFold(filepath.Ext(strings.TrimSpace(paths[0])), ".zip") {
+	if len(paths) == 1 && local.IsArchiveFile(paths[0]) {
 		a.openZipBookChooser(strings.TrimSpace(paths[0]))
 		return
 	}
@@ -65,7 +65,7 @@ func (a *App) openZipBookChooser(zipPath string) {
 	st.open.Set(true)
 
 	go func() {
-		entries, err := local.ListZipBookEntries(zipPath)
+		entries, err := local.ListArchiveBooks(zipPath)
 		a.post(func() {
 			if st.run != run || !st.open.Peek() {
 				return
@@ -100,7 +100,7 @@ func (a *App) importZipSelection(zipPath string, names []string) {
 		var lastURL string
 		var errs []string
 		for _, name := range names {
-			b, err := local.ImportZipEntryToStore(context.Background(), a.cfg.Store, zipPath, name, a.cfg.UserDataDir)
+			b, err := local.ImportArchiveBook(context.Background(), a.cfg.Store, zipPath, name, a.cfg.UserDataDir)
 			if err != nil {
 				errs = append(errs, locales.ShelfImportFileError(name, formatError(err)))
 				continue

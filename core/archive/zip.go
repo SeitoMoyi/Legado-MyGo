@@ -49,11 +49,13 @@ func CleanEntryName(name string) (clean string, dir bool, err error) {
 
 // EntryName returns the filename of a ZIP entry, decoding legacy GBK names
 // when they are neither flagged UTF-8 nor valid UTF-8 bytes.
-func EntryName(f *zip.File) string {
-	if utf8.ValidString(f.Name) {
-		return f.Name
+func EntryName(f *zip.File) string { return decodeEntryName(f.Name) }
+
+func decodeEntryName(name string) string {
+	if utf8.ValidString(name) {
+		return name
 	}
-	b, err := simplifiedchinese.GBK.NewDecoder().Bytes([]byte(f.Name))
+	b, err := simplifiedchinese.GBK.NewDecoder().Bytes([]byte(name))
 	if err != nil || !utf8.Valid(b) {
 		return strings.ToValidUTF8(string(b), "\ufffd")
 	}
@@ -191,7 +193,12 @@ func (zipBackend) Extract(ctx context.Context, r io.ReaderAt, size int64, destDi
 		if _, err := checkLimits(f.UncompressedSize64, f.CompressedSize64, limits.MaxEntryBytes, 0, limits.MaxRatio, limits.RatioMinBytes, total); err != nil {
 			return nil, fmt.Errorf("%s：%w", clean, err)
 		}
-		n, err := extractOne(ctx, root, f, target, limits.MaxEntryBytes)
+		rc, err := f.Open()
+		if err != nil {
+			return nil, fmt.Errorf("解压 %s 失败：%w", clean, err)
+		}
+		n, err := writeEntry(ctx, root, rc, target, limits.MaxEntryBytes)
+		_ = rc.Close()
 		if err != nil {
 			return nil, fmt.Errorf("解压 %s 失败：%w", clean, err)
 		}
@@ -205,9 +212,9 @@ func (zipBackend) Extract(ctx context.Context, r io.ReaderAt, size int64, destDi
 	return written, nil
 }
 
-// extractOne streams one file into target, enforcing byte limits against what
+// writeEntry streams one file into target, enforcing byte limits against what
 // was actually read rather than trusting the header sizes.
-func extractOne(ctx context.Context, root string, f *zip.File, target string, maxEntry int64) (int64, error) {
+func writeEntry(ctx context.Context, root string, r io.Reader, target string, maxEntry int64) (int64, error) {
 	if err := makeSafeDir(root, filepath.Dir(target)); err != nil {
 		return 0, err
 	}
@@ -220,12 +227,6 @@ func extractOne(ctx context.Context, root string, f *zip.File, target string, ma
 			return 0, fmt.Errorf("目标是文件夹：%s", target)
 		}
 	}
-	rc, err := f.Open()
-	if err != nil {
-		return 0, err
-	}
-	defer rc.Close()
-
 	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		return 0, err
@@ -234,7 +235,7 @@ func extractOne(ctx context.Context, root string, f *zip.File, target string, ma
 		_ = out.Close()
 		_ = os.Remove(target)
 	}
-	lr := io.Reader(&ctxReader{ctx: ctx, r: rc})
+	lr := io.Reader(&ctxReader{ctx: ctx, r: r})
 	if maxEntry > 0 {
 		lr = io.LimitReader(lr, maxEntry+1)
 	}

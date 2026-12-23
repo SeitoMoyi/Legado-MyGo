@@ -12,6 +12,7 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 
 	"legado-mygo/core/store"
+	"legado-mygo/internal/rartest"
 )
 
 func makeZipWithEntries(t *testing.T, path string, items []struct {
@@ -70,9 +71,9 @@ func TestListAndImportZipBookEntries(t *testing.T) {
 		{rawName: []byte("封面.jpg"), nonUTF8: true, body: []byte{0xff, 0xd8}},
 	})
 
-	entries, err := ListZipBookEntries(zipPath)
+	entries, err := ListArchiveBooks(zipPath)
 	if err != nil {
-		t.Fatalf("ListZipBookEntries: %v", err)
+		t.Fatalf("ListArchiveBooks: %v", err)
 	}
 	if len(entries) != 2 || entries[0].Name != "第一卷/古书.txt" || entries[1].Name != "sub/样书.epub" {
 		t.Fatalf("entries = %+v", entries)
@@ -86,7 +87,7 @@ func TestListAndImportZipBookEntries(t *testing.T) {
 	userData := t.TempDir()
 	ctx := context.Background()
 
-	book, err := ImportZipEntryToStore(ctx, db, zipPath, "第一卷/古书.txt", userData)
+	book, err := ImportArchiveBook(ctx, db, zipPath, "第一卷/古书.txt", userData)
 	if err != nil {
 		t.Fatalf("import GBK txt entry: %v", err)
 	}
@@ -112,34 +113,45 @@ func TestListAndImportZipBookEntries(t *testing.T) {
 		nonUTF8 bool
 		body    []byte
 	}{{rawName: []byte("第一卷/古书.txt"), nonUTF8: false, body: gbkBody}})
-	again, err := ImportZipEntryToStore(ctx, db, zipPath, "第一卷/古书.txt", userData)
+	again, err := ImportArchiveBook(ctx, db, zipPath, "第一卷/古书.txt", userData)
 	if err != nil || again.URL != book.URL {
 		t.Fatalf("re-import URL changed: %v (%s vs %s)", err, again.URL, book.URL)
 	}
 
-	if _, err := ImportZipEntryToStore(ctx, db, zipPath, "missing.txt", userData); err == nil {
+	if _, err := ImportArchiveBook(ctx, db, zipPath, "missing.txt", userData); err == nil {
 		t.Fatal("expected error for missing entry")
 	}
-	if _, err := ImportZipEntryToStore(ctx, db, zipPath, "../evil.txt", userData); err == nil {
+	if _, err := ImportArchiveBook(ctx, db, zipPath, "../evil.txt", userData); err == nil {
 		t.Fatal("expected error for traversal entry")
 	}
 
-	// Non-zip archive is refused with clear message.
-	rarPath := filepath.Join(dir, "books.rar")
-	_ = os.WriteFile(rarPath, []byte("Rar!\x1a\x07"), 0o600)
-	if _, err := ListZipBookEntries(rarPath); err == nil || !strings.Contains(err.Error(), "ZIP") {
-		t.Fatalf("rar ListZipBookEntries err = %v", err)
+	// The same book in a RAR keeps its place on the shelf.
+	rarName, _ := simplifiedchinese.GBK.NewEncoder().String("第一卷\\古书.txt")
+	rarPath := filepath.Join(dir, "books.RAR")
+	_ = os.WriteFile(rarPath, rartest.Build(rartest.File{Name: rarName, Body: gbkBody}, rartest.File{Name: "readme.md", Body: []byte("x")}), 0o600)
+	inRar, err := ListArchiveBooks(rarPath)
+	if err != nil || len(inRar) != 1 || inRar[0].Name != "第一卷/古书.txt" {
+		t.Fatalf("rar ListArchiveBooks = %v, %v", inRar, err)
+	}
+	fromRar, err := ImportArchiveBook(ctx, db, rarPath, inRar[0].Name, userData)
+	if err != nil || fromRar.URL != book.URL {
+		t.Fatalf("import from rar = %v, %v", fromRar, err)
+	}
+
+	// 7z has no library and is refused with a clear message.
+	if _, err := ListArchiveBooks(filepath.Join(dir, "books.7z")); err == nil || !strings.Contains(err.Error(), "7Z") {
+		t.Fatalf("7z ListArchiveBooks err = %v", err)
 	}
 }
 
-func TestListZipBookEntriesRejectsTraversal(t *testing.T) {
+func TestListArchiveBooksRejectsTraversal(t *testing.T) {
 	zipPath := filepath.Join(t.TempDir(), "evil.zip")
 	makeZipWithEntries(t, zipPath, []struct {
 		rawName []byte
 		nonUTF8 bool
 		body    []byte
 	}{{rawName: []byte("../escape.txt"), body: []byte("x")}})
-	if _, err := ListZipBookEntries(zipPath); err == nil {
+	if _, err := ListArchiveBooks(zipPath); err == nil {
 		t.Fatal("expected traversal entry to be rejected")
 	}
 }
@@ -175,7 +187,7 @@ func TestImportLargeEPUBFromZip(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	book, err := ImportZipEntryToStore(context.Background(), db, zipPath, "大书.epub", filepath.Join(dir, "data"))
+	book, err := ImportArchiveBook(context.Background(), db, zipPath, "大书.epub", filepath.Join(dir, "data"))
 	if err != nil || book.Name != "大书" {
 		t.Fatalf("book %+v, %v", book, err)
 	}

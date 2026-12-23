@@ -205,15 +205,17 @@ func TestFormatsAndPluginBackend(t *testing.T) {
 			t.Errorf("FormatOfName(%q) = %q", tc.in, got)
 		}
 	}
-	for _, f := range []string{"rar", "7z"} {
-		_, err := ForFormat(f)
-		if !errors.Is(err, ErrUnsupportedFormat) || !strings.Contains(strings.ToLower(err.Error()), f) {
-			t.Errorf("ForFormat(%s) err = %v", f, err)
-		}
+	if _, err := ForFormat("7z"); !errors.Is(err, ErrUnsupportedFormat) || !strings.Contains(err.Error(), "7Z") {
+		t.Errorf("ForFormat(7z) err = %v", err)
 	}
-	RegisterBackend(stubBackend{"rar"})
-	b, err := ForFormat(".RAR")
-	if err != nil || b.Format() != "rar" {
-		t.Fatalf("registered rar backend: %v %v", b, err)
+	RegisterBackend(stubBackend{"7z"})
+	t.Cleanup(func() {
+		backendsMu.Lock()
+		delete(backends, "7z")
+		backendsMu.Unlock()
+	})
+	b, err := ForFormat(".7Z")
+	if err != nil || b.Format() != "7z" {
+		t.Fatalf("registered 7z backend: %v %v", b, err)
 	}
 }

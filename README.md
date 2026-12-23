@@ -32,7 +32,7 @@ Packages for Android, Linux, Windows and macOS are on the [Releases](https://git
 - **Book sources:** runs Legado rules (CSS, XPath, JSONPath, regex, JavaScript with `java.*` methods), with login, human verification, grouping, batch actions, an editor, a source check, rule subscriptions and a debug page
 - **Finding books:** search across sources, explore pages, switching a book to another source, changing covers, and importing book lists
 - **Reading:** page turning or continuous scrolling, fonts, spacing, day and night themes, tap zones, replacement rules, Simplified/Traditional conversion, bookmarks, dictionary, search in the book, chapter editing, auto reading, two pages, background pictures
-- **Local books:** TXT (with custom TOC rules and long-chapter splitting), EPUB (with furigana, and embedded illustrations with tap-to-preview), and MOBI/AZW3 without DRM; also from a ZIP or a WebDAV folder
+- **Local books:** TXT (with custom TOC rules and long-chapter splitting), EPUB (with furigana, and embedded illustrations with tap-to-preview), and MOBI/AZW3 without DRM; also from a ZIP or RAR, or a WebDAV folder
 - **Offline:** download chapters for reading without a network; export books as TXT or EPUB
 - **Languages:** Simplified Chinese, English, or follow the system; switch live in Settings
 - **Sync:** back up and restore through WebDAV or a file, and sync reading progress with the Android app
