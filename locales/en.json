@@ -1681,6 +1681,7 @@
   "chapterEditLoading": "Loading chapter text…",
   "chapterEditLoadFailed": "Could not load chapter: {err}",
   "chapterEditSave": "Save",
+  "chapterEditNeedsShelf": "This book is not on the shelf, so the edit cannot be saved. Add it to the shelf first.",
   "chapterEditReset": "Restore original",
   "chapterEditCopyAll": "Copy all",
   "chapterEditCancel": "Cancel",

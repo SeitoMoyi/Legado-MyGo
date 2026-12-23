@@ -203,6 +203,10 @@ func (st *chapterEditState) save() {
 		st.err.Set(locales.ChapterEditSaveFailed(locales.ReaderEngineNotReady()))
 		return
 	}
+	if !st.app.reader.inShelf {
+		st.err.Set(locales.ChapterEditNeedsShelf())
+		return
+	}
 	chSnap := ch.Clone()
 	bookURL, chapterURL, chIdx := st.bookURL, st.chapterURL, st.chapterIdx
 	st.busy.Set(true)
@@ -210,7 +214,6 @@ func (st *chapterEditState) save() {
 	_, run, cancel := st.beginWork()
 	go func() {
 		defer cancel()
-		// chapter_contents references books(url); unshelved books may lack that row.
 		err := store.SaveEditedContent(chSnap, text)
 		st.app.post(func() {
 			if run != st.run {

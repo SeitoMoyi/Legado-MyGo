@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	s "github.com/egoist/mygo/style"
 	myui "github.com/egoist/mygo/ui"
@@ -59,15 +60,15 @@ func findLiteralHits(text, query string, maxCount int) []literalHit {
 // snippetAround returns context runes before and after the literal match so a
 // row can mark the query without re-searching the snippet.
 func snippetAround(text string, matchByte int, query string, pad int) (before, after string) {
-	pre := []rune(text[:matchByte])
-	if len(pre) > pad {
-		pre = pre[len(pre)-pad:]
+	from, to := matchByte, matchByte+len(query)
+	end := to
+	for range pad {
+		_, n := utf8.DecodeLastRuneInString(text[:from])
+		from -= n
+		_, n = utf8.DecodeRuneInString(text[end:])
+		end += n
 	}
-	post := []rune(text[matchByte+len(query):])
-	if len(post) > pad {
-		post = post[:pad]
-	}
-	return string(pre), string(post)
+	return text[from:matchByte], text[to:end]
 }
 
 type contentSearchHit struct {

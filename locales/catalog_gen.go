@@ -20206,6 +20206,18 @@ func (msgs Messages) ChapterEditSave() string {
 	return Catalog.Format(msgs.locale, "chapterEditSave", nil)
 }
 
+// ChapterEditNeedsShelf says "这本书不在书架上，无法保存修改。请先加入书架。"
+// in the language the app shows.
+func ChapterEditNeedsShelf() string {
+	return Catalog.Say("chapterEditNeedsShelf", nil)
+}
+
+// ChapterEditNeedsShelf says "这本书不在书架上，无法保存修改。请先加入书架。"
+// in the language of msgs.
+func (msgs Messages) ChapterEditNeedsShelf() string {
+	return Catalog.Format(msgs.locale, "chapterEditNeedsShelf", nil)
+}
+
 // ChapterEditReset says "恢复原文"
 // in the language the app shows.
 func ChapterEditReset() string {

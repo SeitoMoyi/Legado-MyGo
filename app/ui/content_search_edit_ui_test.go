@@ -704,6 +704,23 @@ func TestChapterEditLocalTXTOverrideKeepsFileAndResetReadsFile(t *testing.T) {
 		return !rs.loading.Peek() && strings.Contains(rs.chapterBody.Peek(), "【本地修改末段】")
 	})
 
+	// Refreshing keeps the edit, and an unshelved book says why it cannot be saved.
+	rs.refreshChapter()
+	waitUntil(t, tt, 5*time.Second, "refresh keeps the local edit", func() bool {
+		return !rs.loading.Peek() && strings.Contains(rs.chapterBody.Peek(), "【本地修改末段】")
+	})
+	rs.inShelf = false
+	openEditDialogFromReaderMenu(t, app, tt)
+	fill(t, tt, "章节正文编辑框", "未上架")
+	click(t, tt, "保存")
+	settle(tt)
+	if !st.open.Peek() || !tt.HasText("这本书不在书架上，无法保存修改。请先加入书架。") {
+		t.Fatalf("unshelved save: open=%v err=%q", st.open.Peek(), st.err.Peek())
+	}
+	st.discardAndClose()
+	settle(tt)
+	rs.inShelf = true
+
 	// Reset deletes override and reads original text from file.
 	openEditDialogFromReaderMenu(t, app, tt)
 	click(t, tt, "恢复原文")

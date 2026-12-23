@@ -4589,6 +4589,7 @@
   "chapterEditLoading": "正在载入章节内容…",
   "chapterEditLoadFailed": "载入章节失败：{err}",
   "chapterEditSave": "保存",
+  "chapterEditNeedsShelf": "这本书不在书架上，无法保存修改。请先加入书架。",
   "chapterEditReset": "恢复原文",
   "chapterEditCopyAll": "全部复制",
   "chapterEditCancel": "取消",

@@ -323,8 +323,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	// Persist target chapter immediately when on shelf.
 	rs.persistProgress()
 
-	// Fast-path: offline SQLite cache for online books, or local chapter edit overrides.
-	if !fresh && rs.app.cfg.Store != nil {
+	// Fast-path: offline SQLite cache for online books, or the user's edit of a
+	// local chapter, which only 恢复原文 removes.
+	if (!fresh || local.IsLocal(book)) && rs.app.cfg.Store != nil {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
 			rs.fromCache.Set(true)
 			rs.receiveRaw(cached, book, ch)
