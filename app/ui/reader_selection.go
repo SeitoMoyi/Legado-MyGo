@@ -544,10 +544,11 @@ func (a *App) readerSelectionMenuView() {
 			s.Background(s.Palette.Surface),
 			s.Radius(kit.Radius2XL),
 			s.Padding(4),
+			s.MinWidth(0),
 			s.Align(s.Center),
 			s.Shadow(s.BoxShadow{Y: 4, Blur: 16, Color: s.RGBA(0, 0, 0, 0.2)}),
 		).Children(func() {
-			kit.Button(locales.ReaderCopy(), kit.Ghost, kit.MD, func() {
+			selectionMenuButton(locales.ReaderCopy(), func() {
 				text := rs.selectionText()
 				if text == "" {
 					return
@@ -556,13 +557,13 @@ func (a *App) readerSelectionMenuView() {
 				rs.clearSelection()
 				a.Toast(locales.ReaderCopiedSelection(), false)
 			}).Label(locales.ReaderCopySelectionLabel())
-			kit.Button(locales.ReaderSelectionBookmark(), kit.Ghost, kit.MD, func() {
+			selectionMenuButton(locales.ReaderSelectionBookmark(), func() {
 				text := rs.selectionText()
 				pos := rs.sel.start.Peek()
 				rs.clearSelection()
 				a.openBookmarkEditorAt(pos, text)
 			}).Label(locales.ReaderAddBookmarkForSelectionLabel())
-			kit.Button(locales.ReaderDictionary(), kit.Ghost, kit.MD, func() {
+			selectionMenuButton(locales.ReaderDictionary(), func() {
 				word := rs.selectionText()
 				rs.clearSelection()
 				a.openDictDialog(word)
@@ -612,4 +613,10 @@ func (a *App) readerSelectionMenuView() {
 			})
 		})
 	})
+}
+
+// selectionMenuButton is a flat button that gets narrower, cutting its label,
+// rather than pushing the menu out of a very narrow window.
+func selectionMenuButton(label string, onClick func()) myui.Element {
+	return kit.Button(label, kit.Ghost, kit.MD, onClick).Style(s.Padding(9, 12), s.MinWidth(0), s.Shrink(1))
 }
