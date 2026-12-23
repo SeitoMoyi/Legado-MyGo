@@ -46,8 +46,9 @@ func TestToastStaysInsideWindow(t *testing.T) {
 			if d := left - right; d < -1 || d > 1 || left < 16 {
 				t.Errorf("%s at %v: margins %v and %v", tc.name, win, left, right)
 			}
-			if r.Y < 24 || r.Y+r.H > 800 {
-				t.Errorf("%s at %v: %v is above or below the window", tc.name, win, r)
+			// 24 is the gesture bar here, 72 the room for the tab bar.
+			if r.Y < 24 || r.Y+r.H > 800-24 || win.w < wideBreakpoint && r.Y+r.H > 800-24-72 {
+				t.Errorf("%s at %v: %v is off the window or over the tabs", tc.name, win, r)
 			}
 			if tc.short && (r.W > 120 || r.H > line) {
 				t.Errorf("%s at %v: not compact: %v", tc.name, win, r)

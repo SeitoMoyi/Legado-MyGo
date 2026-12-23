@@ -669,7 +669,7 @@ func (a *App) View() {
 				} else if size.Width < wideBreakpoint && a.screen.Get() == ScreenDetail {
 					bottom = 84
 				}
-				return s.Margin(s.AutoMargin, 16+in.Right, bottom, 16+in.Left)
+				return s.Margin(s.AutoMargin, 16+in.Right, bottom+in.Bottom, 16+in.Left)
 			}),
 		)
 	})
