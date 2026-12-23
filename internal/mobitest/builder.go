@@ -52,7 +52,9 @@ type Options struct {
 
 	KF8         bool
 	KF8Sections []KF8SectionSpec
-	Dual        bool // record 0 KF6 with EXTH boundary pointing to KF8 header
+	// Flows follow the main text: Flows[0] is kindle:flow:0001.
+	Flows []string
+	Dual  bool // record 0 KF6 with EXTH boundary pointing to KF8 header
 
 	TOC          []TOCEntry
 	NoNCX        bool
@@ -842,6 +844,11 @@ func buildKF6Part(opt Options, enc uint32, chunk int) (recs [][]byte, huffRel, n
 func buildKF8Part(opt Options, enc uint32, chunk int) (recs [][]byte, indxRel, skelRel, fragRel, fdstRel, huffRel, numHuff uint32, info []kf8SecInfo) {
 	// All index offsets are relative to this part's header record (index 0).
 	uncompressed, skelSpecs, fragSpecs, secInfo := buildKF8Content(opt, enc, chunk)
+	flowEnds := []int{len(uncompressed)}
+	for _, f := range opt.Flows {
+		uncompressed = append(uncompressed, f...)
+		flowEnds = append(flowEnds, len(uncompressed))
+	}
 	chunks := splitBytes(uncompressed, chunk)
 	hc := newHuffCodec(chunks, opt.HuffPhrases)
 	textRecs := compressChunks(uncompressed, opt, hc)
@@ -904,12 +911,16 @@ func buildKF8Part(opt Options, enc uint32, chunk int) (recs [][]byte, indxRel, s
 		recs = append(recs, group...)
 	}
 
-	fdst := make([]byte, 20)
+	fdst := make([]byte, 12+8*len(flowEnds))
 	copy(fdst[0:4], "FDST")
-	putU32(fdst, 4, 20)
-	putU32(fdst, 8, 1)
-	putU32(fdst, 12, 0)
-	putU32(fdst, 16, uint32(len(uncompressed)))
+	putU32(fdst, 4, 12)
+	putU32(fdst, 8, uint32(len(flowEnds)))
+	start := 0
+	for i, end := range flowEnds {
+		putU32(fdst, 12+8*i, uint32(start))
+		putU32(fdst, 16+8*i, uint32(end))
+		start = end
+	}
 	fdstRel = uint32(len(recs))
 	recs = append(recs, fdst)
 
@@ -1148,6 +1159,9 @@ func countTextRecordsForKF8(opt Options, chunk int) uint16 {
 		for _, p := range sp.Parts {
 			total += len(encodeText(p, encOrDefault(opt.Encoding)))
 		}
+	}
+	for _, f := range opt.Flows {
+		total += len(f)
 	}
 	if total == 0 {
 		total = 1

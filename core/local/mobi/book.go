@@ -585,7 +585,7 @@ func (b *Book) Cover(maxBytes int64) ([]byte, error) {
 
 // ResolveImageSrc maps a MOBI/KF8 image reference to an index relative to
 // resourceStart: recindex:N and bare N give N-1, kindle:embed:BASE32 gives id-1.
-// kindle:flow: references are skipped like Android.
+// kindle:flow: references need the book: see Book.ResolveImage.
 func ResolveImageSrc(rawSrc string) (int, bool) {
 	s := strings.TrimSpace(rawSrc)
 	lower := strings.ToLower(s)
@@ -608,4 +608,41 @@ func ResolveImageSrc(rawSrc string) (int, bool) {
 		return n - 1, true
 	}
 	return 0, false
+}
+
+const maxSVGFlowBytes = 1 << 20
+
+// ResolveImage is ResolveImageSrc that also follows kindle:flow: references.
+// Converters move an SVG cover page out of the text into a flow that only wraps
+// one embedded picture; the reference then gives that picture. Real drawings
+// (no embedded picture, or several) are not resolved. Android skips every flow.
+func (b *Book) ResolveImage(rawSrc string) (int, bool) {
+	if rel, ok := ResolveImageSrc(rawSrc); ok {
+		return rel, true
+	}
+	m := kindleResourceRe.FindStringSubmatch(strings.TrimSpace(rawSrc))
+	if m == nil || m[1] != "flow" {
+		return 0, false
+	}
+	id, ok := parseBase32(m[2])
+	if !ok || id < 1 || id >= uint64(len(b.fdst)) {
+		return 0, false
+	}
+	start, end := b.fdst[id][0], b.fdst[id][1]
+	if end <= start || end-start > maxSVGFlowBytes {
+		return 0, false
+	}
+	svg, err := b.readTextRange(int(start), int(end-start))
+	if err != nil || !bytes.Contains(bytes.ToLower(svg), []byte("<svg")) {
+		return 0, false
+	}
+	found, rel := false, 0
+	for _, ref := range kindleResourceRe.FindAllString(string(svg), -1) {
+		n, ok := ResolveImageSrc(ref)
+		if !ok || (found && n != rel) {
+			return 0, false
+		}
+		found, rel = true, n
+	}
+	return rel, found
 }

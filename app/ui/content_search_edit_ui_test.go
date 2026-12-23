@@ -405,11 +405,14 @@ func TestContentSearchOnlineCachedSkippedReplaceAndCancel(t *testing.T) {
 	if n := len(st.results.Peek()); n == 0 || n >= 302 || st.searched.Peek() >= 302 {
 		t.Fatalf("partial results after stop = %d (searched=%d)", n, st.searched.Peek())
 	}
-	// Background scan must really have halted: progress stays frozen after Stop.
+	// Background scan must really have halted: once the batch that was already
+	// finished has arrived, progress stays frozen, short of the end.
+	time.Sleep(150 * time.Millisecond)
+	settle(tt)
 	frozenSearched, frozenN := st.searched.Peek(), len(st.results.Peek())
 	time.Sleep(150 * time.Millisecond)
 	settle(tt)
-	if st.searched.Peek() != frozenSearched || len(st.results.Peek()) != frozenN {
+	if st.searched.Peek() != frozenSearched || len(st.results.Peek()) != frozenN || frozenSearched >= 302 {
 		t.Fatalf("scan kept running after 停止: searched %d -> %d, results %d -> %d",
 			frozenSearched, st.searched.Peek(), frozenN, len(st.results.Peek()))
 	}

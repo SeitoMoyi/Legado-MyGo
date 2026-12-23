@@ -176,7 +176,7 @@ func ReadMOBIChapter(book *model.Book, ch *model.Chapter) (string, error) {
 		if strings.TrimSpace(rawSrc) == "" {
 			return "", false
 		}
-		rel, ok := mobi.ResolveImageSrc(rawSrc)
+		rel, ok := b.ResolveImage(rawSrc)
 		if !ok || rel < 0 {
 			return "", false
 		}

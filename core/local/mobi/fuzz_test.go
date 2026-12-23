@@ -40,5 +40,6 @@ func FuzzMOBIOpen(f *testing.F) {
 		}
 		_, _ = b.Cover(1 << 20)
 		_, _ = mobi.ResolveImageSrc("kindle:embed:0001")
+		_, _ = b.ResolveImage("kindle:flow:0001")
 	})
 }

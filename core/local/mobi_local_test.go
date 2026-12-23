@@ -218,3 +218,48 @@ func TestImportMOBIFromZip(t *testing.T) {
 		t.Fatalf("book %+v, %v", book, err)
 	}
 }
+
+// AZW3 cover pages point at a flow whose SVG wraps the real picture.
+func TestMOBISVGFlowCoverPage(t *testing.T) {
+	svg := func(body string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">` + body + `</svg>`
+	}
+	p := writeMOBIFixture(t, ".azw3", mobitest.Options{
+		Title: "封面页", KF8: true, Compression: 2, ChunkSize: 64,
+		Images: [][]byte{
+			mobitest.PNG(5, 5, color.White),
+			mobitest.PNG(7, 9, color.Black),
+		},
+		Flows: []string{
+			"p { margin: 0 }",
+			svg(`<image width="7" height="9" xlink:href="kindle:embed:0002?mime=image/png"/>`),
+			svg(`<path d="M0 0L1 1"/>`),
+			svg(`<image xlink:href="kindle:embed:0001"/><image xlink:href="kindle:embed:0002"/>`),
+			"a { background: url(kindle:embed:0001) }",
+		},
+		KF8Sections: []mobitest.KF8SectionSpec{{Parts: []string{"<html><body><p>前</p>",
+			`<img src="kindle:flow:0002?mime=image/svg+xml"/>` +
+				`<img alt="矢量" src="kindle:flow:0003?mime=image/svg+xml"/>` +
+				`<img alt="两张" src="kindle:flow:0004?mime=image/svg+xml"/>` +
+				`<img alt="样式" src="kindle:flow:0005"/>` +
+				`<img alt="越界" src="kindle:flow:000V"/>` +
+				`<img alt="正文" src="kindle:flow:0000"/>`,
+			"</body></html>"}}},
+	})
+	b, chs, err := Import(p)
+	if err != nil || len(chs) != 1 {
+		t.Fatalf("Import: %d chapters, %v", len(chs), err)
+	}
+	txt, err := Content(b, chs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(txt, "<img") != 1 || !strings.Contains(txt, `<img src="mobi://1">`) {
+		t.Fatalf("cover picture not found: %q", txt)
+	}
+	for _, alt := range []string{"矢量", "两张", "样式", "越界", "正文"} {
+		if !strings.Contains(txt, "[插图："+alt+"]") {
+			t.Errorf("%s should stay a placeholder: %q", alt, txt)
+		}
+	}
+}
