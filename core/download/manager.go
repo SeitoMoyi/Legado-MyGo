@@ -202,10 +202,9 @@ func New(db *store.Store, eng *source.Engine, opts Options) *Manager {
 	// Downloads and prefetches never open a verification page by themselves.
 	ctx, cancel := context.WithCancel(host.WithSilent(context.Background()))
 	m := &Manager{
-		store:  db,
-		engine: eng,
-		// WIRE-IMAGEDECODE: change nil below to eng.DecodeImage once core/source/imagedecode.go lands.
-		images:       source.NewImageStore(eng, nil),
+		store:        db,
+		engine:       eng,
+		images:       source.NewImageStore(eng, eng.DecodeImage),
 		ctx:          ctx,
 		cancel:       cancel,
 		threads:      model.Clamp(opts.Threads, model.MinThreads, model.MaxThreads),

@@ -56,6 +56,8 @@ const (
 	ScreenSourceDebug
 	ScreenCache
 	ScreenBackup
+	ScreenRemoteBooks
+	ScreenSourceEdit
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -145,6 +147,8 @@ type App struct {
 	sourceDebug   *sourceDebugState
 	sourceImport  *sourceImportState
 	qrScan        *qrScanState
+	sourceEdit    *sourceEditState
+	sourceCheck   *sourceCheckState
 
 	// Search
 	searchQuery       *myui.Signal[string]
@@ -213,6 +217,7 @@ type App struct {
 
 	download *download.Manager
 	cache    *cacheUI
+	remote   *remoteUI
 	covers   *coverLoader
 	// Reading records
 	readRecords *readRecordState
@@ -222,12 +227,19 @@ type App struct {
 	fonts    *fontState
 	// Replacement rules and their management screen.
 	replace *replaceState
+	// In-book full-text search and chapter content editing.
+	chapterEdit   *chapterEditState
+	contentSearch *contentSearchState
 	// Bookmarks and their dialogs/screens.
 	bookmarks *bookmarkState
 	// Dictionary rules and the dictionary dialog.
 	dictRules *dictState
 	// TXT table-of-contents rules for local books.
 	txtTocRules *txtTocRuleState
+	// Custom covers and the cover search rule.
+	coverVersion  *myui.Signal[int]
+	changeCover   *changeCoverState
+	coverRuleEdit *coverRuleEditState
 	// Backup/restore and WebDAV reading progress sync.
 	backup       *backupState
 	progressSync *progressSyncState
@@ -288,6 +300,8 @@ func New(cfg Config) *App {
 		sourceDebug:        newSourceDebugState(),
 		sourceImport:       newSourceImportState(),
 		qrScan:             newQRScanState(),
+		sourceEdit:         newSourceEditState(),
+		sourceCheck:        newSourceCheckState(cfg.Store),
 		searchQuery:        myui.NewSignal(""),
 		searchResults:      myui.NewSignalFunc([]*model.SearchBook(nil), nil),
 		searchBusy:         myui.NewSignal(false),
@@ -349,6 +363,8 @@ func New(cfg Config) *App {
 	}
 	a.fonts.startOnLaunch()
 	a.replace = newReplaceState(a)
+	a.chapterEdit = newChapterEditState(a)
+	a.contentSearch = newContentSearchState(a)
 	a.download = download.New(cfg.Store, cfg.Engine, download.Options{
 		Threads: a.prefs.Peek().ThreadCount,
 		OnChange: func(state download.BookState) {
@@ -358,6 +374,7 @@ func New(cfg Config) *App {
 		},
 	})
 	a.cache = newCacheUI(a)
+	a.remote = newRemoteUI(a)
 	a.covers = newCoverLoader(a)
 	a.bookmarks = newBookmarkState()
 	a.dictRules = newDictState()
@@ -368,6 +385,7 @@ func New(cfg Config) *App {
 	}
 	a.reloadBookGroups()
 	a.initTxtTocRules()
+	a.initCoverFeatures()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -376,6 +394,7 @@ func New(cfg Config) *App {
 	a.backup = newBackupState(a)
 	a.progressSync = newProgressSyncState(a)
 	a.backup.checkNewBackupOnLaunch()
+	a.backup.remindAutoBackup()
 	a.progressSync.pullAllOnLaunch()
 	return a
 }
@@ -442,6 +461,9 @@ func (a *App) FinishUploads() {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.sourceCheck != nil {
+		a.cancelSourceCheck()
+	}
 	if a.readTime != nil {
 		a.readTime.close()
 	}
@@ -710,10 +732,14 @@ func (a *App) View() {
 				a.qrScanView()
 			case ScreenCache:
 				a.cache.screenView()
+			case ScreenRemoteBooks:
+				a.remote.screenView()
 			case ScreenReadRecords:
 				a.readRecordsView()
 			case ScreenSourceDebug:
 				a.sourceDebugView()
+			case ScreenSourceEdit:
+				a.sourceEditView()
 			case ScreenBackup:
 				a.backup.screenView()
 			default:
@@ -730,20 +756,28 @@ func (a *App) View() {
 	if a.cache != nil {
 		a.cache.dialogs()
 	}
+	if a.remote != nil {
+		a.remote.dialogs()
+	}
 	a.verifyDialog()
 	a.viewTapZoneDialog()
 	a.viewReaderFontDialogs()
 	a.replaceDialogs()
 	a.bookmarkDialogView()
+	a.chapterEditDialogs()
+	a.contentSearchDialogs()
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
+	a.changeCoverDialog()
 	if a.backup != nil {
 		a.backup.dialogs()
 	}
 	if a.progressSync != nil {
 		a.progressSync.dialog()
 	}
+	a.sourceEditDialogs()
+	a.sourceCheckDialogs()
 }
 
 // readerWindowTheme colors every control shown over the book, dialogs too, from

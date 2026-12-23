@@ -215,7 +215,7 @@ func (c *readerImageCache) imageStore() *source.ImageStore {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.fallbackStore == nil {
-		c.fallbackStore = source.NewImageStore(c.app.cfg.Engine, nil)
+		c.fallbackStore = source.NewImageStore(c.app.cfg.Engine, c.app.cfg.Engine.DecodeImage)
 	}
 	return c.fallbackStore
 }

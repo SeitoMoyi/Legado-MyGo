@@ -80,6 +80,7 @@ func (a *App) sourcesView() {
 		a.sourcesHeader()
 		a.sourceSearchBar()
 		a.sourceSelectionBar()
+		a.sourceCheckBar()
 
 		myui.Show(func() bool { return strings.TrimSpace(a.sourcesStatus.Get()) != "" }, func() {
 			myui.Row().Style(
@@ -149,11 +150,17 @@ func (a *App) sourcesHeader() {
 		})
 		more := kit.IconButton(kit.MoreHorizontal(), locales.SourceMoreOptions(), kit.Ghost, nil)
 		kit.WithMenu(more, func(menu *myui.Menu) {
+			menu.Item(locales.SourceEditNewTitle()).OnClick(func() { a.openNewSourceEdit() })
 			menu.Item(locales.SourceImportFromFile()).OnClick(func() { a.pickSourceFiles() })
 			menu.Item(locales.SourceImportQR()).OnClick(func() { a.startSourceQRImport() })
 			menu.Separator()
 			menu.Item(locales.SourceSortFilterTitle()).OnClick(func() { m.sortFilterOpen.Set(true) })
 			menu.Item(locales.SourceGroupsTitle()).OnClick(func() { a.openGroupManager() })
+			menu.Separator()
+			menu.Item(locales.SourceCheckVisible()).Disabled(a.sourceCheck.running.Peek()).OnClick(func() {
+				a.openSourceCheckPrompt(a.filteredSources())
+			})
+			menu.Item(locales.SourceCheckSettings()).OnClick(func() { a.openSourceCheckConfig(false) })
 			menu.Item(locales.SourceMultiSelect()).Checked(m.selectMode.Peek()).OnClick(func() {
 				if m.selectMode.Peek() {
 					a.leaveSelectionMode()
@@ -256,6 +263,9 @@ func (a *App) sourceSelectionBar() {
 				menu.Item(locales.SourceBatchMoveTop()).Disabled(disabled).OnClick(func() { a.batchMove(true) })
 				menu.Item(locales.SourceBatchMoveBottom()).Disabled(disabled).OnClick(func() { a.batchMove(false) })
 				menu.Separator()
+				menu.Item(locales.SourceCheckSelected()).Disabled(disabled || a.sourceCheck.running.Peek()).OnClick(func() {
+					a.openSourceCheckPrompt(a.selectedVisibleSources())
+				})
 				menu.Item(locales.SourceExportClipboard()).Disabled(disabled).OnClick(func() { a.copySelectedSources() })
 				menu.Item(locales.SourceExportFile()).Disabled(disabled).OnClick(func() { a.saveSelectedSources() })
 				menu.Separator()
@@ -413,9 +423,8 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 					more := kit.IconButton(kit.MoreHorizontal(), locales.SourceActionsLabelPrefix()+item.Name, kit.Ghost, nil)
 					kit.WithMenu(more, func(menu *myui.Menu) {
 						disabled := m.busy.Peek()
-						hasItem := false
+						menu.Item(locales.ActionEdit()).OnClick(func() { a.openExistingSourceEdit(item) })
 						if unsup == "" {
-							hasItem = true
 							if item.EnabledExplore {
 								menu.Item(locales.SourceDisableExplore()).Disabled(disabled).OnClick(func() {
 									a.setSourceExploreEnabled(item, false)
@@ -456,10 +465,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 							})
 						}
 						if m.sortBy.Peek() == "manual" {
-							if hasItem {
-								menu.Separator()
-							}
-							hasItem = true
+							menu.Separator()
 							pos := row.Index()
 							count := len(a.filteredSources())
 							menu.Item(locales.ActionMoveUp()).Disabled(disabled || pos == 0).OnClick(func() {
@@ -475,9 +481,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 								a.moveSourceInView(item.URL, 0, false, true)
 							})
 						}
-						if hasItem {
-							menu.Separator()
-						}
+						menu.Separator()
 						menu.Item(locales.SourceExportJSON()).OnClick(func() { a.exportSingleSource(item) })
 						menu.Item(locales.SourceDeleteTitle()).Danger().Disabled(disabled).OnClick(func() {
 							a.requestDeleteSource(item)

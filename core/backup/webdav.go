@@ -211,7 +211,11 @@ func (c *WebDAVClient) newRequest(ctx context.Context, method, target string, bo
 	if err != nil {
 		return nil, err
 	}
-	req.SetBasicAuth(c.account, c.password)
+	// Addresses also come from book origins in restored backups: the password
+	// only ever goes to the server it was entered for.
+	if c.account+c.password != "" && sameOriginHost(c.baseURL, req.URL) {
+		req.SetBasicAuth(c.account, c.password)
+	}
 	return req, nil
 }
 

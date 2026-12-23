@@ -173,6 +173,9 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.preview.Set(readerImagePreview{})
 	rs.pendingEndOfChapter = false
 	rs.pendingBookmark = nil
+	if a.contentSearch != nil {
+		a.contentSearch.reset()
+	}
 	a.screen.Set(ScreenReader)
 	a.readTime.enter(bookCopy.Name)
 	rs.loadChapter(idx, pos, false)
@@ -320,8 +323,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	// Persist target chapter immediately when on shelf.
 	rs.persistProgress()
 
-	// Fast-path: check offline SQLite cache first for online books!
-	if !fresh && !local.IsLocal(book) && rs.app.cfg.Store != nil {
+	// Fast-path: offline SQLite cache for online books, or the user's edit of a
+	// local chapter, which only 恢复原文 removes.
+	if (!fresh || local.IsLocal(book)) && rs.app.cfg.Store != nil {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
 			rs.fromCache.Set(true)
 			rs.receiveRaw(cached, book, ch)
@@ -513,6 +517,9 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		rs.charPos.Set(pos)
 		rs.persistProgress()
 	}
+	if st := rs.app.contentSearch; st != nil {
+		st.applyPendingRelayout(rs)
+	}
 	if rs.pendingEndOfChapter && len(lay.Pages) > 0 {
 		rs.pendingEndOfChapter = false
 		last := len(lay.Pages) - 1
@@ -672,6 +679,12 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 }
 
 func (rs *readerState) closeReader() {
+	if rs.app.contentSearch != nil {
+		rs.app.contentSearch.reset()
+	}
+	if rs.app.chapterEdit != nil {
+		rs.app.chapterEdit.closeNow()
+	}
 	rs.clearSelection()
 	rs.preview.Set(readerImagePreview{})
 	rs.images.Reset()
@@ -807,6 +820,8 @@ func (a *App) readerView() {
 			rs.showConfig.Set(false)
 		case rs.showMenu.Peek():
 			rs.showMenu.Set(false)
+		case a.contentSearch != nil && a.contentSearch.modeOpen.Peek():
+			a.contentSearch.exitMode(true)
 		default:
 			rs.closeReader()
 		}
@@ -905,6 +920,12 @@ func (a *App) readerView() {
 			return rs.sel.active.Get() && !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
 		}, func() {
 			a.readerSelectionOverlay()
+		})
+		a.readerContentSearchHighlight()
+		myui.Show(func() bool {
+			return a.contentSearch.modeOpen.Get() && !rs.showMenu.Get()
+		}, func() {
+			a.readerContentSearchBar()
 		})
 
 		myui.Show(func() bool {

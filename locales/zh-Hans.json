@@ -4584,5 +4584,559 @@
     }
   },
   "stepLabelConfig": "恢复配置失败",
-  "stepLabelPassword": "保存 WebDAV 密码到凭据库失败"
+  "stepLabelPassword": "保存 WebDAV 密码到凭据库失败",
+  "remoteMenuOpen": "远程书籍",
+  "remoteBack": "返回",
+  "remoteRefresh": "刷新远程列表",
+  "remoteMoreOptions": "远程书籍更多选项",
+  "remoteSortByName": "按名称排序",
+  "remoteSortByTime": "按修改时间排序",
+  "remoteSortAscBadge": "升序",
+  "remoteSortDescBadge": "降序",
+  "remoteServerConfig": "服务器管理",
+  "remoteFilterPlaceholder": "筛选文件名",
+  "remoteFilterInputLabel": "筛选远程书籍",
+  "remoteUpFolder": "上一级目录",
+  "remoteEmptyFolder": "这个目录里没有支持的电子书",
+  "remoteEmptyFilter": "没有符合筛选条件的远程书籍",
+  "remoteLoading": "正在获取远程目录…",
+  "remoteOnShelfBadge": "已在书架",
+  "remoteFolderBadge": "文件夹",
+  "remoteSelectAll": "全选本页",
+  "remoteCancelSelect": "取消选择",
+  "remoteRedownload": "重新下载",
+  "remoteDownloading": "正在下载远程书籍…",
+  "remoteCancelDownload": "取消下载",
+  "remoteDefaultServerName": "默认 WebDAV（备份设置）",
+  "remoteCurrentServer": "当前服务器",
+  "remoteAddServer": "添加服务器",
+  "remoteEditServerTitle": "编辑服务器",
+  "remoteAddServerTitle": "添加 WebDAV 服务器",
+  "remoteSave": "保存",
+  "remoteFieldServerName": "服务器名称",
+  "remoteFieldServerURL": "服务器地址",
+  "remoteFieldServerUser": "用户名",
+  "remoteFieldServerPassword": "密码",
+  "remoteFieldServerPasswordHint": "留空则不修改已保存密码",
+  "remoteErrServerNotFound": "服务器配置不存在或已删除",
+  "remoteErrSecretsUnavailable": "当前环境不支持保存密码到凭据库",
+  "remoteErrServerURL": "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）",
+  "remoteErrBadFileName": "文件名不合法，已拒绝保存",
+  "remoteErrNotLocalBook": "只能上传本地书籍",
+  "remoteErrNoBookDir": "没有设置书籍保存位置，无法保存远程书籍",
+  "remoteErrNotRemoteBook": "这本书不是 WebDAV 远程书籍",
+  "remoteErrFileTooLarge": "文件超过大小限制（上限 256 MB）",
+  "remoteErrUploadNotFile": "不能上传文件夹",
+  "remoteServerSaved": "服务器配置已保存",
+  "remoteServerDeleted": "已删除服务器",
+  "remoteDetailUpload": "上传到 WebDAV",
+  "remoteDetailUploadTitle": "上传本地书到 WebDAV",
+  "remoteDetailUploadBody": "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。",
+  "remoteDetailUploadConfirm": "上传",
+  "remoteDetailUploaded": "已上传到 WebDAV",
+  "remoteDetailUploading": "正在上传到 WebDAV…",
+  "remoteDetailCheckUpdate": "检查远程更新",
+  "remoteDetailCheckingUpdate": "正在检查远程更新…",
+  "remoteDetailUpdateLatest": "远程没有更新的版本",
+  "remoteDetailUpdateMissing": "远程服务器上已找不到该文件",
+  "remoteDetailUpdateTitle": "远程有新版本",
+  "remoteDetailUpdateBody": "检测到远程文件更新，是否下载更新？会保留阅读进度。",
+  "remoteDetailUpdateConfirm": "下载更新",
+  "remoteDetailUpdated": "已从远程更新本地书籍",
+  "remoteOpenFolderA11y": "打开目录 {name}",
+  "@remoteOpenFolderA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteToggleSelectA11y": "选择文件 {name}",
+  "@remoteToggleSelectA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteOpenBookA11y": "打开书架上的 {name}",
+  "@remoteOpenBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteRedownloadA11y": "重新下载 {name}",
+  "@remoteRedownloadA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteEditServerA11y": "编辑服务器 {name}",
+  "@remoteEditServerA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDeleteServerA11y": "删除服务器 {name}",
+  "@remoteDeleteServerA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteAddSelected": "加入书架（{count}）",
+  "@remoteAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDownloadDone": "已加入书架 {count} 本",
+  "@remoteDownloadDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDownloadPartial": "已加入 {ok} 本，{fail} 本失败：{first}",
+  "@remoteDownloadPartial": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "fail": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteConfirmRedownloadTitle": "重新下载到书架",
+  "remoteConfirmRedownloadBody": "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。",
+  "@remoteConfirmRedownloadBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteConfirmDeleteServerTitle": "删除服务器",
+  "remoteConfirmDeleteServerBody": "确定删除服务器“{name}”吗？其保存的密码也会删除。",
+  "@remoteConfirmDeleteServerBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterEditTitle": "编辑内容",
+  "chapterEditFieldLabel": "章节正文编辑框",
+  "chapterEditLoading": "正在载入章节内容…",
+  "chapterEditLoadFailed": "载入章节失败：{err}",
+  "chapterEditSave": "保存",
+  "chapterEditNeedsShelf": "这本书不在书架上，无法保存修改。请先加入书架。",
+  "chapterEditReset": "恢复原文",
+  "chapterEditCopyAll": "全部复制",
+  "chapterEditCancel": "取消",
+  "chapterEditSaveFailed": "保存章节失败：{err}",
+  "chapterEditResetFailed": "恢复原文失败，已保留当前修改：{err}",
+  "chapterEditResetDone": "已恢复原文",
+  "chapterEditEmptyToast": "正文为空，未保存",
+  "chapterEditEmptyOriginal": "获取到的原文为空，已保留当前修改",
+  "chapterEditCopied": "已复制正文",
+  "chapterEditDiscardTitle": "放弃未保存的修改？",
+  "chapterEditDiscardMessage": "本章有尚未保存的修改，放弃后才会关闭。",
+  "chapterEditDiscardConfirm": "放弃修改",
+  "chapterEditKeepEditing": "继续编辑",
+  "contentSearchTitle": "全文搜索",
+  "contentSearchPlaceholder": "输入要搜索的正文",
+  "contentSearchInputLabel": "全书搜索内容",
+  "contentSearchSubmit": "搜索",
+  "contentSearchUseReplace": "使用替换净化",
+  "contentSearchStop": "停止",
+  "contentSearchResultCount": "搜索结果: {count}",
+  "contentSearchProgress": "已搜索 {searched}/{total} 章",
+  "contentSearchRunningTag": "搜索中",
+  "contentSearchStoppedTag": "已停止",
+  "contentSearchSkippedCount": "{count} 章未缓存，未搜索",
+  "contentSearchTruncated": "部分结果因数量过多未列出（上限 {max} 条）",
+  "contentSearchEmpty": "搜索内容为空，请检查净化或简繁设置",
+  "contentSearchPrev": "上一个",
+  "contentSearchNext": "下一个",
+  "contentSearchResults": "结果列表",
+  "contentSearchMenu": "菜单",
+  "contentSearchExit": "退出",
+  "contentSearchBarLabel": "全书搜索结果导航",
+  "contentSearchNavInfo": "第 {cur}/{total} 条 · 当前: {title}",
+  "contentSearchRestoreTitle": "恢复阅读位置",
+  "contentSearchRestoreMessage": "是否恢复到跳转前的阅读进度？",
+  "contentSearchRestoreYes": "恢复",
+  "contentSearchRestoreNo": "保持当前",
+  "contentSearchResultsListLabel": "全书搜索结果列表",
+  "@chapterEditLoadFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "@chapterEditSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "@chapterEditResetFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "@contentSearchResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@contentSearchProgress": {
+    "placeholders": {
+      "searched": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@contentSearchSkippedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@contentSearchTruncated": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@contentSearchNavInfo": {
+    "placeholders": {
+      "cur": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditTabBase": "基本",
+  "sourceEditTabSearch": "搜索",
+  "sourceEditTabFind": "发现",
+  "sourceEditTabInfo": "详情",
+  "sourceEditTabToc": "目录",
+  "sourceEditTabContent": "正文",
+  "sourceEditTypeText": "文本",
+  "sourceEditTypeAudio": "音频",
+  "sourceEditTypeImage": "图片",
+  "sourceEditTypeFile": "文件下载",
+  "sourceEditTypeOther": "其他类型 ({type})",
+  "@sourceEditTypeOther": {
+    "placeholders": {
+      "type": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceEditSourceMissing": "书源不存在或已被删除",
+  "sourceEditNewTitle": "新建书源",
+  "sourceEditTitle": "编辑书源",
+  "sourceEditMenu": "编辑书源",
+  "sourceEditBackLabel": "返回",
+  "sourceEditSaveButtonLabel": "保存",
+  "sourceEditMoreOptions": "书源编辑更多选项",
+  "sourceEditCopy": "复制书源",
+  "sourceEditCopied": "已复制书源 JSON",
+  "sourceEditPaste": "粘贴书源",
+  "sourceEditPasteManual": "手动粘贴书源",
+  "sourceEditSaveAndDebug": "保存并调试",
+  "sourceEditNoLogin": "当前书源未配置登录方式",
+  "sourceEditDiscardTitle": "放弃未保存的修改？",
+  "sourceEditDiscardDesc": "当前书源有尚未保存的修改，离开后修改会丢失。",
+  "sourceEditDiscardConfirm": "放弃修改",
+  "sourceEditPasteTitle": "粘贴书源 JSON",
+  "sourceEditPasteHint": "粘贴单个书源 JSON 对象（或数组，取第一个），载入后需点击保存。",
+  "sourceEditPasteLabel": "书源 JSON 内容",
+  "sourceEditPasteApply": "载入表单",
+  "sourceEditNameRequired": "书源名称不能为空",
+  "sourceEditURLRequired": "书源地址不能为空",
+  "sourceEditDuplicateURL": "该书源地址已存在",
+  "sourceEditSaveFailed": "保存书源失败：{err}",
+  "@sourceEditSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditSaved": "已保存书源：{name}",
+  "@sourceEditSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditPasteEmptyError": "书源 JSON 内容为空",
+  "sourceEditPasteBadFormat": "不是有效的书源 JSON：{err}",
+  "@sourceEditPasteBadFormat": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditPastedFirst": "数组含多个书源，已载入第 1 个（共 {count} 个）到表单，保存后生效",
+  "@sourceEditPastedFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceEditPasted": "已载入书源到表单，保存后生效",
+  "sourceEditEnabled": "启用书源",
+  "sourceEditEnabledExplore": "启用发现",
+  "sourceEditCookieJar": "Cookie 容器",
+  "sourceEditType": "书源类型",
+  "sourceEditUnsupportedHint": "当前为不支持直接运行的书源类型（{type}），仍可编辑保存，类型保持不变。",
+  "@sourceEditUnsupportedHint": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditFURL": "书源地址",
+  "sourceEditFName": "书源名称",
+  "sourceEditFGroup": "分组",
+  "sourceEditFComment": "备注 (comment)",
+  "sourceEditFLoginURL": "登录地址 (loginUrl)",
+  "sourceEditFLoginUI": "登录界面 (loginUi)",
+  "sourceEditFLoginCheckJS": "登录检测 (loginCheckJs)",
+  "sourceEditFCoverDecodeJS": "封面解码 (coverDecodeJs)",
+  "sourceEditFBookURLPattern": "详情页 URL 正则 (bookUrlPattern)",
+  "sourceEditFHeader": "请求头 (header)",
+  "sourceEditFVariableComment": "变量说明 (variableComment)",
+  "sourceEditFConcurrentRate": "并发率 (concurrentRate)",
+  "sourceEditFSearchURL": "搜索地址 (searchUrl)",
+  "sourceEditFCheckKeyword": "搜索关键字 (checkKeyWord)",
+  "sourceEditFBookList": "书籍列表 (bookList)",
+  "sourceEditFBookName": "书名 (name)",
+  "sourceEditFAuthor": "作者 (author)",
+  "sourceEditFKind": "分类 (kind)",
+  "sourceEditFWordCount": "字数 (wordCount)",
+  "sourceEditFLastChapter": "最新章节 (lastChapter)",
+  "sourceEditFIntro": "简介 (intro)",
+  "sourceEditFCoverURL": "封面 (coverUrl)",
+  "sourceEditFBookURL": "详情页链接 (bookUrl)",
+  "sourceEditFExploreURL": "发现地址 (exploreUrl)",
+  "sourceEditFInit": "预处理 (init)",
+  "sourceEditFTocURL": "目录地址 (tocUrl)",
+  "sourceEditFCanReName": "书名重命名 (canReName)",
+  "sourceEditFDownloadURLs": "下载链接 (downloadUrls)",
+  "sourceEditFPreUpdateJS": "目录加载前 (preUpdateJs)",
+  "sourceEditFChapterList": "目录列表 (chapterList)",
+  "sourceEditFChapterName": "章节名 (chapterName)",
+  "sourceEditFChapterURL": "章节链接 (chapterUrl)",
+  "sourceEditFFormatJS": "格式化 (formatJs)",
+  "sourceEditFIsVolume": "卷识别 (isVolume)",
+  "sourceEditFUpdateTime": "更新时间 (updateTime)",
+  "sourceEditFIsVip": "VIP 识别 (isVip)",
+  "sourceEditFIsPay": "付费识别 (isPay)",
+  "sourceEditFNextTocURL": "目录下一页 (nextTocUrl)",
+  "sourceEditFContent": "正文规则 (content)",
+  "sourceEditFTitle": "标题规则 (title)",
+  "sourceEditFNextContentURL": "正文下一页 (nextContentUrl)",
+  "sourceEditFWebJS": "WebView JS (webJs)",
+  "sourceEditFSourceRegex": "内容净化 (sourceRegex)",
+  "sourceEditFReplaceRegex": "替换净化 (replaceRegex)",
+  "sourceEditFImageStyle": "图片样式 (imageStyle)",
+  "sourceEditFImageDecode": "图片解码 (imageDecode)",
+  "sourceEditFPayAction": "购买操作 (payAction)",
+  "sourceCheckSelected": "校验所选书源",
+  "sourceCheckVisible": "校验当前显示书源",
+  "sourceCheckSettings": "校验设置",
+  "sourceCheckKeywordTitle": "书源校验",
+  "sourceCheckTargetCount": "本次校验 {count} 个书源（自动跳过不支持的书源类型）",
+  "@sourceCheckTargetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckKeywordLabel": "校验关键字",
+  "sourceCheckStart": "开始校验",
+  "sourceCheckProgress": "已校验 {done}/{total}：{name}",
+  "@sourceCheckProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceCheckCancel": "取消校验",
+  "sourceCheckAlreadyRunning": "已有书源正在校验，请等待完成或先取消",
+  "sourceCheckDoneSummary": "校验完成：共 {total} 个，{failed} 个失效",
+  "@sourceCheckDoneSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckCancelledSummary": "已取消校验（完成 {done}/{total}）",
+  "@sourceCheckCancelledSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckFilterFailedToast": "发现有失效书源，已为您自动筛选",
+  "sourceCheckFilterFailed": "校验失败",
+  "sourceCheckDisableFailed": "停用失效书源",
+  "sourceCheckDisableConfirmTitle": "停用失效书源",
+  "sourceCheckDisableConfirmDesc": "将停用当前筛选出的 {count} 个书源，确定继续？",
+  "@sourceCheckDisableConfirmDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckTimeoutLabel": "超时时间（秒）",
+  "sourceCheckSearchLabel": "校验搜索",
+  "sourceCheckDiscoveryLabel": "校验发现",
+  "sourceCheckInfoLabel": "校验详情",
+  "sourceCheckCategoryLabel": "校验目录",
+  "sourceCheckContentLabel": "校验正文",
+  "sourceCheckTimeoutEmpty": "超时时间不能为空",
+  "sourceCheckTimeoutInvalid": "超时时间必须为大于 0 的整数秒",
+  "sourceCheckSkippedUnsupported": "已跳过 {count} 个不支持的书源类型",
+  "@sourceCheckSkippedUnsupported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckNoTargets": "当前没有可校验的书源",
+  "sourceCheckConfigSummary": "超时 {timeout} 秒；{items}",
+  "@sourceCheckConfigSummary": {
+    "placeholders": {
+      "timeout": {
+        "type": "int"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceCheckTimeoutGroup": "校验超时",
+  "sourceCheckOK": "确定",
+  "coverBytesLimit": "封面超过 {mb} MB 大小限制",
+  "changeCoverTitle": "换封面",
+  "changeCoverCoverA11y": "书籍封面：点击换封面",
+  "changeCoverDefaultTile": "默认封面",
+  "changeCoverRuleSource": "封面规则",
+  "changeCoverChoose": "选择封面：{name}",
+  "changeCoverStop": "停止",
+  "changeCoverRefresh": "刷新",
+  "changeCoverPickImage": "从本机选择图片",
+  "changeCoverUseDefault": "恢复默认封面",
+  "changeCoverClose": "关闭换封面",
+  "changeCoverSearching": "正在搜索封面…",
+  "changeCoverCount": "候选封面：{count} 个",
+  "changeCoverApplied": "封面已更换",
+  "changeCoverResetDone": "已恢复默认封面",
+  "changeCoverImportFailed": "无法使用该图片：{error}",
+  "changeCoverSaveFailed": "保存封面设置失败：{error}",
+  "changeCoverNoDataDir": "无法访问数据目录，不能保存本机图片",
+  "coverRuleSettingsTitle": "封面搜索规则",
+  "coverRuleOpenA11y": "打开封面搜索规则设置",
+  "coverRuleEnabled": "启用封面搜索规则",
+  "coverRuleSearchURL": "搜索地址",
+  "coverRuleSearchPlaceholder": "https://…?q=关键词",
+  "coverRuleRuleLabel": "封面网址规则",
+  "coverRuleRulePlaceholder": ".cover@src",
+  "coverRuleHint": "按书名搜索页面，用规则取出封面图片地址。开启后可在书籍详情“换封面”中并行搜索封面。",
+  "coverRuleSave": "保存封面规则",
+  "coverRuleResetText": "恢复默认",
+  "coverRuleResetA11y": "重置默认封面搜索规则",
+  "coverRuleStatusOn": "已启用",
+  "coverRuleStatusOff": "未启用",
+  "coverRuleEmptyFields": "搜索url和cover规则不能为空",
+  "coverRuleSaved": "封面搜索规则已保存",
+  "coverRuleResetDone": "已恢复默认封面搜索规则",
+  "coverRuleSaveFailed": "保存封面搜索规则失败：{error}",
+  "backupAutoFailed": "自动备份失败：{err}",
+  "@backupAutoFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveZipPickFilesTitle": "选择本地 TXT、EPUB 或 ZIP 书籍",
+  "archiveZipChooseTitle": "选择压缩包内书籍",
+  "archiveZipChooseBody": "从 {name} 中选择要导入的书籍文件：",
+  "@archiveZipChooseBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveZipEntryA11y": "导入压缩包内文件:{name}",
+  "@archiveZipEntryA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveZipLoading": "正在读取压缩包目录...",
+  "archiveZipNoBooks": "压缩包内没有可导入的 TXT 或 EPUB 文件"
 }

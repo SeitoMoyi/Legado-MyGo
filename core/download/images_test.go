@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 )
 
@@ -130,5 +131,35 @@ func TestDownloadSweepFetchesImagesForAlreadyCachedChapters(t *testing.T) {
 	}
 	if picHits.Load() != 1 || textHits.Load() != 0 {
 		t.Fatalf("picHits=%d textHits=%d, want 1 and 0", picHits.Load(), textHits.Load())
+	}
+}
+
+func TestDownloadDecodesPictures(t *testing.T) {
+	plain := downloadTestPNG(t)
+	scrambled := bytes.Clone(plain)
+	for i := range scrambled {
+		scrambled[i]--
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/book/ch/1", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<div id="content">正文<img src="/pic/s.png"></div>`)
+	})
+	mux.HandleFunc("/pic/s.png", func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(scrambled) })
+	site := newDownloadSite(t, mux, 1)
+	site.engine.CacheDir = t.TempDir()
+	if site.src.Content == nil {
+		site.src.Content = &model.ContentRule{}
+	}
+	site.src.Content.ImageDecode = `for (var i = 0; i < result.length; i++) { result[i] = result[i] + 1 } result`
+	if err := site.db.SaveSources(site.src); err != nil {
+		t.Fatal(err)
+	}
+	m := New(site.db, site.engine, Options{Threads: 1})
+	defer m.Close()
+	m.StartRange(site.book.URL, 0, -1)
+	waitStatus(t, m, site.book.URL, StatusDone)
+	got, err := os.ReadFile(m.ImageStore().Path(site.book.URL, site.srv.URL+"/pic/s.png"))
+	if err != nil || !bytes.Equal(got, plain) {
+		t.Fatalf("saved picture: %d bytes, %v", len(got), err)
 	}
 }
