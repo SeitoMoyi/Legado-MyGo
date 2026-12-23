@@ -24,7 +24,14 @@ const (
 
 // bookCoverView is a fixed 3:4 cover for a row.
 func (a *App) bookCoverView(b *model.Book, width, height float32, maxSide int) myui.Element {
-	return a.coverCell(b, width, height, maxSide)
+	return myui.Box().Style(s.Width(width), s.Height(height), s.NoShrink(true)).Children(func() {
+		myui.Dynamic(func() {
+			if a.coverVersion != nil {
+				_ = a.coverVersion.Get()
+			}
+			a.coverCell(b, width, height, maxSide)
+		})
+	})
 }
 
 // dynamicCoverView follows a changing book, as on the detail screen after a
@@ -32,6 +39,9 @@ func (a *App) bookCoverView(b *model.Book, width, height float32, maxSide int) m
 func (a *App) dynamicCoverView(book func() *model.Book, width, height float32, maxSide int) myui.Element {
 	return myui.Box().Style(s.Width(width), s.Height(height), s.NoShrink(true)).Children(func() {
 		myui.Dynamic(func() {
+			if a.coverVersion != nil {
+				_ = a.coverVersion.Get()
+			}
 			if b := book(); b != nil {
 				a.coverCell(b, width, height, maxSide)
 			}

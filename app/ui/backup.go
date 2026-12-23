@@ -24,6 +24,7 @@ import (
 const (
 	backupIgnoreSettingKey = "backup_restore_ignore_v1"
 	backupLastCheckKey     = "backup_last_checked_remote_ms"
+	backupAutoErrorKey     = "backup_auto_error" // why the last daily backup failed; empty after a good one
 )
 
 type backupState struct {
@@ -62,6 +63,7 @@ type backupState struct {
 	runID     uint64
 	picking   bool        // a file picker is open on a background goroutine (UI only)
 	daily     atomic.Bool // a daily backup is under way
+	autoError *myui.Signal[string]
 
 	// Remote backup list dialog
 	listOpen *myui.Signal[bool]
@@ -111,6 +113,7 @@ func newBackupState(a *App) *backupState {
 		busy:             myui.NewSignal(false),
 		busyText:         myui.NewSignal(""),
 		restoring:        myui.NewSignal(false),
+		autoError:        myui.NewSignal(""),
 		listOpen:         myui.NewSignal(false),
 		list:             myui.NewSignalFunc([]backup.RemoteFile(nil), nil),
 		snapOpen:         myui.NewSignal(false),
@@ -191,6 +194,8 @@ func (st *backupState) loadFromStore() {
 			st.ignoreLayout.Set(ig.BookshelfLayout)
 		}
 	}
+	autoErr, _, _ := db.Setting(backupAutoErrorKey)
+	st.autoError.Set(autoErr)
 	st.refreshConfigured()
 	st.refreshSnapshots()
 }
@@ -445,6 +450,7 @@ func (st *backupState) backupToWebDAV() {
 		}
 		if err == nil {
 			_ = db.SetSetting(model.SettingLastBackup, strconv.FormatInt(time.Now().UnixMilli(), 10))
+			st.noteAutoBackup(nil)
 		}
 		st.app.post(func() {
 			defer st.finishOp(run)
@@ -752,9 +758,17 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 	if time.Since(time.UnixMilli(lastMs)) < 24*time.Hour {
 		return
 	}
+	err := st.uploadDailyBackup(timeout)
+	st.noteAutoBackup(err)
+	if err != nil {
+		st.app.Toast(locales.BackupAutoFailed(formatError(err)), true)
+	}
+}
+
+func (st *backupState) uploadDailyBackup(timeout time.Duration) error {
 	client, err := st.clientFromStore()
 	if err != nil {
-		return
+		return err
 	}
 	db := st.app.cfg.Store
 	devID := st.app.readDeviceID()
@@ -764,24 +778,51 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	if err := client.EnsureDirs(ctx); err != nil {
-		return
+		return err
 	}
 	files, err := client.ListBackups(ctx)
 	if err != nil {
-		return
+		return err
 	}
 	for _, f := range files {
 		if f.Name == fileName {
-			return
+			return nil // today's is there already
 		}
 	}
 	data, err := backup.Build(db, backup.BuildOptions{DeviceID: devID})
 	if err != nil {
-		return
+		return err
 	}
-	if err := client.UploadBackup(ctx, fileName, data); err == nil {
-		_ = db.SetSetting(model.SettingLastBackup, strconv.FormatInt(time.Now().UnixMilli(), 10))
+	if err := client.UploadBackup(ctx, fileName, data); err != nil {
+		return err
 	}
+	return db.SetSetting(model.SettingLastBackup, strconv.FormatInt(time.Now().UnixMilli(), 10))
+}
+
+// noteAutoBackup keeps why the daily backup failed, so that a failure while
+// the app closes still shows the next time. nil clears it.
+func (st *backupState) noteAutoBackup(err error) {
+	msg := ""
+	if err != nil {
+		msg = formatError(err)
+	}
+	_ = st.app.cfg.Store.SetSetting(backupAutoErrorKey, msg)
+	st.app.post(func() { st.autoError.Set(msg) })
+}
+
+// remindAutoBackup tells at launch that the last daily backup failed.
+func (st *backupState) remindAutoBackup() {
+	if msg := st.autoError.Peek(); msg != "" && st.configured.Peek() {
+		st.app.Toast(locales.BackupAutoFailed(msg), true)
+	}
+}
+
+// autoErrorText shows a failed daily backup until one succeeds.
+func (st *backupState) autoErrorText() {
+	myui.Show(func() bool { return st.configured.Get() && st.autoError.Get() != "" }, func() {
+		myui.Text(func() string { return locales.BackupAutoFailed(st.autoError.Get()) }).
+			Style(s.Width(s.Fill), s.FontSize(13), s.TextColor(s.Palette.Danger))
+	})
 }
 
 func backupCard(title string, children func()) {
@@ -798,22 +839,6 @@ func backupCard(title string, children func()) {
 	).Children(func() {
 		myui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Semibold))
 		children()
-	})
-}
-
-func (st *backupState) settingsCard() {
-	backupCard(locales.BackupCardTitle(), func() {
-		myui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-			myui.Text(func() string {
-				if st.configured.Get() {
-					return locales.SettingsBackupConfigured(st.account.Get())
-				}
-				return locales.SettingsBackupUnconfigured()
-			}).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-			kit.PlainButton(locales.BackupTitle()).Label(locales.SettingsOpenBackup()).OnClick(func() {
-				st.openScreen()
-			})
-		})
 	})
 }
 
@@ -861,6 +886,7 @@ func (st *backupState) screenView() {
 			})
 
 			backupCard(locales.BackupActionsTitle(), func() {
+				st.autoErrorText()
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 					kit.PlainPrimaryButton(func() string {
 						if st.busy.Get() && st.busyText.Get() != "" {

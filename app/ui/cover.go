@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -49,6 +50,7 @@ type coverRef struct {
 	address string
 	bookURL string
 	local   bool
+	file    bool // an image file imported for a custom cover
 }
 
 type coverKey struct {
@@ -136,12 +138,41 @@ func coverRefForBook(b *model.Book) coverRef {
 	// is no address here and must not hide a cover that can be shown.
 	address := strings.TrimSpace(b.CustomCoverURL)
 	if !remoteCover(address) {
+		if localCoverFile(address) {
+			return coverRef{source: "cover-file", address: address, bookURL: b.URL, file: true}
+		}
 		address = strings.TrimSpace(b.CoverURL)
 	}
 	if local.IsLocal(b) && !remoteCover(address) {
 		return coverRef{source: model.LocalOrigin, address: b.URL, bookURL: b.URL, local: true}
 	}
 	return coverRef{source: b.Origin, address: address, bookURL: b.URL}
+}
+
+// localCoverFile tells a picture file on this device from a path saved on
+// another phone (a backup's customCoverUrl that does not exist here).
+func localCoverFile(address string) bool {
+	if address == "" || !filepath.IsAbs(address) {
+		return false
+	}
+	info, err := os.Stat(address)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func readLocalCoverFile(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, coverMaxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if err := validateCoverData(data); err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 // remoteCover tells an http or data: address from a file path or nothing.
@@ -505,11 +536,8 @@ func (c *coverLoader) readRaw(ctx context.Context, ref coverRef) ([]byte, error)
 		}
 		return data, nil
 	}
-	if data, ok := c.readDisk(ref.key()); ok {
-		if validateCoverData(data) == nil {
-			return data, nil
-		}
-		c.removeDisk(ref.key())
+	if ref.file {
+		return readLocalCoverFile(ref.address)
 	}
 	eng := c.app.cfg.Engine
 	if eng == nil {
@@ -519,20 +547,42 @@ func (c *coverLoader) readRaw(ctx context.Context, ref coverRef) ([]byte, error)
 	if c.app.cfg.Store != nil && strings.TrimSpace(ref.source) != "" {
 		src, _ = c.app.cfg.Store.Source(ref.source)
 	}
+	// Decoded bytes depend on coverDecodeJs too, so the disk entry is keyed by it.
+	dk := ref.key()
+	if src != nil && strings.TrimSpace(src.CoverDecodeJS) != "" {
+		sum := sha256.Sum256([]byte(src.CoverDecodeJS))
+		dk.address += "\x00js:" + hex.EncodeToString(sum[:8])
+	}
+	if data, ok := c.readDisk(dk); ok {
+		if validateCoverData(data) == nil {
+			return data, nil
+		}
+		c.removeDisk(dk)
+	}
+	bookForCover := &model.Book{URL: ref.bookURL, Origin: ref.source, CoverURL: ref.address}
 	select {
 	case c.fetchSlots <- struct{}{}:
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	data, err := eng.FetchCover(ctx, src, &model.Book{URL: ref.bookURL, Origin: ref.source, CoverURL: ref.address}, ref.address, coverMaxBytes)
+	data, err := eng.FetchCover(ctx, src, bookForCover, ref.address, coverMaxBytes)
 	<-c.fetchSlots
 	if err != nil {
 		return nil, err
 	}
+	if len(data) > coverMaxBytes {
+		return nil, errors.New(locales.CoverBytesLimit(strconv.Itoa(coverMaxBytes >> 20)))
+	}
+	if eng != nil {
+		data, err = eng.DecodeImage(ctx, src, bookForCover, true, ref.address, data)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if err := validateCoverData(data); err != nil {
 		return nil, err
 	}
-	c.writeDisk(ctx, ref.key(), data)
+	c.writeDisk(ctx, dk, data)
 	return data, nil
 }
 
@@ -558,6 +608,9 @@ func decodeCoverBitmap(data []byte, maxSide int) (bm *myui.Bitmap, err error) {
 func validateCoverData(data []byte) (err error) {
 	if len(data) == 0 {
 		return errors.New(locales.CoverContentEmpty())
+	}
+	if len(data) > coverMaxBytes {
+		return errors.New(locales.CoverBytesLimit(strconv.Itoa(coverMaxBytes >> 20)))
 	}
 	defer func() {
 		if r := recover(); r != nil {
