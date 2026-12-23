@@ -1473,7 +1473,12 @@ type readerImagePreview struct {
 }
 
 // imageTargetAtViewPoint finds a block or inline picture at view coordinates.
+// Auto reading has none: its taps are for the controls, which a page that is
+// all picture would hide, and the sweep shows parts of two pages.
 func (rs *readerState) imageTargetAtViewPoint(px, py float32, prefs ReaderPrefs) (src, alt string, ok bool) {
+	if rs.auto != nil && rs.auto.running.Peek() {
+		return "", "", false
+	}
 	lay, lines, originX, originY := rs.selectionLines(prefs)
 	if lay == nil {
 		return "", "", false

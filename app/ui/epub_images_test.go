@@ -153,6 +153,15 @@ func TestEPUBIllustrationsFlow(t *testing.T) {
 		return !rs.preview.Peek().Open
 	})
 
+	// While auto reading, taps are for its controls, not for pictures.
+	cx, cy := prefs.MarginX+img.ImageX+img.ImageW/2, prefs.MarginY+26+img.Y+img.ImageH/2
+	for _, running := range []bool{true, false} {
+		rs.auto.running.Set(running)
+		if _, _, ok := rs.imageTargetAtViewPoint(cx, cy, prefs); ok == running {
+			t.Fatalf("auto reading %v: picture takes the tap = %v", running, ok)
+		}
+	}
+
 	// Esc closes an open preview without closing the reader.
 	tapImage(prefs.MarginX+img.ImageX+img.ImageW/2, prefs.MarginY+26+img.Y+img.ImageH/2)
 	waitUntil(t, tt, 3*time.Second, "image preview reopens", func() bool {
