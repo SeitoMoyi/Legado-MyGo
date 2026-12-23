@@ -535,6 +535,11 @@ func (a *App) detailHeader() {
 					a.openBookGroupPicker(a.detailBook.Peek())
 				})
 			}
+			if b != nil && a.export != nil {
+				m.Item(locales.ExportBookMenu()).OnClick(func() {
+					a.export.openForBook(b)
+				})
+			}
 			if a.detailSource.Peek() != nil {
 				m.Item(locales.DetailMenuLoginSource()).OnClick(func() {
 					a.loginDetailSource()

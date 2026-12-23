@@ -587,6 +587,16 @@ var mappedSettings = []string{
 	SettingSourceSort, SettingReadRecordSort,
 	model.SearchScopeSetting,
 	model.SettingReaderPrefs, model.SettingRawThreadCount, model.SettingRawPreDownloadNum, model.SettingRawThemeMode,
+	model.SettingExportCharset, model.SettingExportUseReplace, model.SettingExportToWebDAV, model.SettingExportNoChapterName,
+	model.SettingExportType, model.SettingBookExportFileName, model.SettingEpisodeExportFileName, model.SettingEnableCustomExport,
+}
+
+var exportBoolSettings = []string{
+	model.SettingExportUseReplace, model.SettingExportToWebDAV, model.SettingExportNoChapterName, model.SettingEnableCustomExport,
+}
+
+var exportStringSettings = []string{
+	model.SettingExportCharset, model.SettingBookExportFileName, model.SettingEpisodeExportFileName,
 }
 
 func clearForExact(tx *store.BackupTx, b *Backup) error {
@@ -683,6 +693,25 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 			if err := tx.SetSetting(k, val); err != nil {
 				return "", err
 			}
+		}
+	}
+	for _, k := range exportBoolSettings {
+		if val, ok := incoming.getBool(k); ok {
+			if err := tx.SetSetting(k, strconv.FormatBool(val)); err != nil {
+				return "", err
+			}
+		}
+	}
+	for _, k := range exportStringSettings {
+		if val, ok := incoming.getString(k); ok {
+			if err := tx.SetSetting(k, val); err != nil {
+				return "", err
+			}
+		}
+	}
+	if val, ok := incoming.getInt(model.SettingExportType); ok {
+		if err := tx.SetSetting(model.SettingExportType, strconv.Itoa(val)); err != nil {
+			return "", err
 		}
 	}
 	if val, ok := incoming.getString("mygo_source_sort"); ok {
@@ -1107,6 +1136,23 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 		// An empty folder is a choice of its own: the server's root.
 		if raw, ok := settings[k]; ok && (raw != "" || k == model.SettingWebDAVDir) {
 			cm.setString(k, raw)
+		}
+	}
+	for _, k := range exportBoolSettings {
+		if raw, ok := settings[k]; ok && raw != "" {
+			if b, err := strconv.ParseBool(strings.ToLower(strings.TrimSpace(raw))); err == nil {
+				cm.setBool(k, b)
+			}
+		}
+	}
+	for _, k := range exportStringSettings {
+		if raw, ok := settings[k]; ok && (raw != "" || k != model.SettingExportCharset) {
+			cm.setString(k, raw)
+		}
+	}
+	if raw, ok := settings[model.SettingExportType]; ok && raw != "" {
+		if n, err := strconv.Atoi(strings.TrimSpace(raw)); err == nil {
+			cm.setInt(model.SettingExportType, n)
 		}
 	}
 	if raw, ok := settings[SettingSourceSort]; ok && raw != "" {

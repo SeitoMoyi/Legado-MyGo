@@ -533,6 +533,11 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 			kit.PlainButton(locales.CacheClear()).Label(locales.CacheClearBookA11y(b.Name)).Disabled(c.busy).OnClick(func() {
 				c.askClearBook(row)
 			})
+			kit.PlainButton(locales.ExportBookMenu()).Label(locales.ExportBookA11y(b.Name)).OnClick(func() {
+				if c.app.export != nil {
+					c.app.export.openForBook(b)
+				}
+			})
 		})
 	})
 }
