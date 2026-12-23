@@ -1,6 +1,7 @@
 package mobi
 
 import (
+	"bytes"
 	"fmt"
 	"html"
 	"math"
@@ -233,13 +234,15 @@ func (b *Book) buildKF6Sections() error {
 			nextStart = gme
 			lastEnd = gme
 		}
-		if len(pending) > carryMax {
-			drop := len(pending) - carryMax
-			carry := make([]byte, carryMax)
-			copy(carry, pending[drop:])
-			pending = carry
-			base += drop
+		// A page break holds no '>' before its end, so only an unfinished tag can
+		// go on in the next record.
+		keep := len(pending)
+		if open := bytes.IndexByte(pending[bytes.LastIndexByte(pending, '>')+1:], '<'); open >= 0 {
+			keep = bytes.LastIndexByte(pending, '>') + 1 + open
 		}
+		keep = max(keep, len(pending)-carryMax)
+		base += keep
+		pending = append([]byte(nil), pending[keep:]...)
 	}
 	if nextStart < b.textTotal {
 		start := nextStart

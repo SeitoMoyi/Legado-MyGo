@@ -106,7 +106,7 @@ func (b *Book) readIndexData(indxIndex uint32) (*indexData, error) {
 			index := pos
 			value, ok := readVarint(rec, &pos)
 			if !ok || uint64(value) > uint64(len(rec)-pos) {
-				return nil, fmt.Errorf("corrupt CNCX string entry")
+				break // damaged or padding: the names read so far are still good
 			}
 			if len(cncx) >= 1<<20 {
 				return nil, fmt.Errorf("too many CNCX strings")
