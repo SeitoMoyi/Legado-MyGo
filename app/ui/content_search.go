@@ -756,6 +756,9 @@ func (a *App) contentSearchDialogs() {
 				})
 			})
 			myui.Text(func() string {
+				if st.total.Get() == 0 && !st.running.Get() {
+					return "" // nothing searched yet
+				}
 				parts := []string{locales.ContentSearchResultCount(len(st.results.Get()))}
 				parts = append(parts, locales.ContentSearchProgress(st.searched.Get(), st.total.Get()))
 				if st.running.Get() {

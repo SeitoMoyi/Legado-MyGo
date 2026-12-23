@@ -838,7 +838,7 @@ func (e *exportUI) dialogs() {
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(380)).Children(func() {
 			myui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 				myui.Text(locales.ExportBookFormatLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				kit.SegmentedLabeled([]string{export.FormatTXT, export.FormatEPUB}, []string{"TXT", "EPUB"}, func() int {
+				kit.Segmented([]string{"TXT", "EPUB"}, func() int {
 					if e.format.Get() == export.FormatEPUB {
 						return 1
 					}
