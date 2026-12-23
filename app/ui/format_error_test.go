@@ -239,9 +239,9 @@ func TestWebDAVLoginFailureInEnglish(t *testing.T) {
 		return tt.HasText(en.BackupSaveAndTest())
 	})
 
-	setReplaceField(t, tt, en.BackupURLFieldLabel(), dav.URL+"/dav/")
-	setReplaceField(t, tt, en.BackupAccountFieldLabel(), "alice")
-	setReplaceField(t, tt, en.BackupPasswordFieldLabel(), "wrong-pass")
+	replaceLabeled(t, tt, en.BackupURLFieldLabel(), dav.URL+"/dav/")
+	replaceLabeled(t, tt, en.BackupAccountFieldLabel(), "alice")
+	replaceLabeled(t, tt, en.BackupPasswordFieldLabel(), "wrong-pass")
 	click(t, tt, en.BackupSaveAndTest())
 
 	wantMsg := en.BackupNotOverwritten(en.ErrWebDAVStatus401())

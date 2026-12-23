@@ -95,11 +95,11 @@ func TestBackupSettingsScreenAndAuthFailure(t *testing.T) {
 	}
 
 	// Fill valid credentials and test connection.
-	setReplaceField(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
-	setReplaceField(t, tt, "WebDAV 账号", "alice")
-	setReplaceField(t, tt, "WebDAV 密码", "s3cr3t-pass")
-	setReplaceField(t, tt, "WebDAV 子目录", "legado")
-	setReplaceField(t, tt, "设备名称", "TestLinux")
+	replaceLabeled(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
+	replaceLabeled(t, tt, "WebDAV 账号", "alice")
+	replaceLabeled(t, tt, "WebDAV 密码", "s3cr3t-pass")
+	replaceLabeled(t, tt, "WebDAV 子目录", "legado")
+	replaceLabeled(t, tt, "设备名称", "TestLinux")
 	click(t, tt, "保存并测试连接")
 	waitUntil(t, tt, 3*time.Second, "WebDAV dirs created", func() bool {
 		return dav.HasDir("/dav/legado") && dav.HasDir("/dav/legado/bookProgress")
@@ -118,7 +118,7 @@ func TestBackupSettingsScreenAndAuthFailure(t *testing.T) {
 	}
 
 	// 401 failure shows Chinese error and must NOT wipe saved password.
-	setReplaceField(t, tt, "WebDAV 密码", "wrong-pass")
+	replaceLabeled(t, tt, "WebDAV 密码", "wrong-pass")
 	click(t, tt, "保存并测试连接")
 	waitUntil(t, tt, 3*time.Second, "401 error shown", func() bool {
 		for _, txt := range tt.Texts() {
@@ -153,9 +153,9 @@ func TestBackupToWebDAVAndRestoreWithConfirmCancelAndSnapshot(t *testing.T) {
 	clickSettingsLabel(t, tt, "打开备份与恢复")
 	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool { return tt.HasText("保存并测试连接") })
 
-	setReplaceField(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
-	setReplaceField(t, tt, "WebDAV 账号", "alice")
-	setReplaceField(t, tt, "WebDAV 密码", "s3cr3t")
+	replaceLabeled(t, tt, "WebDAV 服务器地址", dav.URL+"/dav/")
+	replaceLabeled(t, tt, "WebDAV 账号", "alice")
+	replaceLabeled(t, tt, "WebDAV 密码", "s3cr3t")
 	click(t, tt, "保存并测试连接")
 	waitUntil(t, tt, 3*time.Second, "connected", func() bool {
 		return dav.HasDir("/dav/legado/bookProgress") && tt.HasText("连接成功，已就绪")
@@ -184,6 +184,7 @@ func TestBackupToWebDAVAndRestoreWithConfirmCancelAndSnapshot(t *testing.T) {
 	}
 
 	// Open restore list, choose backup, then Cancel on preview confirmation.
+	tt.Advance(6 * time.Second) // the message is gone and covers no button
 	click(t, tt, "从 WebDAV 恢复")
 	waitUntil(t, tt, 3*time.Second, "backup list dialog", func() bool {
 		for _, txt := range tt.Texts() {

@@ -132,7 +132,7 @@ func newBackupState(a *App) *backupState {
 
 func defaultDeviceName() string {
 	h, err := os.Hostname()
-	if err != nil {
+	if err != nil || h == "localhost" { // what every Android phone answers
 		return ""
 	}
 	return strings.TrimSpace(h)
@@ -857,11 +857,21 @@ func (st *backupState) screenView() {
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
 			backupCard(locales.BackupConfigTitle(), func() {
-				textInput(st.url).Placeholder(backup.DefaultWebDAVURL).Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
-				textInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Label(locales.BackupAccountFieldLabel()).Style(s.Width(s.Fill))
-				textInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Label(locales.BackupPasswordFieldLabel()).Style(s.Width(s.Fill))
-				textInput(st.subDir).Placeholder(backup.DefaultWebDAVSubDir).Label(locales.BackupDirFieldLabel()).Style(s.Width(s.Fill))
-				textInput(st.deviceName).Placeholder(locales.BackupDevicePlaceholder()).Label(locales.BackupDeviceFieldLabel()).Style(s.Width(s.Fill))
+				myui.Field(locales.BackupURLFieldLabel(), func() {
+					textInput(st.url).Placeholder(backup.DefaultWebDAVURL).Style(s.Width(s.Fill))
+				})
+				myui.Field(locales.BackupAccountFieldLabel(), func() {
+					textInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Style(s.Width(s.Fill))
+				})
+				myui.Field(locales.BackupPasswordFieldLabel(), func() {
+					textInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Style(s.Width(s.Fill))
+				})
+				myui.Field(locales.BackupDirFieldLabel(), func() {
+					textInput(st.subDir).Placeholder(backup.DefaultWebDAVSubDir).Style(s.Width(s.Fill))
+				})
+				myui.Field(locales.BackupDeviceFieldLabel(), func() {
+					textInput(st.deviceName).Placeholder(locales.BackupDevicePlaceholder()).Style(s.Width(s.Fill))
+				})
 				if st.app.cfg.SecretsNote != nil {
 					if note := st.app.cfg.SecretsNote(); note != "" {
 						myui.Text(locales.BackupPasswordNote(note)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
