@@ -193,6 +193,16 @@ func (a *App) readerOverflowMenu() myui.Element {
 			closeMenu()
 			a.openBookmarkEditorAt(rs.charPos.Peek(), "")
 		})
+		a.readerOverflowItem(locales.ContentSearchTitle(), func() {
+			rs.noteReaderInput()
+			closeMenu()
+			a.openContentSearch("", false)
+		})
+		a.readerOverflowItem(locales.ChapterEditTitle(), func() {
+			rs.noteReaderInput()
+			closeMenu()
+			a.openChapterEdit()
+		})
 		el := myui.ButtonBase().Label(locales.ReaderToggleSameTitle()).OnClick(func() {
 			rs.noteReaderInput()
 			a.toggleReaderSameTitle()
