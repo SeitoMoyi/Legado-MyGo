@@ -21,7 +21,7 @@
 
 A novel reader written in Go with the [MyGo](https://github.com/egoist/mygo) UI framework. It is a rewrite of the Android app [Legado](https://github.com/CCSSNE/legado) and uses the same book-source rules and backup files. The interface is in Simplified Chinese or English.
 
-**Status:** version 0.1.1. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
+**Status:** version 0.1.2. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
 
 ## Download
 
