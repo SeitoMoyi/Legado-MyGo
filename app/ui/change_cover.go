@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	changeCoverCellWidth  = 88
-	changeCoverCellHeight = 118
+	changeCoverCellWidth  = 84
+	changeCoverCellHeight = 112
 )
 
 func (a *App) changeCoverDialog() {
@@ -87,21 +87,21 @@ func (a *App) coverCandidateTile(c coverCandidate, bookName, bookAuthor string) 
 	}).Style(
 		s.Width(s.Percent(32)),
 		s.Padding(4, 2),
-		s.Gap(4),
-		s.Align(s.Center),
 		s.Radius(kit.RadiusCover),
 		s.Background(transparentColor),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	).Children(func() {
-		myui.Box().Style(s.Width(changeCoverCellWidth), s.Height(changeCoverCellHeight), s.AlignSelf(s.Center)).Children(func() {
-			if c.isDefault {
-				defaultCoverView(bookName, bookAuthor, changeCoverCellWidth, changeCoverCellHeight)
-			} else {
-				a.coverCell(c.book(bookName), changeCoverCellWidth, changeCoverCellHeight, coverListMaxSide)
-			}
+		myui.Column().Style(s.Width(s.Fill), s.Gap(4), s.Align(s.Center)).Children(func() {
+			myui.Box().Style(s.Width(changeCoverCellWidth), s.Height(changeCoverCellHeight), s.AlignSelf(s.Center)).Children(func() {
+				if c.isDefault {
+					defaultCoverView(bookName, bookAuthor, changeCoverCellWidth, changeCoverCellHeight)
+				} else {
+					a.coverCell(c.book(bookName), changeCoverCellWidth, changeCoverCellHeight, coverListMaxSide)
+				}
+			})
+			myui.Text(c.label).Style(
+				s.Width(s.Fill), s.FontSize(11), s.TextAlign(s.Center), s.MaxLines(2), s.TextColor(s.Palette.TextMuted),
+			)
 		})
-		myui.Text(c.label).Style(
-			s.Width(s.Fill), s.FontSize(11), s.TextAlign(s.Center), s.MaxLines(2), s.TextColor(s.Palette.TextMuted),
-		)
 	})
 }

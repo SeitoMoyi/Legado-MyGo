@@ -477,11 +477,11 @@ func TestOnlineImagesFailedPreviewRetrySilentAndFull(t *testing.T) {
 		t.Fatalf("unexpected bad headers (%d) or web pages (%d) on 403 image", f.badHeader.Load(), f.webPages.Load())
 	}
 
-	lay := rs.currentLayout()
-	pi := pageIndexOfBlockImage(lay, flakySrc)
-	if pi < 0 {
-		t.Fatal("failed image block line missing")
-	}
+	pi := -1
+	waitUntil(t, tt, 5*time.Second, "failed image keeps its block line", func() bool {
+		pi = pageIndexOfBlockImage(rs.currentLayout(), flakySrc)
+		return pi >= 0
+	})
 	turnToPageForImgTest(t, app, tt, pi)
 	tt.Frame()
 	prefs := app.prefs.Peek()

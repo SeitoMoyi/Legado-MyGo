@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -347,8 +348,26 @@ func (a *App) pickReaderBg(themeID string) {
 				return p
 			})
 			a.reader.bg.Reset()
+			a.removeUnusedReaderBg()
 		})
 	}()
+}
+
+// removeUnusedReaderBg deletes imported pictures that no color set uses. A
+// picture being imported is in the folder before a color set names it.
+func (a *App) removeUnusedReaderBg() {
+	dir := a.managedBgDir()
+	if dir == "" || a.reader.bgPicking.Peek() {
+		return
+	}
+	p := a.prefs.Peek()
+	used := []string{p.BgImagePaper, p.BgImageDay, p.BgImageGreen, p.BgImageNight}
+	old, _ := filepath.Glob(filepath.Join(dir, "*.png"))
+	for _, path := range old {
+		if !slices.Contains(used, filepath.Base(path)) {
+			_ = os.Remove(path)
+		}
+	}
 }
 
 func (a *App) readerBgControls() myui.Element {
@@ -377,6 +396,7 @@ func (a *App) readerBgControls() myui.Element {
 						return p
 					})
 					rs.bg.Reset()
+					a.removeUnusedReaderBg()
 				})
 			})
 		})

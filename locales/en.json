@@ -16,7 +16,7 @@
   "errCanceled": "Operation canceled",
   "errTimeout": "Request timed out. Check your network connection and try again.",
   "errCertificate": "Untrusted HTTPS certificate (blocked by default; allow it per source in Book Detail or Sources).",
-  "errUnsupportedSource": "Audio, image, and download book sources are not supported yet.",
+  "errUnsupportedSource": "Audio and image book sources are not supported yet.",
   "errNoChapters": "No chapters found. Check the book source rules.",
   "errNoContent": "Chapter content is empty. It may be expired or require login.",
   "errNetTimeout": "Network connection timed out. Check your network and retry.",
@@ -399,8 +399,8 @@
   "searchClearHistoryBody": "All recent search history will be deleted.",
   "searchClear": "Clear",
   "searchScopeTitle": "Choose Search Scope",
-  "searchScopeByGroup": "By Group (Multiple)",
-  "searchScopeBySource": "By Source (Single)",
+  "searchScopeByGroup": "Groups",
+  "searchScopeBySource": "One Source",
   "searchScopeTypeLabel": "Search scope type",
   "searchScopeNoGroups": "No groups available (enabled, searchable sources have no groups)",
   "searchScopeFilterSources": "Filter Sources",
@@ -1965,7 +1965,7 @@
   "sourceCheckVisible": "Check shown sources",
   "sourceCheckSettings": "Check settings",
   "sourceCheckKeywordTitle": "Source check",
-  "sourceCheckTargetCount": "Checking {count} sources (unsupported types are skipped)",
+  "sourceCheckTargetCount": "Checking {count, plural, one {# source} other {# sources}} (unsupported types are skipped)",
   "@sourceCheckTargetCount": {
     "placeholders": {
       "count": {
@@ -2108,9 +2108,9 @@
   "ruleSubNewLabel": "Add rule subscription",
   "ruleSubNewTitle": "New Rule Subscription",
   "ruleSubEditTitle": "Edit Rule Subscription",
-  "ruleSubTypeBookSource": "Book Source",
-  "ruleSubTypeReplaceRule": "Replace Rule",
-  "ruleSubTypeRSS": "RSS (unsupported)",
+  "ruleSubTypeBookSource": "Sources",
+  "ruleSubTypeReplaceRule": "Replace",
+  "ruleSubTypeRSS": "RSS",
   "ruleSubTypeOther": "Other",
   "ruleSubOpenButton": "Open",
   "ruleSubOpenLabel": "Open subscription {name}",
@@ -2122,7 +2122,6 @@
   "ruleSubNameLabel": "Subscription name",
   "ruleSubURLPlaceholder": "Address (http(s) URL, JSON, or legado:// link)",
   "ruleSubURLLabel": "Subscription address",
-  "ruleSubFormHint": "The auto-update flag is kept in backups; like Android, rules are never silently overwritten in the background.",
   "ruleSubSave": "Save",
   "ruleSubSaveLabel": "Save rule subscription",
   "ruleSubDeleteTitle": "Delete Rule Subscription",
@@ -2260,5 +2259,140 @@
       }
     }
   },
-  "rlBgTooLarge": "Image dimensions too large"
+  "rlBgTooLarge": "Image dimensions too large",
+  "payChapterMenu": "Buy chapter",
+  "payChapterTitle": "Buy VIP chapter",
+  "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”?",
+  "@payChapterConfirmBody": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "payChapterConfirm": "Buy",
+  "payChapterRunning": "Running purchase rule…",
+  "payChapterLockedBadge": "Unpaid",
+  "payChapterSuccess": "Chapter unlocked",
+  "payChapterStillLocked": "Chapter is still locked. If you paid, refresh again in a moment.",
+  "payChapterFailed": "Purchase not completed (rule returned: {result})",
+  "@payChapterFailed": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "webFilePanelTitle": "Download files",
+  "webFileFileCount": "{count, plural, one {# download link} other {# download links}}",
+  "@webFileFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webFileChooseAndDownload": "Choose file and download",
+  "webFileChooseTitle": "Choose a file to download",
+  "webFileChooseBody": "This book has several download links. Choose one to download:",
+  "webFileDownloadRead": "Download & Read",
+  "webFileDownloadShelf": "Download",
+  "webFileResolving": "Loading download file details…",
+  "webFileDownloading": "Downloading file…",
+  "webFileDownloadProgress": "Downloading {name}: {progress}",
+  "@webFileDownloadProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileCancel": "Cancel download",
+  "webFileImporting": "Importing file…",
+  "webFileImported": "Downloaded and imported as a local book",
+  "webFileUnsupportedTitle": "This format cannot be read here",
+  "webFileUnsupportedBody": "The file “{name}” has been downloaded. This format cannot be read in the app yet; save it to your device or open it in another app.",
+  "@webFileUnsupportedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveToLocal": "Save to device",
+  "webFileOpenExternal": "Open in another app",
+  "webFileSavedTo": "Saved to {path}",
+  "@webFileSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveFailed": "Failed to save file: {err}",
+  "@webFileSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileOpenFailed": "Failed to open file: {err}",
+  "@webFileOpenFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileNoDownloadURL": "No download links returned by book info",
+  "exportBookMenu": "Export",
+  "exportBookA11y": "Export {name}",
+  "exportBookTitle": "Export book",
+  "exportBookSummaryLoading": "Checking chapters and cache…",
+  "exportBookSummary": "{total} chapters, {cached} cached, {missing} not cached",
+  "exportBookSummaryLocal": "{total} chapters (local book, read from file)",
+  "exportBookFormatLabel": "Export format",
+  "exportBookCharsetLabel": "Charset (TXT)",
+  "exportBookUseReplace": "Use replacement rules",
+  "exportBookIncludeTitle": "Include chapter titles (TXT)",
+  "exportBookCustom": "Custom chapter range",
+  "exportBookScopeLabel": "Chapter range (e.g. 1-5,8,10-18)",
+  "exportBookScopePlaceholder": "Leave empty for all chapters",
+  "exportBookEpubSizeLabel": "Chapters per EPUB part",
+  "exportBookEpisodeRuleLabel": "Part filename rule (JavaScript: name, author, epubIndex)",
+  "exportBookFileNameRuleLabel": "Filename rule (JavaScript: name, author)",
+  "exportBookToWebDAV": "Also upload to WebDAV (books folder)",
+  "exportBookStart": "Start export",
+  "exportBookScopeInvalid": "Invalid chapter range",
+  "exportBookEpubSizeInvalid": "Chapters per EPUB part must be a positive integer",
+  "exportBookCharsetInvalid": "Unsupported charset: {charset}",
+  "exportBookNoChapters": "No chapters to export",
+  "exportBookMissingTitle": "Some chapters are not cached",
+  "exportBookMissingBody": "{count, plural, one {# selected chapter is} other {# selected chapters are}} not cached and will be exported as \"null\". Download them first or export anyway.",
+  "exportBookDownloadFirst": "Download first",
+  "exportBookExportAnyway": "Export anyway",
+  "exportBookProgressTitle": "Exporting book",
+  "exportBookProgressPrepare": "Preparing export…",
+  "exportBookProgressDownloading": "Downloading uncached chapters: {done} / {total} cached",
+  "exportBookProgressPart": "Writing part {part} / {parts}: {done} / {total} chapters",
+  "exportBookProgressSaving": "Choose where to save in the system dialog…",
+  "exportBookProgressWebDAV": "Uploading to WebDAV…",
+  "exportBookDone": "{saved, plural, one {# file saved} other {# files saved}}",
+  "exportBookDoneWithMissing": "{saved, plural, one {# file saved} other {# files saved}}, {missing, plural, one {# chapter missing} other {# chapters missing}}",
+  "exportBookCanceled": "Export canceled",
+  "exportBookFailed": "Export failed: {err}",
+  "exportBookWebDAVFailed": "File saved, but WebDAV upload failed: {err}",
+  "exportBookWebDAVNotConfigured": "File saved, but WebDAV account or password is not configured",
+  "exportBookScopeInputA11y": "Export scope input",
+  "exportBookEpubSizeInputA11y": "Chapters per EPUB part input",
+  "exportBookFileRuleInputA11y": "File name rule input",
+  "exportBookEpisodeRuleInputA11y": "Part file name rule input",
+  "coverRuleSettingsDesc": "One more site to search in Change Cover"
 }

@@ -510,6 +510,17 @@ func (a *App) tocPanelView(
 							return s.TextColor(s.Palette.Text)
 						}),
 					)
+					myui.Show(func() bool {
+						list := chapters.Get()
+						for i := range list {
+							if list[i] != nil && list[i].URL == item.URL {
+								return list[i].IsVip && !list[i].IsPay
+							}
+						}
+						return false
+					}, func() {
+						myui.Badge(locales.PayChapterLockedBadge())
+					})
 					myui.Show(func() bool { return cached.Get().urls[item.URL] }, func() {
 						myui.Badge(locales.TocCached())
 					})

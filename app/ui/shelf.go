@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -201,8 +202,14 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 }
 
 func (a *App) pickLocalBookFiles() {
+	exts := []string{"txt", "epub", "mobi", "azw3", "azw", "zip"}
+	if runtime.GOOS == "android" {
+		// Android knows no type for azw3 and azw and greys them out. It gives them
+		// the type of "bin", application/octet-stream.
+		exts = append(exts, "bin")
+	}
 	go func() {
-		paths, err := a.cfg.PickFiles(locales.ArchiveZipPickFilesTitle(), []string{"txt", "epub", "mobi", "azw3", "azw", "zip"})
+		paths, err := a.cfg.PickFiles(locales.ArchiveZipPickFilesTitle(), exts)
 		if err != nil {
 			if !isPickerCancel(err) {
 				a.Toast(locales.ShelfPickFilesFailed(formatError(err)), true)

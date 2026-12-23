@@ -87,6 +87,7 @@ type readerState struct {
 	// text has been processed and laid out again.
 	pendingBookmark *model.Bookmark
 	prefetchCancel  context.CancelFunc
+	pay             *readerPayState
 }
 
 func newReaderState(app *App) *readerState {
@@ -118,6 +119,7 @@ func newReaderState(app *App) *readerState {
 		auto:          newAutoReadState(),
 		bg:            newReaderBgCache(app),
 		bgPicking:     myui.NewSignal(false),
+		pay:           newReaderPayState(),
 
 		sameTitleRemoved:  myui.NewSignal(false),
 		sameTitleDisabled: myui.NewSignal(false),
@@ -185,6 +187,7 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.preview.Set(readerImagePreview{})
 	rs.pendingEndOfChapter = false
 	rs.pendingBookmark = nil
+	a.resetReaderPay()
 	if a.contentSearch != nil {
 		a.contentSearch.reset()
 	}
@@ -328,6 +331,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	if book == nil || ch == nil {
 		return
 	}
+	rs.app.refreshReaderPaySource()
 	rs.beginChapter(ch)
 	rs.loading.Set(true)
 	rs.chapterBody.Set("")
@@ -616,6 +620,7 @@ func (a *App) volumeKeyCaptureActive() bool {
 	rs := a.reader
 	return !rs.showMenu.Get() && !rs.showTOC.Get() && !rs.showConfig.Get() &&
 		!rs.loading.Get() && rs.errMsg.Get() == "" && !rs.preview.Get().Open &&
+		(rs.pay == nil || !rs.pay.open.Get()) &&
 		(rs.sel == nil || !rs.sel.active.Get())
 }
 
@@ -629,6 +634,7 @@ func (a *App) volumeKeyCaptureActivePeek() bool {
 	rs := a.reader
 	return !rs.showMenu.Peek() && !rs.showTOC.Peek() && !rs.showConfig.Peek() &&
 		!rs.loading.Peek() && rs.errMsg.Peek() == "" && !rs.preview.Peek().Open &&
+		(rs.pay == nil || !rs.pay.open.Peek()) &&
 		(rs.sel == nil || !rs.sel.active.Peek())
 }
 
@@ -714,6 +720,7 @@ func (rs *readerState) closeReader() {
 	if rs.bg != nil {
 		rs.bg.Reset()
 	}
+	rs.app.resetReaderPay()
 	if rs.app.contentSearch != nil {
 		rs.app.contentSearch.reset()
 	}
@@ -859,6 +866,8 @@ func (a *App) readerView() {
 			rs.showConfig.Set(false)
 		case rs.showMenu.Peek():
 			rs.showMenu.Set(false)
+		case rs.pay != nil && rs.pay.open.Peek():
+			a.closeReaderPayDialog()
 		case a.contentSearch != nil && a.contentSearch.modeOpen.Peek():
 			a.contentSearch.exitMode(true)
 		default:

@@ -109,7 +109,9 @@ func (a *App) ruleSubDialogs() {
 				)
 				myui.TextInput(f.name).Placeholder(locales.RuleSubNamePlaceholder()).Label(locales.RuleSubNameLabel()).Style(s.Width(s.Fill))
 				myui.TextArea(f.url).Placeholder(locales.RuleSubURLPlaceholder()).Lines(2, 5).Label(locales.RuleSubURLLabel()).Style(s.Width(s.Fill))
-				myui.Text(locales.RuleSubFormHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+				myui.Show(func() bool { return f.segType.Get() == 2 }, func() {
+					myui.Text(locales.RuleSubUnsupportedBadgeHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				})
 			})
 		})
 		ruleFormFooter(f.err, f.saving, locales.RuleSubSave(), locales.RuleSubSaveLabel(), func() { a.saveRuleSubForm() }, func() {

@@ -76,7 +76,7 @@ func TestUnsupportedSourceTypes(t *testing.T) {
 		{SourceText, false},
 		{SourceAudio, true},
 		{SourceImage, true},
-		{SourceFile, true},
+		{SourceFile, false},
 		{99, true},
 	} {
 		s := &BookSource{URL: "https://t.test", Name: "t", Type: tc.typ}

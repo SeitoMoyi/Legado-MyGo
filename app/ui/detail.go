@@ -64,6 +64,7 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 
 func (a *App) cancelDetail() {
 	a.cancelDetailTitles()
+	a.resetWebFileForDetail()
 	if a.detailCancel != nil {
 		a.detailCancel()
 		a.detailCancel = nil
@@ -168,9 +169,10 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		}
 
 		infoErr := a.cfg.Engine.Info(ctx, src, bookSnap, false)
+		isWebFile := bookSnap.Type&model.BookWebFile != 0
 		var chs []*model.Chapter
 		var tocErr error
-		if infoErr == nil {
+		if infoErr == nil && !isWebFile {
 			// Android runs preUpdateJs here for a book on the shelf; it may change bookSnap.URL.
 			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, runPreUpdateJS)
 		}
@@ -208,6 +210,9 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				a.detailBook.Set(bookSnap)
 				a.detailChapters.Set(chs)
 				a.refreshDetailTitles()
+				if isWebFile {
+					a.startWebFileResolve(bookSnap)
+				}
 				return
 			}
 			go func() {
@@ -224,6 +229,9 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 					a.detailBook.Set(bookSnap)
 					a.detailChapters.Set(chs)
 					a.refreshDetailTitles()
+					if isWebFile {
+						a.startWebFileResolve(bookSnap)
+					}
 					if saveErr != nil {
 						a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
 					}
@@ -326,6 +334,10 @@ func (a *App) toggleDetailShelf() {
 	}
 	if a.detailInShelf.Peek() {
 		a.askDetailRemoveFromShelf(b)
+		return
+	}
+	if isWebFileBook(b) {
+		a.openWebFileChoices(false, false)
 		return
 	}
 
@@ -531,7 +543,7 @@ func (a *App) detailHeader() {
 					a.openSourceEditByURL(b.Origin)
 				})
 			}
-			if online && inShelf {
+			if online && inShelf && !isWebFileBook(b) {
 				m.Item(locales.DetailMenuOfflineCache()).OnClick(func() {
 					a.cacheDetailBook()
 				})
@@ -539,6 +551,11 @@ func (a *App) detailHeader() {
 			if inShelf {
 				m.Item(locales.DetailMenuSetGroups()).OnClick(func() {
 					a.openBookGroupPicker(a.detailBook.Peek())
+				})
+			}
+			if b != nil && a.export != nil {
+				m.Item(locales.ExportBookMenu()).OnClick(func() {
+					a.export.openForBook(b)
 				})
 			}
 			if b != nil {
@@ -616,6 +633,9 @@ func (a *App) detailShelfButton(variant kit.ButtonVariant) myui.Element {
 		if a.detailInShelf.Get() {
 			return locales.DetailRemoveShelf()
 		}
+		if isWebFileBook(a.detailBook.Get()) {
+			return locales.WebFileDownloadShelf()
+		}
 		return locales.DetailAddShelf()
 	}
 	return kit.PlainButton(label).OnClick(func() {
@@ -625,16 +645,27 @@ func (a *App) detailShelfButton(variant kit.ButtonVariant) myui.Element {
 
 func (a *App) detailReadButton() myui.Element {
 	label := func() string {
-		if b := a.detailBook.Get(); b != nil && detailStarted(b) {
+		b := a.detailBook.Get()
+		if isWebFileBook(b) {
+			return locales.WebFileDownloadRead()
+		}
+		if b != nil && detailStarted(b) {
 			return locales.DetailContinueReading()
 		}
 		return locales.DetailStartReading()
 	}
 	disabled := func() bool {
+		if isWebFileBook(a.detailBook.Get()) {
+			return a.webFile != nil && a.webFile.downloading.Get()
+		}
 		return len(a.detailChapters.Get()) == 0
 	}
 	return kit.PlainButton(label).Disabled(disabled).OnClick(func() {
 		b := a.detailBook.Peek()
+		if isWebFileBook(b) {
+			a.openWebFileChoices(true, false)
+			return
+		}
 		chs := a.detailChapters.Peek()
 		if b != nil && len(chs) > 0 {
 			a.openReader(b, chs, b.DurChapterIndex, b.DurChapterPos, a.detailInShelf.Peek())
@@ -845,7 +876,11 @@ func (a *App) detailMobileLayout() {
 					a.detailErrorBanner()
 					a.detailHeroCard(false)
 					a.detailIntroCard()
-					a.detailDirectoryPreviewCard()
+					myui.Show(func() bool { return isWebFileBook(a.detailBook.Get()) }, func() {
+						a.detailWebFilePanel()
+					}, func() {
+						a.detailDirectoryPreviewCard()
+					})
 				})
 			})
 		})
@@ -907,7 +942,11 @@ func (a *App) detailWideLayout() {
 			s.MinHeight(0),
 			s.Padding(14, 12, 16, 14),
 		).Children(func() {
-			a.detailDirectoryPanel()
+			myui.Show(func() bool { return isWebFileBook(a.detailBook.Get()) }, func() {
+				a.detailWebFilePanel()
+			}, func() {
+				a.detailDirectoryPanel()
+			})
 		})
 	})
 }
@@ -1097,6 +1136,17 @@ func (a *App) detailDirectoryPanel() {
 									return s.TextColor(s.Palette.Text)
 								}),
 							)
+							myui.Show(func() bool {
+								list := a.detailChapters.Get()
+								for i := range list {
+									if list[i] != nil && list[i].URL == item.URL {
+										return list[i].IsVip && !list[i].IsPay
+									}
+								}
+								return false
+							}, func() {
+								myui.Badge(locales.PayChapterLockedBadge())
+							})
 						})
 					})
 					list.Style(

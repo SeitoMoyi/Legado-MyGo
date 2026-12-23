@@ -92,7 +92,7 @@ func TestFormatErrorInChineseAndEnglish(t *testing.T) {
 		{name: "http status 401", err: &script.HTTPStatusError{Code: 401, URL: "https://a.test/x"}, zh: "网站返回错误 401"},
 		same("no search url", source.ErrNoSearchURL),
 		same("not logged in", source.ErrNotLoggedIn),
-		{name: "unsupported source", err: source.ErrUnsupported, zh: "该书源为音频、图片或下载类型，当前版本不支持"},
+		{name: "unsupported source", err: source.ErrUnsupported, zh: "该书源为音频或图片类型，当前版本不支持"},
 		{name: "no chapters", err: source.ErrNoChapters, zh: "未能解析到目录章节，请检查书源规则"},
 		{name: "no content", err: source.ErrNoContent, zh: "本章正文为空，可能已失效或需要登录"},
 

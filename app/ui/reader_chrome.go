@@ -142,6 +142,9 @@ func (a *App) readerTopBar() myui.Element {
 		}
 		a.readerTopIconButton(kit.MoreHorizontal(), locales.ReaderMoreOptions(), nil, func() {
 			rs.noteReaderInput()
+			if !rs.overflowOpen.Peek() {
+				a.refreshReaderPaySource()
+			}
 			rs.overflowOpen.Update(func(v bool) bool { return !v })
 		})
 	})
@@ -175,6 +178,12 @@ func (a *App) readerOverflowMenu() myui.Element {
 		rs.showMenu.Set(false)
 	}
 	menu.Children(func() {
+		myui.Show(func() bool {
+			ok, _, _, _ := a.readerPayChapter(true)
+			return ok
+		}, func() {
+			a.readerOverflowItem(locales.PayChapterMenu(), a.openReaderPayDialog)
+		})
 		if b := rs.book.Peek(); b != nil && !local.IsLocal(b) {
 			a.readerOverflowItem(locales.ReaderSingleChapterSource(), func() {
 				rs.noteReaderInput()

@@ -70,6 +70,11 @@ type Config struct {
 	Clipboard   func(text string)
 	// SaveFile asks where to put a new file and returns "" when canceled.
 	SaveFile func(name string, data []byte) (string, error)
+	// SaveFilePath asks where to put the file at srcPath and returns ""
+	// when canceled. It streams from disk instead of loading into memory.
+	SaveFilePath func(name string, srcPath string) (string, error)
+	// OpenFile opens a file in an external application. It is not called on the UI thread.
+	OpenFile func(path string) error
 	// SetThemeSource asks the platform to follow the saved theme mode.
 	SetThemeSource func(mode string)
 	// SystemDark reports whether the platform currently prefers dark mode.
@@ -196,6 +201,7 @@ type App struct {
 	detailTitles       *myui.Signal[map[string]string]
 	detailTitleCancel  context.CancelFunc
 	detailTitleRun     uint64
+	webFile            *detailWebFileState
 
 	// Source switching
 	sourceSwitch           *sourceSwitchState
@@ -236,6 +242,7 @@ type App struct {
 	dictRules *dictState
 	// TXT table-of-contents rules for local books.
 	txtTocRules *txtTocRuleState
+	export      *exportUI
 	// Rule subscriptions (book sources and replace rules).
 	ruleSubs *ruleSubState
 	bookList *bookListState
@@ -261,6 +268,12 @@ func New(cfg Config) *App {
 	}
 	if cfg.SaveFile == nil {
 		cfg.SaveFile = defaultSaveFile
+	}
+	if cfg.SaveFilePath == nil {
+		cfg.SaveFilePath = defaultSaveFilePath
+	}
+	if cfg.OpenFile == nil {
+		cfg.OpenFile = mygo.Shell.OpenPath
 	}
 	if cfg.FontFamily == nil {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
@@ -332,6 +345,7 @@ func New(cfg Config) *App {
 		detailSource:       myui.NewSignalFunc[*model.BookSource](nil, nil),
 		detailReadTime:     myui.NewSignal(int64(0)),
 		detailTitles:       myui.NewSignalFunc(map[string]string(nil), nil),
+		webFile:            newDetailWebFileState(),
 		explore:            newExploreState(),
 		login:              myui.NewSignal[*loginForm](nil),
 		web:                myui.NewSignal[*webLogin](nil),
@@ -398,6 +412,7 @@ func New(cfg Config) *App {
 	a.reloadKeywords()
 	a.reloadSearchScope()
 	a.reloadReplaceRules()
+	a.export = newExportUI(a)
 	a.backup = newBackupState(a)
 	a.progressSync = newProgressSyncState(a)
 	a.backup.checkNewBackupOnLaunch()
@@ -495,6 +510,9 @@ func (a *App) SaveOnClose() {
 	}
 	if a.backup != nil {
 		a.backup.dailyBackup(exitWait)
+	}
+	if a.export != nil {
+		a.export.cancelAll()
 	}
 	if a.download != nil {
 		a.download.Close()
@@ -789,9 +807,14 @@ func (a *App) View() {
 	a.bookListDialogs()
 	a.extLinkDialogs()
 	a.sourceImportDialog()
+	a.readerPayDialog()
+	a.webFileDialogs()
 	a.changeCoverDialog()
 	if a.backup != nil {
 		a.backup.dialogs()
+	}
+	if a.export != nil {
+		a.export.dialogs()
 	}
 	if a.progressSync != nil {
 		a.progressSync.dialog()

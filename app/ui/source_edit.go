@@ -787,14 +787,15 @@ func (a *App) sourceEditView() {
 					for _, spec := range sourceEditTabFields(tab) {
 						sig := d.str[spec.key]
 						label := spec.label
-						myui.Column().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(4)).Children(func() {
+						// The name stays visible once the field is filled.
+						myui.Field(label, func() {
 							if spec.area {
-								myui.TextArea(sig).Lines(spec.min, spec.max).Label(label).Placeholder(label).
+								myui.TextArea(sig).Lines(spec.min, spec.max).
 									Style(s.Width(s.Fill), s.MinWidth(0), s.Font("monospace"), s.FontSize(13))
 							} else {
-								myui.TextInput(sig).Label(label).Placeholder(label).Style(s.Width(s.Fill), s.MinWidth(0))
+								myui.TextInput(sig).Style(s.Width(s.Fill), s.MinWidth(0))
 							}
-						})
+						}).Style(s.Width(s.Fill), s.MinWidth(0))
 					}
 				})
 			})

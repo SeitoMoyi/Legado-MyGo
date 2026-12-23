@@ -469,6 +469,9 @@ func TestReaderBackgroundImageUI(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "paper bg cleared", func() bool {
 		return loadPrefs(app.cfg.Store).BgImagePaper == ""
 	})
+	if left, _ := filepath.Glob(filepath.Join(app.managedBgDir(), "*")); len(left) != 0 {
+		t.Fatalf("pictures no color set uses were kept: %v", left)
+	}
 	app.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 		p.ScrollMode = true
 		p.BgImagePaper = paperPrefs.BgImagePaper

@@ -15,7 +15,7 @@ import (
 
 // autoReadTick is how often the auto-read timer fires. Progress uses Context.Now
 // deltas, so Tester.Advance and wall-clock delays both advance exact durations.
-const autoReadTick = 40 * time.Millisecond
+const autoReadTick = 16 * time.Millisecond
 
 const (
 	autoReadMinSpeed = 1
@@ -143,7 +143,22 @@ func (rs *readerState) autoPaused() bool {
 	if a.bookmarks != nil && a.bookmarks.dialogOpen.Peek() {
 		return true
 	}
-	if a.login.Peek() != nil || a.sourceSwitchOpen.Peek() {
+	if a.login.Peek() != nil || a.verify.prompt.Peek() != nil || a.sourceSwitchOpen.Peek() {
+		return true
+	}
+	if rs.pay != nil && (rs.pay.open.Peek() || rs.pay.busy.Peek()) {
+		return true
+	}
+	if a.dictRules != nil && a.dictRules.dialogOpen.Peek() {
+		return true
+	}
+	if a.progressSync != nil && a.progressSync.confirmOpen.Peek() {
+		return true
+	}
+	if a.extLinks != nil && (a.extLinks.confirmOpen.Peek() || a.extLinks.noticeOpen.Peek()) {
+		return true
+	}
+	if a.sourceImport != nil && a.sourceImport.open.Peek() {
 		return true
 	}
 	if a.replace != nil && (a.replace.manageOpen.Peek() || a.replace.formOpen.Peek() ||
@@ -189,9 +204,9 @@ func (rs *readerState) autoTick(c *myui.Context, gen uint64) {
 
 	if prefs.ScrollMode {
 		rs.auto.scrollRem += deltaPx
-		dy := int(rs.auto.scrollRem)
-		if dy >= 1 {
-			rs.auto.scrollRem -= float64(dy)
+		// Steps below a quarter of a point do not show, even on phones.
+		if dy := rs.auto.scrollRem; dy >= 0.25 {
+			rs.auto.scrollRem = 0
 			if !rs.scrollBy(float32(dy)) {
 				rs.autoAdvanceChapter()
 			}

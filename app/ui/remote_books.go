@@ -656,8 +656,10 @@ func (r *remoteUI) dialogs() {
 		myui.TextInput(r.editName).Placeholder(locales.RemoteFieldServerName()).Label(locales.RemoteFieldServerName()).Style(s.Width(s.Fill))
 		myui.TextInput(r.editURL).Placeholder("https://dav.example.com/dav/").Label(locales.RemoteFieldServerURL()).Style(s.Width(s.Fill))
 		myui.TextInput(r.editUser).Placeholder(locales.RemoteFieldServerUser()).Label(locales.RemoteFieldServerUser()).Style(s.Width(s.Fill))
-		myui.TextInput(r.editPass).Password(true).Placeholder(locales.RemoteFieldServerPasswordHint()).Label(locales.RemoteFieldServerPassword()).Style(s.Width(s.Fill))
-		myui.Text(locales.RemoteFieldServerPasswordHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+		myui.TextInput(r.editPass).Password(true).Placeholder(locales.RemoteFieldServerPassword()).Label(locales.RemoteFieldServerPassword()).Style(s.Width(s.Fill))
+		if r.editID.Peek() != 0 {
+			myui.Text(locales.RemoteFieldServerPasswordHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+		}
 		myui.Show(func() bool { return r.editErr.Get() != "" }, func() {
 			myui.Text(r.editErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
@@ -708,11 +710,11 @@ func (r *remoteUI) dialogs() {
 
 func (r *remoteUI) serverRow(srv remote.Server) {
 	myui.Column().Style(
-		s.Width(s.Fill), s.Padding(8, 10), s.Background(s.Palette.Surface),
+		s.Width(s.Fill), s.Padding(8, 4), s.Background(s.Palette.Surface),
 		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(kit.Radius2XL), s.Gap(4),
 	).Children(func() {
 		myui.ButtonBase().Label(srv.Name).OnClick(func() { r.selectServer(srv.ID) }).Style(
-			kit.ButtonStyle(kit.Ghost, kit.MD), s.Width(s.Fill), s.Padding(4, 0), s.Justify(s.Start),
+			kit.ButtonStyle(kit.Ghost, kit.MD), s.Width(s.Fill), s.Padding(4, 10), s.Justify(s.Start),
 		).Children(func() {
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				myui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {

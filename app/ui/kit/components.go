@@ -755,10 +755,10 @@ func Stepper(label, decLabel, incLabel string, value func() string, onDec, onInc
 
 // PlainButton is myui.Button in the app's pill shape.
 func PlainButton[V myui.StringValue](label V) myui.Element {
-	return myui.Button(label).Style(s.Radius(RadiusPill), s.MinHeight(34), s.Padding(6, 14))
+	return myui.Button(label).Style(s.Radius(RadiusPill), s.MinHeight(34), s.Padding(6, 14), s.Disabled(s.Opacity(0.5)))
 }
 
 // PlainPrimaryButton is myui.PrimaryButton in the app's pill shape.
 func PlainPrimaryButton[V myui.StringValue](label V) myui.Element {
-	return myui.PrimaryButton(label).Style(s.Radius(RadiusPill), s.MinHeight(34), s.Padding(6, 14))
+	return myui.PrimaryButton(label).Style(s.Radius(RadiusPill), s.MinHeight(34), s.Padding(6, 14), s.Disabled(s.Opacity(0.5)))
 }

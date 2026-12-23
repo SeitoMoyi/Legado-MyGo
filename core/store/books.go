@@ -332,8 +332,8 @@ func replaceChapters(tx *sql.Tx, bookURL string, list []*model.Chapter) error {
 
 // UpdateChapter saves what reading the text changed, such as the title.
 func (s *Store) UpdateChapter(c *model.Chapter) error {
-	_, err := s.db.Exec("UPDATE chapters SET title = ?, word_count = ?, variable = ?, resource_url = ?, tag = ? WHERE book_url = ? AND url = ?",
-		c.Title, c.WordCount, c.VariableJSON(), c.ResourceURL, c.Tag, c.BookURL, c.URL)
+	_, err := s.db.Exec("UPDATE chapters SET title = ?, word_count = ?, variable = ?, resource_url = ?, tag = ?, is_vip = ?, is_pay = ? WHERE book_url = ? AND url = ?",
+		c.Title, c.WordCount, c.VariableJSON(), c.ResourceURL, c.Tag, c.IsVip, c.IsPay, c.BookURL, c.URL)
 	return err
 }
 

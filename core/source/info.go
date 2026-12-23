@@ -113,6 +113,21 @@ func (t *task) readInfo(a *analyzer, b *model.Book, body, base, redirect string,
 	); err != nil {
 		return err
 	}
+	if b.Type&model.BookWebFile != 0 {
+		t.log("┌获取文件下载链接")
+		urls, err := a.getStrings(r.DownloadURLs, true)
+		if err != nil {
+			return fmt.Errorf("下载链接规则出错：%w", err)
+		}
+		if len(urls) == 0 {
+			t.log("└")
+			return errors.New("下载链接为空")
+		}
+		b.DownloadURLs = urls
+		t.log("└%s", strings.Join(urls, "，\n"))
+		return nil
+	}
+	b.DownloadURLs = nil
 	t.log("┌获取目录链接")
 	s, err := a.getURL(r.TocURL)
 	if err != nil {

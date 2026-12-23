@@ -65,12 +65,12 @@ func TestSourceEditTabsRoundTripAndUnknownFields(t *testing.T) {
 	click(t, tt, "搜索")
 	tt.Frame()
 	click(t, tt, "基本")
-	replaceText(t, tt, "书源名称", "音频改名乙")
-	replaceText(t, tt, "备注 (comment)", "新备注")
+	replaceLabeled(t, tt, "书源名称", "音频改名乙")
+	replaceLabeled(t, tt, "备注 (comment)", "新备注")
 
 	// Edit updateTime on toc (Android exposes it there, but not in search/info).
 	click(t, tt, "目录")
-	replaceText(t, tt, "更新时间 (updateTime)", "text")
+	replaceLabeled(t, tt, "更新时间 (updateTime)", "text")
 	click(t, tt, "保存")
 	waitUntil(t, tt, 5*time.Second, "save and return", func() bool { return app.screen.Peek() == ScreenMain })
 
@@ -106,7 +106,7 @@ func TestSourceEditTabsRoundTripAndUnknownFields(t *testing.T) {
 	// Unknown integer type 99 editable and preserved.
 	clickMenu(t, tt, "书源操作:奇怪类型源", "编辑")
 	waitUntil(t, tt, 3*time.Second, "type99 editor", func() bool { return app.screen.Peek() == ScreenSourceEdit })
-	replaceText(t, tt, "书源名称", "奇怪类型源改名")
+	replaceLabeled(t, tt, "书源名称", "奇怪类型源改名")
 	click(t, tt, "保存")
 	waitUntil(t, tt, 5*time.Second, "type99 saved", func() bool { return app.screen.Peek() == ScreenMain })
 	g99 := mustSource(t, app, "https://type99.example")
@@ -139,7 +139,7 @@ func TestSourceEditNewValidationUnsavedAndDuplicate(t *testing.T) {
 
 	sourceOverflow(t, tt, "新建书源")
 	waitUntil(t, tt, 3*time.Second, "new source editor again", func() bool { return app.screen.Peek() == ScreenSourceEdit })
-	fill(t, tt, "书源名称", "临时源")
+	replaceLabeled(t, tt, "书源名称", "临时源")
 
 	// Esc triggers unsaved prompt; 取消 keeps editing; second Esc + discard closes.
 	tt.Key(0, myui.KeyEscape)
@@ -151,7 +151,7 @@ func TestSourceEditNewValidationUnsavedAndDuplicate(t *testing.T) {
 	}
 
 	// Duplicate URL blocks save with live warning.
-	replaceText(t, tt, "书源地址", "https://dup.example")
+	replaceLabeled(t, tt, "书源地址", "https://dup.example")
 	tt.Frame()
 	if !tt.HasText("该书源地址已存在") {
 		t.Fatalf("expected live duplicate warning, texts=%q", tt.Texts())
@@ -167,8 +167,8 @@ func TestSourceEditNewValidationUnsavedAndDuplicate(t *testing.T) {
 	}
 
 	// New distinct URL with empty name blocked.
-	replaceText(t, tt, "书源地址", "https://new-empty-name.example")
-	replaceText(t, tt, "书源名称", "")
+	replaceLabeled(t, tt, "书源地址", "https://new-empty-name.example")
+	replaceLabeled(t, tt, "书源名称", "")
 	click(t, tt, "保存")
 	tt.Frame()
 	if !tt.HasText("书源名称不能为空") {
@@ -179,7 +179,7 @@ func TestSourceEditNewValidationUnsavedAndDuplicate(t *testing.T) {
 	}
 
 	// Fill name and save creates new source with default flags.
-	replaceText(t, tt, "书源名称", "新建的源")
+	replaceLabeled(t, tt, "书源名称", "新建的源")
 	click(t, tt, "保存")
 	waitUntil(t, tt, 5*time.Second, "new source saved", func() bool {
 		s, _ := db.Source("https://new-empty-name.example")
@@ -304,7 +304,7 @@ func TestSourceEditURLChangeKeepsBooksOrderSecretsCookiesAndDetailEntry(t *testi
 
 	sourceMore(t, tt, "源甲", "编辑")
 	waitUntil(t, tt, 3*time.Second, "rename editor", func() bool { return app.screen.Peek() == ScreenSourceEdit })
-	replaceText(t, tt, "书源地址", "https://b-rename-new.example")
+	replaceLabeled(t, tt, "书源地址", "https://b-rename-new.example")
 	click(t, tt, "保存")
 	waitUntil(t, tt, 5*time.Second, "rename saved", func() bool { return app.screen.Peek() == ScreenMain })
 
@@ -381,7 +381,7 @@ func TestSourceEditLoginAction(t *testing.T) {
 	}
 
 	// With loginUi JSON: saves the form and opens the login form dialog.
-	replaceText(t, tt, "登录界面 (loginUi)", `[{"name":"账号","type":"text"}]`)
+	replaceLabeled(t, tt, "登录界面 (loginUi)", `[{"name":"账号","type":"text"}]`)
 	click(t, tt, "书源编辑更多选项")
 	tt.Frame()
 	click(t, tt, "登录")
@@ -402,4 +402,23 @@ func TestSourceEditLoginAction(t *testing.T) {
 	app.login.Set(nil)
 	tt.Frame()
 	assertCleanTester(t, tt)
+}
+
+// replaceLabeled replaces the text of the editor field named label. The label
+// is shown above the box, and a click on it focuses the box.
+func replaceLabeled(t *testing.T, tt *myui.Tester, label, text string) {
+	t.Helper()
+	r, ok := tt.Find(label)
+	if !ok {
+		t.Fatalf("field %q not found: %q", label, tt.Texts())
+	}
+	if r.Y > 400 {
+		tt.Scroll(myui.Point{X: 200, Y: 400}, 0, r.Y-300)
+		tt.Frame()
+	}
+	click(t, tt, label)
+	tt.Frame()
+	tt.Key(myui.Cmd, myui.KeyA)
+	tt.Key(0, myui.KeyBackspace)
+	tt.Type(text)
 }
