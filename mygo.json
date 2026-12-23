@@ -9,16 +9,25 @@
     "dir": "locales",
     "source": "zh-Hans"
   },
+  "urlSchemes": ["legado", "yuedu"],
   "fileAssociations": [
     {
-      "ext": ["txt", "epub"],
-      "name": "Electronic Book",
-      "role": "Viewer"
+      "ext": ["txt"],
+      "name": "Plain Text",
+      "role": "Viewer",
+      "mimeType": "text/plain"
+    },
+    {
+      "ext": ["epub"],
+      "name": "EPUB Book",
+      "role": "Viewer",
+      "mimeType": "application/epub+zip"
     },
     {
       "ext": ["json"],
-      "name": "Legado Book Source",
-      "role": "Viewer"
+      "name": "Legado JSON",
+      "role": "Viewer",
+      "mimeType": "application/json"
     }
   ],
   "linux": {

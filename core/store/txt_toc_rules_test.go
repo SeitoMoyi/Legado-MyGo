@@ -118,7 +118,8 @@ func TestTxtTocRulesMigrationAddsExtraAndKeepsRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, m := range migrations[:len(migrations)-1] {
+	// Schema at version 4, right before txt_toc_rules.extra was added.
+	for _, m := range migrations[:4] {
 		if _, err := raw.Exec(m); err != nil {
 			t.Fatal(err)
 		}

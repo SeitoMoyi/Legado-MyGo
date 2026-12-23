@@ -236,6 +236,10 @@ type App struct {
 	dictRules *dictState
 	// TXT table-of-contents rules for local books.
 	txtTocRules *txtTocRuleState
+	// Rule subscriptions (book sources and replace rules).
+	ruleSubs *ruleSubState
+	bookList *bookListState
+	extLinks *extLinkState
 	// Custom covers and the cover search rule.
 	coverVersion  *myui.Signal[int]
 	changeCover   *changeCoverState
@@ -385,6 +389,9 @@ func New(cfg Config) *App {
 	}
 	a.reloadBookGroups()
 	a.initTxtTocRules()
+	a.initRuleSubs()
+	a.initBookList()
+	a.initExtLinks()
 	a.initCoverFeatures()
 	a.reloadShelf()
 	a.reloadSources()
@@ -461,6 +468,12 @@ func (a *App) FinishUploads() {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.bookList != nil {
+		a.SaveOnCloseBookList()
+	}
+	if a.extLinks != nil {
+		a.cancelExtLinkBusy()
+	}
 	if a.sourceCheck != nil {
 		a.cancelSourceCheck()
 	}
@@ -769,6 +782,10 @@ func (a *App) View() {
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
+	a.ruleSubDialogs()
+	a.bookListDialogs()
+	a.extLinkDialogs()
+	a.sourceImportDialog()
 	a.changeCoverDialog()
 	if a.backup != nil {
 		a.backup.dialogs()
@@ -1376,6 +1393,8 @@ func restoreStepLabel(e *backup.RestoreStepError) string {
 		return locales.StepLabelDictRules()
 	case backup.RestoreStepTxtTocRules:
 		return locales.StepLabelTxtTocRules()
+	case backup.RestoreStepRuleSubs:
+		return locales.StepLabelRuleSubs()
 	case backup.RestoreStepGroups:
 		return locales.StepLabelGroups()
 	case backup.RestoreStepPassthrough:

@@ -133,4 +133,11 @@ CREATE TABLE chapter_same_title_disabled (
 );
 `, `
 ALTER TABLE txt_toc_rules ADD COLUMN extra TEXT NOT NULL DEFAULT '';
+`, `
+CREATE TABLE rule_subs (
+	id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '',
+	type INTEGER NOT NULL DEFAULT 0, custom_order INTEGER NOT NULL DEFAULT 0,
+	auto_update INTEGER NOT NULL DEFAULT 0, update_time INTEGER NOT NULL DEFAULT 0,
+	extra TEXT NOT NULL DEFAULT ''
+);
 `}

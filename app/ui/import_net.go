@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strings"
@@ -62,7 +63,8 @@ func isHTTPImportURL(s string) bool {
 }
 
 func isLegadoImportLink(s string) bool {
-	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(s)), "legado://")
+	t := strings.ToLower(strings.TrimSpace(s))
+	return strings.HasPrefix(t, "legado://") || strings.HasPrefix(t, "yuedu://")
 }
 
 func legadoImportKind(path string) (string, bool) {
@@ -87,7 +89,7 @@ func unwrapLegadoImportLink(raw string) (kind, src string, err error) {
 	if err != nil {
 		return "", "", fmt.Errorf("%s%w", locales.ImportNetInvalidLinkPrefix(), err)
 	}
-	if !strings.EqualFold(u.Scheme, "legado") {
+	if !strings.EqualFold(u.Scheme, "legado") && !strings.EqualFold(u.Scheme, "yuedu") {
 		return "", "", errors.New(locales.ImportNetInvalidLink())
 	}
 	host := strings.ToLower(u.Host)
@@ -131,17 +133,23 @@ func unwrapLegadoImportLink(raw string) (kind, src string, err error) {
 // fetchImportURL downloads an import document, honoring the #requestWithoutUA
 // suffix by omitting the User-Agent header instead of sending "Legado".
 func fetchImportURL(ctx context.Context, address string) (string, error) {
+	body, _, err := fetchImportURLMeta(ctx, address)
+	return body, err
+}
+
+// fetchImportURLMeta also returns the response's bare lowercase Content-Type.
+func fetchImportURLMeta(ctx context.Context, address string) (string, string, error) {
 	raw := strings.TrimSpace(address)
 	noUA := strings.HasSuffix(raw, importNoUASuffix)
 	address = stripImportNoUASuffix(raw)
 	if !isHTTPImportURL(address) {
-		return "", fmt.Errorf("%s", locales.ImportNetInvalidURL(raw))
+		return "", "", fmt.Errorf("%s", locales.ImportNetInvalidURL(raw))
 	}
 	fetchCtx, cancel := context.WithTimeout(ctx, importTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(fetchCtx, http.MethodGet, address, nil)
 	if err != nil {
-		return "", fmt.Errorf("%s%w", locales.ImportNetInvalidURLPrefix(), err)
+		return "", "", fmt.Errorf("%s%w", locales.ImportNetInvalidURLPrefix(), err)
 	}
 	req.Header.Set("Accept", importAcceptTypes)
 	if noUA {
@@ -153,31 +161,32 @@ func fetchImportURL(ctx context.Context, address string) (string, error) {
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return "", ctxErr
+			return "", "", ctxErr
 		}
 		if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
-			return "", fmt.Errorf("%s", locales.ImportNetTimeout())
+			return "", "", fmt.Errorf("%s", locales.ImportNetTimeout())
 		}
-		return "", fmt.Errorf("%s%w", locales.ImportNetRequestFailedPrefix(), err)
+		return "", "", fmt.Errorf("%s%w", locales.ImportNetRequestFailedPrefix(), err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("%s", locales.ImportNetHTTPStatus(resp.StatusCode))
+		return "", "", fmt.Errorf("%s", locales.ImportNetHTTPStatus(resp.StatusCode))
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, maxImportBytes+1))
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return "", ctxErr
+			return "", "", ctxErr
 		}
 		if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
-			return "", fmt.Errorf("%s", locales.ImportNetTimeout())
+			return "", "", fmt.Errorf("%s", locales.ImportNetTimeout())
 		}
-		return "", fmt.Errorf("%s%w", locales.ImportNetReadFailedPrefix(), err)
+		return "", "", fmt.Errorf("%s%w", locales.ImportNetReadFailedPrefix(), err)
 	}
 	if len(b) > maxImportBytes {
-		return "", fmt.Errorf("%s", locales.ImportNetTooLarge())
+		return "", "", fmt.Errorf("%s", locales.ImportNetTooLarge())
 	}
-	return string(b), nil
+	ct, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	return string(b), strings.ToLower(ct), nil
 }
 
 // resolveImportContent unwraps legado:// links and downloads plain http(s)
