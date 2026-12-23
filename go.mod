@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/dlclark/regexp2/v2 v2.13.2
 	github.com/dop251/goja v0.0.0-20261218234239-9cb56fad7b37
-	github.com/egoist/mygo v1.0.0-beta.14
+	github.com/egoist/mygo v1.0.0-beta.15
 	github.com/gogs/chardet v0.0.0-20211120154057-b7413eaefb8f
 	github.com/longbridgeapp/opencc v0.3.13
 	github.com/makiuchi-d/gozxing v0.1.1

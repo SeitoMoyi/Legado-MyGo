@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MYGO_VERSION: v1.0.0-beta.14
+  MYGO_VERSION: v1.0.0-beta.15
 
 jobs:
   test:

@@ -44,7 +44,7 @@ Differences from the Android app are listed in [docs/differences.md](docs/differ
 You need Go 1.27.5 or later and the MyGo command. Pin this version, because `@latest` installs an older one:
 
 ```sh
-go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.14
+go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.15
 ```
 
 On Linux, the hidden web pages need WebKitGTK 6.0. Android builds need JDK 21, and Android SDK 36 with NDK 29.
