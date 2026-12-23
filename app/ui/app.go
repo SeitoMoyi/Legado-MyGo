@@ -69,6 +69,11 @@ type Config struct {
 	Clipboard   func(text string)
 	// SaveFile asks where to put a new file and returns "" when canceled.
 	SaveFile func(name string, data []byte) (string, error)
+	// SaveFileCopy asks where to save an existing file and copies it there.
+	// It is not called on the UI thread.
+	SaveFileCopy func(path, name string) (string, error)
+	// OpenFile opens a file in an external application. It is not called on the UI thread.
+	OpenFile func(path string) error
 	// SetThemeSource asks the platform to follow the saved theme mode.
 	SetThemeSource func(mode string)
 	// SystemDark reports whether the platform currently prefers dark mode.
@@ -195,6 +200,7 @@ type App struct {
 	detailTitles       *myui.Signal[map[string]string]
 	detailTitleCancel  context.CancelFunc
 	detailTitleRun     uint64
+	webFile            *detailWebFileState
 
 	// Source switching
 	sourceSwitch           *sourceSwitchState
@@ -255,6 +261,12 @@ func New(cfg Config) *App {
 	}
 	if cfg.SaveFile == nil {
 		cfg.SaveFile = defaultSaveFile
+	}
+	if cfg.SaveFileCopy == nil {
+		cfg.SaveFileCopy = mygo.Dialog.SaveCopy
+	}
+	if cfg.OpenFile == nil {
+		cfg.OpenFile = mygo.Shell.OpenPath
 	}
 	if cfg.FontFamily == nil {
 		cfg.FontFamily = func() string { return "Noto Serif CJK SC, Noto Sans CJK SC" }
@@ -326,6 +338,7 @@ func New(cfg Config) *App {
 		detailSource:       myui.NewSignalFunc[*model.BookSource](nil, nil),
 		detailReadTime:     myui.NewSignal(int64(0)),
 		detailTitles:       myui.NewSignalFunc(map[string]string(nil), nil),
+		webFile:            newDetailWebFileState(),
 		explore:            newExploreState(),
 		login:              myui.NewSignal[*loginForm](nil),
 		web:                myui.NewSignal[*webLogin](nil),
@@ -761,6 +774,8 @@ func (a *App) View() {
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
+	a.readerPayDialog()
+	a.webFileDialogs()
 	a.changeCoverDialog()
 	if a.backup != nil {
 		a.backup.dialogs()

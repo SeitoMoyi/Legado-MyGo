@@ -16,7 +16,7 @@
   "errCanceled": "Operation canceled",
   "errTimeout": "Request timed out. Check your network connection and try again.",
   "errCertificate": "Untrusted HTTPS certificate (blocked by default; allow it per source in Book Detail or Sources).",
-  "errUnsupportedSource": "Audio, image, and download book sources are not supported yet.",
+  "errUnsupportedSource": "Audio and image book sources are not supported yet.",
   "errNoChapters": "No chapters found. Check the book source rules.",
   "errNoContent": "Chapter content is empty. It may be expired or require login.",
   "errNetTimeout": "Network connection timed out. Check your network and retry.",
@@ -1989,5 +1989,106 @@
   "archiveZipChooseBody": "Choose a book file to import from {name}:",
   "archiveZipEntryA11y": "Import archive entry: {name}",
   "archiveZipLoading": "Reading archive contents...",
-  "archiveZipNoBooks": "No importable TXT or EPUB files in this ZIP archive"
+  "archiveZipNoBooks": "No importable TXT or EPUB files in this ZIP archive",
+  "payChapterMenu": "Buy chapter",
+  "payChapterTitle": "Buy VIP chapter",
+  "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”? The purchase rule runs only after you confirm.",
+  "@payChapterConfirmBody": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "payChapterConfirm": "Buy",
+  "payChapterRunning": "Running purchase rule…",
+  "payChapterOpenedPage": "Purchase page opened. This chapter refreshes after you finish paying and close the page.",
+  "payChapterSkippedOffline": "{count, plural, one {# unpaid chapter} other {# unpaid chapters}} skipped",
+  "@payChapterSkippedOffline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payChapterLockedBadge": "Unpaid",
+  "payChapterSuccess": "Chapter unlocked",
+  "payChapterStillLocked": "Chapter is still locked. If you paid, refresh again in a moment.",
+  "payChapterFailed": "Purchase not completed (rule returned: {result})",
+  "@payChapterFailed": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "webFilePanelTitle": "Download files",
+  "webFileFileCount": "{count, plural, one {# download link} other {# download links}}",
+  "@webFileFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webFileChooseAndDownload": "Choose file and download",
+  "webFileChooseTitle": "Choose a file to download",
+  "webFileChooseBody": "This book has several download links. Choose one to download:",
+  "webFileDownloadRead": "Download and read",
+  "webFileDownloadShelf": "Download and add to shelf",
+  "webFileResolving": "Loading download file details…",
+  "webFileDownloading": "Downloading file…",
+  "webFileDownloadProgress": "Downloading {name}: {progress}",
+  "@webFileDownloadProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileCancel": "Cancel download",
+  "webFileImporting": "Importing file…",
+  "webFileImported": "Downloaded and imported as a local book",
+  "webFileUnsupportedTitle": "File downloaded, format not supported for reading",
+  "webFileUnsupportedBody": "The file “{name}” has been downloaded. This format cannot be read in the app yet; save it to your device or open it in another app.",
+  "@webFileUnsupportedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveToLocal": "Save to device",
+  "webFileOpenExternal": "Open in another app",
+  "webFileSavedTo": "Saved to {path}",
+  "@webFileSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveFailed": "Failed to save file: {err}",
+  "@webFileSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileOpenFailed": "Failed to open file: {err}",
+  "@webFileOpenFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileNoDownloadURL": "No download links returned by book info"
 }

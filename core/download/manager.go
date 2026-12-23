@@ -46,6 +46,7 @@ type BookState struct {
 	Active    int
 	Failed    int
 	Completed int
+	Skipped   int // unpaid VIP chapters skipped in the latest range
 	Error     string
 	Errors    []string
 }
@@ -120,6 +121,7 @@ type bookTask struct {
 	epoch     uint64
 	loading   int
 	completed int
+	skipped   map[string]bool
 	authRetry string
 }
 
@@ -763,6 +765,7 @@ func (m *Manager) StartRange(bookURL string, start, end int) {
 	t.status = StatusRunning
 	t.err = ""
 	t.failed = map[string]Failure{}
+	t.skipped = map[string]bool{}
 	t.authRetry = ""
 	t.loading++
 	epoch := t.epoch
@@ -894,7 +897,14 @@ func (m *Manager) appendRangeLocked(t *bookTask, cached map[string]bool, start, 
 	}
 	for i := start; i <= end && i >= 0 && i < len(chapters); i++ {
 		ch := chapters[i]
-		if ch == nil || ch.IsVolume || cached[ch.URL] || activeURLs[ch.URL] || pendingURLs[ch.URL] {
+		if ch == nil || ch.IsVolume {
+			continue
+		}
+		if ch.IsVip && !ch.IsPay {
+			t.skipped[ch.URL] = true
+			continue
+		}
+		if cached[ch.URL] || activeURLs[ch.URL] || pendingURLs[ch.URL] {
 			continue
 		}
 		nextURL := ""
@@ -974,6 +984,9 @@ func (m *Manager) RetryFailed(bookURL string) {
 				continue
 			}
 			ch := t.chapters[idx]
+			if ch.IsVip && !ch.IsPay {
+				continue
+			}
 			nextURL := ""
 			if idx+1 < len(t.chapters) {
 				nextURL = t.chapters[idx+1].URL
@@ -1010,7 +1023,7 @@ func (m *Manager) Prefetch(ctx context.Context, book *model.Book, chapters []*mo
 	var queued []*job
 	for i := current + 1; i < len(chapters) && i <= current+count; i++ {
 		ch := chapters[i]
-		if ch == nil || ch.IsVolume {
+		if ch == nil || ch.IsVolume || (ch.IsVip && !ch.IsPay) {
 			continue
 		}
 		nextURL := ""
@@ -1111,7 +1124,7 @@ func (m *Manager) finalizeTaskLocked(t *bookTask) {
 func (m *Manager) stateLocked(t *bookTask) BookState {
 	st := BookState{
 		BookURL: t.url, Status: t.status, Pending: len(t.pending), Active: len(t.runs),
-		Failed: len(t.failed), Completed: t.completed, Error: t.err,
+		Failed: len(t.failed), Completed: t.completed, Skipped: len(t.skipped), Error: t.err,
 	}
 	if len(t.failed) > 0 {
 		type item struct {

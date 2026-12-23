@@ -47,7 +47,7 @@
   "errCanceled": "操作已取消",
   "errTimeout": "网络请求超时，请检查网络连接或稍后重试",
   "errCertificate": "网站 HTTPS 证书不受信任（已默认拦截，可在详情或书源管理中单独放行）",
-  "errUnsupportedSource": "该书源为音频、图片或下载类型，当前版本不支持",
+  "errUnsupportedSource": "该书源为音频或图片类型，当前版本不支持",
   "errNoChapters": "未能解析到目录章节，请检查书源规则",
   "errNoContent": "本章正文为空，可能已失效或需要登录",
   "errNetTimeout": "网络连接超时，请检查网络状态后重试",
@@ -4983,5 +4983,106 @@
     }
   },
   "archiveZipLoading": "正在读取压缩包目录...",
-  "archiveZipNoBooks": "压缩包内没有可导入的 TXT 或 EPUB 文件"
+  "archiveZipNoBooks": "压缩包内没有可导入的 TXT 或 EPUB 文件",
+  "payChapterMenu": "购买本章",
+  "payChapterTitle": "购买付费章节",
+  "payChapterConfirmBody": "确定购买《{book}》的章节“{chapter}”吗？购买规则只会在此确认后运行。",
+  "@payChapterConfirmBody": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "payChapterConfirm": "购买",
+  "payChapterRunning": "正在运行购买规则…",
+  "payChapterOpenedPage": "已打开购买网页，完成支付并关闭网页后将刷新本章",
+  "payChapterSkippedOffline": "已跳过 {count} 个未购买章节",
+  "@payChapterSkippedOffline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payChapterLockedBadge": "未购买",
+  "payChapterSuccess": "本章已解锁",
+  "payChapterStillLocked": "本章尚未解锁，若已完成支付请稍后刷新重试",
+  "payChapterFailed": "购买未完成（规则返回：{result}）",
+  "@payChapterFailed": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "webFilePanelTitle": "下载文件",
+  "webFileFileCount": "{count} 个下载地址",
+  "@webFileFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webFileChooseAndDownload": "选择文件并下载",
+  "webFileChooseTitle": "选择下载文件",
+  "webFileChooseBody": "该书提供多个下载地址，请选择要下载的文件：",
+  "webFileDownloadRead": "下载并阅读",
+  "webFileDownloadShelf": "下载并加入书架",
+  "webFileResolving": "正在获取下载文件信息…",
+  "webFileDownloading": "正在下载文件…",
+  "webFileDownloadProgress": "正在下载 {name}：{progress}",
+  "@webFileDownloadProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileCancel": "取消下载",
+  "webFileImporting": "正在导入文件…",
+  "webFileImported": "已下载并导入为本地书籍",
+  "webFileUnsupportedTitle": "文件已下载，格式暂不支持直接阅读",
+  "webFileUnsupportedBody": "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。",
+  "@webFileUnsupportedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveToLocal": "保存到本地",
+  "webFileOpenExternal": "用其他应用打开",
+  "webFileSavedTo": "已保存到 {path}",
+  "@webFileSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveFailed": "保存文件失败：{err}",
+  "@webFileSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileOpenFailed": "打开文件失败：{err}",
+  "@webFileOpenFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileNoDownloadURL": "详情页没有返回下载链接"
 }

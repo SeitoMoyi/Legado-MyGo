@@ -226,13 +226,13 @@ func (msgs Messages) ErrCertificate() string {
 	return Catalog.Format(msgs.locale, "errCertificate", nil)
 }
 
-// ErrUnsupportedSource says "该书源为音频、图片或下载类型，当前版本不支持"
+// ErrUnsupportedSource says "该书源为音频或图片类型，当前版本不支持"
 // in the language the app shows.
 func ErrUnsupportedSource() string {
 	return Catalog.Say("errUnsupportedSource", nil)
 }
 
-// ErrUnsupportedSource says "该书源为音频、图片或下载类型，当前版本不支持"
+// ErrUnsupportedSource says "该书源为音频或图片类型，当前版本不支持"
 // in the language of msgs.
 func (msgs Messages) ErrUnsupportedSource() string {
 	return Catalog.Format(msgs.locale, "errUnsupportedSource", nil)
@@ -22640,4 +22640,388 @@ func ArchiveZipNoBooks() string {
 // in the language of msgs.
 func (msgs Messages) ArchiveZipNoBooks() string {
 	return Catalog.Format(msgs.locale, "archiveZipNoBooks", nil)
+}
+
+// PayChapterMenu says "购买本章"
+// in the language the app shows.
+func PayChapterMenu() string {
+	return Catalog.Say("payChapterMenu", nil)
+}
+
+// PayChapterMenu says "购买本章"
+// in the language of msgs.
+func (msgs Messages) PayChapterMenu() string {
+	return Catalog.Format(msgs.locale, "payChapterMenu", nil)
+}
+
+// PayChapterTitle says "购买付费章节"
+// in the language the app shows.
+func PayChapterTitle() string {
+	return Catalog.Say("payChapterTitle", nil)
+}
+
+// PayChapterTitle says "购买付费章节"
+// in the language of msgs.
+func (msgs Messages) PayChapterTitle() string {
+	return Catalog.Format(msgs.locale, "payChapterTitle", nil)
+}
+
+// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？购买规则只会在此确认后运行。"
+// in the language the app shows.
+func PayChapterConfirmBody(book string, chapter string) string {
+	return Catalog.Say("payChapterConfirmBody", map[string]any{"book": book, "chapter": chapter})
+}
+
+// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？购买规则只会在此确认后运行。"
+// in the language of msgs.
+func (msgs Messages) PayChapterConfirmBody(book string, chapter string) string {
+	return Catalog.Format(msgs.locale, "payChapterConfirmBody", map[string]any{"book": book, "chapter": chapter})
+}
+
+// PayChapterConfirm says "购买"
+// in the language the app shows.
+func PayChapterConfirm() string {
+	return Catalog.Say("payChapterConfirm", nil)
+}
+
+// PayChapterConfirm says "购买"
+// in the language of msgs.
+func (msgs Messages) PayChapterConfirm() string {
+	return Catalog.Format(msgs.locale, "payChapterConfirm", nil)
+}
+
+// PayChapterRunning says "正在运行购买规则…"
+// in the language the app shows.
+func PayChapterRunning() string {
+	return Catalog.Say("payChapterRunning", nil)
+}
+
+// PayChapterRunning says "正在运行购买规则…"
+// in the language of msgs.
+func (msgs Messages) PayChapterRunning() string {
+	return Catalog.Format(msgs.locale, "payChapterRunning", nil)
+}
+
+// PayChapterOpenedPage says "已打开购买网页，完成支付并关闭网页后将刷新本章"
+// in the language the app shows.
+func PayChapterOpenedPage() string {
+	return Catalog.Say("payChapterOpenedPage", nil)
+}
+
+// PayChapterOpenedPage says "已打开购买网页，完成支付并关闭网页后将刷新本章"
+// in the language of msgs.
+func (msgs Messages) PayChapterOpenedPage() string {
+	return Catalog.Format(msgs.locale, "payChapterOpenedPage", nil)
+}
+
+// PayChapterSkippedOffline says "已跳过 {count} 个未购买章节"
+// in the language the app shows.
+func PayChapterSkippedOffline(count int) string {
+	return Catalog.Say("payChapterSkippedOffline", map[string]any{"count": count})
+}
+
+// PayChapterSkippedOffline says "已跳过 {count} 个未购买章节"
+// in the language of msgs.
+func (msgs Messages) PayChapterSkippedOffline(count int) string {
+	return Catalog.Format(msgs.locale, "payChapterSkippedOffline", map[string]any{"count": count})
+}
+
+// PayChapterLockedBadge says "未购买"
+// in the language the app shows.
+func PayChapterLockedBadge() string {
+	return Catalog.Say("payChapterLockedBadge", nil)
+}
+
+// PayChapterLockedBadge says "未购买"
+// in the language of msgs.
+func (msgs Messages) PayChapterLockedBadge() string {
+	return Catalog.Format(msgs.locale, "payChapterLockedBadge", nil)
+}
+
+// PayChapterSuccess says "本章已解锁"
+// in the language the app shows.
+func PayChapterSuccess() string {
+	return Catalog.Say("payChapterSuccess", nil)
+}
+
+// PayChapterSuccess says "本章已解锁"
+// in the language of msgs.
+func (msgs Messages) PayChapterSuccess() string {
+	return Catalog.Format(msgs.locale, "payChapterSuccess", nil)
+}
+
+// PayChapterStillLocked says "本章尚未解锁，若已完成支付请稍后刷新重试"
+// in the language the app shows.
+func PayChapterStillLocked() string {
+	return Catalog.Say("payChapterStillLocked", nil)
+}
+
+// PayChapterStillLocked says "本章尚未解锁，若已完成支付请稍后刷新重试"
+// in the language of msgs.
+func (msgs Messages) PayChapterStillLocked() string {
+	return Catalog.Format(msgs.locale, "payChapterStillLocked", nil)
+}
+
+// PayChapterFailed says "购买未完成（规则返回：{result}）"
+// in the language the app shows.
+func PayChapterFailed(result string) string {
+	return Catalog.Say("payChapterFailed", map[string]any{"result": result})
+}
+
+// PayChapterFailed says "购买未完成（规则返回：{result}）"
+// in the language of msgs.
+func (msgs Messages) PayChapterFailed(result string) string {
+	return Catalog.Format(msgs.locale, "payChapterFailed", map[string]any{"result": result})
+}
+
+// WebFilePanelTitle says "下载文件"
+// in the language the app shows.
+func WebFilePanelTitle() string {
+	return Catalog.Say("webFilePanelTitle", nil)
+}
+
+// WebFilePanelTitle says "下载文件"
+// in the language of msgs.
+func (msgs Messages) WebFilePanelTitle() string {
+	return Catalog.Format(msgs.locale, "webFilePanelTitle", nil)
+}
+
+// WebFileFileCount says "{count} 个下载地址"
+// in the language the app shows.
+func WebFileFileCount(count int) string {
+	return Catalog.Say("webFileFileCount", map[string]any{"count": count})
+}
+
+// WebFileFileCount says "{count} 个下载地址"
+// in the language of msgs.
+func (msgs Messages) WebFileFileCount(count int) string {
+	return Catalog.Format(msgs.locale, "webFileFileCount", map[string]any{"count": count})
+}
+
+// WebFileChooseAndDownload says "选择文件并下载"
+// in the language the app shows.
+func WebFileChooseAndDownload() string {
+	return Catalog.Say("webFileChooseAndDownload", nil)
+}
+
+// WebFileChooseAndDownload says "选择文件并下载"
+// in the language of msgs.
+func (msgs Messages) WebFileChooseAndDownload() string {
+	return Catalog.Format(msgs.locale, "webFileChooseAndDownload", nil)
+}
+
+// WebFileChooseTitle says "选择下载文件"
+// in the language the app shows.
+func WebFileChooseTitle() string {
+	return Catalog.Say("webFileChooseTitle", nil)
+}
+
+// WebFileChooseTitle says "选择下载文件"
+// in the language of msgs.
+func (msgs Messages) WebFileChooseTitle() string {
+	return Catalog.Format(msgs.locale, "webFileChooseTitle", nil)
+}
+
+// WebFileChooseBody says "该书提供多个下载地址，请选择要下载的文件："
+// in the language the app shows.
+func WebFileChooseBody() string {
+	return Catalog.Say("webFileChooseBody", nil)
+}
+
+// WebFileChooseBody says "该书提供多个下载地址，请选择要下载的文件："
+// in the language of msgs.
+func (msgs Messages) WebFileChooseBody() string {
+	return Catalog.Format(msgs.locale, "webFileChooseBody", nil)
+}
+
+// WebFileDownloadRead says "下载并阅读"
+// in the language the app shows.
+func WebFileDownloadRead() string {
+	return Catalog.Say("webFileDownloadRead", nil)
+}
+
+// WebFileDownloadRead says "下载并阅读"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloadRead() string {
+	return Catalog.Format(msgs.locale, "webFileDownloadRead", nil)
+}
+
+// WebFileDownloadShelf says "下载并加入书架"
+// in the language the app shows.
+func WebFileDownloadShelf() string {
+	return Catalog.Say("webFileDownloadShelf", nil)
+}
+
+// WebFileDownloadShelf says "下载并加入书架"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloadShelf() string {
+	return Catalog.Format(msgs.locale, "webFileDownloadShelf", nil)
+}
+
+// WebFileResolving says "正在获取下载文件信息…"
+// in the language the app shows.
+func WebFileResolving() string {
+	return Catalog.Say("webFileResolving", nil)
+}
+
+// WebFileResolving says "正在获取下载文件信息…"
+// in the language of msgs.
+func (msgs Messages) WebFileResolving() string {
+	return Catalog.Format(msgs.locale, "webFileResolving", nil)
+}
+
+// WebFileDownloading says "正在下载文件…"
+// in the language the app shows.
+func WebFileDownloading() string {
+	return Catalog.Say("webFileDownloading", nil)
+}
+
+// WebFileDownloading says "正在下载文件…"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloading() string {
+	return Catalog.Format(msgs.locale, "webFileDownloading", nil)
+}
+
+// WebFileDownloadProgress says "正在下载 {name}：{progress}"
+// in the language the app shows.
+func WebFileDownloadProgress(name string, progress string) string {
+	return Catalog.Say("webFileDownloadProgress", map[string]any{"name": name, "progress": progress})
+}
+
+// WebFileDownloadProgress says "正在下载 {name}：{progress}"
+// in the language of msgs.
+func (msgs Messages) WebFileDownloadProgress(name string, progress string) string {
+	return Catalog.Format(msgs.locale, "webFileDownloadProgress", map[string]any{"name": name, "progress": progress})
+}
+
+// WebFileCancel says "取消下载"
+// in the language the app shows.
+func WebFileCancel() string {
+	return Catalog.Say("webFileCancel", nil)
+}
+
+// WebFileCancel says "取消下载"
+// in the language of msgs.
+func (msgs Messages) WebFileCancel() string {
+	return Catalog.Format(msgs.locale, "webFileCancel", nil)
+}
+
+// WebFileImporting says "正在导入文件…"
+// in the language the app shows.
+func WebFileImporting() string {
+	return Catalog.Say("webFileImporting", nil)
+}
+
+// WebFileImporting says "正在导入文件…"
+// in the language of msgs.
+func (msgs Messages) WebFileImporting() string {
+	return Catalog.Format(msgs.locale, "webFileImporting", nil)
+}
+
+// WebFileImported says "已下载并导入为本地书籍"
+// in the language the app shows.
+func WebFileImported() string {
+	return Catalog.Say("webFileImported", nil)
+}
+
+// WebFileImported says "已下载并导入为本地书籍"
+// in the language of msgs.
+func (msgs Messages) WebFileImported() string {
+	return Catalog.Format(msgs.locale, "webFileImported", nil)
+}
+
+// WebFileUnsupportedTitle says "文件已下载，格式暂不支持直接阅读"
+// in the language the app shows.
+func WebFileUnsupportedTitle() string {
+	return Catalog.Say("webFileUnsupportedTitle", nil)
+}
+
+// WebFileUnsupportedTitle says "文件已下载，格式暂不支持直接阅读"
+// in the language of msgs.
+func (msgs Messages) WebFileUnsupportedTitle() string {
+	return Catalog.Format(msgs.locale, "webFileUnsupportedTitle", nil)
+}
+
+// WebFileUnsupportedBody says "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。"
+// in the language the app shows.
+func WebFileUnsupportedBody(name string) string {
+	return Catalog.Say("webFileUnsupportedBody", map[string]any{"name": name})
+}
+
+// WebFileUnsupportedBody says "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。"
+// in the language of msgs.
+func (msgs Messages) WebFileUnsupportedBody(name string) string {
+	return Catalog.Format(msgs.locale, "webFileUnsupportedBody", map[string]any{"name": name})
+}
+
+// WebFileSaveToLocal says "保存到本地"
+// in the language the app shows.
+func WebFileSaveToLocal() string {
+	return Catalog.Say("webFileSaveToLocal", nil)
+}
+
+// WebFileSaveToLocal says "保存到本地"
+// in the language of msgs.
+func (msgs Messages) WebFileSaveToLocal() string {
+	return Catalog.Format(msgs.locale, "webFileSaveToLocal", nil)
+}
+
+// WebFileOpenExternal says "用其他应用打开"
+// in the language the app shows.
+func WebFileOpenExternal() string {
+	return Catalog.Say("webFileOpenExternal", nil)
+}
+
+// WebFileOpenExternal says "用其他应用打开"
+// in the language of msgs.
+func (msgs Messages) WebFileOpenExternal() string {
+	return Catalog.Format(msgs.locale, "webFileOpenExternal", nil)
+}
+
+// WebFileSavedTo says "已保存到 {path}"
+// in the language the app shows.
+func WebFileSavedTo(path string) string {
+	return Catalog.Say("webFileSavedTo", map[string]any{"path": path})
+}
+
+// WebFileSavedTo says "已保存到 {path}"
+// in the language of msgs.
+func (msgs Messages) WebFileSavedTo(path string) string {
+	return Catalog.Format(msgs.locale, "webFileSavedTo", map[string]any{"path": path})
+}
+
+// WebFileSaveFailed says "保存文件失败：{err}"
+// in the language the app shows.
+func WebFileSaveFailed(err string) string {
+	return Catalog.Say("webFileSaveFailed", map[string]any{"err": err})
+}
+
+// WebFileSaveFailed says "保存文件失败：{err}"
+// in the language of msgs.
+func (msgs Messages) WebFileSaveFailed(err string) string {
+	return Catalog.Format(msgs.locale, "webFileSaveFailed", map[string]any{"err": err})
+}
+
+// WebFileOpenFailed says "打开文件失败：{err}"
+// in the language the app shows.
+func WebFileOpenFailed(err string) string {
+	return Catalog.Say("webFileOpenFailed", map[string]any{"err": err})
+}
+
+// WebFileOpenFailed says "打开文件失败：{err}"
+// in the language of msgs.
+func (msgs Messages) WebFileOpenFailed(err string) string {
+	return Catalog.Format(msgs.locale, "webFileOpenFailed", map[string]any{"err": err})
+}
+
+// WebFileNoDownloadURL says "详情页没有返回下载链接"
+// in the language the app shows.
+func WebFileNoDownloadURL() string {
+	return Catalog.Say("webFileNoDownloadURL", nil)
+}
+
+// WebFileNoDownloadURL says "详情页没有返回下载链接"
+// in the language of msgs.
+func (msgs Messages) WebFileNoDownloadURL() string {
+	return Catalog.Format(msgs.locale, "webFileNoDownloadURL", nil)
 }

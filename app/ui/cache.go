@@ -371,20 +371,28 @@ func (c *cacheUI) confirmClear() {
 
 func cacheStatusText(row cacheBookRow) string {
 	if row.HasState {
+		var base string
 		switch row.State.Status {
 		case download.StatusRunning:
-			return locales.CacheStatusRunning(row.State.Completed, row.State.Pending, row.State.Active)
+			base = locales.CacheStatusRunning(row.State.Completed, row.State.Pending, row.State.Active)
 		case download.StatusPaused:
-			return locales.CacheStatusPaused(row.State.Pending)
+			base = locales.CacheStatusPaused(row.State.Pending)
 		case download.StatusFailed:
 			if row.State.Failed > 0 {
-				return locales.CacheStatusFailed(row.State.Completed, row.State.Failed)
+				base = locales.CacheStatusFailed(row.State.Completed, row.State.Failed)
+			} else {
+				base = locales.CacheStatusFailedOnly()
 			}
-			return locales.CacheStatusFailedOnly()
 		case download.StatusDone:
-			return locales.CacheStatusDone()
+			base = locales.CacheStatusDone()
 		case download.StatusCancelled:
-			return locales.CacheStatusCancelled()
+			base = locales.CacheStatusCancelled()
+		}
+		if base != "" {
+			if row.State.Skipped > 0 {
+				base += " · " + locales.PayChapterSkippedOffline(row.State.Skipped)
+			}
+			return base
 		}
 	}
 	if row.Stats.Total > 0 && row.Stats.Cached >= row.Stats.Total {

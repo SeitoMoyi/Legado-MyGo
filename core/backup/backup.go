@@ -420,8 +420,20 @@ func upgradeBookType(t int, origin string) int {
 	if t >= 8 {
 		return t
 	}
+	switch t {
+	case 1: // BookSourceType.audio
+		out := model.BookAudio
+		if origin == model.LocalOrigin || strings.HasPrefix(origin, "webDav::") {
+			out |= model.BookLocal
+		}
+		return out
+	case 2: // BookSourceType.image
+		return model.BookImage
+	case 3: // BookSourceType.file
+		return model.BookWebFile
+	}
 	out := model.BookText
-	if origin == model.LocalOrigin || t == 1 {
+	if origin == model.LocalOrigin || strings.HasPrefix(origin, "webDav::") {
 		out |= model.BookLocal
 	}
 	return out

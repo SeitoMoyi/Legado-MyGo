@@ -63,11 +63,11 @@ func TestSourcePersistenceFilteringAndBadCertPreservation(t *testing.T) {
 		t.Fatalf("Sources = %d, %v", len(all), err)
 	}
 	searchable, err := s.SearchableSources()
-	if err != nil || len(searchable) != 1 || searchable[0].URL != "https://txt.test" {
+	if err != nil || len(searchable) != 2 || searchable[1].URL != "https://txt.test" || searchable[0].URL != "https://file.test" {
 		t.Fatalf("SearchableSources = %+v, %v", searchable, err)
 	}
 	// Unknown extra field survives SQLite round-trip.
-	if v, ok := searchable[0].Extra.Get("extraKey"); !ok || v != "keep" {
+	if v, ok := searchable[1].Extra.Get("extraKey"); !ok || v != "keep" {
 		t.Errorf("Extra lost in SQLite: %v, %v", v, ok)
 	}
 	// AllowBadCert survives re-importing the same source.
@@ -86,8 +86,8 @@ func TestSourcePersistenceFilteringAndBadCertPreservation(t *testing.T) {
 		t.Fatal(err)
 	}
 	searchable, _ = s.SearchableSources()
-	if len(searchable) != 0 {
-		t.Errorf("disabled source still searchable")
+	if len(searchable) != 1 || searchable[0].URL != "https://file.test" {
+		t.Errorf("disabled source still searchable: %+v", searchable)
 	}
 	// DeleteSource removes source variables from cache.
 	_ = s.CachePut("v_https://txt.test_k", "val", 0)
