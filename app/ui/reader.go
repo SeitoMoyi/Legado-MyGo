@@ -1175,8 +1175,11 @@ func (a *App) readerPagedSurface() {
 		topHeaderY := r.Y + 6
 		bodyTopY := r.Y + prefs.MarginY + 26
 
-		rs.drawSpreadAt(p, r, lay, pgIdx, leftX, bodyTopY, rt)
-		rs.drawAutoSweep(p, r, lay, leftX, bodyTopY, rt)
+		if next, h := rs.autoReveal(lay, r.H); h > 0 {
+			rs.drawAutoSweep(p, r, lay, pgIdx, next, h, leftX, bodyTopY, rt)
+		} else {
+			rs.drawSpreadAt(p, r, lay, pgIdx, leftX, bodyTopY, rt)
+		}
 
 		// Top subtle header (chapter title)
 		if title := rs.chapterTitlePeek(); title != "" {
@@ -1344,29 +1347,15 @@ func (a *App) readerScrollSurface() {
 						W: bgW, H: bgH,
 					}, rt)
 
-					for _, l := range lay.ScrollLines {
-						if l.Y+l.Height < visTop {
-							continue
-						}
-						if l.Y > visBot {
-							break
-						}
-						if l.IsImage {
-							rect := myui.Rect{X: r.X + l.ImageX, Y: r.Y + l.Y, W: l.ImageW, H: l.ImageH}
-							rs.drawImageLine(p, l, rect, rt)
-							continue
-						}
-						if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
-							continue
-						}
-						ln := l.Layout.Lines[l.LineIndex]
-						y := r.Y + l.Y
-						p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
-							p.Text(l.Layout, r.X, y-ln.Y, rt.FG)
-						})
-						drawReadings(p, l, r.X, y, rt)
-						rs.drawInlineImages(p, l, r.X, y, rt)
+					first := 0
+					for first < len(lay.ScrollLines) && lay.ScrollLines[first].Y+lay.ScrollLines[first].Height < visTop {
+						first++
 					}
+					last := first
+					for last < len(lay.ScrollLines) && lay.ScrollLines[last].Y <= visBot {
+						last++
+					}
+					rs.drawLines(p, lay.ScrollLines[first:last], r.X, r.Y, r.X, r.W, rt)
 				})
 
 				// Chapter navigation buttons at bottom of continuous scroll

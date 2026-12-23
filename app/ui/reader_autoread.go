@@ -33,7 +33,7 @@ type autoReadState struct {
 	cancelTimer func()
 	cancelPanel func()
 	lastTime    time.Time
-	scrollRem   float64
+	rem         float64 // points moved but not shown yet
 	gen         uint64
 	keepAwake   func()
 }
@@ -65,7 +65,7 @@ func (rs *readerState) startAutoRead() {
 		rs.auto.cancelTimer = nil
 	}
 	rs.auto.progress.Set(0)
-	rs.auto.scrollRem = 0
+	rs.auto.rem = 0
 	rs.auto.running.Set(true)
 	rs.showMenu.Set(false)
 	rs.showConfig.Set(false)
@@ -120,7 +120,7 @@ func (rs *readerState) stopAutoRead() {
 	if rs.auto.progress.Peek() != 0 {
 		rs.auto.progress.Set(0)
 	}
-	rs.auto.scrollRem = 0
+	rs.auto.rem = 0
 	if rs.auto.keepAwake != nil {
 		off := rs.auto.keepAwake
 		rs.auto.keepAwake = nil
@@ -135,7 +135,7 @@ func (rs *readerState) resetAutoReadProgress() {
 	if rs.auto.progress.Peek() != 0 {
 		rs.auto.progress.Set(0)
 	}
-	rs.auto.scrollRem = 0
+	rs.auto.rem = 0
 }
 
 func (rs *readerState) scheduleAutoTick(c *myui.Context, gen uint64) {
@@ -232,18 +232,15 @@ func (rs *readerState) autoTick(c *myui.Context, gen uint64) {
 	// Android AutoPager.computeOffset: height / (speed*1000) * elapsedMillis.
 	deltaPx := float64(viewH) / (float64(speed) * 1000) * elapsedMs
 
-	if prefs.ScrollMode {
-		rs.auto.scrollRem += deltaPx
-		// Steps below a quarter of a point do not show, even on phones.
-		if dy := rs.auto.scrollRem; dy >= 0.25 {
-			rs.auto.scrollRem = 0
-			if !rs.scrollBy(float32(dy)) {
+	// Steps below a quarter of a point do not show, even on phones.
+	rs.auto.rem += deltaPx
+	if step := rs.auto.rem; step >= 0.25 {
+		rs.auto.rem = 0
+		if prefs.ScrollMode {
+			if !rs.scrollBy(float32(step)) {
 				rs.autoAdvanceChapter()
 			}
-		}
-	} else {
-		prog := rs.auto.progress.Peek() + deltaPx/float64(viewH)
-		if prog >= 1 {
+		} else if prog := rs.auto.progress.Peek() + step/float64(viewH); prog >= 1 {
 			rs.auto.progress.Set(0)
 			rs.autoTurnNextSpread()
 		} else {
@@ -263,7 +260,7 @@ func (rs *readerState) autoAdvanceChapter() bool {
 	rs.loadChapter(cur+1, 0, false)
 	rs.scrollState.ScrollTo(0, 0)
 	rs.auto.progress.Set(0)
-	rs.auto.scrollRem = 0
+	rs.auto.rem = 0
 	return true
 }
 
@@ -292,31 +289,33 @@ func (rs *readerState) changeAutoReadSpeed(delta int) {
 	})
 }
 
-// drawAutoSweep draws the next spread revealed from the top behind an accent
-// line, matching Android's non-e-ink AutoPager.onDraw.
-func (rs *readerState) drawAutoSweep(p *myui.Painter, r myui.Rect, lay *typeset.ChapterLayout, leftX, bodyTopY float32, rt ReaderTheme) {
-	if rs.auto == nil || !rs.auto.running.Peek() || rs.app.prefs.Peek().ScrollMode || lay == nil || len(lay.Pages) == 0 {
-		return
+// autoReveal returns the spread that page-sweep auto reading is revealing and
+// how much of the view's height it covers. The height is 0 when nothing shows.
+// On the last spread of a chapter next is past the pages: the line finishes the
+// countdown and then the next chapter loads.
+func (rs *readerState) autoReveal(lay *typeset.ChapterLayout, viewH float32) (next int, h float32) {
+	if rs.auto == nil || !rs.auto.running.Peek() || rs.app.prefs.Peek().ScrollMode {
+		return 0, 0
 	}
-	prog := min(max(rs.auto.progress.Peek(), 0), 1)
-	if prog <= 0 {
-		return
+	h = float32(min(max(rs.auto.progress.Peek(), 0), 1)) * viewH
+	return rs.alignSpreadIndex(rs.pageIdx.Peek()) + rs.spreadStep(), h
+}
+
+// drawAutoSweep draws spread cur with spread next revealed over its top h
+// points and an accent line between them, matching Android's non-e-ink
+// AutoPager.onDraw. Only the visible part of each spread is drawn.
+func (rs *readerState) drawAutoSweep(p *myui.Painter, r myui.Rect, lay *typeset.ChapterLayout, cur, next int, h, leftX, bodyTopY float32, rt ReaderTheme) {
+	if next >= len(lay.Pages) {
+		rs.drawSpreadAt(p, r, lay, cur, leftX, bodyTopY, rt)
+	} else {
+		p.Clip(myui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, 0, func() {
+			rs.drawSpreadAt(p, r, lay, next, leftX, bodyTopY, rt)
+		})
+		p.Clip(myui.Rect{X: r.X, Y: r.Y + h, W: r.W, H: r.H - h}, 0, func() {
+			rs.drawSpreadAt(p, r, lay, cur, leftX, bodyTopY, rt)
+		})
 	}
-	start := rs.alignSpreadIndex(rs.pageIdx.Peek()) + rs.spreadStep()
-	if start >= len(lay.Pages) {
-		// Last spread of a chapter: Android already has the next chapter laid
-		// out in nextPage; here the line finishes the countdown, then loads it.
-		bottom := r.Y + float32(prog)*r.H
-		p.Fill(myui.Rect{X: r.X, Y: bottom - 1, W: r.W, H: 2}, s.Palette.Accent, 0)
-		return
-	}
-	revealH := float32(prog) * r.H
-	p.Clip(myui.Rect{X: r.X, Y: r.Y, W: r.W, H: revealH}, 0, func() {
-		p.Fill(r, rt.BG, 0)
-		rs.drawBgImage(p, r, rt)
-		rs.drawSpreadAt(p, r, lay, start, leftX, bodyTopY, rt)
-	})
-	p.Fill(myui.Rect{X: r.X, Y: r.Y + revealH - 1, W: r.W, H: 2}, s.Palette.Accent, 0)
+	p.Fill(myui.Rect{X: r.X, Y: r.Y + h - 1, W: r.W, H: 2}, s.Palette.Accent, 0)
 }
 
 func (a *App) readerAutoReadPanel() myui.Element {

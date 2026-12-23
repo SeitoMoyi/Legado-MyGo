@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"bytes"
 	"fmt"
+	"image"
 	"math"
 	"os"
 	"path/filepath"
@@ -553,4 +555,37 @@ func TestReaderLayoutControlsEnglishNarrow360(t *testing.T) {
 		t.Fatalf("English Choose background control missing: %q", tt.Texts())
 	}
 	assertCleanTester(t, tt)
+}
+
+// During the sweep the next page shows above the line and this page below it,
+// each exactly as when it is the only page drawn.
+func TestAutoReadSweepShowsBothPages(t *testing.T) {
+	app, tt := openLayoutReader(t, nil, 420, 820, nil)
+	rs := app.reader
+	tt.Advance(5 * time.Second) // the import message goes away
+	settle(tt)
+	cur := tt.Image()
+	rs.pageIdx.Set(1)
+	settle(tt)
+	next := tt.Image()
+	rs.pageIdx.Set(0)
+	rs.auto.running.Set(true)
+	rs.auto.progress.Set(0.4137)
+	settle(tt)
+	got := tt.Image()
+
+	size := got.Bounds().Size()
+	line, foot := int(0.4137*float64(size.Y)), size.Y*24/25
+	same := func(a, b *image.RGBA, y0, y1 int) bool {
+		return bytes.Equal(a.Pix[y0*a.Stride:y1*a.Stride], b.Pix[y0*b.Stride:y1*b.Stride])
+	}
+	if same(cur, next, 0, line-2) || same(cur, next, line+3, foot) {
+		t.Fatal("the two pages look the same, so the test shows nothing")
+	}
+	if !same(got, next, 0, line-2) {
+		t.Error("above the line is not the next page")
+	}
+	if !same(got, cur, line+3, foot) {
+		t.Error("below the line is not this page")
+	}
 }

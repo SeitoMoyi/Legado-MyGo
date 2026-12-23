@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"math"
+
 	"legado-mygo/app/typeset"
 
 	myui "github.com/egoist/mygo/ui"
@@ -101,24 +103,45 @@ func (rs *readerState) drawPageBody(p *myui.Painter, lay *typeset.ChapterLayout,
 		return
 	}
 	p.Clip(myui.Rect{X: clipX, Y: r.Y, W: clipW, H: r.H}, 0, func() {
-		for _, l := range lay.Pages[pgIdx].Lines {
-			if l.IsImage {
-				rect := myui.Rect{X: colLeftX + l.ImageX, Y: bodyTopY + l.Y, W: l.ImageW, H: l.ImageH}
-				rs.drawImageLine(p, l, rect, rt)
-				continue
-			}
-			if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
-				continue
-			}
-			ln := l.Layout.Lines[l.LineIndex]
-			y := bodyTopY + l.Y
-			p.Clip(myui.Rect{X: clipX, Y: y, W: clipW, H: ln.Height + 1}, 0, func() {
-				p.Text(l.Layout, colLeftX, y-ln.Y, rt.FG)
-			})
-			drawReadings(p, l, colLeftX, y, rt)
-			rs.drawInlineImages(p, l, colLeftX, y, rt)
-		}
+		rs.drawLines(p, lay.Pages[pgIdx].Lines, colLeftX, bodyTopY, clipX, clipW, rt)
 	})
+}
+
+// drawLines draws laid-out lines whose text starts at x and whose Y counts from
+// top. Following lines of a paragraph go into one Text call: a call draws every
+// line that touches the clip, so one call per line drew each line three times.
+func (rs *readerState) drawLines(p *myui.Painter, lines []typeset.Line, x, top, clipX, clipW float32, rt ReaderTheme) {
+	for i := 0; i < len(lines); {
+		l := &lines[i]
+		if l.IsImage {
+			rs.drawImageLine(p, *l, myui.Rect{X: x + l.ImageX, Y: top + l.Y, W: l.ImageW, H: l.ImageH}, rt)
+			i++
+			continue
+		}
+		if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
+			i++
+			continue
+		}
+		shaped := l.Layout.Lines
+		offset := l.Y - shaped[l.LineIndex].Y
+		end := i + 1
+		for ; end < len(lines); end++ {
+			n, k := &lines[end], l.LineIndex+end-i
+			if n.IsImage || n.Layout != l.Layout || n.LineIndex != k || k >= len(shaped) ||
+				math.Abs(float64(n.Y-shaped[k].Y-offset)) > 0.01 {
+				break
+			}
+		}
+		last := &lines[end-1]
+		bottom := last.Y + shaped[last.LineIndex].Height + 1
+		p.Clip(myui.Rect{X: clipX, Y: top + l.Y, W: clipW, H: bottom - l.Y}, 0, func() {
+			p.Text(l.Layout, x, top+offset, rt.FG)
+		})
+		for ; i < end; i++ {
+			drawReadings(p, lines[i], x, top+lines[i].Y, rt)
+			rs.drawInlineImages(p, lines[i], x, top+lines[i].Y, rt)
+		}
+	}
 }
 
 // drawSpreadAt draws the spread whose left half-page is start (or half-page
