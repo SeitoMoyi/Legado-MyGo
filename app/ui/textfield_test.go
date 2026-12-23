@@ -56,3 +56,33 @@ func TestTappedButtonKeepsUnfinishedWord(t *testing.T) {
 		t.Fatalf("search looked for %q", got)
 	}
 }
+
+// The Search key of a phone keyboard comes with the word still open. The Tester
+// keeps such a key for the input method, so this hands it to the text box.
+func TestKeyboardActionKeyUsesUnfinishedWord(t *testing.T) {
+	defer func(was bool) { phoneKeyboard = was }(phoneKeyboard)
+	phoneKeyboard = true
+	text, sent := myui.NewSignal("old "), ""
+	var c *myui.Context
+	var field *myui.TextInputElement
+	tt := myui.NewTester(func() {
+		c = myui.Current()
+		field = textInput(text).OnSubmit(func() { sent = text.Peek() })
+		field.Label("field")
+	}, 400, 200)
+	t.Cleanup(tt.Close)
+	if err := tt.Focus("field"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, myui.KeyEnd)
+	tt.Compose("title", 5)
+	observeField(c, field.Element, field.Composing, myui.InputEvent{Kind: myui.InputKeyDown, Key: myui.KeyEnter})
+	tt.Key(0, myui.KeyEnter)
+	if sent != "old title" {
+		t.Fatalf("submitted %q", sent)
+	}
+	tt.Type("!")
+	if got := text.Peek(); got != "old title!" {
+		t.Fatalf("typing on gives %q: the caret moved", got)
+	}
+}

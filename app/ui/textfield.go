@@ -2,6 +2,7 @@ package ui
 
 import (
 	"math"
+	"runtime"
 	"sync/atomic"
 
 	myui "github.com/egoist/mygo/ui"
@@ -10,24 +11,37 @@ import (
 // pressOnField says that the last press was on a text box.
 var pressOnField atomic.Bool
 
-// textInput is myui.TextInput. Every text box is made here or by textArea, so
-// that commitTextOnTap can tell a tap on a text box from one on a button.
+// phoneKeyboard says that text comes from an on-screen keyboard.
+var phoneKeyboard = runtime.GOOS == "android" || runtime.GOOS == "ios"
+
+// textInput is myui.TextInput with help for phone keyboards. Every text box is
+// made here or by textArea, so that commitTextOnTap can tell a tap on a text box
+// from one on a button.
 func textInput(value *myui.Signal[string]) *myui.TextInputElement {
 	t := myui.TextInput(value)
-	t.ObserveInput(notePressOnField)
+	c := myui.Current()
+	t.ObserveInput(func(ev myui.InputEvent) { observeField(c, t.Element, t.Composing, ev) })
 	return t
 }
 
 // textArea is myui.TextArea; see textInput.
 func textArea(value *myui.Signal[string]) *myui.TextAreaElement {
 	t := myui.TextArea(value)
-	t.ObserveInput(notePressOnField)
+	c := myui.Current()
+	t.ObserveInput(func(ev myui.InputEvent) { observeField(c, t.Element, t.Composing, ev) })
 	return t
 }
 
-func notePressOnField(ev myui.InputEvent) {
-	if ev.Kind == myui.InputPointerDown {
+func observeField(c *myui.Context, el myui.Element, composing func() bool, ev myui.InputEvent) {
+	switch {
+	case ev.Kind == myui.InputPointerDown:
 		pressOnField.Store(true) // after commitTextOnTap, which is further out
+	case ev.Kind == myui.InputKeyDown && ev.Key == myui.KeyEnter && phoneKeyboard && composing():
+		// The keyboard's Search or Next key comes with the word still open, and
+		// MyGo ignores Enter then. Leaving the text box commits the word, and
+		// back in it, Enter does its work.
+		c.Blur()
+		el.Focus()
 	}
 }
 
