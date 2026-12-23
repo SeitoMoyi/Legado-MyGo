@@ -546,6 +546,9 @@ func (a *App) shelfView() {
 			})
 			importBtn.Disabled(a.shelfBusy)
 			kit.IconMenuButton(kit.MoreHorizontal(), locales.ShelfMoreOptions(), kit.Ghost, func(m *myui.Menu) {
+				m.Item(locales.BookListImportMenu()).OnClick(func() { a.openBookListImport() })
+				m.Item(locales.BookListExportMenu()).OnClick(func() { a.openBookListExport() })
+				m.Separator()
 				m.Item(locales.ShelfMenuLayoutSort()).OnClick(func() { a.shelf.layoutOpen.Set(true) })
 				m.Item(locales.ShelfMenuManageGroups()).OnClick(func() { a.shelf.manageOpen.Set(true) })
 				m.Separator()

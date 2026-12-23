@@ -692,6 +692,9 @@ func (st *backupState) reloadAfterRestore() {
 	if a.txtTocRules != nil {
 		a.reloadTxtTocRules()
 	}
+	if a.ruleSubs != nil {
+		a.reloadRuleSubs()
+	}
 	if a.readRecords != nil {
 		a.readRecords.sortMode.Set(loadReadRecordSort(a.cfg.Store))
 		a.readRecords.enabled.Set(readBoolSetting(a.cfg.Store, model.SettingEnableReadRecord, true))
