@@ -415,7 +415,7 @@ func TestSelectionMenuIsOneFlatRow(t *testing.T) {
 		{"zh-Hans", "复制选中文字", "更多", "浏览器搜索", "选区操作"},
 		{"en", "Copy selected text", "More", "Browser search", "Selection actions"},
 	} {
-		for _, width := range []float32{360, 320} {
+		for _, width := range []float32{360, 320, 250} {
 			app, tt := openDesktopReader(t)
 			tt.SetLocale(lang.code)
 			tt.Resize(width, 740)
