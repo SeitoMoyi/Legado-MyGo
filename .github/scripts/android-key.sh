@@ -9,7 +9,10 @@ set -euo pipefail
 
 # The public fingerprint of the signing certificate. It must never change.
 want=530e6a8ec91ff5b3724272cd1e407202cf80aaf906c014916c9fe6c8e66b91d9
-key="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
+# GitHub's machines set XDG_CONFIG_HOME, and Gradle then looks for the key
+# there and not in ~/.android, so the folder is named to later steps.
+folder="${ANDROID_USER_HOME:-$HOME/.android}"
+key="$folder/debug.keystore"
 
 release() { [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; }
 
@@ -23,10 +26,16 @@ install)
     echo "::warning::No signing key: this APK gets a temporary key and cannot update an installed app."
     exit 0
   fi
-  mkdir -p "$(dirname "$key")"
+  mkdir -p "$folder"
   umask 077
   rm -f "$key"
   base64 -d <<<"$ANDROID_KEYSTORE_BASE64" >"$key"
+  got=$(keytool -list -keystore "$key" -storepass android 2>/dev/null | sed -n 's/.*SHA-256): //p' | tr -d ':' | tr 'A-F' 'a-f') || true
+  if [[ "$got" != "$want" ]]; then
+    echo "::error::ANDROID_KEYSTORE_BASE64 is not the project's signing key (${got:-unreadable})."
+    exit 1
+  fi
+  if [[ -n "${GITHUB_ENV:-}" ]]; then echo "ANDROID_USER_HOME=$folder" >>"$GITHUB_ENV"; fi
   echo "Signing key installed."
   ;;
 check)
