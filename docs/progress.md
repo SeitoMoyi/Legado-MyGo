@@ -166,7 +166,7 @@
 2. **7z**：用户决定先只加 RAR（`rardecode/v2`）。以后需要 7z 时可用 `bodgit/sevenzip`（BSD-3，13 个直接依赖）。
 3. **GitHub 构建缓存安卓依赖**：2026-12-23 有一次因 Maven 限流（429）构建失败，重跑后通过。
 4. **补做上面“可以在模拟器或测试机上补做”的项**，先做安卓 10 到 14 和长时间使用。
-5. **向 MyGo 报告两个问题**（需要用户同意）：beta.15 在 Adreno 730 上局部重绘画错；手机上点按钮时，输入中的词在按钮动作之后才提交。修好后可删掉 `redraw_android.go` 和 `leaveTextOnTap`。
+5. **跟进已报告给 MyGo 的两个问题**（2026-12-23，当天的 main `7323f9f9` 仍有）：[#4426](https://github.com/egoist/mygo/issues/4426) 安卓局部重绘在 Adreno 730 上画错，驱动声称保留上一帧但没有保留；[#4427](https://github.com/egoist/mygo/issues/4427) 手指点按钮时，输入中的词在按钮动作之后才提交。升级到修好的版本后，可删掉 `redraw_android.go` 和 `leaveTextOnTap`，并在真机上再试。
 
 ## 不做
 
