@@ -57,7 +57,7 @@ mygo build -platform android/amd64 -o dist .   # 模拟器
 
 ## 自动构建
 
-`.github/workflows/build.yml` 在每次推送到 `main` 时先测试，再构建 Linux、Windows、macOS（universal）和 Android arm64；推送 `v*` 标签时，会把安装包发布到 GitHub Release。macOS 应用未签名，安卓 APK 用的是临时调试密钥，所以不能覆盖安装到已有的版本上。iOS 的 `.ipa` 未签名，需要用侧载工具重新签名，而且没有测试过：网页抓取插件还没有 iOS 实现，网页登录和部分书源多半会失败。
+`.github/workflows/build.yml` 在每次推送到 `main` 时先测试，再构建 Linux、Windows、macOS（universal）和 Android arm64；推送 `v*` 标签时，会把安装包发布到 GitHub Release。macOS 应用未签名。安卓发布包用项目固定的密钥签名（保存在仓库密钥 `ANDROID_KEYSTORE_BASE64` 中），新版本可以直接覆盖安装。0.1.0 用的是临时密钥，需要先在应用内备份、卸载一次，安装新版本后再恢复。没有该密钥的 fork 会使用临时密钥。iOS 的 `.ipa` 未签名，需要用侧载工具重新签名，而且没有测试过：网页抓取插件还没有 iOS 实现，网页登录和部分书源多半会失败。
 
 ## 运行与测试
 

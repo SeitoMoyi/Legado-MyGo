@@ -57,7 +57,7 @@ mygo build -platform android/amd64 -o dist .   # emulator
 
 ## Automatic builds
 
-`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The macOS app is unsigned and the Android APK uses a fresh debug key, so it cannot update over the one on your phone. The iOS `.ipa` is unsigned, so it must be re-signed by a sideloading tool, and it is untested: the web-page plugin has no iOS version, so web login and some sources probably fail.
+`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The macOS app is unsigned. Android releases are signed with the project's key, kept in the repository secret `ANDROID_KEYSTORE_BASE64`, so a new version installs over an older one. Version 0.1.0 was signed with a temporary key: back up in the app, uninstall it once, install the new version and restore. In a fork without the secret, the APK gets a temporary key. The iOS `.ipa` is unsigned, so it must be re-signed by a sideloading tool, and it is untested: the web-page plugin has no iOS version, so web login and some sources probably fail.
 
 ## Run and test
 

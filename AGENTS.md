@@ -41,7 +41,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 - **Dashes on Android:** the second half of “——” overlaps the next letter unless it is split into two runs before layout.
 - **Hidden failures:** automatic sync and daily backup do not show errors. When changing them, test a missing folder, a slow server and closing the app.
 - **Builds:** `mygo build` ignores `GOFLAGS=-overlay`.
-- **Updates on Android:** they need the same signing key, now `~/.android/debug.keystore`. Do not delete it.
+- **Updates on Android:** they need the same signing key, now `~/.android/debug.keystore`. Do not delete it. GitHub builds take the same key from the secret `ANDROID_KEYSTORE_BASE64`; `.github/scripts/android-key.sh` puts it in place and checks the signature.
 
 ## Testing
 
