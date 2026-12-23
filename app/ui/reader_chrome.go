@@ -256,7 +256,7 @@ func roundTenth(v float32) float32 {
 // columns. The reader panel and the settings page share it.
 func (a *App) readerTypographyGrid(pageLabel, scrollLabel string) myui.Element {
 	row := func(children func()) {
-		myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(children)
+		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(children)
 	}
 	half := func(children func()) {
 		myui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(children)
