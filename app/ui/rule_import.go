@@ -246,6 +246,7 @@ func parseRuleImport[T any](a *App, st *ruleImportState[T], spec ruleImportSpec[
 				})
 			}
 			st.importItems.Set(items)
+			a.hideKeyboard()
 			st.importSummary.Set(m.summary(newCount, updateCount, sameCount, skipped))
 			if len(items) == 0 {
 				msg := m.noValid()

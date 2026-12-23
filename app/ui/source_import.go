@@ -201,6 +201,7 @@ func (a *App) finishSourceImport(run int, sources, existing []*model.BookSource,
 		})
 	}
 	st.items.Set(items)
+	a.hideKeyboard()
 	st.summary.Set(locales.SourceImportSummary(newCount, updateCount, sameCount, skipped))
 	if len(items) == 0 {
 		msg := locales.SourceImportNothing()

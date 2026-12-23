@@ -140,6 +140,7 @@ func (a *App) parseReplaceImport() {
 				})
 			}
 			a.replace.importItems.Set(items)
+			a.hideKeyboard()
 			a.replace.importSummary.Set(locales.ReplaceImportSummary(newCount, updateCount, sameCount, skipped))
 			if len(items) == 0 {
 				msg := locales.ReplaceImportNoValid()

@@ -45,6 +45,13 @@ func observeField(c *myui.Context, el myui.Element, composing func() bool, ev my
 	}
 }
 
+// hideKeyboard puts a phone's keyboard away from over what a dialog now shows.
+func (a *App) hideKeyboard() {
+	if c := a.context(); c != nil && phoneKeyboard {
+		c.Blur()
+	}
+}
+
 // leaveTextOnTap takes the focus away from a text box when a finger taps
 // something else in el, which puts the keyboard away. Without it MyGo
 // v1.0.0-beta.15 has two faults. A phone keyboard holds each word open until a
