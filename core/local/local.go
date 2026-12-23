@@ -262,6 +262,8 @@ func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter,
 // ImportToStorePersistent copies a picker-provided file into a durable user-data
 // directory before importing it. Android's document picker may return a path in
 // the application cache, which can be removed by the system at any time.
+// A local book of the same title and author is updated in place and keeps its
+// reading progress and settings.
 // When userDataDir is empty this behaves like ImportToStore.
 func ImportToStorePersistent(db *store.Store, path, userDataDir string) (*model.Book, []*model.Chapter, error) {
 	if strings.TrimSpace(userDataDir) == "" {
@@ -291,13 +293,47 @@ func ImportToStorePersistent(db *store.Store, path, userDataDir string) (*model.
 		return nil, nil, ErrImportDir
 	}
 	h := sha256.Sum256([]byte(abs))
-	itemDir := filepath.Join(booksDir, hex.EncodeToString(h[:6]))
+	durable := filepath.Join(booksDir, hex.EncodeToString(h[:6]), filepath.Base(abs))
+	// Parse first: a broken file must not replace a good copy or leave one behind.
+	parsed, _, err := Import(abs)
+	if err != nil {
+		return nil, nil, err
+	}
+	existing, err := db.Book(durable)
+	if err != nil {
+		return nil, nil, fmt.Errorf("查询已有本地书籍失败：%w", err)
+	}
+	if existing == nil {
+		// Android's picker gives the same file a new path every time, and a
+		// restored backup has paths of another install, so go by the book.
+		existing, err = db.BookByName(parsed.Name, parsed.Author)
+		if err != nil {
+			return nil, nil, fmt.Errorf("查询已有本地书籍失败：%w", err)
+		}
+	}
+	if existing != nil && !IsLocal(existing) {
+		return nil, nil, store.ErrDuplicateBook
+	}
+	owned := existing != nil && filepath.Dir(filepath.Dir(existing.URL)) == booksDir
+	if owned && strings.EqualFold(filepath.Ext(existing.URL), filepath.Ext(abs)) {
+		durable = existing.URL
+	}
+	itemDir := filepath.Dir(durable)
 	if err := os.MkdirAll(itemDir, 0o755); err != nil {
 		return nil, nil, fmt.Errorf("创建本地书籍目录失败：%w", err)
 	}
-	durable := filepath.Join(itemDir, filepath.Base(abs))
 	if err := copyFile(abs, durable); err != nil {
+		_ = os.Remove(itemDir) // does nothing unless it is empty
 		return nil, nil, err
+	}
+	if existing != nil && existing.URL != durable {
+		if err := db.MoveLocalBook(existing.URL, durable, existing.Name, filepath.Base(durable)); err != nil {
+			return nil, nil, err
+		}
+		if owned {
+			_ = os.Remove(existing.URL)
+			_ = os.Remove(filepath.Dir(existing.URL))
+		}
 	}
 	return ImportToStore(db, durable)
 }
