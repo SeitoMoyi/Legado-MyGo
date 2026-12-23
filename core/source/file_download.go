@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
@@ -19,6 +20,9 @@ import (
 
 // DefaultWebFileMaxBytes caps one downloaded web file (512 MiB).
 const DefaultWebFileMaxBytes = 512 << 20
+
+// maxFileNameBytes keeps names below the 255 bytes file systems allow.
+const maxFileNameBytes = 180
 
 var fileSuffixPattern = regexp.MustCompile(`(?i)^[a-z\d]{1,5}$`)
 
@@ -55,10 +59,16 @@ func SanitizeFileName(name string) string {
 		return r
 	}, name)
 	name = strings.Trim(name, " .")
-	if len(name) > 180 {
+	if len(name) > maxFileNameBytes {
 		ext := filepath.Ext(name)
-		base := strings.TrimRight(name[:180-len(ext)], " .")
-		name = base + ext
+		if len(ext) > 16 {
+			ext = ""
+		}
+		cut := maxFileNameBytes - len(ext)
+		for cut > 0 && !utf8.RuneStart(name[cut]) {
+			cut--
+		}
+		name = strings.TrimRight(name[:cut], " .") + ext
 	}
 	if name == "." || name == ".." {
 		return ""

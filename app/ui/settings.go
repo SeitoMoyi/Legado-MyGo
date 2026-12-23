@@ -104,6 +104,10 @@ func (a *App) settingsView() {
 		a.txtTocRuleManageView()
 		return
 	}
+	if a.ruleSubs != nil && a.ruleSubs.manageOpen.Get() {
+		a.ruleSubManageView()
+		return
+	}
 	switch a.settingsPage.Get() {
 	case settingsAppearance:
 		a.settingsAppearanceView()
@@ -195,6 +199,19 @@ func (a *App) settingsHomeView() {
 						func() { a.openDictManage() },
 					)
 					kit.ListRowLabeled(
+						kit.Globe(),
+						locales.RuleSubSettingsTitle(),
+						func() string {
+							if a.ruleSubs == nil {
+								return locales.RuleSubSettingsDesc()
+							}
+							return locales.RuleSubSummary(len(a.ruleSubs.rules.Get()))
+						},
+						nil,
+						locales.RuleSubSettingsOpen(),
+						func() { a.openRuleSubManage() },
+					)
+					kit.ListRowLabeled(
 						kit.FileText(),
 						locales.SettingsTxtToc(),
 						func() string {
@@ -210,7 +227,7 @@ func (a *App) settingsHomeView() {
 					kit.ListRowLabeled(
 						kit.Wand2(),
 						locales.CoverRuleSettingsTitle(),
-						locales.CoverRuleHint(),
+						locales.CoverRuleSettingsDesc(),
 						func() string {
 							if a.coverRuleEdit == nil {
 								return ""

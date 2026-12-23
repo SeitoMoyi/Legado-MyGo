@@ -61,6 +61,7 @@ var knownEntityFiles = map[string]bool{
 	"searchHistory.json": true,
 	"dictRule.json":      true,
 	"txtTocRule.json":    true,
+	"sourceSub.json":     true,
 	"bookGroup.json":     true,
 	"config.xml":         true,
 }
@@ -86,6 +87,7 @@ type Summary struct {
 	Keywords     int
 	DictRules    int
 	TxtTocRules  int
+	RuleSubs     int
 	BookGroups   int
 	Passthrough  int
 	HasConfig    bool
@@ -107,6 +109,7 @@ type Backup struct {
 	Keywords     []store.SearchKeyword
 	DictRules    []*model.DictRule
 	TxtTocRules  []*model.TxtTocRule
+	RuleSubs     []*model.RuleSub
 	BookGroups   []BookGroupRecord
 	Config       *configMap
 	ConfigRaw    []byte
@@ -127,6 +130,7 @@ func (b *Backup) Summary() Summary {
 		Keywords:     len(b.Keywords),
 		DictRules:    len(b.DictRules),
 		TxtTocRules:  len(b.TxtTocRules),
+		RuleSubs:     len(b.RuleSubs),
 		BookGroups:   len(b.BookGroups),
 		Passthrough:  len(b.Passthrough),
 		HasConfig:    b.Config != nil,
@@ -248,7 +252,7 @@ func Parse(data []byte) (*Backup, error) {
 
 func isRecognizedPassthrough(name string) bool {
 	switch name {
-	case "rssSources.json", "rssStar.json", "sourceSub.json",
+	case "rssSources.json", "rssStar.json",
 		"httpTTS.json", "keyboardAssists.json", "servers.json", "directLinkUploadRule.json",
 		"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json",
 		"videoConfig.xml":
@@ -321,6 +325,12 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 			return &EntryParseError{Entry: "txtTocRule.json", Err: err}
 		}
 		b.TxtTocRules = rules
+	case "sourceSub.json":
+		rules, _, err := model.ParseRuleSubs(content)
+		if err != nil {
+			return &EntryParseError{Entry: "sourceSub.json", Err: err}
+		}
+		b.RuleSubs = rules
 	case "bookGroup.json":
 		var rawList []json.RawMessage
 		if err := json.Unmarshal(content, &rawList); err != nil {
@@ -538,6 +548,14 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 		if err := tx.DeletePassthrough("txtTocRule.json"); err != nil {
 			return err
 		}
+		for _, rs := range b.RuleSubs {
+			if err := tx.UpsertRuleSub(rs); err != nil {
+				return &RestoreStepError{Step: RestoreStepRuleSubs, Err: err}
+			}
+		}
+		if err := tx.DeletePassthrough("sourceSub.json"); err != nil {
+			return err
+		}
 		// Book groups
 		for _, bg := range b.BookGroups {
 			if err := tx.UpsertBookGroup(&bg.BookGroup); err != nil {
@@ -599,6 +617,16 @@ var mappedSettings = []string{
 	SettingSourceSort, SettingReadRecordSort,
 	model.SearchScopeSetting,
 	model.SettingReaderPrefs, model.SettingRawThreadCount, model.SettingRawPreDownloadNum, model.SettingRawThemeMode,
+	model.SettingExportCharset, model.SettingExportUseReplace, model.SettingExportToWebDAV, model.SettingExportNoChapterName,
+	model.SettingExportType, model.SettingBookExportFileName, model.SettingEpisodeExportFileName, model.SettingEnableCustomExport,
+}
+
+var exportBoolSettings = []string{
+	model.SettingExportUseReplace, model.SettingExportToWebDAV, model.SettingExportNoChapterName, model.SettingEnableCustomExport,
+}
+
+var exportStringSettings = []string{
+	model.SettingExportCharset, model.SettingBookExportFileName, model.SettingEpisodeExportFileName,
 }
 
 func clearForExact(tx *store.BackupTx, b *Backup) error {
@@ -695,6 +723,25 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 			if err := tx.SetSetting(k, val); err != nil {
 				return "", err
 			}
+		}
+	}
+	for _, k := range exportBoolSettings {
+		if val, ok := incoming.getBool(k); ok {
+			if err := tx.SetSetting(k, strconv.FormatBool(val)); err != nil {
+				return "", err
+			}
+		}
+	}
+	for _, k := range exportStringSettings {
+		if val, ok := incoming.getString(k); ok {
+			if err := tx.SetSetting(k, val); err != nil {
+				return "", err
+			}
+		}
+	}
+	if val, ok := incoming.getInt(model.SettingExportType); ok {
+		if err := tx.SetSetting(model.SettingExportType, strconv.Itoa(val)); err != nil {
+			return "", err
 		}
 	}
 	if val, ok := incoming.getString("mygo_source_sort"); ok {
@@ -997,6 +1044,15 @@ func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
 		}
 	}
 
+	// Rule subscriptions (omit if empty)
+	if subs, err := s.RuleSubs(); err != nil {
+		return nil, err
+	} else if len(subs) > 0 {
+		if err := writeEntry("sourceSub.json", []byte(model.RuleSubsJSON(subs))); err != nil {
+			return nil, err
+		}
+	}
+
 	// Book groups (omit if empty)
 	if groups, err := s.BookGroups(); err != nil {
 		return nil, err
@@ -1119,6 +1175,23 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 		// An empty folder is a choice of its own: the server's root.
 		if raw, ok := settings[k]; ok && (raw != "" || k == model.SettingWebDAVDir) {
 			cm.setString(k, raw)
+		}
+	}
+	for _, k := range exportBoolSettings {
+		if raw, ok := settings[k]; ok && raw != "" {
+			if b, err := strconv.ParseBool(strings.ToLower(strings.TrimSpace(raw))); err == nil {
+				cm.setBool(k, b)
+			}
+		}
+	}
+	for _, k := range exportStringSettings {
+		if raw, ok := settings[k]; ok && (raw != "" || k != model.SettingExportCharset) {
+			cm.setString(k, raw)
+		}
+	}
+	if raw, ok := settings[model.SettingExportType]; ok && raw != "" {
+		if n, err := strconv.Atoi(strings.TrimSpace(raw)); err == nil {
+			cm.setInt(model.SettingExportType, n)
 		}
 	}
 	if raw, ok := settings[SettingSourceSort]; ok && raw != "" {

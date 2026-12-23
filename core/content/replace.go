@@ -98,11 +98,14 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 			result.Text = body
 			result.SameTitleRemoved = removed
 		}
-		result.Text = conv.convert(result.Text, opts.ChineseConverter)
+		result.Text = text.MapOutsideImages(result.Text, func(seg string) string {
+			return conv.convert(seg, opts.ChineseConverter)
+		})
 		if opts.UseReplaceRule && len(rules.Content) > 0 {
 			result.Text = trimLines(result.Text)
 			var contentApplied []*model.ReplaceRule
 			var err error
+			// Rules see the <img> tags, as on Android: some exist to remove them.
 			result.Text, contentApplied, err = p.apply(ctx, result.Text, rules.Content, false)
 			if err != nil {
 				return Result{}, err

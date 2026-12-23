@@ -21,8 +21,10 @@ type readerPayState struct {
 	busy   *myui.Signal[bool]
 	src    *myui.Signal[*model.BookSource]
 	srcRun uint64
-	run    uint64
-	cancel context.CancelFunc
+	// chapter is the URL of the chapter the dialog asked about.
+	chapter string
+	run     uint64
+	cancel  context.CancelFunc
 }
 
 func newReaderPayState() *readerPayState {
@@ -111,10 +113,11 @@ func (a *App) openReaderPayDialog() {
 	if rs == nil || rs.pay == nil || rs.pay.busy.Peek() {
 		return
 	}
-	ok, _, _, _ := a.readerPayChapter(false)
+	ok, _, ch, _ := a.readerPayChapter(false)
 	if !ok {
 		return
 	}
+	rs.pay.chapter = ch.URL
 	rs.noteReaderInput()
 	rs.overflowOpen.Set(false)
 	rs.showMenu.Set(false)
@@ -169,7 +172,9 @@ func (a *App) confirmReaderPay() {
 	}
 	ch := chs[idx]
 	src := st.src.Peek()
-	if !canPayChapter(b, ch, src) {
+	if ch.URL != st.chapter || !canPayChapter(b, ch, src) {
+		// The page moved to another chapter; never buy one the user was not asked about.
+		st.open.Set(false)
 		return
 	}
 	bSnap := b.Clone()

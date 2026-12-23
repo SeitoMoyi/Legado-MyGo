@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"legado-mygo/core/model"
 )
@@ -310,4 +311,20 @@ func assertNoDstOrPart(t *testing.T, dst string) {
 		t.Fatalf("destination exists after failed download: %v", err)
 	}
 	assertNoPart(t, filepath.Dir(dst))
+}
+
+func TestSanitizeFileNameKeepsLongNamesValid(t *testing.T) {
+	for _, in := range []string{
+		strings.Repeat("长", 100) + ".epub",
+		"a." + strings.Repeat("x", 300),
+		strings.Repeat("长", 100),
+	} {
+		got := SanitizeFileName(in)
+		if got == "" || len(got) > maxFileNameBytes || !utf8.ValidString(got) {
+			t.Errorf("SanitizeFileName(%q) = %q (%d bytes)", in, got, len(got))
+		}
+	}
+	if got := SanitizeFileName(strings.Repeat("长", 100) + ".epub"); !strings.HasSuffix(got, "长.epub") {
+		t.Errorf("the extension was lost: %q", got)
+	}
 }

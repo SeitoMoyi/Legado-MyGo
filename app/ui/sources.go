@@ -124,7 +124,6 @@ func (a *App) sourcesView() {
 		})
 	})
 
-	a.sourceImportDialog()
 	a.sourceManageDialogs()
 }
 

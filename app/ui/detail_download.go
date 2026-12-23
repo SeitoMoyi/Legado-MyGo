@@ -279,6 +279,12 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 		a.Toast(locales.WebFileSaveFailed(formatError(err)), true)
 		return
 	}
+	// Only one download runs at a time: older folders are left from a crash.
+	if old, err := filepath.Glob(filepath.Join(baseDir, "dl-*")); err == nil {
+		for _, dir := range old {
+			_ = os.RemoveAll(dir)
+		}
+	}
 	workDir, err := os.MkdirTemp(baseDir, "dl-")
 	if err != nil {
 		wf.downloading.Set(false)
@@ -295,7 +301,7 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 		if name == "" {
 			name, err = a.cfg.Engine.ResolveWebFileName(ctx, src, bSnap, item.URL)
 			if err != nil {
-				a.failWebFileRun(run, workDir, err, false)
+				a.failWebFileRun(run, workDir, err)
 				return
 			}
 			name = source.SanitizeFileName(name)
@@ -324,23 +330,21 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 			})
 		})
 		if err != nil {
-			_ = os.RemoveAll(workDir)
-			a.failWebFileRun(run, workDir, err, true)
+			a.failWebFileRun(run, workDir, err)
 			return
 		}
 
 		switch {
-		case local.IsSupportedBookFile(name):
+		case local.IsSupportedFile(name):
 			lb, _, err := local.ImportToStorePersistent(a.cfg.Store, dst, a.webFileDataDir())
 			if err != nil {
-				_ = os.RemoveAll(workDir)
-				a.failWebFileRun(run, workDir, err, true)
+				a.failWebFileRun(run, workDir, err)
 				return
 			}
 			merged, chs, err := mergeWebFileLocalBook(a.cfg.Store, lb, bSnap)
 			_ = os.RemoveAll(workDir)
 			if err != nil {
-				a.failWebFileRun(run, workDir, err, true)
+				a.failWebFileRun(run, workDir, err)
 				return
 			}
 			a.post(func() {
@@ -355,8 +359,7 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 		case local.IsArchiveFile(name):
 			entries, zerr := local.ListZipBookEntries(dst)
 			if zerr != nil {
-				_ = os.RemoveAll(workDir)
-				a.failWebFileRun(run, workDir, zerr, true)
+				a.failWebFileRun(run, workDir, zerr)
 				return
 			}
 			if len(entries) == 0 {
@@ -374,14 +377,13 @@ func (a *App) startWebFileDownload(item webFileItem, openAfter bool) {
 			if len(entries) == 1 {
 				lb, err := local.ImportZipEntryToStore(ctx, a.cfg.Store, dst, entries[0].Name, a.webFileDataDir())
 				if err != nil {
-					_ = os.RemoveAll(workDir)
-					a.failWebFileRun(run, workDir, err, true)
+					a.failWebFileRun(run, workDir, err)
 					return
 				}
 				merged, chs, err := mergeWebFileLocalBook(a.cfg.Store, lb, bSnap)
 				_ = os.RemoveAll(workDir)
 				if err != nil {
-					a.failWebFileRun(run, workDir, err, true)
+					a.failWebFileRun(run, workDir, err)
 					return
 				}
 				a.post(func() {
@@ -429,7 +431,8 @@ func webFileProgressLabel(name string, done, total int64) string {
 	return locales.WebFileDownloadProgress(name, prog)
 }
 
-func (a *App) failWebFileRun(run uint64, workDir string, err error, showToast bool) {
+func (a *App) failWebFileRun(run uint64, workDir string, err error) {
+	_ = os.RemoveAll(workDir)
 	wf := a.webFile
 	a.post(func() {
 		if run != wf.run {
@@ -438,7 +441,7 @@ func (a *App) failWebFileRun(run uint64, workDir string, err error, showToast bo
 		wf.downloading.Set(false)
 		wf.progress.Set("")
 		wf.openAfter = false
-		if showToast && !errors.Is(err, context.Canceled) {
+		if !errors.Is(err, context.Canceled) {
 			a.Toast(formatError(err), true)
 		}
 	})
@@ -532,14 +535,13 @@ func (a *App) importWebFileZipEntry(entryName string) {
 	go func() {
 		lb, err := local.ImportZipEntryToStore(context.Background(), a.cfg.Store, zipPath, entryName, a.webFileDataDir())
 		if err != nil {
-			_ = os.RemoveAll(workDir)
-			a.failWebFileRun(run, workDir, err, true)
+			a.failWebFileRun(run, workDir, err)
 			return
 		}
 		merged, chs, err := mergeWebFileLocalBook(a.cfg.Store, lb, online)
 		_ = os.RemoveAll(workDir)
 		if err != nil {
-			a.failWebFileRun(run, workDir, err, true)
+			a.failWebFileRun(run, workDir, err)
 			return
 		}
 		a.post(func() {
@@ -556,13 +558,13 @@ func (a *App) importWebFileZipEntry(entryName string) {
 
 func (a *App) webFileSaveUnsupported() {
 	wf := a.webFile
-	if wf == nil || wf.unsupPath == "" || a.cfg.SaveFileCopy == nil {
+	if wf == nil || wf.unsupPath == "" || a.cfg.SaveFilePath == nil {
 		return
 	}
 	path, name := wf.unsupPath, wf.unsupName.Peek()
 	wf.unsupOpen.Set(false)
 	go func() {
-		saved, err := a.cfg.SaveFileCopy(path, name)
+		saved, err := a.cfg.SaveFilePath(name, path)
 		if err != nil {
 			a.Toast(locales.WebFileSaveFailed(formatError(err)), true)
 			return

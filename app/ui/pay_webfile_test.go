@@ -17,7 +17,6 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/backup"
-	"legado-mygo/core/download"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
@@ -180,6 +179,20 @@ func TestReaderPayConfirmAsksFirstAndRefreshesChapter(t *testing.T) {
 	if app.volumeKeyCaptureActivePeek() {
 		t.Fatal("volume keys must not turn pages while pay dialog is open")
 	}
+
+	// Confirming never buys a chapter other than the one the dialog named.
+	rs.pay.chapter = "another chapter"
+	click(t, tt, locales.PayChapterConfirm())
+	waitUntil(t, tt, 3*time.Second, "dialog closed for a moved page", func() bool { return !rs.pay.open.Peek() })
+	settle(tt)
+	if buyHits.Load() != 0 {
+		t.Fatal("bought a chapter the user was not asked about")
+	}
+	app.openReaderPayDialog()
+	waitUntil(t, tt, 3*time.Second, "pay confirm dialog again", func() bool {
+		return tt.HasText(locales.PayChapterConfirmBody("付费测试书", "第二章 付费"))
+	})
+	settle(tt)
 
 	beforeCh2Hits := ch2Hits.Load()
 	click(t, tt, locales.PayChapterConfirm())
@@ -494,7 +507,7 @@ func TestWebFileZipChoiceUnsupportedAndCancel(t *testing.T) {
 		return nil
 	}
 	savedCh := make(chan string, 2)
-	app.cfg.SaveFileCopy = func(path, name string) (string, error) {
+	app.cfg.SaveFilePath = func(name, path string) (string, error) {
 		data, err := os.ReadFile(path)
 		if err != nil || !bytes.Equal(data, pdfBytes) {
 			return "", fmt.Errorf("save source mismatch: %v", err)
@@ -541,7 +554,7 @@ func TestWebFileZipChoiceUnsupportedAndCancel(t *testing.T) {
 			t.Fatalf("saved copy bytes wrong: %v", err)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("SaveFileCopy callback not called")
+		t.Fatal("SaveFilePath callback not called")
 	}
 
 	// 3. Cancel mid-download leaves no half file and no imported book.
@@ -629,18 +642,5 @@ func TestRestoredAndroidBackupWebFileBookDownloadsInDetail(t *testing.T) {
 	body, err := local.Content(app.reader.book.Peek(), app.detailChapters.Peek()[0])
 	if err != nil || !strings.Contains(body, "从 Android 备份恢复的下载书正文") {
 		t.Fatalf("restored book content = %q, %v", body, err)
-	}
-}
-
-func TestCacheStatusTextReportsSkippedUnpaidChapters(t *testing.T) {
-	s := cacheStatusText(cacheBookRow{
-		HasState: true,
-		State:    download.BookState{Status: download.StatusDone, Completed: 3, Skipped: 2},
-	})
-	if !strings.Contains(s, locales.PayChapterSkippedOffline(2)) {
-		t.Fatalf("cache status missing skipped count: %q", s)
-	}
-	if strings.Contains(cacheStatusText(cacheBookRow{HasState: true, State: download.BookState{Status: download.StatusDone, Completed: 3}}), locales.PayChapterLockedBadge()) {
-		t.Fatal("no skipped suffix when nothing skipped")
 	}
 }

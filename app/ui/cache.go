@@ -347,7 +347,7 @@ func (c *cacheUI) confirmClear() {
 			err = c.app.download.ClearBook(url)
 		}
 		c.app.post(func() {
-			if all && c.app.reader != nil {
+			if c.app.reader != nil {
 				c.app.reader.images.Reset()
 			}
 			c.busy.Set(false)
@@ -371,28 +371,20 @@ func (c *cacheUI) confirmClear() {
 
 func cacheStatusText(row cacheBookRow) string {
 	if row.HasState {
-		var base string
 		switch row.State.Status {
 		case download.StatusRunning:
-			base = locales.CacheStatusRunning(row.State.Completed, row.State.Pending, row.State.Active)
+			return locales.CacheStatusRunning(row.State.Completed, row.State.Pending, row.State.Active)
 		case download.StatusPaused:
-			base = locales.CacheStatusPaused(row.State.Pending)
+			return locales.CacheStatusPaused(row.State.Pending)
 		case download.StatusFailed:
 			if row.State.Failed > 0 {
-				base = locales.CacheStatusFailed(row.State.Completed, row.State.Failed)
-			} else {
-				base = locales.CacheStatusFailedOnly()
+				return locales.CacheStatusFailed(row.State.Completed, row.State.Failed)
 			}
+			return locales.CacheStatusFailedOnly()
 		case download.StatusDone:
-			base = locales.CacheStatusDone()
+			return locales.CacheStatusDone()
 		case download.StatusCancelled:
-			base = locales.CacheStatusCancelled()
-		}
-		if base != "" {
-			if row.State.Skipped > 0 {
-				base += " · " + locales.PayChapterSkippedOffline(row.State.Skipped)
-			}
-			return base
+			return locales.CacheStatusCancelled()
 		}
 	}
 	if row.Stats.Total > 0 && row.Stats.Cached >= row.Stats.Total {
@@ -540,6 +532,11 @@ func (c *cacheUI) bookRow(row cacheBookRow) {
 			}
 			kit.PlainButton(locales.CacheClear()).Label(locales.CacheClearBookA11y(b.Name)).Disabled(c.busy).OnClick(func() {
 				c.askClearBook(row)
+			})
+			kit.PlainButton(locales.ExportBookMenu()).Label(locales.ExportBookA11y(b.Name)).OnClick(func() {
+				if c.app.export != nil {
+					c.app.export.openForBook(b)
+				}
 			})
 		})
 	})

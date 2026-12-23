@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -201,8 +202,14 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 }
 
 func (a *App) pickLocalBookFiles() {
+	exts := []string{"txt", "epub", "mobi", "azw3", "azw", "zip"}
+	if runtime.GOOS == "android" {
+		// Android knows no type for azw3 and azw and greys them out. It gives them
+		// the type of "bin", application/octet-stream.
+		exts = append(exts, "bin")
+	}
 	go func() {
-		paths, err := a.cfg.PickFiles(locales.ArchiveZipPickFilesTitle(), []string{"txt", "epub", "zip"})
+		paths, err := a.cfg.PickFiles(locales.ArchiveZipPickFilesTitle(), exts)
 		if err != nil {
 			if !isPickerCancel(err) {
 				a.Toast(locales.ShelfPickFilesFailed(formatError(err)), true)
@@ -546,10 +553,14 @@ func (a *App) shelfView() {
 			})
 			importBtn.Disabled(a.shelfBusy)
 			kit.IconMenuButton(kit.MoreHorizontal(), locales.ShelfMoreOptions(), kit.Ghost, func(m *myui.Menu) {
+				m.Item(locales.BookListImportMenu()).OnClick(func() { a.openBookListImport() })
+				m.Item(locales.BookListExportMenu()).OnClick(func() { a.openBookListExport() })
+				m.Separator()
 				m.Item(locales.ShelfMenuLayoutSort()).OnClick(func() { a.shelf.layoutOpen.Set(true) })
 				m.Item(locales.ShelfMenuManageGroups()).OnClick(func() { a.shelf.manageOpen.Set(true) })
 				m.Separator()
 				m.Item(locales.ShelfMenuOfflineCache()).OnClick(func() { a.cache.openScreen() })
+				m.Item(locales.RemoteMenuOpen()).OnClick(func() { a.remote.openScreen() })
 				if w := c.Size().Peek().Width; w > 0 && w < wideBreakpoint {
 					m.Separator()
 					m.Item(locales.ShelfMenuToggleTheme()).OnClick(func() { a.toggleDayNight() })

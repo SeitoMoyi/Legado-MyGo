@@ -56,6 +56,7 @@ const (
 	ScreenSourceDebug
 	ScreenCache
 	ScreenBackup
+	ScreenRemoteBooks
 	ScreenSourceEdit
 )
 
@@ -69,9 +70,9 @@ type Config struct {
 	Clipboard   func(text string)
 	// SaveFile asks where to put a new file and returns "" when canceled.
 	SaveFile func(name string, data []byte) (string, error)
-	// SaveFileCopy asks where to save an existing file and copies it there.
-	// It is not called on the UI thread.
-	SaveFileCopy func(path, name string) (string, error)
+	// SaveFilePath asks where to put the file at srcPath and returns ""
+	// when canceled. It streams from disk instead of loading into memory.
+	SaveFilePath func(name string, srcPath string) (string, error)
 	// OpenFile opens a file in an external application. It is not called on the UI thread.
 	OpenFile func(path string) error
 	// SetThemeSource asks the platform to follow the saved theme mode.
@@ -222,6 +223,7 @@ type App struct {
 
 	download *download.Manager
 	cache    *cacheUI
+	remote   *remoteUI
 	covers   *coverLoader
 	// Reading records
 	readRecords *readRecordState
@@ -240,6 +242,11 @@ type App struct {
 	dictRules *dictState
 	// TXT table-of-contents rules for local books.
 	txtTocRules *txtTocRuleState
+	export      *exportUI
+	// Rule subscriptions (book sources and replace rules).
+	ruleSubs *ruleSubState
+	bookList *bookListState
+	extLinks *extLinkState
 	// Custom covers and the cover search rule.
 	coverVersion  *myui.Signal[int]
 	changeCover   *changeCoverState
@@ -262,8 +269,8 @@ func New(cfg Config) *App {
 	if cfg.SaveFile == nil {
 		cfg.SaveFile = defaultSaveFile
 	}
-	if cfg.SaveFileCopy == nil {
-		cfg.SaveFileCopy = mygo.Dialog.SaveCopy
+	if cfg.SaveFilePath == nil {
+		cfg.SaveFilePath = defaultSaveFilePath
 	}
 	if cfg.OpenFile == nil {
 		cfg.OpenFile = mygo.Shell.OpenPath
@@ -385,6 +392,7 @@ func New(cfg Config) *App {
 		},
 	})
 	a.cache = newCacheUI(a)
+	a.remote = newRemoteUI(a)
 	a.covers = newCoverLoader(a)
 	a.bookmarks = newBookmarkState()
 	a.dictRules = newDictState()
@@ -395,12 +403,16 @@ func New(cfg Config) *App {
 	}
 	a.reloadBookGroups()
 	a.initTxtTocRules()
+	a.initRuleSubs()
+	a.initBookList()
+	a.initExtLinks()
 	a.initCoverFeatures()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
 	a.reloadSearchScope()
 	a.reloadReplaceRules()
+	a.export = newExportUI(a)
 	a.backup = newBackupState(a)
 	a.progressSync = newProgressSyncState(a)
 	a.backup.checkNewBackupOnLaunch()
@@ -471,6 +483,12 @@ func (a *App) FinishUploads() {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.bookList != nil {
+		a.SaveOnCloseBookList()
+	}
+	if a.extLinks != nil {
+		a.cancelExtLinkBusy()
+	}
 	if a.sourceCheck != nil {
 		a.cancelSourceCheck()
 	}
@@ -489,6 +507,9 @@ func (a *App) SaveOnClose() {
 	}
 	if a.backup != nil {
 		a.backup.dailyBackup(exitWait)
+	}
+	if a.export != nil {
+		a.export.cancelAll()
 	}
 	if a.download != nil {
 		a.download.Close()
@@ -742,6 +763,8 @@ func (a *App) View() {
 				a.qrScanView()
 			case ScreenCache:
 				a.cache.screenView()
+			case ScreenRemoteBooks:
+				a.remote.screenView()
 			case ScreenReadRecords:
 				a.readRecordsView()
 			case ScreenSourceDebug:
@@ -764,6 +787,9 @@ func (a *App) View() {
 	if a.cache != nil {
 		a.cache.dialogs()
 	}
+	if a.remote != nil {
+		a.remote.dialogs()
+	}
 	a.verifyDialog()
 	a.viewTapZoneDialog()
 	a.viewReaderFontDialogs()
@@ -774,11 +800,18 @@ func (a *App) View() {
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
+	a.ruleSubDialogs()
+	a.bookListDialogs()
+	a.extLinkDialogs()
+	a.sourceImportDialog()
 	a.readerPayDialog()
 	a.webFileDialogs()
 	a.changeCoverDialog()
 	if a.backup != nil {
 		a.backup.dialogs()
+	}
+	if a.export != nil {
+		a.export.dialogs()
 	}
 	if a.progressSync != nil {
 		a.progressSync.dialog()
@@ -1261,6 +1294,14 @@ func formatError(err error) string {
 		return locales.ErrEPUBNoOPF()
 	case errors.Is(err, local.ErrEPUBNoChapters):
 		return locales.ErrEPUBNoChapters()
+	case errors.Is(err, local.ErrMOBIDRM):
+		return locales.ErrMobiDRM()
+	case errors.Is(err, local.ErrMOBICharset):
+		return locales.ErrMobiCharset()
+	case errors.Is(err, local.ErrMOBICompression):
+		return locales.ErrMobiCompression()
+	case errors.Is(err, local.ErrMOBINoChapters):
+		return locales.ErrMobiNoChapters()
 	}
 	var unsupFormat *local.UnsupportedFormatError
 	if errors.As(err, &unsupFormat) {
@@ -1291,6 +1332,19 @@ func formatError(err error) string {
 	var epubEntry *local.EPUBEntryError
 	if errors.As(err, &epubEntry) {
 		return locales.ErrEPUBEntry(epubEntry.Path)
+	}
+	var mobiErr *local.MOBIError
+	if errors.As(err, &mobiErr) {
+		switch mobiErr.Op {
+		case "open":
+			return locales.ErrMobiOpen(formatError(mobiErr.Err))
+		case "chapter":
+			return locales.ErrMobiChapter(formatError(mobiErr.Err))
+		case "image":
+			return locales.ErrMobiImage(formatError(mobiErr.Err))
+		default:
+			return locales.ErrMobiCover(formatError(mobiErr.Err))
+		}
 	}
 	var tocRule *local.TOCRuleError
 	if errors.As(err, &tocRule) {
@@ -1383,6 +1437,8 @@ func restoreStepLabel(e *backup.RestoreStepError) string {
 		return locales.StepLabelDictRules()
 	case backup.RestoreStepTxtTocRules:
 		return locales.StepLabelTxtTocRules()
+	case backup.RestoreStepRuleSubs:
+		return locales.StepLabelRuleSubs()
 	case backup.RestoreStepGroups:
 		return locales.StepLabelGroups()
 	case backup.RestoreStepPassthrough:

@@ -93,3 +93,18 @@ func TestContentSearchEnglishPlurals(t *testing.T) {
 		t.Fatalf("progress singular: %q", en.ContentSearchProgress(1, 1))
 	}
 }
+
+func TestFindChapterHitsSkipsPictures(t *testing.T) {
+	body := "春山如笑\n<img src=\"https://a.example/春.png\">\n😀春水"
+	hits, snippets := findChapterHits(body, "春", 10)
+	if len(hits) != 2 || hits[0].posUTF16 != 0 {
+		t.Fatalf("hits %+v", hits)
+	}
+	at := hits[1].posUTF16
+	if got := typeset.TextRange(body, at, at+2); got != "春水" {
+		t.Fatalf("second hit is at %q", got)
+	}
+	if strings.Contains(snippets[0][1]+snippets[1][0], "img") {
+		t.Fatalf("a picture tag is in the snippets: %q", snippets)
+	}
+}

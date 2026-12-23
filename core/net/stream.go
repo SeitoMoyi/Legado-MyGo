@@ -6,20 +6,37 @@ import (
 	"compress/gzip"
 	"compress/zlib"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"legado-mygo/core/text"
 )
+
+// downloadStall is how long a download may go without a byte. A large file on a
+// slow line may take many minutes, so the whole transfer has no limit.
+var downloadStall = time.Minute
+
+var errStalled = errors.New("download stalled")
+
+// stalled replaces err by a timeout error when the stall limit caused it.
+func stalled(ctx context.Context, err error) error {
+	if context.Cause(ctx) == errStalled {
+		return fmt.Errorf("下载超时，服务器 %v 没有发送数据：%w", downloadStall, context.DeadlineExceeded)
+	}
+	return err
+}
 
 // Download sends a request and streams its body into w without buffering it in
 // memory. Redirects are followed as in Do and non-2xx replies are returned with
 // Status set and nothing written to w. When maxBytes is positive, a body that
 // grows past it stops early with a *BodyTooLargeError. The caller's ctx cancels
-// a download in progress; when q.Timeout is zero no overall deadline is added.
+// a download in progress; when q.Timeout is zero no overall deadline is added,
+// but a server that sends nothing for downloadStall ends it.
 func (c *Client) Download(ctx context.Context, q *Request, w io.Writer, onProgress func(done, total int64)) (*Response, error) {
 	t := q.Timeout
 	if t > 0 {
@@ -27,10 +44,20 @@ func (c *Client) Download(ctx context.Context, q *Request, w io.Writer, onProgre
 		ctx, cancel = context.WithTimeout(ctx, t)
 		defer cancel()
 	}
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	stall := time.AfterFunc(downloadStall, func() { cancel(errStalled) })
+	defer stall.Stop()
+	progress := func(done, total int64) {
+		stall.Reset(downloadStall)
+		if onProgress != nil {
+			onProgress(done, total)
+		}
+	}
 	for i := 0; ; i++ {
 		res, body, unpack, err := c.streamOnce(ctx, q)
 		if err != nil {
-			return nil, err
+			return nil, stalled(ctx, err)
 		}
 		if !res.OK() || q.Method == "HEAD" {
 			_, _ = io.Copy(io.Discard, io.LimitReader(body, 4096))
@@ -46,10 +73,10 @@ func (c *Client) Download(ctx context.Context, q *Request, w io.Writer, onProgre
 				total = n
 			}
 		}
-		err = copyStream(ctx, res, body, total, q.MaxBytes, w, onProgress)
+		err = copyStream(ctx, res, body, total, q.MaxBytes, w, progress)
 		_ = body.Close()
 		if err != nil {
-			return res, err
+			return res, stalled(ctx, err)
 		}
 		return res, nil
 	}
@@ -193,9 +220,7 @@ func copyStream(ctx context.Context, res *Response, body io.Reader, total, maxBy
 			if _, werr := w.Write(buf[:n]); werr != nil {
 				return werr
 			}
-			if onProgress != nil {
-				onProgress(written, total)
-			}
+			onProgress(written, total)
 		}
 		if rerr == io.EOF {
 			return nil

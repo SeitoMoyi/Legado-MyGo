@@ -382,7 +382,7 @@ func TestContentSearchOnlineCachedSkippedReplaceAndCancel(t *testing.T) {
 	}
 	rs.chapters.Set(allChs)
 	typeSearchAndSubmit(t, app, tt, "孤帆远影")
-	time.Sleep(60 * time.Millisecond)
+	waitUntil(t, tt, 10*time.Second, "first results", func() bool { return len(st.results.Peek()) > 0 })
 	stoppedClicked := false
 	for i := 0; i < 50; i++ {
 		tt.Frame()

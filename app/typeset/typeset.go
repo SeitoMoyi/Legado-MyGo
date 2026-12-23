@@ -3,7 +3,6 @@
 package typeset
 
 import (
-	"html"
 	"strings"
 	"unicode"
 	"unicode/utf16"
@@ -32,6 +31,8 @@ type Config struct {
 	// ImageSize reports the natural pixel size of an image source. When it is
 	// nil or returns false, the layout uses a default placeholder box.
 	ImageSize func(src string) (w, h int, ok bool)
+	// ImageStyle is DEFAULT, FULL, TEXT or SINGLE (ContentRule.imageStyle).
+	ImageStyle string
 }
 
 // Line represents a single shaped visual line either on a Page or in Continuous Scroll.
@@ -67,6 +68,13 @@ type Line struct {
 
 	// Ruby are the readings above the line's characters.
 	Ruby []RubyMark
+
+	// InlineImages are pictures drawn inside a text line (imageStyle TEXT).
+	InlineImages []InlineImage
+	// RuneBoundary, when non-nil, maps a layout caret rune index (0..line runes)
+	// to the chapter rune offset before that layout rune. Used for lines whose
+	// shaped text replaces multi-rune tags with one inline object.
+	RuneBoundary []int
 }
 
 // Page is one screenful of lines in paginated mode.
@@ -171,78 +179,7 @@ func BuildSpans(para string, splitDash bool, letterSpacing float32, widen []floa
 
 // ParseImageTag parses a standalone <img src="..." alt="..."> marker line.
 func ParseImageTag(line string) (src, alt string, ok bool) {
-	t := strings.TrimSpace(line)
-	if len(t) < 5 || t[len(t)-1] != '>' || !strings.EqualFold(t[:4], "<img") {
-		return "", "", false
-	}
-	sep := t[4]
-	if sep != ' ' && sep != '\t' && sep != '\n' && sep != '\r' && sep != '/' {
-		return "", "", false
-	}
-	i := 4
-	end := len(t) - 1
-	for i < end {
-		for i < end && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r' || t[i] == '/') {
-			i++
-		}
-		if i >= end {
-			break
-		}
-		nameStart := i
-		for i < end && t[i] != '=' && t[i] != ' ' && t[i] != '\t' && t[i] != '\n' && t[i] != '\r' && t[i] != '/' {
-			i++
-		}
-		name := strings.ToLower(t[nameStart:i])
-		if name == "" {
-			i++
-			continue
-		}
-		for i < end && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r') {
-			i++
-		}
-		val := ""
-		if i < end && t[i] == '=' {
-			i++
-			for i < end && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r') {
-				i++
-			}
-			if i >= end {
-				return "", "", false
-			}
-			if t[i] == '"' || t[i] == '\'' {
-				q := t[i]
-				i++
-				valStart := i
-				for i < end && t[i] != q {
-					i++
-				}
-				if i >= end {
-					return "", "", false
-				}
-				val = t[valStart:i]
-				i++
-			} else {
-				valStart := i
-				for i < end && t[i] != ' ' && t[i] != '\t' && t[i] != '\n' && t[i] != '\r' && t[i] != '/' {
-					i++
-				}
-				val = t[valStart:i]
-			}
-			val = html.UnescapeString(val)
-			if name == "src" {
-				src = val
-			} else if name == "alt" {
-				alt = val
-			}
-		} else if i == nameStart {
-			i++
-		}
-	}
-	src = strings.TrimSpace(src)
-	if src == "" {
-		return "", "", false
-	}
-	return src, strings.TrimSpace(alt), true
+	return text.SingleImageTag(line)
 }
 
 // Layout shapes title and body text into both paginated Pages and continuous ScrollLines.
@@ -308,6 +245,39 @@ func Layout(title, body string, c Config) *ChapterLayout {
 		pageY += ln.Height
 	}
 
+	pushImageLine := func(ln Line, single bool) {
+		sl := ln
+		sl.Y = scrollY
+		out.ScrollLines = append(out.ScrollLines, sl)
+		scrollY += ln.Height
+
+		if single {
+			if len(curPage.Lines) > 0 {
+				finalizePage(&curPage)
+				out.Pages = append(out.Pages, curPage)
+				curPage = Page{}
+			}
+			pl := ln
+			pl.Y = max(0, (c.Height-ln.Height)/2)
+			curPage.Lines = append(curPage.Lines, pl)
+			finalizePage(&curPage)
+			out.Pages = append(out.Pages, curPage)
+			curPage = Page{}
+			pageY = 0
+			return
+		}
+		if pageY+ln.Height > c.Height && len(curPage.Lines) > 0 {
+			finalizePage(&curPage)
+			out.Pages = append(out.Pages, curPage)
+			curPage = Page{}
+			pageY = 0
+		}
+		pl := ln
+		pl.Y = pageY
+		curPage.Lines = append(curPage.Lines, pl)
+		pageY += ln.Height
+	}
+
 	// Optional chapter title header on top of page 0 / start of scroll.
 	if out.Title != "" {
 		titleAttrs := s.Of(
@@ -361,28 +331,12 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			u16Prefix[i+1] = u16Prefix[i] + utf16.RuneLen(r)
 		}
 
+		imgStyle := normalizeImageStyle(c.ImageStyle)
+		tags := text.FindImageTags(p)
 		if src, alt, isImage := ParseImageTag(p); isImage {
-			maxW := c.Width
-			maxH := c.Height - 12
-			if maxH < 80 {
-				maxH = 80
-			}
-			var boxW, boxH float32
-			known := false
-			if c.ImageSize != nil {
-				if w, h, ok := c.ImageSize(src); ok && w > 0 && h > 0 {
-					natW, natH := float32(w), float32(h)
-					scale := min(1, maxW/natW, maxH/natH)
-					boxW = natW * scale
-					boxH = natH * scale
-					known = true
-				}
-			}
-			if !known {
-				boxW = min(maxW, 240)
-				boxH = min(160, maxH)
-			}
-			pushLine(Line{
+			maxW, maxH := imageMaxBox(c)
+			boxW, boxH := blockImageBox(imgStyle, src, maxW, maxH, c.ImageSize)
+			pushImageLine(Line{
 				Height:        boxH,
 				IsImage:       true,
 				ImageSrc:      src,
@@ -398,7 +352,140 @@ func Layout(title, body string, c Config) *ChapterLayout {
 				ParaLast:      true,
 				ParaRuneStart: -1,
 				ParaRuneEnd:   runeOff + len(pRunes),
-			})
+			}, imgStyle == ImageStyleSingle)
+			if pIdx < len(paras)-1 {
+				pageY += c.ParaGap
+				scrollY += c.ParaGap
+			}
+		} else if imgStyle == ImageStyleText && len(tags) > 0 && strings.TrimSpace(p) != "" {
+			pieces := trimLeadPieces(rawParaPieces(p, tags))
+			spans, boundary, objAtRune := inlineParagraphShapes(pieces, runeOff, c.FontSize, c.Width, c.ImageSize, c.SplitDash, c.LetterSpacing)
+			if len(spans) > 0 {
+				lead := 0
+				if len(boundary) > 0 {
+					lead = min(max(boundary[0]-runeOff, 0), len(pRunes))
+				}
+				layout := ui.ShapeRichTextWith(spans, bodyAttrs, ui.TextShape{
+					Width:   c.Width,
+					Justify: true,
+					Indent:  c.IndentChars * c.FontSize,
+				})
+				for i := range layout.Lines {
+					l := &layout.Lines[i]
+					ls := min(max(l.Start, 0), len(boundary)-1)
+					le := min(max(l.End, 0), len(boundary)-1)
+					sRel := min(max(boundary[ls]-runeOff, 0), len(pRunes))
+					eRel := min(max(boundary[le]-runeOff, sRel), len(pRunes))
+					if i == 0 {
+						sRel = 0
+					}
+					var inlineImgs []InlineImage
+					for _, g := range l.Glyphs {
+						if !g.Object {
+							continue
+						}
+						if d, ok := objAtRune[g.Cluster]; ok {
+							inlineImgs = append(inlineImgs, InlineImage{
+								Src: d.src, Alt: d.alt,
+								X: g.X, Y: (g.Y - d.h) - l.Y, W: d.w, H: d.h,
+							})
+						}
+					}
+					pushLine(Line{
+						Layout:        layout,
+						LineIndex:     i,
+						Height:        l.Height,
+						StartRune:     runeOff + sRel,
+						EndRune:       runeOff + eRel,
+						StartUTF16:    utf16Off + u16Prefix[sRel],
+						EndUTF16:      utf16Off + u16Prefix[eRel],
+						ParaFirst:     i == 0,
+						ParaLast:      i == len(layout.Lines)-1,
+						ParaRuneStart: runeOff,
+						ParaRuneEnd:   runeOff + len(pRunes),
+						LeadRunes:     lead,
+						RuneBoundary:  boundary,
+						InlineImages:  inlineImgs,
+					})
+				}
+				if pIdx < len(paras)-1 {
+					pageY += c.ParaGap
+					scrollY += c.ParaGap
+				}
+			}
+		} else if len(tags) > 0 && strings.TrimSpace(p) != "" {
+			// Mixed paragraph with images and non-TEXT style: alternate text
+			// runs and standalone image lines, as Android does.
+			pieces := rawParaPieces(p, tags)
+			firstIdx, lastIdx := -1, -1
+			for idx, pc := range pieces {
+				if pc.isImg || strings.TrimSpace(pc.text) != "" {
+					if firstIdx < 0 {
+						firstIdx = idx
+					}
+					lastIdx = idx
+				}
+			}
+			maxW, maxH := imageMaxBox(c)
+			for idx, pc := range pieces {
+				if pc.isImg {
+					boxW, boxH := blockImageBox(imgStyle, pc.src, maxW, maxH, c.ImageSize)
+					pushImageLine(Line{
+						Height:        boxH,
+						IsImage:       true,
+						ImageSrc:      pc.src,
+						ImageAlt:      pc.alt,
+						ImageX:        (c.Width - boxW) / 2,
+						ImageW:        boxW,
+						ImageH:        boxH,
+						StartRune:     runeOff + pc.r0,
+						EndRune:       runeOff + pc.r1,
+						StartUTF16:    utf16Off + u16Prefix[pc.r0],
+						EndUTF16:      utf16Off + u16Prefix[pc.r1],
+						ParaFirst:     idx == firstIdx,
+						ParaLast:      idx == lastIdx,
+						ParaRuneStart: -1,
+						ParaRuneEnd:   runeOff + len(pRunes),
+					}, imgStyle == ImageStyleSingle)
+				} else if strings.TrimSpace(pc.text) != "" {
+					segRunes := []rune(pc.text)
+					trimmed := strings.TrimLeftFunc(pc.text, unicode.IsSpace)
+					lead := len(segRunes) - utf8.RuneCountInString(trimmed)
+					segBase := runeOff + pc.r0
+					ruby := paraRuby(&c.Ruby, segBase+lead, runeOff+pc.r1)
+					spans := BuildSpans(trimmed, c.SplitDash, c.LetterSpacing, readings.room(segRunes[lead:], ruby))
+					layout := ui.ShapeRichTextWith(spans, bodyAttrs, ui.TextShape{
+						Width:   c.Width,
+						Justify: true,
+						Indent:  c.IndentChars * c.FontSize,
+					})
+					for i := range layout.Lines {
+						l := &layout.Lines[i]
+						sR := min(max(l.Start+lead, 0), len(segRunes))
+						eR := min(max(l.End+lead, sR), len(segRunes))
+						if i == 0 {
+							sR = lead
+						}
+						sRel := min(pc.r0+sR, len(pRunes))
+						eRel := min(pc.r0+eR, len(pRunes))
+						pushLine(Line{
+							Layout:        layout,
+							LineIndex:     i,
+							Height:        l.Height,
+							StartRune:     runeOff + sRel,
+							EndRune:       runeOff + eRel,
+							StartUTF16:    utf16Off + u16Prefix[sRel],
+							EndUTF16:      utf16Off + u16Prefix[eRel],
+							ParaFirst:     idx == firstIdx && i == 0,
+							ParaLast:      idx == lastIdx && i == len(layout.Lines)-1,
+							ParaRuneStart: segBase,
+							ParaRuneEnd:   runeOff + pc.r1,
+							LeadRunes:     lead,
+							Ruby:          readings.above(layout, i, ruby),
+						})
+					}
+				}
+			}
 			if pIdx < len(paras)-1 {
 				pageY += c.ParaGap
 				scrollY += c.ParaGap
