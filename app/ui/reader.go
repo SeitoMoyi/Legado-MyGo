@@ -54,7 +54,10 @@ type readerState struct {
 	layout      *typeset.ChapterLayout
 	layoutVer   *myui.Signal[int]
 	scrollState *myui.ScrollState
+	viewportW   float32
 	viewportH   float32
+	laidDouble  bool
+	colStep     float32
 
 	// Jump to last page when moving backward to previous chapter.
 	pendingEndOfChapter bool
@@ -75,6 +78,10 @@ type readerState struct {
 	// EPUB illustrations: decoded bitmap cache and the preview overlay.
 	images  *readerImageCache
 	preview *myui.Signal[readerImagePreview]
+
+	auto      *autoReadState
+	bg        *readerBgCache
+	bgPicking *myui.Signal[bool]
 
 	// A bookmark whose quoted text should refine its place once the chapter
 	// text has been processed and laid out again.
@@ -108,6 +115,9 @@ func newReaderState(app *App) *readerState {
 		sel:           newSelectionState(),
 		images:        newReaderImageCache(app),
 		preview:       myui.NewSignal(readerImagePreview{}),
+		auto:          newAutoReadState(),
+		bg:            newReaderBgCache(app),
+		bgPicking:     myui.NewSignal(false),
 
 		sameTitleRemoved:  myui.NewSignal(false),
 		sameTitleDisabled: myui.NewSignal(false),
@@ -170,6 +180,8 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.overflowOpen.Set(false)
 	rs.effectiveOpen.Set(false)
 	rs.images.Reset()
+	rs.stopAutoRead()
+	rs.bg.Reset()
 	rs.preview.Set(readerImagePreview{})
 	rs.pendingEndOfChapter = false
 	rs.pendingBookmark = nil
@@ -475,7 +487,12 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	body := rs.chapterBody.Peek()
 	title := rs.chapterTitlePeek()
 	// Reserve room for header (28) + footer (26) + margins.
-	contentW := max(viewW-2*prefs.MarginX, 80)
+	dbl := doublePageFor(viewW, viewH, prefs)
+	colW := viewW - 2*prefs.MarginX
+	if dbl {
+		colW = viewW/2 - 2*prefs.MarginX
+	}
+	contentW := max(colW, 80)
 	contentH := max(viewH-2*prefs.MarginY-54, 80)
 
 	cfg := typeset.Config{
@@ -503,6 +520,13 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 
 	rs.layoutMu.Lock()
 	rs.layout = lay
+	rs.laidDouble = dbl
+	rs.colStep = viewW
+	if dbl {
+		rs.colStep = viewW / 2
+	}
+	rs.viewportW = viewW
+	rs.viewportH = viewH
 	rs.layoutMu.Unlock()
 
 	if rs.loading.Peek() {
@@ -523,6 +547,9 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	if rs.pendingEndOfChapter && len(lay.Pages) > 0 {
 		rs.pendingEndOfChapter = false
 		last := len(lay.Pages) - 1
+		if dbl {
+			last = last &^ 1
+		}
 		rs.pageIdx.Set(last)
 		rs.charPos.Set(lay.Pages[last].StartUTF16)
 		if prefs.ScrollMode {
@@ -532,6 +559,9 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	} else {
 		anchor := rs.charPos.Peek()
 		pg := lay.PageForUTF16(anchor)
+		if dbl {
+			pg = pg &^ 1
+		}
 		rs.pageIdx.Set(pg)
 		if prefs.ScrollMode {
 			rs.scrollState.ScrollTo(0, scrollYFor(lay, anchor, prefs))
@@ -612,8 +642,9 @@ func (rs *readerState) turnPage(delta int) {
 	if lay == nil || len(lay.Pages) == 0 {
 		return
 	}
-	cur := rs.pageIdx.Peek()
-	next := cur + delta
+	rs.resetAutoReadProgress()
+	cur := rs.alignSpreadIndex(rs.pageIdx.Peek())
+	next := cur + delta*rs.spreadStep()
 	if next >= 0 && next < len(lay.Pages) {
 		rs.pageIdx.Set(next)
 		rs.charPos.Set(lay.Pages[next].StartUTF16)
@@ -679,6 +710,10 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 }
 
 func (rs *readerState) closeReader() {
+	rs.stopAutoRead()
+	if rs.bg != nil {
+		rs.bg.Reset()
+	}
 	if rs.app.contentSearch != nil {
 		rs.app.contentSearch.reset()
 	}
@@ -809,6 +844,10 @@ func (a *App) readerView() {
 			a.sourceSwitchOpen.Set(false)
 			return
 		}
+		if rs.auto != nil && rs.auto.running.Peek() && !rs.showMenu.Peek() && !rs.showConfig.Peek() && !rs.showTOC.Peek() {
+			rs.stopAutoRead()
+			return
+		}
 		switch {
 		case rs.showTOC.Peek():
 			rs.showTOC.Set(false)
@@ -934,6 +973,14 @@ func (a *App) readerView() {
 			a.readerImagePreviewView()
 		})
 
+		myui.Show(func() bool {
+			return rs.auto != nil && rs.auto.running.Get() && !rs.showMenu.Get() && !rs.showConfig.Get() &&
+				!rs.showTOC.Get() && !rs.loading.Get() && rs.errMsg.Get() == "" && !rs.preview.Get().Open &&
+				(a.contentSearch == nil || !a.contentSearch.modeOpen.Get())
+		}, func() {
+			a.readerAutoReadPanel()
+		})
+
 		myui.Show(rs.showTOC, func() {
 			overlay := myui.Box().Style(
 				s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Left(0), s.Right(0), s.ZIndex(20),
@@ -1037,6 +1084,11 @@ func (a *App) readerPagedSurface() {
 		a.systemDark.Get()
 		a.fontVersion.Get()
 		rs.images.ver.Get()
+		rs.bg.ver.Get()
+		if rs.auto != nil {
+			rs.auto.running.Get()
+			rs.auto.progress.Get()
+		}
 		canvas.Repaint()
 	})
 
@@ -1103,14 +1155,13 @@ func (a *App) readerPagedSurface() {
 		prefs := a.prefs.Peek()
 		rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
 		p.Fill(r, rt.BG, 0)
+		rs.drawBgImage(p, r, rt)
 
 		lay := rs.currentLayout()
 		if lay == nil || len(lay.Pages) == 0 {
 			return
 		}
-		pgIdx := min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1)
-		pg := lay.Pages[pgIdx]
-
+		pgIdx := rs.alignSpreadIndex(min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1))
 		leftX := r.X + prefs.MarginX
 		topHeaderY := r.Y + 6
 		bodyTopY := r.Y + prefs.MarginY + 26
@@ -1125,29 +1176,14 @@ func (a *App) readerPagedSurface() {
 			p.Text(badge, r.X+r.W-prefs.MarginX-badge.Width, topHeaderY+1, rt.Muted)
 		}
 
-		// Body lines
-		for _, l := range pg.Lines {
-			if l.IsImage {
-				rect := myui.Rect{X: leftX + l.ImageX, Y: bodyTopY + l.Y, W: l.ImageW, H: l.ImageH}
-				rs.drawImageLine(p, l, rect, rt)
-				continue
-			}
-			if l.Layout == nil || l.LineIndex < 0 || l.LineIndex >= len(l.Layout.Lines) {
-				continue
-			}
-			ln := l.Layout.Lines[l.LineIndex]
-			y := bodyTopY + l.Y
-			p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
-				p.Text(l.Layout, leftX, y-ln.Y, rt.FG)
-			})
-			drawReadings(p, l, leftX, y, rt)
-			rs.drawInlineImages(p, l, leftX, y, rt)
-		}
+		rs.drawSpreadAt(p, r, lay, pgIdx, leftX, bodyTopY, rt)
+		rs.drawAutoSweep(p, r, lay, leftX, bodyTopY, rt)
 
 		// Bottom footer (page progress & chapter progress)
 		totalChs := len(rs.chapters.Peek())
 		chNum := rs.chapterIdx.Peek() + 1
-		footerText := locales.ReaderPageChapterProgress(pgIdx+1, len(lay.Pages), chNum, totalChs)
+		pageNum, pageTotal := rs.pageFooterNumbers(lay, pgIdx)
+		footerText := locales.ReaderPageChapterProgress(pageNum, pageTotal, chNum, totalChs)
 		foot := p.ShapeText(footerText, s.FontSize(11), 0)
 		p.Text(foot, r.X+r.W-prefs.MarginX-foot.Width, r.Y+r.H-20, rt.Muted)
 	})
@@ -1175,6 +1211,7 @@ func (a *App) readerScrollSurface() {
 		a.fontVersion.Get()
 		rs.scrollState.Y()
 		rs.images.ver.Get()
+		rs.bg.ver.Get()
 		scrollCanvas.Repaint()
 	})
 
@@ -1284,6 +1321,19 @@ func (a *App) readerScrollSurface() {
 					}
 					visTop := scrollY - 200
 					visBot := scrollY + viewH + 200
+					bgH := rs.viewportH
+					if bgH <= 0 {
+						bgH = viewH
+					}
+					bgW := rs.viewportW
+					if bgW < r.W+2*prefs.MarginX {
+						bgW = r.W + 2*prefs.MarginX
+					}
+					rs.drawBgImage(p, myui.Rect{
+						X: r.X - prefs.MarginX,
+						Y: r.Y + scrollY - scrollTextTop(prefs),
+						W: bgW, H: bgH,
+					}, rt)
 
 					for _, l := range lay.ScrollLines {
 						if l.Y+l.Height < visTop {

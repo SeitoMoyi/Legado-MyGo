@@ -25077,3 +25077,315 @@ func ExtLinkNoMatchingSource() string {
 func (msgs Messages) ExtLinkNoMatchingSource() string {
 	return Catalog.Format(msgs.locale, "extLinkNoMatchingSource", nil)
 }
+
+// RlAutoRead says "自动阅读"
+// in the language the app shows.
+func RlAutoRead() string {
+	return Catalog.Say("rlAutoRead", nil)
+}
+
+// RlAutoRead says "自动阅读"
+// in the language of msgs.
+func (msgs Messages) RlAutoRead() string {
+	return Catalog.Format(msgs.locale, "rlAutoRead", nil)
+}
+
+// RlAutoPanelLabel says "自动阅读控制面板"
+// in the language the app shows.
+func RlAutoPanelLabel() string {
+	return Catalog.Say("rlAutoPanelLabel", nil)
+}
+
+// RlAutoPanelLabel says "自动阅读控制面板"
+// in the language of msgs.
+func (msgs Messages) RlAutoPanelLabel() string {
+	return Catalog.Format(msgs.locale, "rlAutoPanelLabel", nil)
+}
+
+// RlAutoSpeedValue says "{seconds} 秒/页"
+// in the language the app shows.
+func RlAutoSpeedValue(seconds string) string {
+	return Catalog.Say("rlAutoSpeedValue", map[string]any{"seconds": seconds})
+}
+
+// RlAutoSpeedValue says "{seconds} 秒/页"
+// in the language of msgs.
+func (msgs Messages) RlAutoSpeedValue(seconds string) string {
+	return Catalog.Format(msgs.locale, "rlAutoSpeedValue", map[string]any{"seconds": seconds})
+}
+
+// RlAutoSlower says "减速"
+// in the language the app shows.
+func RlAutoSlower() string {
+	return Catalog.Say("rlAutoSlower", nil)
+}
+
+// RlAutoSlower says "减速"
+// in the language of msgs.
+func (msgs Messages) RlAutoSlower() string {
+	return Catalog.Format(msgs.locale, "rlAutoSlower", nil)
+}
+
+// RlAutoFaster says "加速"
+// in the language the app shows.
+func RlAutoFaster() string {
+	return Catalog.Say("rlAutoFaster", nil)
+}
+
+// RlAutoFaster says "加速"
+// in the language of msgs.
+func (msgs Messages) RlAutoFaster() string {
+	return Catalog.Format(msgs.locale, "rlAutoFaster", nil)
+}
+
+// RlAutoStop says "停止"
+// in the language the app shows.
+func RlAutoStop() string {
+	return Catalog.Say("rlAutoStop", nil)
+}
+
+// RlAutoStop says "停止"
+// in the language of msgs.
+func (msgs Messages) RlAutoStop() string {
+	return Catalog.Format(msgs.locale, "rlAutoStop", nil)
+}
+
+// RlAutoPanelToc says "自动阅读：目录"
+// in the language the app shows.
+func RlAutoPanelToc() string {
+	return Catalog.Say("rlAutoPanelToc", nil)
+}
+
+// RlAutoPanelToc says "自动阅读：目录"
+// in the language of msgs.
+func (msgs Messages) RlAutoPanelToc() string {
+	return Catalog.Format(msgs.locale, "rlAutoPanelToc", nil)
+}
+
+// RlAutoPanelMenu says "自动阅读：菜单"
+// in the language the app shows.
+func RlAutoPanelMenu() string {
+	return Catalog.Say("rlAutoPanelMenu", nil)
+}
+
+// RlAutoPanelMenu says "自动阅读：菜单"
+// in the language of msgs.
+func (msgs Messages) RlAutoPanelMenu() string {
+	return Catalog.Format(msgs.locale, "rlAutoPanelMenu", nil)
+}
+
+// RlDoubleLabel says "双页显示"
+// in the language the app shows.
+func RlDoubleLabel() string {
+	return Catalog.Say("rlDoubleLabel", nil)
+}
+
+// RlDoubleLabel says "双页显示"
+// in the language of msgs.
+func (msgs Messages) RlDoubleLabel() string {
+	return Catalog.Format(msgs.locale, "rlDoubleLabel", nil)
+}
+
+// RlDoubleOff says "关闭"
+// in the language the app shows.
+func RlDoubleOff() string {
+	return Catalog.Say("rlDoubleOff", nil)
+}
+
+// RlDoubleOff says "关闭"
+// in the language of msgs.
+func (msgs Messages) RlDoubleOff() string {
+	return Catalog.Format(msgs.locale, "rlDoubleOff", nil)
+}
+
+// RlDoubleAlways says "总是"
+// in the language the app shows.
+func RlDoubleAlways() string {
+	return Catalog.Say("rlDoubleAlways", nil)
+}
+
+// RlDoubleAlways says "总是"
+// in the language of msgs.
+func (msgs Messages) RlDoubleAlways() string {
+	return Catalog.Format(msgs.locale, "rlDoubleAlways", nil)
+}
+
+// RlDoubleLandscape says "横屏"
+// in the language the app shows.
+func RlDoubleLandscape() string {
+	return Catalog.Say("rlDoubleLandscape", nil)
+}
+
+// RlDoubleLandscape says "横屏"
+// in the language of msgs.
+func (msgs Messages) RlDoubleLandscape() string {
+	return Catalog.Format(msgs.locale, "rlDoubleLandscape", nil)
+}
+
+// RlDoubleTablet says "横屏/平板"
+// in the language the app shows.
+func RlDoubleTablet() string {
+	return Catalog.Say("rlDoubleTablet", nil)
+}
+
+// RlDoubleTablet says "横屏/平板"
+// in the language of msgs.
+func (msgs Messages) RlDoubleTablet() string {
+	return Catalog.Format(msgs.locale, "rlDoubleTablet", nil)
+}
+
+// RlDoubleOffA11y says "双页：关闭"
+// in the language the app shows.
+func RlDoubleOffA11y() string {
+	return Catalog.Say("rlDoubleOffA11y", nil)
+}
+
+// RlDoubleOffA11y says "双页：关闭"
+// in the language of msgs.
+func (msgs Messages) RlDoubleOffA11y() string {
+	return Catalog.Format(msgs.locale, "rlDoubleOffA11y", nil)
+}
+
+// RlDoubleAlwaysA11y says "双页：总是"
+// in the language the app shows.
+func RlDoubleAlwaysA11y() string {
+	return Catalog.Say("rlDoubleAlwaysA11y", nil)
+}
+
+// RlDoubleAlwaysA11y says "双页：总是"
+// in the language of msgs.
+func (msgs Messages) RlDoubleAlwaysA11y() string {
+	return Catalog.Format(msgs.locale, "rlDoubleAlwaysA11y", nil)
+}
+
+// RlDoubleLandscapeA11y says "双页：横屏"
+// in the language the app shows.
+func RlDoubleLandscapeA11y() string {
+	return Catalog.Say("rlDoubleLandscapeA11y", nil)
+}
+
+// RlDoubleLandscapeA11y says "双页：横屏"
+// in the language of msgs.
+func (msgs Messages) RlDoubleLandscapeA11y() string {
+	return Catalog.Format(msgs.locale, "rlDoubleLandscapeA11y", nil)
+}
+
+// RlDoubleTabletA11y says "双页：横屏或平板"
+// in the language the app shows.
+func RlDoubleTabletA11y() string {
+	return Catalog.Say("rlDoubleTabletA11y", nil)
+}
+
+// RlDoubleTabletA11y says "双页：横屏或平板"
+// in the language of msgs.
+func (msgs Messages) RlDoubleTabletA11y() string {
+	return Catalog.Format(msgs.locale, "rlDoubleTabletA11y", nil)
+}
+
+// RlBgLabel says "背景图片（当前配色）"
+// in the language the app shows.
+func RlBgLabel() string {
+	return Catalog.Say("rlBgLabel", nil)
+}
+
+// RlBgLabel says "背景图片（当前配色）"
+// in the language of msgs.
+func (msgs Messages) RlBgLabel() string {
+	return Catalog.Format(msgs.locale, "rlBgLabel", nil)
+}
+
+// RlBgChoose says "选择背景图"
+// in the language the app shows.
+func RlBgChoose() string {
+	return Catalog.Say("rlBgChoose", nil)
+}
+
+// RlBgChoose says "选择背景图"
+// in the language of msgs.
+func (msgs Messages) RlBgChoose() string {
+	return Catalog.Format(msgs.locale, "rlBgChoose", nil)
+}
+
+// RlBgClear says "清除背景图"
+// in the language the app shows.
+func RlBgClear() string {
+	return Catalog.Say("rlBgClear", nil)
+}
+
+// RlBgClear says "清除背景图"
+// in the language of msgs.
+func (msgs Messages) RlBgClear() string {
+	return Catalog.Format(msgs.locale, "rlBgClear", nil)
+}
+
+// RlBgAlphaLabel says "背景不透明度"
+// in the language the app shows.
+func RlBgAlphaLabel() string {
+	return Catalog.Say("rlBgAlphaLabel", nil)
+}
+
+// RlBgAlphaLabel says "背景不透明度"
+// in the language of msgs.
+func (msgs Messages) RlBgAlphaLabel() string {
+	return Catalog.Format(msgs.locale, "rlBgAlphaLabel", nil)
+}
+
+// RlBgAlphaDec says "降低背景不透明度"
+// in the language the app shows.
+func RlBgAlphaDec() string {
+	return Catalog.Say("rlBgAlphaDec", nil)
+}
+
+// RlBgAlphaDec says "降低背景不透明度"
+// in the language of msgs.
+func (msgs Messages) RlBgAlphaDec() string {
+	return Catalog.Format(msgs.locale, "rlBgAlphaDec", nil)
+}
+
+// RlBgAlphaInc says "提高背景不透明度"
+// in the language the app shows.
+func RlBgAlphaInc() string {
+	return Catalog.Say("rlBgAlphaInc", nil)
+}
+
+// RlBgAlphaInc says "提高背景不透明度"
+// in the language of msgs.
+func (msgs Messages) RlBgAlphaInc() string {
+	return Catalog.Format(msgs.locale, "rlBgAlphaInc", nil)
+}
+
+// RlBgPickTitle says "选择阅读背景图"
+// in the language the app shows.
+func RlBgPickTitle() string {
+	return Catalog.Say("rlBgPickTitle", nil)
+}
+
+// RlBgPickTitle says "选择阅读背景图"
+// in the language of msgs.
+func (msgs Messages) RlBgPickTitle() string {
+	return Catalog.Format(msgs.locale, "rlBgPickTitle", nil)
+}
+
+// RlBgImportFailed says "背景图导入失败：{error}"
+// in the language the app shows.
+func RlBgImportFailed(error string) string {
+	return Catalog.Say("rlBgImportFailed", map[string]any{"error": error})
+}
+
+// RlBgImportFailed says "背景图导入失败：{error}"
+// in the language of msgs.
+func (msgs Messages) RlBgImportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "rlBgImportFailed", map[string]any{"error": error})
+}
+
+// RlBgTooLarge says "图片尺寸过大"
+// in the language the app shows.
+func RlBgTooLarge() string {
+	return Catalog.Say("rlBgTooLarge", nil)
+}
+
+// RlBgTooLarge says "图片尺寸过大"
+// in the language of msgs.
+func (msgs Messages) RlBgTooLarge() string {
+	return Catalog.Format(msgs.locale, "rlBgTooLarge", nil)
+}

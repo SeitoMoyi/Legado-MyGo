@@ -2220,5 +2220,45 @@
   "extLinkFileUnsupported": "This file's content cannot be imported; nothing was changed",
   "bookListPickTitle": "Pick book list file",
   "bookListLoadError": "Failed to read shelf or sources: {error}",
-  "extLinkNoMatchingSource": "No matching book source found"
+  "extLinkNoMatchingSource": "No matching book source found",
+  "rlAutoRead": "Auto-read",
+  "rlAutoPanelLabel": "Auto-read controls",
+  "rlAutoSpeedValue": "{seconds}s per page",
+  "@rlAutoSpeedValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "rlAutoSlower": "Slower",
+  "rlAutoFaster": "Faster",
+  "rlAutoStop": "Stop",
+  "rlAutoPanelToc": "Auto-read: Contents",
+  "rlAutoPanelMenu": "Auto-read: Menu",
+  "rlDoubleLabel": "Two pages",
+  "rlDoubleOff": "Off",
+  "rlDoubleAlways": "Always",
+  "rlDoubleLandscape": "Landscape",
+  "rlDoubleTablet": "Wide/tablet",
+  "rlDoubleOffA11y": "Two pages: Off",
+  "rlDoubleAlwaysA11y": "Two pages: Always",
+  "rlDoubleLandscapeA11y": "Two pages: Landscape",
+  "rlDoubleTabletA11y": "Two pages: Wide or tablet",
+  "rlBgLabel": "Background picture (current theme)",
+  "rlBgChoose": "Choose background",
+  "rlBgClear": "Remove background",
+  "rlBgAlphaLabel": "Background opacity",
+  "rlBgAlphaDec": "Decrease background opacity",
+  "rlBgAlphaInc": "Increase background opacity",
+  "rlBgPickTitle": "Choose reader background",
+  "rlBgImportFailed": "Could not import background: {error}",
+  "@rlBgImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "rlBgTooLarge": "Image dimensions too large"
 }

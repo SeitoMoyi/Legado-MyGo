@@ -40,6 +40,7 @@ type Line struct {
 	Layout    *ui.TextLayout
 	LineIndex int
 	Y         float32 // top offset within page (paged) or chapter (scroll)
+	X         float32 // horizontal offset from the column origin (non-zero on the right page of a spread)
 	Height    float32
 	IsTitle   bool
 	// Image lines represent a standalone image marker paragraph. They have no

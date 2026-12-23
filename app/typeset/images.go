@@ -215,7 +215,8 @@ func InlineImageAt(lines []Line, x, y float32) *InlineImage {
 		for j := range l.InlineImages {
 			im := &l.InlineImages[j]
 			iy := l.Y + im.Y
-			if x >= im.X && x <= im.X+im.W && y >= iy && y <= iy+im.H {
+			ix := l.X + im.X
+			if x >= ix && x <= ix+im.W && y >= iy && y <= iy+im.H {
 				return im
 			}
 		}

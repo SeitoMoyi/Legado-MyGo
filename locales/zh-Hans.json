@@ -5573,5 +5573,45 @@
       }
     }
   },
-  "extLinkNoMatchingSource": "未找到匹配书源"
+  "extLinkNoMatchingSource": "未找到匹配书源",
+  "rlAutoRead": "自动阅读",
+  "rlAutoPanelLabel": "自动阅读控制面板",
+  "rlAutoSpeedValue": "{seconds} 秒/页",
+  "@rlAutoSpeedValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "rlAutoSlower": "减速",
+  "rlAutoFaster": "加速",
+  "rlAutoStop": "停止",
+  "rlAutoPanelToc": "自动阅读：目录",
+  "rlAutoPanelMenu": "自动阅读：菜单",
+  "rlDoubleLabel": "双页显示",
+  "rlDoubleOff": "关闭",
+  "rlDoubleAlways": "总是",
+  "rlDoubleLandscape": "横屏",
+  "rlDoubleTablet": "横屏/平板",
+  "rlDoubleOffA11y": "双页：关闭",
+  "rlDoubleAlwaysA11y": "双页：总是",
+  "rlDoubleLandscapeA11y": "双页：横屏",
+  "rlDoubleTabletA11y": "双页：横屏或平板",
+  "rlBgLabel": "背景图片（当前配色）",
+  "rlBgChoose": "选择背景图",
+  "rlBgClear": "清除背景图",
+  "rlBgAlphaLabel": "背景不透明度",
+  "rlBgAlphaDec": "降低背景不透明度",
+  "rlBgAlphaInc": "提高背景不透明度",
+  "rlBgPickTitle": "选择阅读背景图",
+  "rlBgImportFailed": "背景图导入失败：{error}",
+  "@rlBgImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "rlBgTooLarge": "图片尺寸过大"
 }

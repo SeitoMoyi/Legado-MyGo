@@ -327,6 +327,35 @@ func (a *App) readerTypographyGrid(pageLabel, scrollLabel string) myui.Element {
 	})
 }
 
+func (a *App) readerDoublePageControl() myui.Element {
+	col := myui.Column().Style(s.Width(s.Fill), s.Gap(4), s.Padding(4, 0))
+	col.Children(func() {
+		myui.Text(locales.RlDoubleLabel()).Style(s.FontSize(13))
+		kit.SegmentedLabeled(
+			[]string{locales.RlDoubleOff(), locales.RlDoubleAlways(), locales.RlDoubleLandscape(), locales.RlDoubleTablet()},
+			[]string{locales.RlDoubleOffA11y(), locales.RlDoubleAlwaysA11y(), locales.RlDoubleLandscapeA11y(), locales.RlDoubleTabletA11y()},
+			func() int {
+				switch a.prefs.Get().DoublePage {
+				case "1":
+					return 1
+				case "2":
+					return 2
+				case "3":
+					return 3
+				default:
+					return 0
+				}
+			}, func(i int) {
+				vals := []string{"0", "1", "2", "3"}
+				if i < 0 || i >= len(vals) {
+					return
+				}
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.DoublePage = vals[i]; return p })
+			})
+	})
+	return col
+}
+
 // readerThemeSwatches shows each reading theme in its own colors, the one in
 // use ringed. In the reader it ends with the follow-system choice.
 func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
@@ -389,6 +418,8 @@ func (a *App) readerAppearanceTab() myui.Element {
 			myui.Text(locales.TapzoneCustomZones()).Style(s.Grow(1), s.FontSize(13))
 			myui.Icon(kit.ChevronRight()).Style(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 		})
+		a.readerDoublePageControl()
+		a.readerBgControls()
 	})
 	return col
 }
@@ -638,6 +669,9 @@ func (a *App) readerBottomBar(sliderVal *myui.Signal[float64], dragging *myui.Si
 				}
 				rs.configTab.Set(2)
 				rs.showConfig.Set(true)
+			})
+			a.readerActionButton(kit.Clock, locales.RlAutoRead(), nil, func() {
+				rs.startAutoRead()
 			})
 		})
 	})

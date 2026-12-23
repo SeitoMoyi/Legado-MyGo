@@ -110,6 +110,16 @@ type ReaderPrefs struct {
 	BookshelfSort    int     `json:"bookshelfSort"`
 	ActiveBookGroup  int64   `json:"activeBookGroupId"`
 	VolumeKeyPage    bool    `json:"volumeKeyPage"`
+	DoublePage       string  `json:"doublePage"`    // Android doubleHorizontalPage: "0".."3"
+	AutoReadSpeed    int     `json:"autoReadSpeed"` // seconds per page, >= 1
+	BgImagePaper     string  `json:"bgImagePaper,omitempty"`
+	BgImageDay       string  `json:"bgImageDay,omitempty"`
+	BgImageGreen     string  `json:"bgImageGreen,omitempty"`
+	BgImageNight     string  `json:"bgImageNight,omitempty"`
+	BgAlphaPaper     int     `json:"bgAlphaPaper"` // image opacity 0..100
+	BgAlphaDay       int     `json:"bgAlphaDay"`
+	BgAlphaGreen     int     `json:"bgAlphaGreen"`
+	BgAlphaNight     int     `json:"bgAlphaNight"`
 	extra            string  // unknown fields kept for forward compatibility
 }
 
@@ -135,6 +145,12 @@ func DefaultPrefs() ReaderPrefs {
 		BookshelfSort:   model.BookshelfSortReadTime,
 		ActiveBookGroup: model.BookGroupAll,
 		VolumeKeyPage:   true,
+		DoublePage:      "0",
+		AutoReadSpeed:   10,
+		BgAlphaPaper:    100,
+		BgAlphaDay:      100,
+		BgAlphaGreen:    100,
+		BgAlphaNight:    100,
 	}
 }
 
@@ -176,6 +192,20 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	if p.ActiveBookGroup == 0 {
 		p.ActiveBookGroup = model.BookGroupAll
 	}
+	switch p.DoublePage {
+	case "0", "1", "2", "3":
+	default:
+		p.DoublePage = "0"
+	}
+	p.AutoReadSpeed = model.Clamp(p.AutoReadSpeed, 1, 600)
+	p.BgImagePaper = cleanBgImageName(p.BgImagePaper)
+	p.BgImageDay = cleanBgImageName(p.BgImageDay)
+	p.BgImageGreen = cleanBgImageName(p.BgImageGreen)
+	p.BgImageNight = cleanBgImageName(p.BgImageNight)
+	p.BgAlphaPaper = model.Clamp(p.BgAlphaPaper, 0, 100)
+	p.BgAlphaDay = model.Clamp(p.BgAlphaDay, 0, 100)
+	p.BgAlphaGreen = model.Clamp(p.BgAlphaGreen, 0, 100)
+	p.BgAlphaNight = model.Clamp(p.BgAlphaNight, 0, 100)
 	return p
 }
 
