@@ -18,6 +18,7 @@ const (
 	settingsAppearance
 	settingsTypography
 	settingsAbout
+	settingsCoverRule
 )
 
 // appVersion is the version in mygo.json; a test keeps them the same.
@@ -103,6 +104,10 @@ func (a *App) settingsView() {
 		a.txtTocRuleManageView()
 		return
 	}
+	if a.ruleSubs != nil && a.ruleSubs.manageOpen.Get() {
+		a.ruleSubManageView()
+		return
+	}
 	switch a.settingsPage.Get() {
 	case settingsAppearance:
 		a.settingsAppearanceView()
@@ -110,6 +115,8 @@ func (a *App) settingsView() {
 		a.settingsTypographyView()
 	case settingsAbout:
 		a.settingsAboutView()
+	case settingsCoverRule:
+		a.settingsCoverRuleView()
 	default:
 		a.settingsHomeView()
 	}
@@ -192,6 +199,19 @@ func (a *App) settingsHomeView() {
 						func() { a.openDictManage() },
 					)
 					kit.ListRowLabeled(
+						kit.Globe(),
+						locales.RuleSubSettingsTitle(),
+						func() string {
+							if a.ruleSubs == nil {
+								return locales.RuleSubSettingsDesc()
+							}
+							return locales.RuleSubSummary(len(a.ruleSubs.rules.Get()))
+						},
+						nil,
+						locales.RuleSubSettingsOpen(),
+						func() { a.openRuleSubManage() },
+					)
+					kit.ListRowLabeled(
 						kit.FileText(),
 						locales.SettingsTxtToc(),
 						func() string {
@@ -203,6 +223,19 @@ func (a *App) settingsHomeView() {
 						nil,
 						locales.SettingsOpenTxtToc(),
 						func() { a.openTxtTocManage() },
+					)
+					kit.ListRowLabeled(
+						kit.Wand2(),
+						locales.CoverRuleSettingsTitle(),
+						locales.CoverRuleHint(),
+						func() string {
+							if a.coverRuleEdit == nil {
+								return ""
+							}
+							return a.coverRuleEdit.summary.Get()
+						},
+						locales.CoverRuleOpenA11y(),
+						func() { a.openCoverRuleEdit() },
 					)
 				})
 
@@ -240,6 +273,9 @@ func (a *App) settingsHomeView() {
 							locales.SettingsBackup(),
 							func() string {
 								if a.backup.configured.Get() {
+									if msg := a.backup.autoError.Get(); msg != "" {
+										return locales.BackupAutoFailed(msg)
+									}
 									return locales.SettingsBackupConfigured(a.backup.account.Get())
 								}
 								return locales.SettingsBackupUnconfigured()

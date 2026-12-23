@@ -23,6 +23,7 @@ import (
 	"legado-mygo/core/content"
 	"legado-mygo/core/download"
 	"legado-mygo/core/export"
+	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	"legado-mygo/locales"
@@ -422,9 +423,6 @@ func (e *exportUI) runExport(ctx context.Context, id int, plan *exportPlan, down
 			}
 			return "", false, nil
 		},
-		Local: func(ch *model.Chapter) (string, error) {
-			return local.Content(book, ch)
-		},
 		Cover: func(ctx context.Context) ([]byte, error) {
 			if a.covers == nil {
 				return nil, nil
@@ -432,10 +430,10 @@ func (e *exportUI) runExport(ctx context.Context, id int, plan *exportPlan, down
 			return a.covers.getRaw(ctx, coverRefForBook(book))
 		},
 		Image: func(ctx context.Context, ch *model.Chapter, absURL string) ([]byte, error) {
-			if a.cfg.Engine == nil {
+			if a.cfg.Engine == nil || a.reader == nil {
 				return nil, nil
 			}
-			return a.cfg.Engine.FetchCover(ctx, src, book, absURL, 0)
+			return a.reader.images.imageStore().Get(ctx, src, book, absURL)
 		},
 		Rules: ruleSet,
 		DisableRule: func(rule *model.ReplaceRule) error {
@@ -444,6 +442,9 @@ func (e *exportUI) runExport(ctx context.Context, id int, plan *exportPlan, down
 			}
 			return nil
 		},
+	}
+	if local.IsLocal(book) {
+		deps.Local = func(ch *model.Chapter) (string, error) { return local.Content(book, ch) }
 	}
 	parts, err := export.PlanParts(book, plan.selected, opts)
 	if err != nil {
@@ -547,7 +548,7 @@ func (e *exportUI) runExport(ctx context.Context, id int, plan *exportPlan, down
 	// Count missing chapters written as "null" without holding text in memory.
 	missingCount := 0
 	for _, ch := range plan.selected {
-		if ch.IsVolume {
+		if ch.IsVolume || local.IsLocal(book) {
 			continue
 		}
 		if _, ok := extraFiles[ch.URL]; ok {
@@ -597,6 +598,12 @@ func (e *exportUI) makeTempDir() (string, error) {
 	if base != "" {
 		if err := os.MkdirAll(base, 0o755); err != nil {
 			return "", err
+		}
+	}
+	// Only one export runs at a time: older folders are left from a crash.
+	if old, err := filepath.Glob(filepath.Join(base, "export-tmp-*")); err == nil && base != "" {
+		for _, dir := range old {
+			_ = os.RemoveAll(dir)
 		}
 	}
 	return os.MkdirTemp(base, "export-tmp-")
@@ -765,7 +772,7 @@ func (e *exportUI) downloadMissing(ctx context.Context, id int, plan *exportPlan
 					return
 				}
 				ch := missingSet[i]
-				body, err := a.cfg.Engine.Content(ctx, src, book.Clone(), ch.Clone(), nextURLs[ch.URL])
+				body, err := a.cfg.Engine.Content(host.WithSilent(ctx), src, book.Clone(), ch.Clone(), nextURLs[ch.URL])
 				if err != nil || strings.TrimSpace(body) == "" {
 					continue
 				}

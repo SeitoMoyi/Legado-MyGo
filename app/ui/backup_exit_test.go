@@ -191,3 +191,64 @@ func TestSnapshotRestorePutsEverythingBack(t *testing.T) {
 	}
 	assertCleanTester(t, tt)
 }
+
+func TestFailedDailyBackupIsShownUntilOneSucceeds(t *testing.T) {
+	app, dav, _ := openSyncedReader(t)
+	tt := myui.NewTester(app.View, 1040, 1600) // tall: every settings row in view
+	t.Cleanup(tt.Close)
+	app.backup.loadFromStore() // the account was set behind the page's back
+	settle(tt)
+	if err := app.cfg.Store.SetSetting("lastBackup", "0"); err != nil {
+		t.Fatal(err)
+	}
+	warned := func() bool {
+		for _, s := range tt.Texts() {
+			if strings.Contains(s, "自动备份失败") {
+				return true
+			}
+		}
+		return false
+	}
+
+	dav.SetForceStatus(500)
+	app.reader.closeReader()
+	app.uploads.Wait()
+	waitUntil(t, tt, 3*time.Second, "warning after leaving the book", warned)
+	app.context().CloseToast("")
+	click(t, tt, "导航:设置")
+	waitUntil(t, tt, 3*time.Second, "warning in settings", warned)
+	click(t, tt, "打开备份与恢复")
+	waitUntil(t, tt, 3*time.Second, "warning on the backup page", warned)
+
+	dav.SetForceStatus(0)
+	click(t, tt, "备份到 WebDAV")
+	waitUntil(t, tt, 5*time.Second, "warning gone after a good backup", func() bool {
+		return !app.backup.busy.Peek() && !warned()
+	})
+	if v, _, _ := app.cfg.Store.Setting(backupAutoErrorKey); v != "" {
+		t.Fatalf("the error is still stored: %q", v)
+	}
+	assertCleanTester(t, tt)
+}
+
+func TestDailyBackupFailingWhileQuittingShowsAtNextLaunch(t *testing.T) {
+	app, dav, _ := openSyncedReader(t)
+	if err := app.cfg.Store.SetSetting("lastBackup", "0"); err != nil {
+		t.Fatal(err)
+	}
+	dav.SetForceStatus(500)
+	app.SaveOnClose()
+	app.FinishUploads()
+
+	next := New(app.cfg)
+	tt := myui.NewTester(next.View, 1040, 740)
+	t.Cleanup(tt.Close)
+	waitUntil(t, tt, 3*time.Second, "warning at the next launch", func() bool {
+		for _, s := range tt.Texts() {
+			if strings.Contains(s, "自动备份失败") {
+				return true
+			}
+		}
+		return false
+	})
+}

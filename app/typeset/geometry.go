@@ -120,6 +120,9 @@ func (cl *ChapterLayout) hit(lines []Line, x, y float32, character bool) (int, b
 		index = characterAt(chosen.Layout, ln.Start, ln.End, index, x)
 	}
 	runeIdx := chosen.ParaRuneStart + chosen.LeadRunes + index
+	if chosen.RuneBoundary != nil && index >= 0 && index < len(chosen.RuneBoundary) {
+		runeIdx = chosen.RuneBoundary[index]
+	}
 	runeIdx = min(max(runeIdx, chosen.ParaRuneStart), chosen.ParaRuneEnd)
 	return cl.UTF16AtRune(runeIdx), true
 }
@@ -176,11 +179,29 @@ func (cl *ChapterLayout) SelectionRects(lines []Line, start, end int) []ui.Rect 
 		base := l.ParaRuneStart + l.LeadRunes
 		ls := base + ln.Start
 		le := base + ln.End
+		if l.RuneBoundary != nil && ln.Start >= 0 && ln.End < len(l.RuneBoundary) {
+			ls = l.RuneBoundary[ln.Start]
+			le = l.RuneBoundary[ln.End]
+		}
 		a, b := max(ls, sr), min(le, er)
 		if a >= b {
 			continue
 		}
-		rects := l.Layout.Selection(a-base, b-base)
+		sa, sb := a-base, b-base
+		if l.RuneBoundary != nil {
+			i0, i1 := ln.Start, ln.End
+			for i0 < ln.End && l.RuneBoundary[i0] < a {
+				i0++
+			}
+			for i1 > i0 && l.RuneBoundary[i1] > b {
+				i1--
+			}
+			if i0 >= i1 {
+				continue
+			}
+			sa, sb = i0, i1
+		}
+		rects := l.Layout.Selection(sa, sb)
 		dy := l.Y - ln.Y
 		for _, r := range rects {
 			out = append(out, ui.Rect{X: r.X, Y: r.Y + dy, W: r.W, H: r.H})

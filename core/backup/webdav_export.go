@@ -37,9 +37,10 @@ func (c *WebDAVClient) UploadBookExport(ctx context.Context, fileName string, r 
 	}
 	mkCancel()
 
-	ctx, cancel := c.withTimeout(ctx, true)
-	defer cancel()
-	req, err := c.newRequest(ctx, http.MethodPut, booksDir+url.PathEscape(fileName), r)
+	ctx, touch, stop := stallContext(ctx, c.timeout)
+	defer stop()
+	body := &progressReader{r: r, total: size, fn: func(int64, int64) { touch() }}
+	req, err := c.newRequest(ctx, http.MethodPut, booksDir+url.PathEscape(fileName), body)
 	if err != nil {
 		return err
 	}
@@ -53,6 +54,9 @@ func (c *WebDAVClient) UploadBookExport(ctx context.Context, fileName string, r 
 	}
 	resp, err := c.do(req)
 	if err != nil {
+		if ctx.Err() != nil {
+			return context.Cause(ctx)
+		}
 		return err
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))

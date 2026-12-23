@@ -100,6 +100,7 @@ const (
 	RestoreStepHistory        = "history"
 	RestoreStepDictRules      = "dict_rules"
 	RestoreStepTxtTocRules    = "txt_toc_rules"
+	RestoreStepRuleSubs       = "rule_subs"
 	RestoreStepGroups         = "groups"
 	RestoreStepPassthrough    = "passthrough"
 	RestoreStepConfig         = "config"
@@ -136,6 +137,8 @@ func (e *RestoreStepError) labelCN() string {
 		return "恢复字典规则失败"
 	case RestoreStepTxtTocRules:
 		return "恢复TXT目录规则失败"
+	case RestoreStepRuleSubs:
+		return "恢复规则订阅失败"
 	case RestoreStepGroups:
 		return "恢复书籍分组失败"
 	case RestoreStepPassthrough:

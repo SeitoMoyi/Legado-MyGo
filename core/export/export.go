@@ -50,11 +50,13 @@ type Options struct {
 type Deps struct {
 	// Content returns the stored text of a chapter; ok is false when it is not cached.
 	Content func(ch *model.Chapter) (raw string, ok bool, err error)
-	// Local reads a local book chapter from its source file when not cached (optional).
+	// Local reads a chapter of a local book from its file when not cached. Leave
+	// it nil for other books.
 	Local func(ch *model.Chapter) (string, error)
 	// Cover returns cover image bytes when available (optional).
 	Cover func(ctx context.Context) ([]byte, error)
-	// Image loads a remote chapter image by absolute URL (optional).
+	// Image loads an online picture by its absolute address, with the source's
+	// ",{...}" options if it has any (optional).
 	Image func(ctx context.Context, ch *model.Chapter, absURL string) ([]byte, error)
 
 	Rules       content.RuleSet
@@ -278,10 +280,7 @@ func chapterRaw(ch *model.Book, chp *model.Chapter, deps Deps) (string, error) {
 		}
 	}
 	if deps.Local != nil {
-		raw, err := deps.Local(chp)
-		if err == nil {
-			return raw, nil
-		}
+		return deps.Local(chp)
 	}
 	if chp.IsVolume {
 		return "", nil

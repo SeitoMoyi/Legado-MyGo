@@ -173,6 +173,9 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	rs.preview.Set(readerImagePreview{})
 	rs.pendingEndOfChapter = false
 	rs.pendingBookmark = nil
+	if a.contentSearch != nil {
+		a.contentSearch.reset()
+	}
 	a.screen.Set(ScreenReader)
 	a.readTime.enter(bookCopy.Name)
 	rs.loadChapter(idx, pos, false)
@@ -320,8 +323,9 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	// Persist target chapter immediately when on shelf.
 	rs.persistProgress()
 
-	// Fast-path: check offline SQLite cache first for online books!
-	if !fresh && !local.IsLocal(book) && rs.app.cfg.Store != nil {
+	// Fast-path: offline SQLite cache for online books, or the user's edit of a
+	// local chapter, which only 恢复原文 removes.
+	if (!fresh || local.IsLocal(book)) && rs.app.cfg.Store != nil {
 		if cached, ok, err := rs.app.cfg.Store.Content(ch); err == nil && ok && strings.TrimSpace(cached) != "" {
 			rs.fromCache.Set(true)
 			rs.receiveRaw(cached, book, ch)
@@ -487,12 +491,13 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		SplitDash:     rs.app.cfg.SplitDash,
 		Ruby:          rs.content.ruby,
 	}
-	if b := rs.book.Peek(); b != nil && local.IsLocal(b) && !local.IsLocalTXT(b) {
+	if b := rs.book.Peek(); b != nil {
 		bookURL := b.URL
 		images := rs.images
 		cfg.ImageSize = func(src string) (int, int, bool) {
 			return images.ImageSize(bookURL, src)
 		}
+		cfg.ImageStyle = images.imageStyle(b)
 	}
 	lay := typeset.Layout(title, body, cfg)
 
@@ -511,6 +516,9 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		pos := resolveBookmarkPos(rs.chapterBody.Peek(), bm.BookText, bm.ChapterPos)
 		rs.charPos.Set(pos)
 		rs.persistProgress()
+	}
+	if st := rs.app.contentSearch; st != nil {
+		st.applyPendingRelayout(rs)
 	}
 	if rs.pendingEndOfChapter && len(lay.Pages) > 0 {
 		rs.pendingEndOfChapter = false
@@ -671,6 +679,12 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 }
 
 func (rs *readerState) closeReader() {
+	if rs.app.contentSearch != nil {
+		rs.app.contentSearch.reset()
+	}
+	if rs.app.chapterEdit != nil {
+		rs.app.chapterEdit.closeNow()
+	}
 	rs.clearSelection()
 	rs.preview.Set(readerImagePreview{})
 	rs.images.Reset()
@@ -806,6 +820,8 @@ func (a *App) readerView() {
 			rs.showConfig.Set(false)
 		case rs.showMenu.Peek():
 			rs.showMenu.Set(false)
+		case a.contentSearch != nil && a.contentSearch.modeOpen.Peek():
+			a.contentSearch.exitMode(true)
 		default:
 			rs.closeReader()
 		}
@@ -904,6 +920,12 @@ func (a *App) readerView() {
 			return rs.sel.active.Get() && !rs.showTOC.Get() && !rs.showMenu.Get() && !rs.loading.Get() && rs.errMsg.Get() == ""
 		}, func() {
 			a.readerSelectionOverlay()
+		})
+		a.readerContentSearchHighlight()
+		myui.Show(func() bool {
+			return a.contentSearch.modeOpen.Get() && !rs.showMenu.Get()
+		}, func() {
+			a.readerContentSearchBar()
 		})
 
 		myui.Show(func() bool {
@@ -1062,8 +1084,8 @@ func (a *App) readerPagedSurface() {
 			case dx > 40 && math.Abs(float64(dx)) > math.Abs(float64(dy)):
 				rs.turnPage(-1)
 			case math.Abs(float64(dx)) < 14 && math.Abs(float64(dy)) < 14:
-				if img := rs.imageAtViewPoint(e.X, e.Y, prefs); img != nil {
-					rs.openImagePreview(img)
+				if src, alt, ok := rs.imageTargetAtViewPoint(e.X, e.Y, prefs); ok {
+					rs.openImagePreviewSrc(src, alt)
 					return
 				}
 				if zone := readingTapZone(e, c.Size().Peek(), c.SafeArea().Peek()); zone >= 0 {
@@ -1119,6 +1141,7 @@ func (a *App) readerPagedSurface() {
 				p.Text(l.Layout, leftX, y-ln.Y, rt.FG)
 			})
 			drawReadings(p, l, leftX, y, rt)
+			rs.drawInlineImages(p, l, leftX, y, rt)
 		}
 
 		// Bottom footer (page progress & chapter progress)
@@ -1195,8 +1218,8 @@ func (a *App) readerScrollSurface() {
 				if e.Button != 0 || dragged || math.Abs(float64(rs.scrollState.Y()-downScrollY)) > 0.5 {
 					return
 				}
-				if img := rs.imageAtViewPoint(e.X, e.Y, prefs); img != nil {
-					rs.openImagePreview(img)
+				if src, alt, ok := rs.imageTargetAtViewPoint(e.X, e.Y, prefs); ok {
+					rs.openImagePreviewSrc(src, alt)
 					return
 				}
 				size := c.Size().Peek()
@@ -1283,6 +1306,7 @@ func (a *App) readerScrollSurface() {
 							p.Text(l.Layout, r.X, y-ln.Y, rt.FG)
 						})
 						drawReadings(p, l, r.X, y, rt)
+						rs.drawInlineImages(p, l, r.X, y, rt)
 					}
 				})
 
@@ -1400,16 +1424,24 @@ type readerImagePreview struct {
 	W, H    int
 }
 
-func (rs *readerState) imageAtViewPoint(px, py float32, prefs ReaderPrefs) *typeset.Line {
+// imageTargetAtViewPoint finds a block or inline picture at view coordinates.
+func (rs *readerState) imageTargetAtViewPoint(px, py float32, prefs ReaderPrefs) (src, alt string, ok bool) {
 	lay, lines, originX, originY := rs.selectionLines(prefs)
 	if lay == nil {
-		return nil
+		return "", "", false
 	}
-	return lay.HitImage(lines, px-originX, py-originY)
+	x, y := px-originX, py-originY
+	if im := typeset.InlineImageAt(lines, x, y); im != nil {
+		return im.Src, im.Alt, true
+	}
+	if l := lay.HitImage(lines, x, y); l != nil && l.IsImage {
+		return l.ImageSrc, l.ImageAlt, true
+	}
+	return "", "", false
 }
 
-func (rs *readerState) openImagePreview(l *typeset.Line) {
-	if l == nil || !l.IsImage {
+func (rs *readerState) openImagePreviewSrc(src, alt string) {
+	if src == "" {
 		return
 	}
 	book := rs.book.Peek()
@@ -1419,12 +1451,12 @@ func (rs *readerState) openImagePreview(l *typeset.Line) {
 	rs.clearSelection()
 	rs.showMenu.Set(false)
 	rs.showConfig.Set(false)
-	w, h, _ := rs.images.cachedDims(book.URL, l.ImageSrc)
+	w, h, _ := rs.images.cachedDims(book.URL, src)
 	rs.preview.Set(readerImagePreview{
 		Open:    true,
 		BookURL: book.URL,
-		Src:     l.ImageSrc,
-		Alt:     l.ImageAlt,
+		Src:     src,
+		Alt:     alt,
 		W:       w,
 		H:       h,
 	})
@@ -1435,6 +1467,17 @@ func (rs *readerState) closePreview() {
 }
 
 func (rs *readerState) drawImageLine(p *myui.Painter, l typeset.Line, rect myui.Rect, rt ReaderTheme) {
+	rs.drawImageRect(p, l.ImageSrc, l.ImageAlt, rect, rt)
+}
+
+func (rs *readerState) drawInlineImages(p *myui.Painter, l typeset.Line, originX, lineTopY float32, rt ReaderTheme) {
+	for _, im := range l.InlineImages {
+		rect := myui.Rect{X: originX + im.X, Y: lineTopY + im.Y, W: im.W, H: im.H}
+		rs.drawImageRect(p, im.Src, im.Alt, rect, rt)
+	}
+}
+
+func (rs *readerState) drawImageRect(p *myui.Painter, src, alt string, rect myui.Rect, rt ReaderTheme) {
 	if rect.W <= 0 || rect.H <= 0 {
 		return
 	}
@@ -1443,13 +1486,13 @@ func (rs *readerState) drawImageLine(p *myui.Painter, l typeset.Line, rect myui.
 	if book != nil {
 		bookURL = book.URL
 	}
-	bm, st, _ := rs.images.lookup(bookURL, l.ImageSrc)
+	bm, st, _ := rs.images.lookup(bookURL, src)
 	switch {
 	case st == readerImageReady && bm != nil:
 		p.Image(bm, rect, myui.Contain)
 		p.Border(rect, rt.Muted.Alpha(0.28), 1, 4)
 	case st == readerImageFailed:
-		rs.drawImagePlaceholder(p, rect, rt, fallbackImageLabel(l.ImageAlt))
+		rs.drawImagePlaceholder(p, rect, rt, fallbackImageLabel(alt))
 	default:
 		rs.drawImagePlaceholder(p, rect, rt, locales.ReaderImageLoading())
 	}
@@ -1535,14 +1578,33 @@ func (a *App) readerImagePreviewView() {
 					return locales.ReaderIllustrationPreview()
 				}).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.SingleLine(true))
 				myui.Show(func() bool {
+					rs.images.ver.Get()
 					p := rs.preview.Get()
-					return p.W > 0 && p.H > 0
+					w, h, ok := rs.images.cachedDims(p.BookURL, p.Src)
+					return ok && w > 0 && h > 0
 				}, func() {
 					myui.Text(func() string {
+						rs.images.ver.Get()
 						p := rs.preview.Get()
-						return fmt.Sprintf("%d × %d", p.W, p.H)
+						w, h, _ := rs.images.cachedDims(p.BookURL, p.Src)
+						return fmt.Sprintf("%d × %d", w, h)
 					}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 				})
+			})
+			myui.Show(func() bool {
+				rs.images.ver.Get()
+				p := rs.preview.Get()
+				if !p.Open {
+					return false
+				}
+				_, failed := rs.images.failedMessage(p.BookURL, p.Src)
+				return failed
+			}, func() {
+				kit.PlainButton(locales.ReaderImageRetry()).Label(locales.ReaderImageRetry()).OnClick(func() {
+					rs.noteReaderInput()
+					p := rs.preview.Peek()
+					rs.images.retry(p.BookURL, p.Src)
+				}).Style(s.Padding(4, 10), s.MinHeight(0))
 			})
 			kit.PlainButton(locales.ReaderClose()).Label(locales.ReaderCloseImagePreview()).OnClick(func() {
 				rs.noteReaderInput()

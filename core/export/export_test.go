@@ -500,3 +500,74 @@ func TestEPUBRelativeChapterImageBase(t *testing.T) {
 		t.Errorf("image URLs = %v, want %v", urls, want)
 	}
 }
+
+func TestTXTUnsupportedCharactersBecomeQuestionMarks(t *testing.T) {
+	book := &model.Book{URL: "https://a.test/b", Name: "书", Author: "甲"}
+	ch := &model.Chapter{BookURL: book.URL, URL: "https://a.test/1", Title: "第一章"}
+	deps := Deps{Content: func(*model.Chapter) (string, bool, error) { return "中文😀尾巴", true, nil }}
+	for charset, want := range map[string]string{"GBK": "中文?尾巴", "GB2312": "中文?尾巴", "GB18030": "中文😀尾巴", "UTF-16LE": "中文😀尾巴", "ISO-8859-1": "????"} {
+		var out bytes.Buffer
+		if err := WriteTXT(context.Background(), &out, book, []*model.Chapter{ch}, Options{Charset: charset}, deps); err != nil {
+			t.Fatalf("%s: %v", charset, err)
+		}
+		enc, _, err := encoderFor(charset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := enc.NewDecoder().String(out.String())
+		if err != nil || !strings.Contains(got, want) {
+			t.Errorf("%s: %q, %v", charset, got, err)
+		}
+	}
+}
+
+func TestLocalReadErrorStopsTheExport(t *testing.T) {
+	book := &model.Book{URL: "/gone.epub", Origin: model.LocalOrigin, Name: "书"}
+	deps := Deps{Local: func(*model.Chapter) (string, error) { return "", errors.New("文件不见了") }}
+	err := WriteTXT(context.Background(), &bytes.Buffer{}, book, []*model.Chapter{{URL: "1", Title: "一"}}, Options{}, deps)
+	if err == nil || !strings.Contains(err.Error(), "文件不见了") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestEPUBPictureWithRequestOptions(t *testing.T) {
+	png := []byte("\x89PNG\r\n\x1a\nrest")
+	book := &model.Book{URL: "https://a.test/b", Name: "书"}
+	ch := &model.Chapter{URL: "https://a.test/1", Title: "一"}
+	good := `https://a.test/1.png,{"headers":{"Referer":"https://a.test/?a=1&b=2"}}`
+	bad := `https://a.test/2.png,{"method":"GET"}`
+	deps := Deps{
+		Content: func(*model.Chapter) (string, bool, error) {
+			return "前<img src=\"" + good + "\">后\n<img src=\"" + bad + "\">", true, nil
+		},
+		Image: func(_ context.Context, _ *model.Chapter, address string) ([]byte, error) {
+			if address == good {
+				return png, nil
+			}
+			return nil, errors.New("404")
+		},
+	}
+	var out bytes.Buffer
+	if err := WriteEPUB(context.Background(), &out, book, []*model.Chapter{ch}, Options{Format: FormatEPUB}, deps); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pictures, page := 0, ""
+	for _, f := range zr.File {
+		if strings.HasPrefix(f.Name, "OEBPS/Images/") {
+			pictures++
+		}
+		if f.Name == "OEBPS/Text/chapter_0.xhtml" {
+			r, _ := f.Open()
+			data, _ := io.ReadAll(r)
+			page = string(data)
+		}
+	}
+	if pictures != 1 || strings.Contains(page, "Referer") || strings.Contains(page, "method") ||
+		!strings.Contains(page, `src="../Images/`) || !strings.Contains(page, `src="https://a.test/2.png"`) {
+		t.Fatalf("pictures %d, page %s", pictures, page)
+	}
+}

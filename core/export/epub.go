@@ -10,9 +10,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"hash/crc32"
-	"html"
 	"io"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -27,12 +25,6 @@ const (
 	navPath = "OEBPS/nav.xhtml"
 	ncxPath = "OEBPS/toc.ncx"
 	opfPath = "OEBPS/content.opf"
-)
-
-var (
-	imgTagRe = regexp.MustCompile(`(?i)<img[^>]*src=['"][^'"]*['"][^>]*>`)
-	imgSrcRe = regexp.MustCompile(`(?i)\bsrc\s*=\s*['"]([^'"]*)['"]`)
-	imgAltRe = regexp.MustCompile(`(?i)\balt\s*=\s*['"]([^'"]*)['"]`)
 )
 
 type epubChapter struct {
@@ -196,8 +188,8 @@ func WriteEPUB(ctx context.Context, w io.Writer, b *model.Book, chapters []*mode
 }
 
 func renderLine(ctx context.Context, b *model.Book, ch *model.Chapter, ln, indent string, deps Deps, seen map[string]bool, zw *zip.Writer, images *[]epubImage) ([]string, error) {
-	matches := imgTagRe.FindAllStringIndex(ln, -1)
-	if len(matches) == 0 {
+	tags := text.FindImageTags(ln)
+	if len(tags) == 0 {
 		return []string{"<p>" + escapeXML(indent+ln) + "</p>"}, nil
 	}
 	var out []string
@@ -210,19 +202,10 @@ func renderLine(ctx context.Context, b *model.Book, ch *model.Chapter, ln, inden
 		}
 	}
 	pos := 0
-	for _, m := range matches {
-		textBuf.WriteString(ln[pos:m[0]])
-		tag := ln[m[0]:m[1]]
-		pos = m[1]
-		src := ""
-		if sm := imgSrcRe.FindStringSubmatch(tag); len(sm) > 1 {
-			src = html.UnescapeString(sm[1])
-		}
-		alt := ""
-		if am := imgAltRe.FindStringSubmatch(tag); len(am) > 1 {
-			alt = html.UnescapeString(am[1])
-		}
-		srcAttr, err := imageSrcFor(ctx, b, ch, src, deps, seen, zw, images)
+	for _, tag := range tags {
+		textBuf.WriteString(ln[pos:tag.Start])
+		pos = tag.End
+		srcAttr, err := imageSrcFor(ctx, b, ch, tag.Src, deps, seen, zw, images)
 		if err != nil {
 			return nil, err
 		}
@@ -231,8 +214,8 @@ func renderLine(ctx context.Context, b *model.Book, ch *model.Chapter, ln, inden
 		}
 		flushText()
 		imgTag := `<img src="` + escapeXML(srcAttr) + `"`
-		if alt != "" {
-			imgTag += ` alt="` + escapeXML(alt) + `"`
+		if tag.Alt != "" {
+			imgTag += ` alt="` + escapeXML(tag.Alt) + `"`
 		}
 		imgTag += "/>"
 		out = append(out, "<p>"+imgTag+"</p>")
@@ -255,6 +238,13 @@ func imageSrcFor(ctx context.Context, b *model.Book, ch *model.Chapter, src stri
 			}
 		}
 		key = "epub:" + zp
+	} else if n, ok := local.ParseMOBIImageSrc(src); ok {
+		if local.IsLocal(b) {
+			if d, err := local.ReadMOBIImage(b, n); err == nil {
+				data = d
+			}
+		}
+		key = "mobi:" + strconv.Itoa(n)
 	} else if b64, ok := text.DataURI(src); ok {
 		if d, err := base64.StdEncoding.DecodeString(b64); err == nil {
 			data = d
@@ -271,7 +261,10 @@ func imageSrcFor(ctx context.Context, b *model.Book, ch *model.Chapter, src stri
 				base = b.URL
 			}
 		}
-		key = text.AbsURL(base, src)
+		// The reader stores pictures under the address as the text has it.
+		if key = src; !text.IsAbsURL(src) {
+			key = text.AbsURL(base, src)
+		}
 		if deps.Image != nil && key != "" {
 			if d, err := deps.Image(ctx, ch, key); err == nil {
 				data = d
@@ -299,7 +292,8 @@ func imageSrcFor(ctx context.Context, b *model.Book, ch *model.Chapter, src stri
 		}
 	}
 	if strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
-		return key, nil
+		address, _ := text.SplitOption(key)
+		return address, nil
 	}
 	return "", nil
 }
@@ -381,11 +375,7 @@ func writeOPF(zw *zip.Writer, b *model.Book, chaps []epubChapter, coverName stri
 			`<item id="cover" href="Text/cover.xhtml" media-type="application/xhtml+xml"/>`)
 	}
 	for _, im := range images {
-		props := ""
-		if strings.EqualFold(filepathExt(im.name), ".svg") {
-			props = ` properties="svg"`
-		}
-		sb.WriteString(`<item id="` + im.id + `" href="Images/` + escapeXML(im.name) + `" media-type="` + im.mime + `"` + props + `/>`)
+		sb.WriteString(`<item id="` + im.id + `" href="Images/` + escapeXML(im.name) + `" media-type="` + im.mime + `"/>`)
 	}
 	for _, c := range chaps {
 		sb.WriteString(`<item id="` + c.id + `" href="` + escapeXML(c.href) + `" media-type="application/xhtml+xml"/>`)

@@ -63,8 +63,31 @@ func charsetStream(w io.Writer, name string) (io.Writer, func() error, error) {
 	if enc == nil {
 		return w, func() error { return nil }, nil
 	}
-	tw := transform.NewWriter(w, enc.NewEncoder())
+	// Java writes "?" for a character the charset lacks. The encoder stands in
+	// 0x1A for it, which book text (control characters are gone) never holds. The
+	// Unicode charsets lack nothing, and 0x1A can be half of a character there.
+	t := transform.Transformer(encoding.ReplaceUnsupported(enc.NewEncoder()))
+	if probe, err := enc.NewEncoder().Bytes([]byte("a")); err == nil && len(probe) == 1 {
+		t = transform.Chain(t, subToQuestion{})
+	}
+	tw := transform.NewWriter(w, t)
 	return tw, tw.Close, nil
+}
+
+// subToQuestion turns the substitute byte of ReplaceUnsupported into "?".
+type subToQuestion struct{ transform.NopResetter }
+
+func (subToQuestion) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err error) {
+	n := copy(dst, src)
+	for i, c := range dst[:n] {
+		if c == 0x1a {
+			dst[i] = '?'
+		}
+	}
+	if n < len(src) {
+		err = transform.ErrShortDst
+	}
+	return n, n, err
 }
 
 type asciiTransformer struct{}

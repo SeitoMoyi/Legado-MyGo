@@ -72,6 +72,9 @@ func (a *App) cancelDetail() {
 	a.cancelSourceSwitch()
 	a.sourceSwitchOpen.Set(false)
 	a.detailBusy.Set(false)
+	if a.changeCover != nil && a.changeCover.open.Peek() {
+		a.closeChangeCover()
+	}
 }
 
 func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
@@ -524,6 +527,9 @@ func (a *App) detailHeader() {
 				m.Item(locales.DetailMenuSwitchSource()).OnClick(func() {
 					a.openSourceSwitch()
 				})
+				m.Item(locales.SourceEditMenu()).OnClick(func() {
+					a.openSourceEditByURL(b.Origin)
+				})
 			}
 			if online && inShelf {
 				m.Item(locales.DetailMenuOfflineCache()).OnClick(func() {
@@ -540,10 +546,18 @@ func (a *App) detailHeader() {
 					a.export.openForBook(b)
 				})
 			}
+			if b != nil {
+				m.Item(locales.ChangeCoverTitle()).OnClick(func() {
+					a.openChangeCover()
+				})
+			}
 			if a.detailSource.Peek() != nil {
 				m.Item(locales.DetailMenuLoginSource()).OnClick(func() {
 					a.loginDetailSource()
 				})
+			}
+			if a.remote != nil {
+				a.remote.detailRemoteMenuItems(m)
 			}
 			if inShelf {
 				m.Separator()
