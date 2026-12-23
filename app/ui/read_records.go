@@ -326,7 +326,7 @@ func (a *App) readRecordsView() {
 					saved = enabled
 				})
 
-				myui.TextInput(state.query).Placeholder(locales.RecordSearchPlaceholder()).Label(locales.RecordSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
+				textInput(state.query).Placeholder(locales.RecordSearchPlaceholder()).Label(locales.RecordSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
 					myui.Text(locales.RecordSort()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 					for _, item := range []struct {

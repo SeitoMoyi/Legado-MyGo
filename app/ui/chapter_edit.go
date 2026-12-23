@@ -100,6 +100,9 @@ func (a *App) openChapterEdit() {
 	st.allowClose = false
 	st.text.Set("")
 	st.err.Set("")
+	if !rs.inShelf {
+		st.err.Set(locales.ChapterEditNeedsShelf()) // before typing, not at Save
+	}
 	st.discardOpen.Set(false)
 	st.loading.Set(true)
 	st.busy.Set(false)
@@ -360,7 +363,7 @@ func (a *App) chapterEditDialogs() {
 					myui.Text(locales.ChapterEditLoading()).Style(s.FontSize(13))
 				})
 			}, func() {
-				myui.TextArea(st.text).Placeholder(locales.ChapterEditFieldLabel()).Lines(6, 18).
+				textArea(st.text).Placeholder(locales.ChapterEditFieldLabel()).Lines(6, 18).
 					Label(locales.ChapterEditFieldLabel()).Style(s.Width(s.Fill))
 			})
 			myui.Show(func() bool { return st.err.Get() != "" }, func() {

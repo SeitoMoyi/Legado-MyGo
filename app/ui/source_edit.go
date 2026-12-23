@@ -790,10 +790,10 @@ func (a *App) sourceEditView() {
 						// The name stays visible once the field is filled.
 						myui.Field(label, func() {
 							if spec.area {
-								myui.TextArea(sig).Lines(spec.min, spec.max).
+								textArea(sig).Lines(spec.min, spec.max).
 									Style(s.Width(s.Fill), s.MinWidth(0), s.Font("monospace"), s.FontSize(13))
 							} else {
-								myui.TextInput(sig).Style(s.Width(s.Fill), s.MinWidth(0))
+								textInput(sig).Style(s.Width(s.Fill), s.MinWidth(0))
 							}
 						}).Style(s.Width(s.Fill), s.MinWidth(0))
 					}
@@ -812,7 +812,7 @@ func (a *App) sourceEditDialogs() {
 		panel.Label(locales.SourceEditPasteTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text(locales.SourceEditPasteTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(locales.SourceEditPasteHint()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-		myui.TextArea(d.pasteText).Lines(8, 16).Label(locales.SourceEditPasteLabel()).
+		textArea(d.pasteText).Lines(8, 16).Label(locales.SourceEditPasteLabel()).
 			Style(s.Width(s.Fill), s.Font("monospace"))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 			kit.PlainButton(locales.KitCancel()).OnClick(func() { d.pasteOpen.Set(false) })

@@ -111,9 +111,9 @@ func (a *App) dictDialogs() {
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(520), s.Grow(1)).Children(func() {
 			myui.Column().Style(s.Width(s.Fill), s.Gap(9)).Children(func() {
-				myui.TextInput(f.name).Placeholder(locales.DictNamePlaceholder()).Label(locales.DictNameLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.urlRule).Placeholder(locales.DictURLPlaceholder()).Lines(3, 6).Label(locales.DictURLLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.showRule).Placeholder(locales.DictShowPlaceholder()).Lines(4, 9).Label(locales.DictShowLabel()).Style(s.Width(s.Fill))
+				textInput(f.name).Placeholder(locales.DictNamePlaceholder()).Label(locales.DictNameLabel()).Style(s.Width(s.Fill))
+				textArea(f.urlRule).Placeholder(locales.DictURLPlaceholder()).Lines(3, 6).Label(locales.DictURLLabel()).Style(s.Width(s.Fill))
+				textArea(f.showRule).Placeholder(locales.DictShowPlaceholder()).Lines(4, 9).Label(locales.DictShowLabel()).Style(s.Width(s.Fill))
 				myui.Checkbox(f.enabled, locales.DictEnabledCheckbox())
 				myui.Text(locales.DictHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			})

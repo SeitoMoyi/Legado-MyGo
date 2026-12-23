@@ -107,8 +107,8 @@ func (a *App) ruleSubDialogs() {
 					[]string{locales.RuleSubTypeBookSource(), locales.RuleSubTypeReplaceRule(), locales.RuleSubTypeRSS()},
 					f.segType, func(i int) { f.segType.Set(i) },
 				)
-				myui.TextInput(f.name).Placeholder(locales.RuleSubNamePlaceholder()).Label(locales.RuleSubNameLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.url).Placeholder(locales.RuleSubURLPlaceholder()).Lines(2, 5).Label(locales.RuleSubURLLabel()).Style(s.Width(s.Fill))
+				textInput(f.name).Placeholder(locales.RuleSubNamePlaceholder()).Label(locales.RuleSubNameLabel()).Style(s.Width(s.Fill))
+				textArea(f.url).Placeholder(locales.RuleSubURLPlaceholder()).Lines(2, 5).Label(locales.RuleSubURLLabel()).Style(s.Width(s.Fill))
 				myui.Show(func() bool { return f.segType.Get() == 2 }, func() {
 					myui.Text(locales.RuleSubUnsupportedBadgeHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})

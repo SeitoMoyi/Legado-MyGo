@@ -192,7 +192,7 @@ func (a *App) sourceSearchBar() {
 			s.Align(s.Center),
 			s.Gap(4),
 		).Children(func() {
-			myui.TextInput(a.sourceFilter).
+			textInput(a.sourceFilter).
 				Placeholder(locales.SourceFilterPlaceholder()).
 				Label(locales.SourceFilterLabel()).
 				Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))

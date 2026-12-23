@@ -199,7 +199,7 @@ func (a *App) replaceImportDialog() {
 			s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10),
 		)
 		myui.Text(locales.ReplaceImportTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextArea(a.replace.importText).
+		textArea(a.replace.importText).
 			Placeholder(locales.ReplaceImportPlaceholder()).
 			Lines(4, 8).
 			Label(locales.ReplaceImportInputLabel()).

@@ -142,10 +142,10 @@ func (a *App) replaceEditorDialog() {
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(530), s.Grow(1)).Children(func() {
 			myui.Column().Style(s.Width(s.Fill), s.Gap(9)).Children(func() {
-				myui.TextInput(f.name).Placeholder(locales.ReplaceNamePlaceholder()).Label(locales.ReplaceNameLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(f.group).Placeholder(locales.ReplaceGroupPlaceholder()).Label(locales.ReplaceGroupLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.pattern).Placeholder(locales.ReplacePatternPlaceholder()).Lines(3, 7).Label(locales.ReplacePatternLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.replace).Placeholder(locales.ReplaceReplacementPlaceholder()).Lines(3, 7).Label(locales.ReplaceReplacementLabel()).Style(s.Width(s.Fill))
+				textInput(f.name).Placeholder(locales.ReplaceNamePlaceholder()).Label(locales.ReplaceNameLabel()).Style(s.Width(s.Fill))
+				textInput(f.group).Placeholder(locales.ReplaceGroupPlaceholder()).Label(locales.ReplaceGroupLabel()).Style(s.Width(s.Fill))
+				textArea(f.pattern).Placeholder(locales.ReplacePatternPlaceholder()).Lines(3, 7).Label(locales.ReplacePatternLabel()).Style(s.Width(s.Fill))
+				textArea(f.replace).Placeholder(locales.ReplaceReplacementPlaceholder()).Lines(3, 7).Label(locales.ReplaceReplacementLabel()).Style(s.Width(s.Fill))
 
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(14)).Children(func() {
 					myui.Checkbox(f.regex, locales.ReplaceUseRegex())
@@ -154,9 +154,9 @@ func (a *App) replaceEditorDialog() {
 					myui.Checkbox(f.content, locales.ReplaceScopeContentCheckbox())
 				})
 
-				myui.TextInput(f.scope).Placeholder(locales.ReplaceScopePlaceholder()).Label(locales.ReplaceScopeLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(f.exclude).Placeholder(locales.ReplaceExcludePlaceholder()).Label(locales.ReplaceExcludeLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(f.timeout).Placeholder("3000").Label(locales.ReplaceTimeoutLabel()).Style(s.Width(s.Fill))
+				textInput(f.scope).Placeholder(locales.ReplaceScopePlaceholder()).Label(locales.ReplaceScopeLabel()).Style(s.Width(s.Fill))
+				textInput(f.exclude).Placeholder(locales.ReplaceExcludePlaceholder()).Label(locales.ReplaceExcludeLabel()).Style(s.Width(s.Fill))
+				textInput(f.timeout).Placeholder("3000").Label(locales.ReplaceTimeoutLabel()).Style(s.Width(s.Fill))
 			})
 		})
 		myui.Show(func() bool { return f.err.Get() != "" }, func() {
@@ -212,7 +212,7 @@ func (a *App) replaceGroupDialog() {
 	keyboardDialog(a.replace.groupOpen, func(panel myui.Element) {
 		panel.Label(locales.ReplaceGroupDialogTitle()).Style(s.Width(460), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text(locales.ReplaceGroupTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(a.replace.groupText).Placeholder(locales.ReplaceGroupInputPlaceholder()).Label(locales.ReplaceGroupInputLabel()).Style(s.Width(s.Fill))
+		textInput(a.replace.groupText).Placeholder(locales.ReplaceGroupInputPlaceholder()).Label(locales.ReplaceGroupInputLabel()).Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 			kit.PlainButton(locales.KitCancel()).Disabled(a.replace.groupBusy).OnClick(func() {
 				if !a.replace.groupBusy.Peek() {

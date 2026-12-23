@@ -419,7 +419,7 @@ func (a *App) tocPanelView(
 			myui.Row().Style(
 				s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 10), s.Gap(6), s.Align(s.Center),
 			).Children(func() {
-				myui.TextInput(query).Placeholder(locales.TocSearchChapters()).Label(locales.TocSearchChapters()).Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
+				textInput(query).Placeholder(locales.TocSearchChapters()).Label(locales.TocSearchChapters()).Style(kit.SearchField(), s.Grow(1), s.MinWidth(0))
 				myui.Show(func() bool { return query.Get() != "" }, func() {
 					kit.IconButton(kit.X(), locales.TocClearSearchLabel(), kit.Ghost, func() { query.Set("") })
 				})

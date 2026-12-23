@@ -614,7 +614,7 @@ func (a *App) bookGroupEditDialog() {
 			s.Gap(10),
 		)
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(st.editName).Label(locales.GroupNameLabel()).Placeholder(locales.GroupNamePlaceholder()).Style(s.Width(s.Fill))
+		textInput(st.editName).Label(locales.GroupNameLabel()).Placeholder(locales.GroupNamePlaceholder()).Style(s.Width(s.Fill))
 		myui.Text(locales.GroupSortLabel()).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(260)).Children(func() {
 			myui.RadioGroup(func() {

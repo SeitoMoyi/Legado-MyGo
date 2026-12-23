@@ -488,7 +488,7 @@ func (r *remoteUI) screenView() {
 			}, kit.Neutral)
 		})
 		myui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 16, 8, 16)).Children(func() {
-			myui.TextInput(r.query).Placeholder(locales.RemoteFilterPlaceholder()).Label(locales.RemoteFilterInputLabel()).Style(s.Width(s.Fill))
+			textInput(r.query).Placeholder(locales.RemoteFilterPlaceholder()).Label(locales.RemoteFilterInputLabel()).Style(s.Width(s.Fill))
 		})
 		myui.Show(func() bool { return r.loadErr.Get() != "" }, func() {
 			myui.Text(r.loadErr).Style(
@@ -653,10 +653,10 @@ func (r *remoteUI) dialogs() {
 		}
 		panel.Label(heading).Style(s.Width(440), s.MaxWidth(s.Percent(94)), s.Gap(10))
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(r.editName).Placeholder(locales.RemoteFieldServerName()).Label(locales.RemoteFieldServerName()).Style(s.Width(s.Fill))
-		myui.TextInput(r.editURL).Placeholder("https://dav.example.com/dav/").Label(locales.RemoteFieldServerURL()).Style(s.Width(s.Fill))
-		myui.TextInput(r.editUser).Placeholder(locales.RemoteFieldServerUser()).Label(locales.RemoteFieldServerUser()).Style(s.Width(s.Fill))
-		myui.TextInput(r.editPass).Password(true).Placeholder(locales.RemoteFieldServerPassword()).Label(locales.RemoteFieldServerPassword()).Style(s.Width(s.Fill))
+		textInput(r.editName).Placeholder(locales.RemoteFieldServerName()).Label(locales.RemoteFieldServerName()).Style(s.Width(s.Fill))
+		textInput(r.editURL).Placeholder("https://dav.example.com/dav/").Label(locales.RemoteFieldServerURL()).Style(s.Width(s.Fill))
+		textInput(r.editUser).Placeholder(locales.RemoteFieldServerUser()).Label(locales.RemoteFieldServerUser()).Style(s.Width(s.Fill))
+		textInput(r.editPass).Password(true).Placeholder(locales.RemoteFieldServerPassword()).Label(locales.RemoteFieldServerPassword()).Style(s.Width(s.Fill))
 		if r.editID.Peek() != 0 {
 			myui.Text(locales.RemoteFieldServerPasswordHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 		}

@@ -188,7 +188,9 @@ func (a *App) logout(src *model.BookSource) {
 }
 
 func (a *App) loginDialog() {
+	c := myui.Current()
 	myui.DialogFor(a.login, func(f *loginForm, panel myui.Element) {
+		commitTextOnTap(c, panel)
 		myui.OnCleanup(f.cancel)
 		panel.Label(locales.LoginDialogTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text(locales.LoginTitlePrefix()+f.src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))
@@ -222,7 +224,7 @@ func (a *App) loginDialog() {
 					if at+1 == last {
 						key = myui.ReturnGo
 					}
-					inputs = append(inputs, myui.TextInput(f.values[i]).Password(x.Type == "password").
+					inputs = append(inputs, textInput(f.values[i]).Password(x.Type == "password").
 						Capitalize(myui.CapitalizeNone).Autocorrect(false).ReturnKey(key).
 						OnSubmit(func() { next(at) }).
 						Label(locales.LoginInputLabelPrefix(x.Name)).Style(s.Width(s.Fill)))

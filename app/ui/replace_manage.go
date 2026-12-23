@@ -77,7 +77,7 @@ func (a *App) replaceManageView() {
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(10, 14, 12, 14), s.Gap(8)).Children(func() {
-			myui.TextInput(a.replace.search).Placeholder(locales.ReplaceSearchPlaceholder()).Label(locales.ReplaceSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
+			textInput(a.replace.search).Placeholder(locales.ReplaceSearchPlaceholder()).Label(locales.ReplaceSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6)).Children(func() {
 				a.replaceFilterButton(locales.ReplaceFilterAllLabel(), replaceFilterAll)

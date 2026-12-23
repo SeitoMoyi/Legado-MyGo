@@ -564,11 +564,11 @@ func (c *cacheUI) dialogs() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 			myui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
 				myui.Text(locales.CacheRangeStartLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				myui.TextInput(c.rangeStart).ReturnKey(myui.ReturnNext).OnSubmit(c.submitRange).Label(locales.CacheRangeStartInputLabel()).Style(s.Width(s.Fill))
+				textInput(c.rangeStart).ReturnKey(myui.ReturnNext).OnSubmit(c.submitRange).Label(locales.CacheRangeStartInputLabel()).Style(s.Width(s.Fill))
 			})
 			myui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
 				myui.Text(locales.CacheRangeEndLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				myui.TextInput(c.rangeEnd).ReturnKey(myui.ReturnGo).OnSubmit(c.submitRange).Label(locales.CacheRangeEndInputLabel()).Style(s.Width(s.Fill))
+				textInput(c.rangeEnd).ReturnKey(myui.ReturnGo).OnSubmit(c.submitRange).Label(locales.CacheRangeEndInputLabel()).Style(s.Width(s.Fill))
 			})
 		})
 		myui.Show(func() bool { return c.rangeErr.Get() != "" }, func() {

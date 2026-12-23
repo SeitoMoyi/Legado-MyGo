@@ -163,7 +163,7 @@ func (a *App) searchScopeDialogView() {
 				})
 			})
 		}, func() {
-			myui.TextInput(st.filter).
+			textInput(st.filter).
 				Label(locales.SearchScopeFilterSources()).
 				Placeholder(locales.SearchScopeFilterPlaceholder()).
 				Style(s.Width(s.Fill))

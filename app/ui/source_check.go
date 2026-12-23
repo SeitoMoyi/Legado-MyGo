@@ -365,7 +365,7 @@ func (a *App) sourceCheckDialogs() {
 		myui.Show(func() bool { return st.promptSkipped.Get() > 0 }, func() {
 			myui.Text(func() string { return locales.SourceCheckSkippedUnsupported(st.promptSkipped.Get()) }).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
-		myui.TextInput(st.keywordInput).Label(locales.SourceCheckKeywordLabel()).Style(s.Width(s.Fill))
+		textInput(st.keywordInput).Label(locales.SourceCheckKeywordLabel()).Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Justify(s.End), s.Gap(8)).Children(func() {
 			kit.PlainButton(locales.KitCancel()).OnClick(func() { st.promptOpen.Set(false) })
 			kit.PlainButton(locales.SourceCheckSettings()).OnClick(func() {
@@ -411,7 +411,7 @@ func (a *App) sourceCheckDialogs() {
 		})
 
 		myui.Text(locales.SourceCheckSettings()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(st.cfgTimeout).Label(locales.SourceCheckTimeoutLabel()).Style(s.Width(s.Fill))
+		textInput(st.cfgTimeout).Label(locales.SourceCheckTimeoutLabel()).Style(s.Width(s.Fill))
 		kit.Switch(st.cfgSearch, locales.SourceCheckSearchLabel())
 		kit.Switch(st.cfgDiscovery, locales.SourceCheckDiscoveryLabel())
 		kit.Switch(st.cfgInfo, locales.SourceCheckInfoLabel())

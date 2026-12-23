@@ -308,7 +308,7 @@ func ruleImportDialog[T any](a *App, st *ruleImportState[T], spec ruleImportSpec
 		m := spec.msg
 		panel.Label(m.title()).Style(s.Width(720), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 		myui.Text(m.title()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextArea(st.importText).Placeholder(m.placeholder()).Lines(4, 8).Label(m.inputLabel()).Style(s.Width(s.Fill))
+		textArea(st.importText).Placeholder(m.placeholder()).Lines(4, 8).Label(m.inputLabel()).Style(s.Width(s.Fill))
 		myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 			kit.PlainPrimaryButton(m.preview()).Disabled(st.importBusy).OnClick(func() { parseRuleImport(a, st, spec) })
 			kit.PlainButton(m.fromFile()).Label(m.fromFileA11y()).OnClick(func() { pickRuleImportFile(a, st, spec) })

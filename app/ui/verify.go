@@ -664,7 +664,9 @@ func (a *App) verifyDialog() {
 			a.verify.cancelActive(was.req)
 		}
 	})
+	c := myui.Current()
 	myui.DialogFor(a.verify.prompt, func(p *verifyPrompt, panel myui.Element) {
+		commitTextOnTap(c, panel)
 		switch p.req.kind {
 		case verifyCode:
 			a.verifyCodePanel(p, panel)
@@ -821,7 +823,7 @@ func (a *App) verifyCodePanel(p *verifyPrompt, panel myui.Element) {
 	myui.Show(func() bool { return p.err.Get() != "" }, func() {
 		myui.Text(p.err).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
 	})
-	myui.TextInput(p.code).Placeholder(locales.VerifyCodePlaceholder()).Capitalize(myui.CapitalizeNone).Autocorrect(false).
+	textInput(p.code).Placeholder(locales.VerifyCodePlaceholder()).Capitalize(myui.CapitalizeNone).Autocorrect(false).
 		ReturnKey(myui.ReturnDone).OnSubmit(func() { a.confirmVerifyCode(p) }).Label(locales.VerifyCodeInputLabel()).Style(s.Width(s.Fill))
 	myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 		kit.PlainButton(locales.KitCancel()).OnClick(func() { a.verify.cancelActive(req) })

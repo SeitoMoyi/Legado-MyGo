@@ -1047,7 +1047,7 @@ func (a *App) detailDirectoryPanel() {
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(s.Palette.Border),
 			).Children(func() {
-				myui.TextInput(filter).
+				textInput(filter).
 					Search().
 					Placeholder(locales.DetailSearchPlaceholder()).
 					Label(locales.DetailSearchLabel()).

@@ -807,7 +807,7 @@ func (a *App) sourceManageDialogs() {
 			myui.Show(func() bool { return m.groupAction.Get() == "rename" }, func() {
 				myui.Text(locales.SourceRenameGroupTitle()).Style(s.FontSize(15), s.FontWeight(s.Semibold))
 				myui.Text(func() string { return m.groupTarget.Get() }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-				myui.TextInput(m.groupInput).Label(locales.SourceNewGroupName()).Style(s.Width(s.Fill))
+				textInput(m.groupInput).Label(locales.SourceNewGroupName()).Style(s.Width(s.Fill))
 				myui.Show(func() bool { return m.groupErr.Get() != "" }, func() {
 					myui.Text(m.groupErr).Style(s.FontSize(13), s.TextColor(s.Palette.Danger))
 				})
@@ -831,7 +831,7 @@ func (a *App) sourceManageDialogs() {
 	keyboardDialog(m.addGroupOpen, func(panel myui.Element) {
 		panel.Label(locales.SourceAddGroupTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text(locales.SourceAddGroupTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.TextInput(m.addGroupText).
+		textInput(m.addGroupText).
 			Placeholder(locales.SourceAddGroupPlaceholder()).
 			Label(locales.SourceGroupNameLabel()).
 			Style(s.Width(s.Fill))

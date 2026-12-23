@@ -360,7 +360,7 @@ func (a *App) searchView() {
 					s.NoShrink(true),
 					s.Margin(0, 4, 0, 0),
 				)
-				myui.TextInput(a.searchQuery).
+				textInput(a.searchQuery).
 					Placeholder(locales.SearchPlaceholder()).
 					OnSubmit(func() {
 						searchHeader.Focus()

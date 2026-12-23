@@ -737,7 +737,7 @@ func (a *App) contentSearchDialogs() {
 		panel.Children(func() {
 			myui.Text(locales.ContentSearchTitle()).Style(s.FontSize(16), s.FontWeight(s.Bold))
 			myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
-				myui.TextInput(st.query).Placeholder(locales.ContentSearchPlaceholder()).
+				textInput(st.query).Placeholder(locales.ContentSearchPlaceholder()).
 					ReturnKey(myui.ReturnSearch).
 					OnSubmit(func() { st.start(st.query.Peek()) }).
 					Label(locales.ContentSearchInputLabel()).

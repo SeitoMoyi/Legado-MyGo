@@ -857,11 +857,11 @@ func (st *backupState) screenView() {
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
 			backupCard(locales.BackupConfigTitle(), func() {
-				myui.TextInput(st.url).Placeholder(backup.DefaultWebDAVURL).Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Label(locales.BackupAccountFieldLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Label(locales.BackupPasswordFieldLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(st.subDir).Placeholder(backup.DefaultWebDAVSubDir).Label(locales.BackupDirFieldLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(st.deviceName).Placeholder(locales.BackupDevicePlaceholder()).Label(locales.BackupDeviceFieldLabel()).Style(s.Width(s.Fill))
+				textInput(st.url).Placeholder(backup.DefaultWebDAVURL).Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
+				textInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Label(locales.BackupAccountFieldLabel()).Style(s.Width(s.Fill))
+				textInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Label(locales.BackupPasswordFieldLabel()).Style(s.Width(s.Fill))
+				textInput(st.subDir).Placeholder(backup.DefaultWebDAVSubDir).Label(locales.BackupDirFieldLabel()).Style(s.Width(s.Fill))
+				textInput(st.deviceName).Placeholder(locales.BackupDevicePlaceholder()).Label(locales.BackupDeviceFieldLabel()).Style(s.Width(s.Fill))
 				if st.app.cfg.SecretsNote != nil {
 					if note := st.app.cfg.SecretsNote(); note != "" {
 						myui.Text(locales.BackupPasswordNote(note)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))

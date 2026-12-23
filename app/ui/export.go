@@ -876,24 +876,24 @@ func (e *exportUI) dialogs() {
 				myui.Show(func() bool { return e.custom.Get() }, func() {
 					myui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 						myui.Text(locales.ExportBookScopeLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-						myui.TextInput(e.scope).Placeholder(locales.ExportBookScopePlaceholder()).Label(locales.ExportBookScopeInputA11y()).Style(s.Width(s.Fill))
+						textInput(e.scope).Placeholder(locales.ExportBookScopePlaceholder()).Label(locales.ExportBookScopeInputA11y()).Style(s.Width(s.Fill))
 					})
 					myui.Show(func() bool { return e.format.Get() == export.FormatEPUB }, func() {
 						myui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 							myui.Text(locales.ExportBookEpubSizeLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-							myui.TextInput(e.epubSize).Placeholder("100").Label(locales.ExportBookEpubSizeInputA11y()).Style(s.Width(s.Fill))
+							textInput(e.epubSize).Placeholder("100").Label(locales.ExportBookEpubSizeInputA11y()).Style(s.Width(s.Fill))
 						})
 					})
 				})
 
 				myui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 					myui.Text(locales.ExportBookFileNameRuleLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-					myui.TextInput(e.fileRule).Placeholder(`name + " 作者：" + author`).Label(locales.ExportBookFileRuleInputA11y()).Style(s.Width(s.Fill))
+					textInput(e.fileRule).Placeholder(`name + " 作者：" + author`).Label(locales.ExportBookFileRuleInputA11y()).Style(s.Width(s.Fill))
 				})
 				myui.Show(func() bool { return e.custom.Get() && e.format.Get() == export.FormatEPUB }, func() {
 					myui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 						myui.Text(locales.ExportBookEpisodeRuleLabel()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-						myui.TextInput(e.episodeRule).Label(locales.ExportBookEpisodeRuleInputA11y()).Style(s.Width(s.Fill))
+						textInput(e.episodeRule).Label(locales.ExportBookEpisodeRuleInputA11y()).Style(s.Width(s.Fill))
 					})
 				})
 				kit.Switch(e.toWebDAV, locales.ExportBookToWebDAV()).Label(locales.ExportBookToWebDAV())

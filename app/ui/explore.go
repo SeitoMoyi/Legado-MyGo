@@ -146,7 +146,7 @@ func (a *App) exploreSourcesView() {
 		)
 
 		myui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Padding(10, 16, 6, 16), s.Gap(8)).Children(func() {
-			myui.TextInput(a.explore.nameFilter).
+			textInput(a.explore.nameFilter).
 				Placeholder(locales.ExploreFilterNamePlaceholder()).
 				Label(locales.ExploreFilterNameLabel()).
 				Style(kit.SearchField(), s.Grow(1), s.MinWidth(150))

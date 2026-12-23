@@ -426,7 +426,7 @@ func (a *App) sourceDebugView() {
 				return s.Of()
 			}),
 		).Children(func() {
-			myui.TextInput(d.key).
+			textInput(d.key).
 				Placeholder(locales.SourceDebugInputPlaceholder()).
 				Label(locales.SourceDebugInputLabel()).
 				Style(s.Grow(1), s.MinWidth(200))
@@ -513,7 +513,7 @@ func (a *App) sourceDebugPageDialog() {
 			})
 			kit.PlainButton(locales.SourceClose()).OnClick(func() { d.pageOpen.Set(false) })
 		})
-		myui.TextArea(d.pageText).
+		textArea(d.pageText).
 			ReadOnly(true).
 			Label(locales.SourceDebugSourceLabel()).
 			Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))

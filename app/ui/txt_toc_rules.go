@@ -136,9 +136,9 @@ func (a *App) txtTocDialogs() {
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(520), s.Grow(1)).Children(func() {
 			myui.Column().Style(s.Width(s.Fill), s.Gap(9)).Children(func() {
-				myui.TextInput(f.name).Placeholder(locales.TxtTocNamePlaceholder()).Label(locales.TxtTocNameLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.rule).Placeholder(locales.TxtTocRulePlaceholder()).Lines(3, 7).Label(locales.TxtTocRuleLabel()).Style(s.Width(s.Fill))
-				myui.TextArea(f.example).Placeholder(locales.TxtTocExamplePlaceholder()).Lines(2, 4).Label(locales.TxtTocExampleLabel()).Style(s.Width(s.Fill))
+				textInput(f.name).Placeholder(locales.TxtTocNamePlaceholder()).Label(locales.TxtTocNameLabel()).Style(s.Width(s.Fill))
+				textArea(f.rule).Placeholder(locales.TxtTocRulePlaceholder()).Lines(3, 7).Label(locales.TxtTocRuleLabel()).Style(s.Width(s.Fill))
+				textArea(f.example).Placeholder(locales.TxtTocExamplePlaceholder()).Lines(2, 4).Label(locales.TxtTocExampleLabel()).Style(s.Width(s.Fill))
 				myui.Checkbox(f.enabled, locales.TxtTocEnabledCheckbox())
 				myui.Text(locales.TxtTocHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			})

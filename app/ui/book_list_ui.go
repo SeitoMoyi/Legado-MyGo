@@ -344,7 +344,7 @@ func (a *App) bookListDialogs() {
 
 		myui.Show(func() bool { return st.phase.Get() == 0 }, func() {
 			myui.Text(locales.BookListImportHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			myui.TextArea(st.input).Placeholder(locales.BookListInputPlaceholder()).Lines(5, 10).Label(locales.BookListInputLabel()).Style(s.Width(s.Fill))
+			textArea(st.input).Placeholder(locales.BookListInputPlaceholder()).Lines(5, 10).Label(locales.BookListInputLabel()).Style(s.Width(s.Fill))
 			myui.Show(func() bool { return st.err.Get() != "" }, func() {
 				myui.Text(st.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 			})

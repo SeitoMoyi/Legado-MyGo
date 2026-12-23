@@ -223,8 +223,8 @@ func (a *App) bookmarkDialogView() {
 		panel.Label(heading).Style(s.Width(560), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(92)), s.Gap(10))
 		myui.Text(heading).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(st.dialogChapter).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-		myui.TextArea(st.dialogText).Placeholder(locales.BookmarkQuotePlaceholder()).Lines(3, 8).Label(locales.BookmarkQuoteLabel()).Style(s.Width(s.Fill))
-		myui.TextArea(st.dialogNote).Placeholder(locales.BookmarkNotePlaceholder()).Lines(2, 6).Label(locales.BookmarkNoteLabel()).Style(s.Width(s.Fill))
+		textArea(st.dialogText).Placeholder(locales.BookmarkQuotePlaceholder()).Lines(3, 8).Label(locales.BookmarkQuoteLabel()).Style(s.Width(s.Fill))
+		textArea(st.dialogNote).Placeholder(locales.BookmarkNotePlaceholder()).Lines(2, 6).Label(locales.BookmarkNoteLabel()).Style(s.Width(s.Fill))
 		myui.Show(func() bool { return st.dialogErr.Get() != "" }, func() {
 			myui.Text(st.dialogErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
@@ -603,7 +603,7 @@ func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 	})
 
 	myui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(12, 16), s.Gap(8)).Children(func() {
-		myui.TextInput(query).Placeholder(locales.BookmarkSearchPlaceholder()).Label(locales.BookmarkSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
+		textInput(query).Placeholder(locales.BookmarkSearchPlaceholder()).Label(locales.BookmarkSearchLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 		myui.Show(func() bool { return errMsg.Get() != "" }, func() {
 			myui.Text(errMsg).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 		})
@@ -677,7 +677,7 @@ func (a *App) allBookmarksView() {
 		})
 
 		myui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Padding(12, 16), s.Gap(8)).Children(func() {
-			myui.TextInput(st.query).Placeholder(locales.BookmarkSearchAllPlaceholder()).Label(locales.BookmarkSearchAllLabel()).Style(kit.SearchField(), s.Width(s.Fill))
+			textInput(st.query).Placeholder(locales.BookmarkSearchAllPlaceholder()).Label(locales.BookmarkSearchAllLabel()).Style(kit.SearchField(), s.Width(s.Fill))
 			myui.Show(func() bool { return st.allErr.Get() != "" }, func() {
 				myui.Text(st.allErr).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
 			})

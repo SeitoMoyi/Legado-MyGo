@@ -191,10 +191,10 @@ func (a *App) settingsCoverRuleView() {
 		a.settingsCard("", 12, func() {
 			myui.Checkbox(st.enable, locales.CoverRuleEnabled())
 			myui.Field(locales.CoverRuleSearchURL(), func() {
-				myui.TextInput(st.searchURL).Placeholder(locales.CoverRuleSearchPlaceholder()).Style(s.Width(s.Fill), s.MinWidth(0))
+				textInput(st.searchURL).Placeholder(locales.CoverRuleSearchPlaceholder()).Style(s.Width(s.Fill), s.MinWidth(0))
 			}).Style(s.Width(s.Fill), s.MinWidth(0))
 			myui.Field(locales.CoverRuleRuleLabel(), func() {
-				myui.TextArea(st.rule).Placeholder(locales.CoverRuleRulePlaceholder()).
+				textArea(st.rule).Placeholder(locales.CoverRuleRulePlaceholder()).
 					Lines(3, 6).Style(s.Width(s.Fill), s.MinWidth(0))
 			}).Style(s.Width(s.Fill), s.MinWidth(0))
 			myui.Text(locales.CoverRuleHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))

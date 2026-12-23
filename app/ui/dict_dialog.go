@@ -31,7 +31,7 @@ func (a *App) dictDialogView() {
 			kit.PlainButton(locales.DictClose()).OnClick(func() { a.closeDictDialog() }).AutoFocus(myui.FocusOptions{NoRing: true})
 		})
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-			myui.TextInput(st.word).Placeholder(locales.DictWordPlaceholder()).Label(locales.DictWordLabel()).Style(s.Grow(1), s.MinWidth(0))
+			textInput(st.word).Placeholder(locales.DictWordPlaceholder()).Label(locales.DictWordLabel()).Style(s.Grow(1), s.MinWidth(0))
 			kit.PlainPrimaryButton(locales.DictQuery()).Label(locales.DictQueryLabel()).OnClick(func() {
 				a.loadDictTab(st.dialogTab.Peek())
 			})

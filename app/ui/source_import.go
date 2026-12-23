@@ -585,7 +585,7 @@ func (a *App) sourceImportDialog() {
 		myui.Text(locales.SourceImportDialogDesc()).Style(
 			s.FontSize(12), s.TextColor(s.Palette.TextMuted),
 		)
-		myui.TextArea(st.text).
+		textArea(st.text).
 			Placeholder(locales.SourceImportInputPlaceholder()).
 			Lines(4, 8).
 			Label(locales.SourceImportInputLabel()).
