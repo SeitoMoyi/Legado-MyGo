@@ -7,6 +7,7 @@ import (
 
 	"github.com/dop251/goja"
 
+	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	"legado-mygo/core/script"
 )
@@ -29,6 +30,9 @@ func (e *Engine) DecodeImage(ctx context.Context, src *model.BookSource, book *m
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	// Pictures load by themselves while the user scrolls: their scripts must
+	// not open a verification or login window.
+	ctx = host.WithSilent(ctx)
 	t := e.task(ctx, src)
 	out, err := sourceOf(t).evalJS(code, map[string]any{
 		"book":   bookOf(t, book),

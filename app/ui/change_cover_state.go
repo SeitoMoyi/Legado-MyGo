@@ -366,15 +366,12 @@ func (a *App) setCustomCover(custom string) {
 	}
 	a.closeChangeCover()
 
-	dir := a.managedCoverDir()
 	go func() {
 		var dbErr error
 		if a.cfg.Store != nil {
 			_, dbErr = a.cfg.Store.SetBookCustomCover(nb.URL, custom)
-			if oldCustom != "" && oldCustom != custom && isManagedCoverPath(dir, oldCustom) {
-				if inUse, err := a.cfg.Store.CustomCoverInUse(oldCustom); err == nil && !inUse {
-					_ = os.Remove(oldCustom)
-				}
+			if oldCustom != custom {
+				a.removeUnusedCover(oldCustom)
 			}
 		}
 		a.post(func() {
@@ -395,6 +392,16 @@ func (a *App) setCustomCover(custom string) {
 			}
 		})
 	}()
+}
+
+// removeUnusedCover deletes an imported picture that no shelf book shows.
+func (a *App) removeUnusedCover(path string) {
+	if a.cfg.Store == nil || !isManagedCoverPath(a.managedCoverDir(), path) {
+		return
+	}
+	if inUse, err := a.cfg.Store.CustomCoverInUse(path); err == nil && !inUse {
+		_ = os.Remove(path)
+	}
 }
 
 func (a *App) managedCoverDir() string {
@@ -427,6 +434,11 @@ func (a *App) pickLocalCover() {
 		a.Toast(locales.ChangeCoverNoDataDir(), true)
 		return
 	}
+	b := a.detailBook.Peek()
+	if b == nil {
+		return
+	}
+	bookURL := b.URL
 	st.picking.Set(true)
 	go func() {
 		paths, err := a.cfg.PickFiles(locales.ChangeCoverPickImage(), []string{"png", "jpg", "jpeg", "webp", "gif"})
@@ -444,6 +456,11 @@ func (a *App) pickLocalCover() {
 			st.picking.Set(false)
 			if err != nil {
 				a.Toast(locales.ChangeCoverImportFailed(formatError(err)), true)
+				return
+			}
+			// The user may have gone to another book while the picker was open.
+			if cur := a.detailBook.Peek(); cur == nil || cur.URL != bookURL || a.screen.Peek() != ScreenDetail {
+				go a.removeUnusedCover(dest)
 				return
 			}
 			a.setCustomCover(dest)

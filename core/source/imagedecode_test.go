@@ -148,3 +148,15 @@ func TestSearchCoverRule(t *testing.T) {
 		t.Fatalf("no match should be empty, got %q, %v", u, err)
 	}
 }
+
+// A shelf full of covers decodes by itself: a script must not open windows.
+func TestDecodeImageIsSilent(t *testing.T) {
+	e, _ := newTestEngine(t)
+	browser := &silentCoverBrowser{}
+	e.Host.Browser = browser
+	src := &model.BookSource{URL: "https://s.example", CoverDecodeJS: `java.startBrowserAwait('https://s.example/verify','验证',true); result`}
+	_, _ = e.DecodeImage(context.Background(), src, nil, true, "u", []byte{1})
+	if browser.calls.Load() != 1 || !browser.silent.Load() {
+		t.Fatalf("browser calls=%d silent=%v", browser.calls.Load(), browser.silent.Load())
+	}
+}

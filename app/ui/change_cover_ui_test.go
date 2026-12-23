@@ -463,3 +463,40 @@ func TestImportLocalCoverLimits(t *testing.T) {
 		t.Fatal("foreign dir accepted")
 	}
 }
+
+// A picture chosen after the user has gone to another book changes no cover.
+func TestPickedCoverStaysWithItsBook(t *testing.T) {
+	app, db, tt := startWith(t)
+	app.cfg.UserDataDir = t.TempDir()
+	b1 := &model.Book{URL: "http://127.0.0.1:1/a", Origin: "x", Name: "书甲", Author: "作者", Group: 1}
+	b2 := &model.Book{URL: "http://127.0.0.1:1/b", Origin: "x", Name: "书乙", Author: "作者", Group: 1}
+	for _, b := range []*model.Book{b1, b2} {
+		if err := db.SaveBook(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := filepath.Join(t.TempDir(), "one.png")
+	if err := os.WriteFile(file, makePNG(t, color.RGBA{R: 10, A: 255}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	chosen := make(chan struct{})
+	app.cfg.PickFiles = func(string, []string) ([]string, error) { <-chosen; return []string{file}, nil }
+
+	app.openDetail(b1, true)
+	settle(tt)
+	openChangeCoverFromDetail(t, app, tt)
+	click(t, tt, locales.ChangeCoverPickImage())
+	app.openDetail(b2, true)
+	settle(tt)
+	close(chosen)
+	waitUntil(t, tt, 5*time.Second, "pick finished", func() bool { return !app.changeCover.picking.Peek() })
+	waitUntil(t, tt, 5*time.Second, "unused copy removed", func() bool {
+		left, _ := filepath.Glob(filepath.Join(app.managedCoverDir(), "*"))
+		return len(left) == 0
+	})
+	for _, b := range []*model.Book{b1, b2} {
+		if got, _ := db.Book(b.URL); got.CustomCoverURL != "" {
+			t.Fatalf("%s got the cover %q", b.Name, got.CustomCoverURL)
+		}
+	}
+}
