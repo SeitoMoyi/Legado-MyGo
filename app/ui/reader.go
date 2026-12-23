@@ -917,7 +917,7 @@ func (a *App) readerView() {
 		// Tab reaches nothing in the text, so the menu has a key of its own.
 		myui.Shortcut(0, myui.KeyEnter, func() {
 			rs.noteReaderInput()
-			rs.showMenu.Set(true)
+			rs.runClickAction(clickActionMenu, 0)
 		})
 		myui.Box().Style(s.Width(0), s.Height(0))
 	})
@@ -983,7 +983,7 @@ func (a *App) readerView() {
 		})
 
 		myui.Show(func() bool {
-			return rs.auto != nil && rs.auto.running.Get() && !rs.showMenu.Get() && !rs.showConfig.Get() &&
+			return rs.auto != nil && rs.auto.running.Get() && rs.auto.panel.Get() && !rs.showMenu.Get() && !rs.showConfig.Get() &&
 				!rs.showTOC.Get() && !rs.loading.Get() && rs.errMsg.Get() == "" && !rs.preview.Get().Open &&
 				(a.contentSearch == nil || !a.contentSearch.modeOpen.Get())
 		}, func() {

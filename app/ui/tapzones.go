@@ -277,6 +277,14 @@ func (rs *readerState) runClickAction(action int, scrollViewH float32) {
 	case clickActionNone:
 		return
 	case clickActionMenu:
+		if rs.auto.running.Peek() {
+			if rs.auto.panel.Peek() {
+				rs.hideAutoPanel()
+			} else {
+				rs.showAutoPanel()
+			}
+			return
+		}
 		rs.showMenu.Set(true)
 	case clickActionNextPage:
 		if rs.app.prefs.Peek().ScrollMode {

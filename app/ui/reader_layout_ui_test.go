@@ -119,6 +119,10 @@ func TestAutoReadPagedPanelSweepPauseAndStop(t *testing.T) {
 		t.Fatalf("page turned during partial sweep: %d -> %d", pg0, rs.pageIdx.Peek())
 	}
 
+	// The controls cover the last lines, so they go away by themselves, and a
+	// tap on the menu area brings them back.
+	showAutoPanel(t, app, tt, myui.Point{X: 210, Y: 400})
+
 	// Panel contents button pauses auto-read and opens TOC; closing resumes.
 	click(t, tt, locales.RlAutoPanelToc())
 	settle(tt)
@@ -174,6 +178,7 @@ func TestAutoReadPagedPanelSweepPauseAndStop(t *testing.T) {
 	settle(tt)
 
 	// Stop button on panel stops auto-read.
+	showAutoPanel(t, app, tt, myui.Point{X: 210, Y: 400})
 	click(t, tt, locales.RlAutoStop())
 	settle(tt)
 	if rs.auto.running.Peek() {
@@ -219,6 +224,20 @@ func TestAutoReadPagedPanelSweepPauseAndStop(t *testing.T) {
 	assertCleanTester(t, tt)
 }
 
+// showAutoPanel taps the menu area until the auto-read controls show.
+func showAutoPanel(t *testing.T, app *App, tt *myui.Tester, at myui.Point) {
+	t.Helper()
+	rs := app.reader
+	if !rs.auto.panel.Peek() {
+		tt.ClickAt(at)
+		tt.Frame()
+	}
+	if !rs.auto.panel.Peek() || !rs.auto.running.Peek() || rs.showMenu.Peek() {
+		t.Fatalf("a tap on the menu area shows the controls: panel=%v running=%v menu=%v",
+			rs.auto.panel.Peek(), rs.auto.running.Peek(), rs.showMenu.Peek())
+	}
+}
+
 func TestAutoReadScrollSmoothAndSuspend(t *testing.T) {
 	app, tt := openLayoutReader(t, func(p *ReaderPrefs) {
 		p.ScrollMode = true
@@ -240,6 +259,10 @@ func TestAutoReadScrollSmoothAndSuspend(t *testing.T) {
 	// Let the import toast expire so it does not cover the panel's second row.
 	tt.Advance(5 * time.Second)
 	settle(tt)
+	if rs.auto.panel.Peek() || tt.HasText(locales.RlAutoStop()) {
+		t.Fatal("the auto-read controls did not go away by themselves")
+	}
+	showAutoPanel(t, app, tt, myui.Point{X: 206, Y: 410})
 	click(t, tt, locales.RlAutoPanelMenu())
 	settle(tt)
 	if !rs.showMenu.Peek() {

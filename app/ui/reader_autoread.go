@@ -17,6 +17,9 @@ import (
 // deltas, so Tester.Advance and wall-clock delays both advance exact durations.
 const autoReadTick = 16 * time.Millisecond
 
+// autoPanelTime is how long the controls stay after the last use.
+const autoPanelTime = 5 * time.Second
+
 const (
 	autoReadMinSpeed = 1
 	autoReadMaxSpeed = 600
@@ -25,8 +28,10 @@ const (
 type autoReadState struct {
 	running  *myui.Signal[bool]
 	progress *myui.Signal[float64] // 0..1 sweep fraction in paged mode
+	panel    *myui.Signal[bool]    // the controls, which cover the last lines
 
 	cancelTimer func()
+	cancelPanel func()
 	lastTime    time.Time
 	scrollRem   float64
 	gen         uint64
@@ -37,6 +42,7 @@ func newAutoReadState() *autoReadState {
 	return &autoReadState{
 		running:  myui.NewSignal(false),
 		progress: myui.NewSignal[float64](0),
+		panel:    myui.NewSignal(false),
 	}
 }
 
@@ -73,6 +79,29 @@ func (rs *readerState) startAutoRead() {
 	}
 	rs.auto.lastTime = c.Now()
 	rs.scheduleAutoTick(c, rs.auto.gen)
+	rs.showAutoPanel()
+}
+
+// showAutoPanel shows the controls for a while. They cover the last lines of the
+// page, so they do not stay: as on Android, a tap on the menu area shows them.
+func (rs *readerState) showAutoPanel() {
+	c := rs.app.currentUIContext()
+	if c == nil || !rs.auto.running.Peek() {
+		return
+	}
+	if rs.auto.cancelPanel != nil {
+		rs.auto.cancelPanel()
+	}
+	rs.auto.panel.Set(true)
+	rs.auto.cancelPanel = c.After(autoPanelTime, rs.hideAutoPanel)
+}
+
+func (rs *readerState) hideAutoPanel() {
+	if rs.auto.cancelPanel != nil {
+		rs.auto.cancelPanel()
+		rs.auto.cancelPanel = nil
+	}
+	rs.auto.panel.Set(false)
 }
 
 func (rs *readerState) stopAutoRead() {
@@ -87,6 +116,7 @@ func (rs *readerState) stopAutoRead() {
 	if rs.auto.running.Peek() {
 		rs.auto.running.Set(false)
 	}
+	rs.hideAutoPanel()
 	if rs.auto.progress.Peek() != 0 {
 		rs.auto.progress.Set(0)
 	}
@@ -255,6 +285,7 @@ func (rs *readerState) autoTurnNextSpread() {
 
 func (rs *readerState) changeAutoReadSpeed(delta int) {
 	rs.noteReaderInput()
+	rs.showAutoPanel()
 	rs.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 		p.AutoReadSpeed = min(max(p.AutoReadSpeed+delta, autoReadMinSpeed), autoReadMaxSpeed)
 		return p
