@@ -11,6 +11,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 func openStage3Book(t *testing.T, width, height float32, scroll bool, chapterCount int) (*App, *myui.Tester) {
@@ -573,7 +574,7 @@ func assertStepperGeometry(t *testing.T, tt *myui.Tester, width float32, label, 
 	if !ok {
 		t.Fatalf("width %v: stepper increment %q missing; texts=%q", width, incLabel, tt.Texts())
 	}
-	value, ok := tt.Find(label + "值")
+	value, ok := tt.Find(locales.KitStepperValue(label))
 	if !ok {
 		t.Fatalf("width %v: stepper value for %q missing; texts=%q", width, label, tt.Texts())
 	}
@@ -584,7 +585,7 @@ func assertStepperGeometry(t *testing.T, tt *myui.Tester, width float32, label, 
 		{label, name},
 		{decLabel, dec},
 		{incLabel, inc},
-		{label + "值", value},
+		{locales.KitStepperValue(label), value},
 	} {
 		if r.rect.H <= 0 || r.rect.W <= 0 {
 			t.Errorf("width %v: %s has empty rect %+v", width, r.name, r.rect)
