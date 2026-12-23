@@ -164,3 +164,54 @@ func TestWordRangeHanAndLatin(t *testing.T) {
 		t.Fatalf("surrogate word UTF-16 length = %d, want 2", end-start)
 	}
 }
+
+// A press anywhere on a character means that character, not the one whose edge
+// is nearest.
+func TestHitCharacterIsTheOneUnderThePoint(t *testing.T) {
+	title, body, cfg := geometryChapter()
+	lay := Layout(title, body, cfg)
+	runes := []rune(body)
+	tested := 0
+	for _, l := range lay.ScrollLines {
+		if l.IsTitle || l.ParaRuneStart < 0 {
+			continue
+		}
+		ln := l.Layout.Lines[l.LineIndex]
+		at := func(i int) int { return lay.UTF16AtRune(l.ParaRuneStart + l.LeadRunes + i) }
+		last := -1
+		for i := ln.Start; i < ln.End; i = l.Layout.NextBoundary(i) {
+			rects := l.Layout.Selection(i, l.Layout.NextBoundary(i))
+			if len(rects) != 1 || rects[0].W < 2 {
+				continue
+			}
+			last = i
+			for _, part := range []float32{0.1, 0.4, 0.6, 0.9} {
+				got, ok := lay.HitCharacter(lay.ScrollLines, rects[0].X+rects[0].W*part, l.Y+l.Height/2)
+				if !ok || got != at(i) {
+					t.Fatalf("line %d: %.0f%% into %q hits %d, want %d", l.LineIndex, part*100, runes[l.ParaRuneStart+l.LeadRunes+i], got, at(i))
+				}
+				tested++
+			}
+		}
+		// Beside the line it is the first or last character of that line.
+		if got, _ := lay.HitCharacter(lay.ScrollLines, -50, l.Y+l.Height/2); got != at(ln.Start) {
+			t.Errorf("line %d: left of it hits %d, want %d", l.LineIndex, got, at(ln.Start))
+		}
+		if got, _ := lay.HitCharacter(lay.ScrollLines, cfg.Width+50, l.Y+l.Height/2); last >= 0 && got != at(last) {
+			t.Errorf("line %d: right of it hits %d, want %d", l.LineIndex, got, at(last))
+		}
+	}
+	if tested < 40 {
+		t.Fatalf("only %d points tested", tested)
+	}
+}
+
+func TestWordRangeOfPunctuationAndSpace(t *testing.T) {
+	body := "渡口见，hello world。"
+	for before, want := range map[string]string{"渡口": "见", "渡口见": "，", "渡口见，hello": "hello", "渡口见，hello world": "。", body: "。"} {
+		start, end := WordRange(body, UTF16Len(before))
+		if got := TextRange(body, start, end); got != want {
+			t.Errorf("after %q = %q, want %q", before, got, want)
+		}
+	}
+}

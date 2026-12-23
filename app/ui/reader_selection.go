@@ -188,7 +188,11 @@ func nearPoint(a, b myui.Point, radius float32) bool {
 // wordAt starts a word selection at a view point. It reports whether there
 // was text under the point.
 func (rs *readerState) wordAt(px, py float32, prefs ReaderPrefs) bool {
-	pos, ok := rs.utf16AtViewPoint(px, py, prefs)
+	lay, lines, originX, originY := rs.selectionLines(prefs)
+	if lay == nil {
+		return false
+	}
+	pos, ok := lay.HitCharacter(lines, px-originX, py-originY)
 	if !ok {
 		return false
 	}

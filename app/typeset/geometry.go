@@ -62,11 +62,22 @@ func TextRange(body string, start, end int) string {
 	return string(b)
 }
 
-// HitTest maps a point in body coordinates to a UTF-16 offset in the
-// chapter. x is relative to the text column's left edge and y relative to
-// the top of the lines (the page body top in paged mode, the scroll content
-// top in scroll mode). It returns false when there are no body lines.
+// HitTest maps a point in body coordinates to the nearest place between two
+// characters, a UTF-16 offset in the chapter: where dragging a selection to the
+// point puts its end. x is relative to the text column's left edge and y
+// relative to the top of the lines (the page body top in paged mode, the scroll
+// content top in scroll mode). It returns false when there are no body lines.
 func (cl *ChapterLayout) HitTest(lines []Line, x, y float32) (int, bool) {
+	return cl.hit(lines, x, y, false)
+}
+
+// HitCharacter maps a point like HitTest, but to the start of the character
+// under it, or of the closest one of its line: what a press on it means.
+func (cl *ChapterLayout) HitCharacter(lines []Line, x, y float32) (int, bool) {
+	return cl.hit(lines, x, y, true)
+}
+
+func (cl *ChapterLayout) hit(lines []Line, x, y float32, character bool) (int, bool) {
 	if cl == nil || len(lines) == 0 {
 		return 0, false
 	}
@@ -99,14 +110,36 @@ func (cl *ChapterLayout) HitTest(lines []Line, x, y float32) (int, bool) {
 	if chosen.LineIndex < 0 || chosen.LineIndex >= len(chosen.Layout.Lines) {
 		return 0, false
 	}
-	ln := chosen.Layout.Lines[chosen.LineIndex]
+	ln := &chosen.Layout.Lines[chosen.LineIndex]
 	// Layout coordinates place the shaped paragraph with its chosen line at
-	// chosen.Y in body coordinates.
-	localY := y - (chosen.Y - ln.Y)
-	pos := chosen.Layout.PositionAt(x, localY)
-	runeIdx := chosen.ParaRuneStart + chosen.LeadRunes + pos.Index
+	// chosen.Y in body coordinates. Below the line, in the gap after it, the
+	// line itself still counts.
+	localY := min(y-(chosen.Y-ln.Y), ln.Y+ln.Height*0.99)
+	index := chosen.Layout.IndexAt(x, localY)
+	if character {
+		index = characterAt(chosen.Layout, ln.Start, ln.End, index, x)
+	}
+	runeIdx := chosen.ParaRuneStart + chosen.LeadRunes + index
 	runeIdx = min(max(runeIdx, chosen.ParaRuneStart), chosen.ParaRuneEnd)
 	return cl.UTF16AtRune(runeIdx), true
+}
+
+// characterAt returns which of the two characters beside the place index of the
+// line of runes [start, end) is at x. Past the line's end that is its last one.
+func characterAt(layout *ui.TextLayout, start, end, index int, x float32) int {
+	if index <= start {
+		return start
+	}
+	before := layout.PreviousBoundary(index)
+	if index >= end {
+		return before
+	}
+	for _, r := range layout.Selection(before, index) {
+		if x >= r.X && x < r.X+r.W {
+			return before
+		}
+	}
+	return index
 }
 
 // SelectionRects returns the rectangles covering the UTF-16 range [start,end)
@@ -157,7 +190,7 @@ func (cl *ChapterLayout) SelectionRects(lines []Line, start, end int) []ui.Rect 
 }
 
 // WordRange returns the UTF-16 range of the word (or single Han character)
-// under UTF-16 offset pos. Latin letters, digits, underscores and combining
+// that the character at UTF-16 offset pos belongs to. Latin letters, digits, underscores and combining
 // marks form a run; Han characters and other symbols are selected one at a
 // time, following Android's BreakIterator closely enough for touch selection.
 func WordRange(body string, pos int) (start, end int) {
@@ -180,8 +213,8 @@ func WordRange(body string, pos int) (start, end int) {
 	if idx < 0 {
 		return 0, 0
 	}
-	// A caret at the end of a word selects the word before it.
-	if idx > 0 && !isWordRune(runes[idx]) && isWordRune(runes[idx-1]) {
+	// The space after a word selects the word.
+	if idx > 0 && unicode.IsSpace(runes[idx]) && isWordRune(runes[idx-1]) {
 		idx--
 	}
 	r := runes[idx]

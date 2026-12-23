@@ -388,3 +388,22 @@ func TestSelectionMenuStaysInPhoneWindow(t *testing.T) {
 	settle(tt)
 	assertCleanTester(t, tt)
 }
+
+// Pressing either side of a character selects that character.
+func TestLongPressSelectsTheCharacterUnderTheFinger(t *testing.T) {
+	app, tt := openDesktopReader(t)
+	rs := app.reader
+	body := rs.chapterBody.Peek()
+	middle, pos := charPoint(t, app, 0, 4, false)
+	want := typeset.TextRange(body, pos, pos+1)
+	size := app.prefs.Peek().FontSize
+	for _, dx := range []float32{-0.35 * size, 0, 0.35 * size} {
+		longPressAt(tt, myui.Point{X: middle.X + dx, Y: middle.Y}, true)
+		if got := rs.selectionText(); got != want {
+			t.Errorf("pressed %.0f from the middle of %q: selected %q", dx, want, got)
+		}
+		tt.Key(0, myui.KeyEscape)
+		settle(tt)
+	}
+	assertCleanTester(t, tt)
+}
