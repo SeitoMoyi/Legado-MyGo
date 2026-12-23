@@ -2864,6 +2864,14 @@
       }
     }
   },
+  "backupAutoFailed": "自动备份失败：{err}",
+  "@backupAutoFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
   "backupLoadingList": "正在读取备份列表…",
   "backupNoFiles": "WebDAV 目录中还没有找到备份文件",
   "backupManyFiles": "坚果云备份文件较多，建议清理旧备份",

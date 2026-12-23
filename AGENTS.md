@@ -39,7 +39,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 - **Android web pages:** MyGo's hidden page cannot read cookies there, so `platform/webfetch` has its own Kotlin plugin.
 - **Android fonts:** the system serif font is not found by name, and loading the whole TTC picks Japanese shapes. `platform/fonts` picks "Noto Serif CJK SC" by its index and has its own Kotlin plugin register it by file: `ui.RegisterFont` takes the bytes, copies them several times and keeps 24 MB. The plugin reads a private field of MyGo's `Text`; a test fails when an upgrade changes it.
 - **Dashes on Android:** the second half of “——” (U+2014) or “――” (U+2015, common in Japanese books) overlaps the next letter unless it is split into runs of different styles before layout (`typeset.BuildSpans`).
-- **Hidden failures:** automatic sync and daily backup do not show errors. When changing them, test a missing folder, a slow server and closing the app.
+- **Hidden failures:** automatic progress sync does not show errors; the daily backup shows them through `backupState.noteAutoBackup`. When changing them, test a missing folder, a slow server and closing the app.
 - **Builds:** `mygo build` ignores `GOFLAGS=-overlay`.
 - **Updates on Android:** they need the same signing key, now `~/.android/debug.keystore`. Do not delete it. GitHub builds take the same key from the secret `ANDROID_KEYSTORE_BASE64`; `.github/scripts/android-key.sh` puts it in place and checks the signature.
 

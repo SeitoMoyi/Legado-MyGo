@@ -13810,6 +13810,18 @@ func (msgs Messages) BackupBackedUp(fileName string) string {
 	return Catalog.Format(msgs.locale, "backupBackedUp", map[string]any{"fileName": fileName})
 }
 
+// BackupAutoFailed says "自动备份失败：{err}"
+// in the language the app shows.
+func BackupAutoFailed(err string) string {
+	return Catalog.Say("backupAutoFailed", map[string]any{"err": err})
+}
+
+// BackupAutoFailed says "自动备份失败：{err}"
+// in the language of msgs.
+func (msgs Messages) BackupAutoFailed(err string) string {
+	return Catalog.Format(msgs.locale, "backupAutoFailed", map[string]any{"err": err})
+}
+
 // BackupLoadingList says "正在读取备份列表…"
 // in the language the app shows.
 func BackupLoadingList() string {

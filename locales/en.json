@@ -1147,6 +1147,7 @@
   "backupConnectedToast": "WebDAV connected",
   "backupCredentialsCleared": "WebDAV credentials cleared",
   "backupInProgress": "Backing up…",
+  "backupAutoFailed": "Automatic backup failed: {err}",
   "backupBackedUp": "Backed up to WebDAV: {fileName}",
   "backupLoadingList": "Loading backup list…",
   "backupNoFiles": "No backup files found in the WebDAV folder",
