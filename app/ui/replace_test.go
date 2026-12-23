@@ -35,7 +35,7 @@ func addReplaceRuleViaUI(t *testing.T, tt *myui.Tester, name, group, pattern, re
 	setReplaceField(t, tt, "替换内容", pattern)
 	setReplaceField(t, tt, "替换为", replacement)
 	click(t, tt, "保存替换规则")
-	waitUntil(t, tt, 3*time.Second, "saved rule visible", func() bool { return tt.HasText(name) })
+	waitUntil(t, tt, 3*time.Second, "saved rule visible", func() bool { return tt.HasText("规则操作:" + name) })
 }
 
 func TestReplaceRuleManagementCRUDSelectionAndEscape(t *testing.T) {

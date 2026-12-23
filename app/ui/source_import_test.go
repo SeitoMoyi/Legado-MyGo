@@ -831,7 +831,7 @@ func TestOpenSourceJSONFileReportsResult(t *testing.T) {
 
 	app.OpenSourceJSONFile(good)
 	waitUntil(t, tt, 3*time.Second, "good file opens preview", func() bool {
-		return app.sourceImport.open.Peek() && tt.HasText("文件导入源一") && tt.HasText("文件导入源二")
+		return len(app.sourceImport.items.Peek()) > 0 && tt.HasText("文件导入源一") && tt.HasText("文件导入源二")
 	})
 	if list, _ := db.Sources(); len(list) != 0 {
 		t.Fatalf("file saved %d sources before confirmation, want 0", len(list))

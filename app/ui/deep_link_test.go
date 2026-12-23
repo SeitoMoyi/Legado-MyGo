@@ -164,7 +164,7 @@ func TestExternalLinksConfirmBeforeFetchAndImport(t *testing.T) {
 	}
 	click(t, tt, "确认继续处理外部链接")
 	waitUntil(t, tt, 5*time.Second, "book source preview opened after confirm", func() bool {
-		return app.sourceImport.open.Peek() && tt.HasText("链接书源一号")
+		return len(app.sourceImport.items.Peek()) > 0 && tt.HasText("链接书源一号")
 	})
 	if bsHits.Load() != 1 {
 		t.Fatalf("bs hits after confirm = %d, want 1", bsHits.Load())
@@ -248,7 +248,7 @@ func TestExternalLinksConfirmBeforeFetchAndImport(t *testing.T) {
 	}
 	click(t, tt, "确认继续处理外部链接")
 	waitUntil(t, tt, 5*time.Second, "auto link opened source preview", func() bool {
-		return app.sourceImport.open.Peek() && tt.HasText("自动识别书源")
+		return len(app.sourceImport.items.Peek()) > 0 && tt.HasText("自动识别书源")
 	})
 	if autoHits.Load() != 1 {
 		t.Fatalf("auto URL fetched %d times, want 1 (reuse preview bytes)", autoHits.Load())

@@ -117,7 +117,7 @@ func TestRuleSubManageCRUDOrderOpenPreviewAndRSS(t *testing.T) {
 	// Opening a book-source subscription fetches and shows preview without saving yet.
 	click(t, tt, "打开订阅 书源订阅A")
 	waitUntil(t, tt, 4*time.Second, "source preview items", func() bool {
-		return app.sourceImport.open.Peek() && tt.HasText("订阅书源一号")
+		return len(app.sourceImport.items.Peek()) > 0 && tt.HasText("订阅书源一号")
 	})
 	if srcHits.Load() != 1 {
 		t.Fatalf("expected 1 fetch before preview, got %d", srcHits.Load())
@@ -156,7 +156,7 @@ func TestRuleSubManageCRUDOrderOpenPreviewAndRSS(t *testing.T) {
 	tt.Frame()
 	click(t, tt, "打开订阅 链接书源订阅")
 	waitUntil(t, tt, 4*time.Second, "legado link subscription preview", func() bool {
-		return app.sourceImport.open.Peek() && tt.HasText("订阅书源一号")
+		return len(app.sourceImport.items.Peek()) > 0 && tt.HasText("订阅书源一号")
 	})
 	app.closeSourceImport()
 	tt.Frame()
