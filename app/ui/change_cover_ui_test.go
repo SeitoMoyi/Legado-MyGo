@@ -151,7 +151,18 @@ func TestChangeCoverSearchPickAndReset(t *testing.T) {
 		t.Fatalf("reading progress changed: %d", got.DurChapterIndex)
 	}
 
-	// Reset to default cover.
+	// The drawn cover stays, whatever picture the source has.
+	openChangeCoverFromDetail(t, app, tt)
+	click(t, tt, locales.ChangeCoverDefaultTile())
+	waitUntil(t, tt, 5*time.Second, "drawn cover chosen", func() bool {
+		got, err := db.Book(b.URL)
+		return err == nil && got != nil && got.CustomCoverURL == plainCover
+	})
+	if ref := coverRefForBook(app.detailBook.Peek()); ref.loadable() {
+		t.Fatalf("drawn cover still loads %+v", ref)
+	}
+
+	// Back to the source's own cover.
 	openChangeCoverFromDetail(t, app, tt)
 	click(t, tt, locales.ChangeCoverUseDefault())
 	waitUntil(t, tt, 5*time.Second, "default cover restored", func() bool {

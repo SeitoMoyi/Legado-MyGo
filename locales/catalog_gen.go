@@ -23194,13 +23194,13 @@ func (msgs Messages) ChangeCoverPickImage() string {
 	return Catalog.Format(msgs.locale, "changeCoverPickImage", nil)
 }
 
-// ChangeCoverUseDefault says "恢复默认封面"
+// ChangeCoverUseDefault says "恢复原封面"
 // in the language the app shows.
 func ChangeCoverUseDefault() string {
 	return Catalog.Say("changeCoverUseDefault", nil)
 }
 
-// ChangeCoverUseDefault says "恢复默认封面"
+// ChangeCoverUseDefault says "恢复原封面"
 // in the language of msgs.
 func (msgs Messages) ChangeCoverUseDefault() string {
 	return Catalog.Format(msgs.locale, "changeCoverUseDefault", nil)
@@ -23254,13 +23254,13 @@ func (msgs Messages) ChangeCoverApplied() string {
 	return Catalog.Format(msgs.locale, "changeCoverApplied", nil)
 }
 
-// ChangeCoverResetDone says "已恢复默认封面"
+// ChangeCoverResetDone says "已恢复原封面"
 // in the language the app shows.
 func ChangeCoverResetDone() string {
 	return Catalog.Say("changeCoverResetDone", nil)
 }
 
-// ChangeCoverResetDone says "已恢复默认封面"
+// ChangeCoverResetDone says "已恢复原封面"
 // in the language of msgs.
 func (msgs Messages) ChangeCoverResetDone() string {
 	return Catalog.Format(msgs.locale, "changeCoverResetDone", nil)

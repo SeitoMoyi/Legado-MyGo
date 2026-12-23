@@ -85,7 +85,7 @@ func loadCoverRule(db *store.Store) *model.CoverRule {
 }
 
 func defaultCoverCandidate() coverCandidate {
-	return coverCandidate{id: "default", label: locales.ChangeCoverDefaultTile(), custom: "", isDefault: true}
+	return coverCandidate{id: "default", label: locales.ChangeCoverDefaultTile(), custom: plainCover, isDefault: true}
 }
 
 func (a *App) openChangeCover() {

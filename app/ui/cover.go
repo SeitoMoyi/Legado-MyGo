@@ -130,8 +130,12 @@ func newCoverLoader(app *App) *coverLoader {
 	}
 }
 
+// plainCover is the custom cover of a book whose reader chose the drawn cover
+// over the source's picture; Android writes the same.
+const plainCover = "use_default_cover"
+
 func coverRefForBook(b *model.Book) coverRef {
-	if b == nil {
+	if b == nil || strings.TrimSpace(b.CustomCoverURL) == plainCover {
 		return coverRef{}
 	}
 	// A backup from Android may name a picture file on the other phone, which

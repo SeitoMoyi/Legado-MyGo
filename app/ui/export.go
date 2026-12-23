@@ -859,7 +859,7 @@ func (e *exportUI) dialogs() {
 							kit.PlainButton(cs).Label(cs).OnClick(func() { e.charset.Set(cs) }).Style(
 								s.Dynamic(func() s.Attr {
 									if e.charset.Get() == cs {
-										return s.Of(s.TextColor(s.Palette.Accent), s.FontWeight(s.Bold))
+										return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.BorderColor(s.Palette.Accent))
 									}
 									return s.Of()
 								}),
