@@ -386,7 +386,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 			}
 			rs.receiveRaw(body, bookSnap, chSnap)
 			if saveErr != nil {
-				rs.app.Toast(locales.ReaderCacheWriteFailed(saveErr.Error()), true)
+				rs.app.Toast(locales.ReaderCacheWriteFailed(formatError(saveErr)), true)
 			}
 			rs.prefetchAhead(bookSnap, chs, idx)
 		})

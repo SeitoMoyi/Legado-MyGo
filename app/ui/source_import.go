@@ -341,7 +341,7 @@ func (a *App) OpenSourceJSONFile(path string) {
 	go func() {
 		raw, rerr := os.ReadFile(path)
 		if rerr != nil {
-			msg := locales.SourceImportReadFileFailedPrefix() + rerr.Error()
+			msg := locales.SourceImportReadFileFailedPrefix() + formatError(rerr)
 			a.post(func() {
 				a.sourcesStatus.Set(msg)
 				a.Toast(msg, true)
@@ -372,7 +372,7 @@ func (a *App) pickSourceFiles() {
 		paths, err := a.cfg.PickFiles(locales.SourceImportPickTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !isPickerCancel(err) {
-				a.Toast(locales.SourceImportPickFailedPrefix()+err.Error(), true)
+				a.Toast(locales.SourceImportPickFailedPrefix()+formatError(err), true)
 			}
 			return
 		}
@@ -382,7 +382,7 @@ func (a *App) pickSourceFiles() {
 		if len(paths) == 1 {
 			data, err := os.ReadFile(paths[0])
 			if err != nil {
-				msg := locales.SourceImportReadFileFailedPrefix() + err.Error()
+				msg := locales.SourceImportReadFileFailedPrefix() + formatError(err)
 				a.post(func() {
 					if a.sourceImport.open.Peek() {
 						a.sourceImport.err.Set(msg)

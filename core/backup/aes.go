@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"fmt"
 )
 
 func backupAESKey(password string) []byte {
@@ -36,7 +35,7 @@ func EncryptBackupAES(plaintext, password string) (string, error) {
 func DecryptBackupAES(ciphertext, password string) (string, error) {
 	raw, err := base64.StdEncoding.DecodeString(ciphertext)
 	if err != nil {
-		return "", fmt.Errorf("解密失败：密文不是有效的 Base64")
+		return "", ErrCiphertextBase64
 	}
 	block, err := aes.NewCipher(backupAESKey(password))
 	if err != nil {
@@ -44,7 +43,7 @@ func DecryptBackupAES(ciphertext, password string) (string, error) {
 	}
 	bs := block.BlockSize()
 	if len(raw) == 0 || len(raw)%bs != 0 {
-		return "", errors.New("解密失败：密文长度无效")
+		return "", ErrCiphertextLength
 	}
 	dst := make([]byte, len(raw))
 	for i := 0; i < len(raw); i += bs {
@@ -52,7 +51,7 @@ func DecryptBackupAES(ciphertext, password string) (string, error) {
 	}
 	plain, err := pkcs7Unpad(dst, bs)
 	if err != nil {
-		return "", errors.New("解密失败：密码不正确或密文已损坏")
+		return "", ErrWrongPassword
 	}
 	return string(plain), nil
 }

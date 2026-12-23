@@ -78,10 +78,10 @@ func NormalizeWebDAVURL(raw string) (string, error) {
 	}
 	u, err := url.Parse(s)
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		return "", errors.New("WebDAV 服务器地址格式无效，请使用 https:// 或 http://")
+		return "", ErrWebDAVURL
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
-		return "", errors.New("WebDAV 服务器地址格式无效，请使用 https:// 或 http://")
+		return "", ErrWebDAVURL
 	}
 	if !strings.HasSuffix(u.Path, "/") {
 		u.Path += "/"
@@ -125,11 +125,11 @@ func NewWebDAVClient(cfg WebDAVConfig) (*WebDAVClient, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(cfg.Account) == "" || cfg.Password == "" {
-		return nil, errors.New("尚未配置 WebDAV，请先填写服务器地址、账号和密码")
+		return nil, ErrWebDAVNotConfigured
 	}
 	u, err := url.Parse(norm)
 	if err != nil {
-		return nil, errors.New("WebDAV 服务器地址格式无效，请使用 https:// 或 http://")
+		return nil, ErrWebDAVURL
 	}
 	timeout := cfg.Timeout
 	if timeout <= 0 {
@@ -225,10 +225,10 @@ func (c *WebDAVClient) do(req *http.Request) (*http.Response, error) {
 
 func friendlyWebDAVError(err error) error {
 	if errors.Is(err, context.Canceled) {
-		return errors.New("操作已取消")
+		return context.Canceled
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return errors.New("无法连接 WebDAV 服务器，请求超时，请检查网络连接后重试")
+		return ErrWebDAVTimeout
 	}
 	var certErr x509.UnknownAuthorityError
 	var hostErr x509.HostnameError
@@ -236,27 +236,12 @@ func friendlyWebDAVError(err error) error {
 	if errors.As(err, &certErr) || errors.As(err, &hostErr) || errors.As(err, &invalidErr) ||
 		strings.Contains(strings.ToLower(err.Error()), "x509:") ||
 		strings.Contains(strings.ToLower(err.Error()), "certificate") {
-		return errors.New("WebDAV 服务器 HTTPS 证书校验失败，请检查地址或系统证书")
+		return ErrWebDAVCert
 	}
-	return errors.New("无法连接 WebDAV 服务器，请检查网络连接后重试")
+	return ErrWebDAVConnect
 }
 
-func statusError(code int) error {
-	switch code {
-	case http.StatusUnauthorized:
-		return errors.New("WebDAV 认证失败（401），请检查账号或应用专用密码是否正确")
-	case http.StatusForbidden:
-		return errors.New("WebDAV 无权访问该目录（403），请检查账号权限或子目录设置")
-	case http.StatusNotFound:
-		return errors.New("WebDAV 目录或文件不存在（404）")
-	case http.StatusConflict:
-		return errors.New("WebDAV 上级目录不存在（409），请先在网盘中创建父目录")
-	case http.StatusLocked, http.StatusTooManyRequests, http.StatusServiceUnavailable:
-		return fmt.Errorf("WebDAV 服务器繁忙或请求受限（%d），请稍后重试", code)
-	default:
-		return fmt.Errorf("WebDAV 请求失败（HTTP %d）", code)
-	}
-}
+func statusError(code int) error { return &WebDAVStatusError{Code: code} }
 
 // EnsureDirs creates <subDir>/ and <subDir>/bookProgress/ if missing.
 func (c *WebDAVClient) EnsureDirs(ctx context.Context) error {
@@ -534,7 +519,7 @@ func (c *WebDAVClient) DownloadBackup(ctx context.Context, name string) ([]byte,
 		return nil, friendlyWebDAVError(err)
 	}
 	if len(data) > maxDownloadBytes {
-		return nil, errors.New("备份文件过大，已超过 128 MB 上限")
+		return nil, ErrWebDAVFileTooLarge
 	}
 	return data, nil
 }
@@ -613,7 +598,7 @@ func (c *WebDAVClient) DownloadProgressFile(ctx context.Context, fileName string
 	}
 	var p BookProgress
 	if err := json.Unmarshal(data, &p); err != nil {
-		return nil, errors.New("云端阅读进度文件格式无效")
+		return nil, ErrProgressFormat
 	}
 	return &p, nil
 }

@@ -199,7 +199,7 @@ func (a *App) moveBookGroup(groupID int64, delta int) {
 	}
 	ids[idx], ids[to] = ids[to], ids[idx]
 	if err := a.cfg.Store.ReorderBookGroups(ids); err != nil {
-		a.Toast(locales.GroupReorderFailed(err.Error()), true)
+		a.Toast(locales.GroupReorderFailed(formatError(err)), true)
 		return
 	}
 	a.reloadBookGroups()
@@ -227,7 +227,7 @@ func (a *App) deleteCustomBookGroup(groupID int64, name string) {
 		return
 	}
 	if err := a.cfg.Store.DeleteBookGroup(groupID); err != nil {
-		a.Toast(locales.GroupDeleteFailed(err.Error()), true)
+		a.Toast(locales.GroupDeleteFailed(formatError(err)), true)
 		return
 	}
 	a.reloadBookGroups()
@@ -327,7 +327,7 @@ func (a *App) saveBookGroupForm() {
 	if st.editIsNew {
 		g, err := a.cfg.Store.AddCustomBookGroup(name, sortMode, enableRefresh)
 		if err != nil {
-			st.editErr.Set(err.Error())
+			st.editErr.Set(formatError(err))
 			return
 		}
 		if st.editFromAssign && st.assignOpen.Peek() {
@@ -352,7 +352,7 @@ func (a *App) saveBookGroupForm() {
 	next.BookSort = sortMode
 	next.EnableRefresh = enableRefresh
 	if err := a.cfg.Store.SaveBookGroup(&next); err != nil {
-		st.editErr.Set(err.Error())
+		st.editErr.Set(formatError(err))
 		return
 	}
 	st.editOpen.Set(false)
@@ -404,7 +404,7 @@ func (a *App) confirmBookGroupAssign() {
 		}
 	}
 	if err := a.cfg.Store.UpdateBookGroupBits(book.URL, mask); err != nil {
-		a.Toast(locales.GroupAssignSaveFailed(err.Error()), true)
+		a.Toast(locales.GroupAssignSaveFailed(formatError(err)), true)
 		return
 	}
 	if cur := a.detailBook.Peek(); cur != nil && cur.URL == book.URL {
@@ -440,7 +440,7 @@ func (a *App) bookGroupManageRow(g *model.BookGroup) {
 		}
 		if err := a.setBookGroupShow(item.GroupID, on); err != nil {
 			showSig.Set(saved)
-			a.Toast(locales.GroupSaveFailed(err.Error()), true)
+			a.Toast(locales.GroupSaveFailed(formatError(err)), true)
 			return
 		}
 		saved = on

@@ -111,7 +111,7 @@ func (fs *fontState) pickAndImport() {
 		fs.app.post(func() {
 			switch {
 			case err != nil && !isPickerCancel(err):
-				fs.setError(locales.FontPickFailed(err.Error()))
+				fs.setError(locales.FontPickFailed(formatError(err)))
 			case len(paths) > 0:
 				fs.status.Set("")
 				fs.app.refreshFontsAsync(paths, "")

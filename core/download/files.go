@@ -20,7 +20,7 @@ func ClearCacheDir(dir string, protected ...string) (int64, error) {
 		return 0, err
 	}
 	if unsafeCacheRoot(root) {
-		return 0, fmt.Errorf("拒绝清理可能包含应用数据的目录：%s", dir)
+		return 0, &UnsafeDirError{Dir: dir, Maybe: true}
 	}
 	for _, p := range protected {
 		if p == "" {
@@ -31,7 +31,7 @@ func ClearCacheDir(dir string, protected ...string) (int64, error) {
 			return 0, err
 		}
 		if samePath(root, abs) || within(abs, root) {
-			return 0, fmt.Errorf("拒绝清理包含应用数据的目录：%s", dir)
+			return 0, &UnsafeDirError{Dir: dir}
 		}
 	}
 	entries, err := os.ReadDir(root)
@@ -130,4 +130,17 @@ func unsafeCacheRoot(root string) bool {
 		}
 	}
 	return false
+}
+
+// UnsafeDirError refuses to clear a directory that may hold app data.
+type UnsafeDirError struct {
+	Dir   string
+	Maybe bool
+}
+
+func (e *UnsafeDirError) Error() string {
+	if e.Maybe {
+		return fmt.Sprintf("拒绝清理可能包含应用数据的目录：%s", e.Dir)
+	}
+	return fmt.Sprintf("拒绝清理包含应用数据的目录：%s", e.Dir)
 }

@@ -72,7 +72,7 @@ func (rs *readerState) sameTitleDisabledFor(book *model.Book, ch *model.Chapter)
 	if rs.inShelf && rs.app.cfg.Store != nil {
 		disabled, err := rs.app.cfg.Store.SameTitleDisabled(book.URL, chapterTitleKey(ch))
 		if err != nil {
-			rs.app.Toast(locales.ReaderSameTitleReadFailed(err.Error()), true)
+			rs.app.Toast(locales.ReaderSameTitleReadFailed(formatError(err)), true)
 			return false
 		}
 		return disabled
@@ -96,7 +96,7 @@ func (a *App) toggleReaderSameTitle() {
 	next := !disabled
 	if rs.inShelf && a.cfg.Store != nil {
 		if err := a.cfg.Store.SetSameTitleDisabled(book.URL, chapterTitleKey(ch), next); err != nil {
-			a.Toast(locales.ReaderSameTitleSaveFailed(err.Error()), true)
+			a.Toast(locales.ReaderSameTitleSaveFailed(formatError(err)), true)
 			return
 		}
 	} else {
@@ -182,11 +182,11 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 			var err error
 			rules.Content, err = rs.app.cfg.Store.EnabledReplaceRulesForContent(book.Name, book.Origin)
 			if err != nil {
-				rs.app.Toast(locales.ReaderContentReplaceReadFailed(err.Error()), true)
+				rs.app.Toast(locales.ReaderContentReplaceReadFailed(formatError(err)), true)
 			}
 			rules.Title, err = rs.app.cfg.Store.EnabledReplaceRulesForTitle(book.Name, book.Origin)
 			if err != nil {
-				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(err.Error()), true)
+				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(formatError(err)), true)
 			}
 		}
 		res, err := content.Process(ctx, raw, book, ch, rules, opts)
@@ -302,7 +302,7 @@ func (rs *readerState) refreshReaderTitles() {
 			var err error
 			rules, err = rs.app.cfg.Store.EnabledReplaceRulesForTitle(bookSnap.Name, bookSnap.Origin)
 			if err != nil {
-				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(err.Error()), true)
+				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(formatError(err)), true)
 			}
 		}
 		opts := content.Options{
@@ -380,7 +380,7 @@ func (a *App) refreshDetailTitles() {
 			var err error
 			rules, err = a.cfg.Store.EnabledReplaceRulesForTitle(book.Name, book.Origin)
 			if err != nil {
-				a.Toast(locales.ReaderTitleReplaceReadFailed(err.Error()), true)
+				a.Toast(locales.ReaderTitleReplaceReadFailed(formatError(err)), true)
 			}
 		}
 		opts := content.Options{
@@ -531,7 +531,7 @@ func (a *App) applyReaderUseReplace(on bool) {
 	if rs.inShelf && a.cfg.Store != nil {
 		if err := a.saveUseReplace(book.URL, on); err != nil {
 			rs.content.useReplace.Set(previous)
-			a.Toast(locales.ReaderSaveUseReplaceFailed(err.Error()), true)
+			a.Toast(locales.ReaderSaveUseReplaceFailed(formatError(err)), true)
 			return
 		}
 	}

@@ -303,13 +303,7 @@ func readBody(res *http.Response, unpack bool, maxBytes int64) ([]byte, error) {
 		}
 	}
 	if int64(len(raw)) > limit {
-		if limit < maxBody {
-			if limit < 1<<20 {
-				return nil, fmt.Errorf("响应超过 %d 字节", limit)
-			}
-			return nil, fmt.Errorf("响应超过 %d MB", limit>>20)
-		}
-		return nil, fmt.Errorf("网页超过 %d MB", maxBody>>20)
+		return nil, &BodyTooLargeError{Limit: limit, Page: limit >= maxBody}
 	}
 	return raw, nil
 }
@@ -332,15 +326,38 @@ func explain(err error, at *address, timeout time.Duration) error {
 	return fmt.Errorf("访问 %s 失败：%w", at.host, err)
 }
 
+// BodyTooLargeError says a response body went over Limit bytes.
+type BodyTooLargeError struct {
+	Limit int64
+	Page  bool // the ordinary page limit rather than a custom MaxBytes
+}
+
+func (e *BodyTooLargeError) Error() string {
+	if e.Page {
+		return fmt.Sprintf("网页超过 %d MB", e.Limit>>20)
+	}
+	if e.Limit < 1<<20 {
+		return fmt.Sprintf("响应超过 %d 字节", e.Limit)
+	}
+	return fmt.Sprintf("响应超过 %d MB", e.Limit>>20)
+}
+
 var proxyPattern = regexp.MustCompile(`(http|socks4|socks5)://(.*):(\d{2,5})(@.*@.*)?`)
+
+var (
+	// ErrBadProxy is returned for a proxy address that cannot be parsed.
+	ErrBadProxy = errors.New("代理写法有误，应为 http://地址:端口 或 socks5://地址:端口")
+	// ErrProxySocks4 is returned for a socks4:// proxy address.
+	ErrProxySocks4 = errors.New("不支持 socks4 代理，请用 socks5")
+)
 
 func parseProxy(s string) (*url.URL, error) {
 	m := proxyPattern.FindStringSubmatch(s)
 	if m == nil {
-		return nil, fmt.Errorf("代理写法有误，应为 http://地址:端口 或 socks5://地址:端口")
+		return nil, ErrBadProxy
 	}
 	if m[1] == "socks4" {
-		return nil, errors.New("不支持 socks4 代理，请用 socks5")
+		return nil, ErrProxySocks4
 	}
 	u := &url.URL{Scheme: m[1], Host: net.JoinHostPort(strings.Trim(m[2], "[]"), m[3])}
 	if l := strings.Split(m[4], "@"); len(l) >= 3 {

@@ -204,7 +204,7 @@ func (a *App) replaceRuleRow(rule *model.ReplaceRule) {
 		}, func(err error) {
 			if err != nil {
 				enabled.Set(previous)
-				msg := locales.ReplaceStatusSaveError(err.Error())
+				msg := locales.ReplaceStatusSaveError(formatError(err))
 				a.replace.status.Set(msg)
 				a.Toast(msg, true)
 				return

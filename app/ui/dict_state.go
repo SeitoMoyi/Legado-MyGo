@@ -89,7 +89,7 @@ func (a *App) seedDictRulesOnce() {
 		return
 	}
 	if err := a.cfg.Store.ImportDefaultDictRules(); err != nil {
-		msg := locales.DictSeedError(err.Error())
+		msg := locales.DictSeedError(formatError(err))
 		a.dictRules.status.Set(msg)
 		a.Toast(msg, true)
 		return
@@ -167,7 +167,7 @@ func (a *App) saveDictForm() {
 	rule.ShowRule = f.showRule.Peek()
 	rule.Enabled = f.enabled.Peek()
 	if err := rule.Validate(); err != nil {
-		f.err.Set(err.Error())
+		f.err.Set(formatError(err))
 		return
 	}
 	f.err.Set("")
@@ -181,7 +181,7 @@ func (a *App) saveDictForm() {
 	}, func(err error) {
 		f.saving.Set(false)
 		if err != nil {
-			f.err.Set(locales.DictSaveError(err.Error()))
+			f.err.Set(locales.DictSaveError(formatError(err)))
 			return
 		}
 		if a.dictRules.form == f {
@@ -207,7 +207,7 @@ func (a *App) setDictRuleEnabled(name string, on bool) {
 		return st.SaveDictRules(rule)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.DictStatusSaveError(err.Error())
+			msg := locales.DictStatusSaveError(formatError(err))
 			a.dictRules.status.Set(msg)
 			a.Toast(msg, true)
 		}
@@ -257,7 +257,7 @@ func (a *App) moveDictRule(name, where string) {
 		return st.ReorderDictRules(names)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.DictMoveError(err.Error())
+			msg := locales.DictMoveError(formatError(err))
 			a.dictRules.status.Set(msg)
 			a.Toast(msg, true)
 		}
@@ -277,7 +277,7 @@ func (a *App) confirmDeleteDictRule() {
 		a.dictRules.deleteOpen.Set(false)
 		a.dictRules.deleteName.Set("")
 		if err != nil {
-			msg := locales.DictDeleteError(err.Error())
+			msg := locales.DictDeleteError(formatError(err))
 			a.dictRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -293,7 +293,7 @@ func (a *App) restoreDefaultDictRules() {
 		return st.ImportDefaultDictRules()
 	}, func(err error) {
 		if err != nil {
-			msg := locales.DictRestoreError(err.Error())
+			msg := locales.DictRestoreError(formatError(err))
 			a.dictRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -361,7 +361,7 @@ func (a *App) openDictDialog(word string) {
 			}
 			st.dialogBusy.Set(false)
 			if err != nil {
-				st.dialogErr.Set(locales.DictLoadError(err.Error()))
+				st.dialogErr.Set(locales.DictLoadError(formatError(err)))
 				return
 			}
 			st.dialogRules.Set(list)

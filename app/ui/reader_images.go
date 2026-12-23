@@ -184,7 +184,7 @@ func (c *readerImageCache) load(ctx context.Context, gen uint64, key readerImage
 		}
 	}
 	if err != nil {
-		c.failed[key] = err.Error()
+		c.failed[key] = formatError(err)
 	} else if bm != nil {
 		if !c.memPutLocked(key, bm) {
 			c.failed[key] = locales.ReaderImageTooLargeMemory()

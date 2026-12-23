@@ -93,7 +93,7 @@ func (a *App) reloadAllBookmarks() {
 			}
 			st.allBusy.Set(false)
 			if err != nil {
-				st.allErr.Set(locales.BookmarkReadFailed(err.Error()))
+				st.allErr.Set(locales.BookmarkReadFailed(formatError(err)))
 				return
 			}
 			st.all.Set(list)
@@ -170,7 +170,7 @@ func (a *App) saveBookmarkDialog() {
 		a.post(func() {
 			st.dialogSaving.Set(false)
 			if err != nil {
-				st.dialogErr.Set(locales.BookmarkSaveFailed(err.Error()))
+				st.dialogErr.Set(locales.BookmarkSaveFailed(formatError(err)))
 				return
 			}
 			st.dialogOpen.Set(false)
@@ -198,7 +198,7 @@ func (a *App) deleteBookmarkDialog() {
 		a.post(func() {
 			st.dialogSaving.Set(false)
 			if err != nil {
-				st.dialogErr.Set(locales.BookmarkDeleteFailed(err.Error()))
+				st.dialogErr.Set(locales.BookmarkDeleteFailed(formatError(err)))
 				return
 			}
 			st.dialogOpen.Set(false)
@@ -389,7 +389,7 @@ func (a *App) openBookmarkOnShelf(bm *model.Bookmark) {
 		book, err := a.cfg.Store.BookByName(name, author)
 		a.post(func() {
 			if err != nil {
-				a.Toast(locales.BookmarkFindBookFailed(err.Error()), true)
+				a.Toast(locales.BookmarkFindBookFailed(formatError(err)), true)
 				return
 			}
 			if book == nil {
@@ -417,7 +417,7 @@ func (a *App) deleteBookmarkByTime(t int64) {
 		err := a.cfg.Store.DeleteBookmark(t)
 		a.post(func() {
 			if err != nil {
-				a.Toast(locales.BookmarkDeleteFailed(err.Error()), true)
+				a.Toast(locales.BookmarkDeleteFailed(formatError(err)), true)
 				return
 			}
 			a.refreshBookmarks()
@@ -521,7 +521,7 @@ func (a *App) tocBookmarksView(book *model.Book, onJump func(*model.Bookmark)) {
 				}
 				busy.Set(false)
 				if err != nil {
-					errMsg.Set(locales.BookmarkReadFailed(err.Error()))
+					errMsg.Set(locales.BookmarkReadFailed(formatError(err)))
 					return
 				}
 				list.Set(found)
@@ -664,7 +664,7 @@ func (a *App) exportBookmarks(ext string, encode func([]*model.Bookmark) []byte)
 	go func() {
 		list, err := a.cfg.Store.Bookmarks()
 		if err != nil {
-			a.post(func() { a.Toast(locales.BookmarkReadFailed(err.Error()), true) })
+			a.post(func() { a.Toast(locales.BookmarkReadFailed(formatError(err)), true) })
 			return
 		}
 		if len(list) == 0 {
@@ -683,7 +683,7 @@ func (a *App) saveExport(name string, data []byte, done string) {
 	path, err := a.cfg.SaveFile(name, data)
 	switch {
 	case err != nil:
-		a.Toast(locales.BookmarkExportFailed(err.Error()), true)
+		a.Toast(locales.BookmarkExportFailed(formatError(err)), true)
 	case path != "":
 		a.Toast(done, false)
 	}

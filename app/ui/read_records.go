@@ -128,7 +128,7 @@ func (a *App) reloadReadRecords() {
 			}
 			state.busy.Set(false)
 			if err != nil {
-				state.errMsg.Set(locales.RecordLoadFailed(err.Error()))
+				state.errMsg.Set(locales.RecordLoadFailed(formatError(err)))
 				return
 			}
 			state.records.Set(filtered)
@@ -171,7 +171,7 @@ func (a *App) setReadRecordSort(mode int) {
 	}
 	if a.cfg.Store != nil {
 		if err := a.cfg.Store.SetSetting(readRecordSortKey, strconv.Itoa(mode)); err != nil {
-			a.Toast(locales.RecordSaveSortFailed(err.Error()), true)
+			a.Toast(locales.RecordSaveSortFailed(formatError(err)), true)
 			return
 		}
 	}
@@ -187,7 +187,7 @@ func (a *App) setReadRecordEnabled(enabled bool) bool {
 		return false
 	}
 	if err := a.cfg.Store.SetSetting(readRecordEnabledKey, strconv.FormatBool(enabled)); err != nil {
-		a.Toast(locales.RecordSaveEnabledFailed(err.Error()), true)
+		a.Toast(locales.RecordSaveEnabledFailed(formatError(err)), true)
 		return false
 	}
 	a.readRecords.enabled.Set(enabled)
@@ -209,7 +209,7 @@ func (a *App) deleteReadRecord(bookName string) {
 		a.post(func() {
 			state.busy.Set(false)
 			if err != nil {
-				state.errMsg.Set(locales.RecordDeleteFailed(err.Error()))
+				state.errMsg.Set(locales.RecordDeleteFailed(formatError(err)))
 				a.Toast(state.errMsg.Peek(), true)
 				return
 			}
@@ -231,7 +231,7 @@ func (a *App) clearReadRecords() {
 		a.post(func() {
 			state.busy.Set(false)
 			if err != nil {
-				state.errMsg.Set(locales.RecordClearFailed(err.Error()))
+				state.errMsg.Set(locales.RecordClearFailed(formatError(err)))
 				a.Toast(state.errMsg.Peek(), true)
 				return
 			}
@@ -250,9 +250,9 @@ func (a *App) openReadRecord(bookName string) {
 		a.post(func() {
 			if err != nil {
 				if a.readRecords != nil {
-					a.readRecords.errMsg.Set(locales.RecordFindShelfBookFailed(err.Error()))
+					a.readRecords.errMsg.Set(locales.RecordFindShelfBookFailed(formatError(err)))
 				}
-				a.Toast(locales.RecordFindShelfBookFailed(err.Error()), true)
+				a.Toast(locales.RecordFindShelfBookFailed(formatError(err)), true)
 				return
 			}
 			for _, book := range books {

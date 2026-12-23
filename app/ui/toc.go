@@ -171,7 +171,7 @@ func (a *App) tocPanelView(
 		}
 		urls, err := a.cfg.Store.CachedChapterURLs(chs[0].BookURL)
 		if err != nil {
-			return cacheState{err: locales.TocCacheStateReadFailed(err.Error())}
+			return cacheState{err: locales.TocCacheStateReadFailed(formatError(err))}
 		}
 		return cacheState{urls: urls}
 	}, nil)

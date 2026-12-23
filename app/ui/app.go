@@ -5,8 +5,10 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -14,10 +16,13 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/ui/kit"
+	"legado-mygo/core/backup"
 	"legado-mygo/core/download"
 	"legado-mygo/core/host"
+	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
+	"legado-mygo/core/script"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
 	"legado-mygo/locales"
@@ -987,7 +992,9 @@ func (a *App) activeTabView() {
 	})
 }
 
-// formatError turns technical network/engine errors into user-friendly localized messages.
+// formatError maps typed or sentinel errors from core to the app language and
+// falls back to err.Error() for errors it does not know (such as a message a
+// source script throws).
 func formatError(err error) string {
 	if err == nil {
 		return ""
@@ -998,17 +1005,196 @@ func formatError(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return locales.ErrTimeout()
 	}
-	if errors.Is(err, corenet.ErrCertificate) {
+
+	var webdavStatus *backup.WebDAVStatusError
+	if errors.As(err, &webdavStatus) {
+		switch webdavStatus.Code {
+		case 401:
+			return locales.ErrWebDAVStatus401()
+		case 403:
+			return locales.ErrWebDAVStatus403()
+		case 404:
+			return locales.ErrWebDAVStatus404()
+		case 409:
+			return locales.ErrWebDAVStatus409()
+		case 423, 429, 503:
+			return locales.ErrWebDAVStatusBusy(webdavStatus.Code)
+		default:
+			return locales.ErrWebDAVStatusOther(webdavStatus.Code)
+		}
+	}
+	switch {
+	case errors.Is(err, backup.ErrWebDAVURL):
+		return locales.ErrBackupWebDAVURL()
+	case errors.Is(err, backup.ErrWebDAVNotConfigured):
+		return locales.ErrBackupWebDAVNotConfigured()
+	case errors.Is(err, backup.ErrWebDAVTimeout):
+		return locales.ErrBackupWebDAVTimeout()
+	case errors.Is(err, backup.ErrWebDAVCert):
+		return locales.ErrBackupWebDAVCert()
+	case errors.Is(err, backup.ErrWebDAVConnect):
+		return locales.ErrBackupWebDAVConnect()
+	case errors.Is(err, backup.ErrProgressFormat):
+		return locales.ErrBackupProgressFormat()
+	case errors.Is(err, backup.ErrInvalidBackup):
+		return locales.ErrBackupInvalid()
+	case errors.Is(err, backup.ErrBackupUnzip):
+		return locales.ErrBackupUnzip()
+	case errors.Is(err, backup.ErrBackupRead):
+		return locales.ErrBackupRead()
+	case errors.Is(err, backup.ErrBackupEntryTooLarge):
+		return locales.ErrBackupEntryTooLarge()
+	case errors.Is(err, backup.ErrBackupTooLarge):
+		return locales.ErrBackupTooLarge()
+	case errors.Is(err, backup.ErrBackupAbsPath):
+		return locales.ErrBackupAbsPath()
+	case errors.Is(err, backup.ErrBackupTraversal):
+		return locales.ErrBackupTraversal()
+	case errors.Is(err, backup.ErrBackupSymlink):
+		return locales.ErrBackupSymlink()
+	case errors.Is(err, backup.ErrBackupEmpty):
+		return locales.ErrBackupEmpty()
+	case errors.Is(err, backup.ErrWrongPassword):
+		return locales.ErrBackupWrongPassword()
+	case errors.Is(err, backup.ErrCiphertextBase64):
+		return locales.ErrBackupCiphertextBase64()
+	case errors.Is(err, backup.ErrCiphertextLength):
+		return locales.ErrBackupCiphertextLength()
+	case errors.Is(err, backup.ErrWebDAVFileTooLarge):
+		return locales.ErrBackupWebDAVFileTooLarge()
+	}
+
+	var bodyTooLarge *corenet.BodyTooLargeError
+	if errors.As(err, &bodyTooLarge) {
+		if bodyTooLarge.Page {
+			return locales.ErrBodyTooLargePage(int(bodyTooLarge.Limit >> 20))
+		}
+		if bodyTooLarge.Limit < 1<<20 {
+			return locales.ErrBodyTooLargeBytes(strconv.FormatInt(bodyTooLarge.Limit, 10))
+		}
+		return locales.ErrBodyTooLargeMB(int(bodyTooLarge.Limit >> 20))
+	}
+	switch {
+	case errors.Is(err, corenet.ErrBadProxy):
+		return locales.ErrBadProxy()
+	case errors.Is(err, corenet.ErrProxySocks4):
+		return locales.ErrProxySocks4()
+	case errors.Is(err, corenet.ErrCertificate):
 		return locales.ErrCertificate()
 	}
-	if errors.Is(err, source.ErrUnsupported) {
+
+	var loginRejected *source.LoginRejectedError
+	if errors.As(err, &loginRejected) {
+		return locales.ErrLoginRejectedCode(loginRejected.Code)
+	}
+	var loginCheck *source.LoginCheckError
+	if errors.As(err, &loginCheck) {
+		if loginCheck.Err != nil {
+			return locales.ErrLoginCheckDetail(formatError(loginCheck.Err))
+		}
+		return locales.ErrLoginCheckResponse()
+	}
+	var statusErr *source.StatusError
+	if errors.As(err, &statusErr) {
+		return locales.ErrHTTPStatus(statusErr.Code)
+	}
+	var httpStatus *script.HTTPStatusError
+	if errors.As(err, &httpStatus) {
+		return locales.ErrHTTPStatus(httpStatus.Code)
+	}
+	switch {
+	case errors.Is(err, source.ErrLoginRejected):
+		return locales.ErrLoginRejected()
+	case errors.Is(err, source.ErrNotLoggedIn):
+		return locales.ErrNotLoggedIn()
+	case errors.Is(err, source.ErrLoginCheck):
+		return locales.ErrLoginCheck()
+	case errors.Is(err, source.ErrNoSearchURL):
+		return locales.ErrNoSearchURL()
+	case errors.Is(err, source.ErrUnsupported):
 		return locales.ErrUnsupportedSource()
-	}
-	if errors.Is(err, source.ErrNoChapters) {
+	case errors.Is(err, source.ErrNoChapters):
 		return locales.ErrNoChapters()
-	}
-	if errors.Is(err, source.ErrNoContent) {
+	case errors.Is(err, source.ErrNoContent):
 		return locales.ErrNoContent()
+	}
+
+	switch {
+	case errors.Is(err, local.ErrEmptyFile):
+		return locales.ErrLocalEmptyFile()
+	case errors.Is(err, local.ErrEmptyTXT):
+		return locales.ErrLocalEmptyTXT()
+	case errors.Is(err, local.ErrImportDir):
+		return locales.ErrLocalImportDir()
+	case errors.Is(err, local.ErrEPUBNoOPF):
+		return locales.ErrEPUBNoOPF()
+	case errors.Is(err, local.ErrEPUBNoChapters):
+		return locales.ErrEPUBNoChapters()
+	}
+	var unsupFormat *local.UnsupportedFormatError
+	if errors.As(err, &unsupFormat) {
+		return locales.ErrUnsupportedFormat(unsupFormat.Ext)
+	}
+	var openFile *local.OpenFileError
+	if errors.As(err, &openFile) {
+		if openFile.TXT {
+			return locales.ErrOpenLocalTXT(formatError(openFile.Err))
+		}
+		return locales.ErrOpenLocalFile(formatError(openFile.Err))
+	}
+	var readFile *local.ReadFileError
+	if errors.As(err, &readFile) {
+		return locales.ErrReadTXT(formatError(readFile.Err))
+	}
+	var epubErr *local.EPUBError
+	if errors.As(err, &epubErr) {
+		switch epubErr.Op {
+		case "open":
+			return locales.ErrEPUBOpen(formatError(epubErr.Err))
+		case "read_opf":
+			return locales.ErrEPUBReadOPF(formatError(epubErr.Err))
+		default:
+			return locales.ErrEPUBParseOPF(formatError(epubErr.Err))
+		}
+	}
+	var epubEntry *local.EPUBEntryError
+	if errors.As(err, &epubEntry) {
+		return locales.ErrEPUBEntry(epubEntry.Path)
+	}
+	var tocRule *local.TOCRuleError
+	if errors.As(err, &tocRule) {
+		return locales.ErrTOCRule(formatError(tocRule.Err))
+	}
+
+	switch {
+	case errors.Is(err, store.ErrDuplicateBook):
+		return locales.ErrDuplicateBook()
+	case errors.Is(err, download.ErrStaleCache):
+		return locales.ErrStaleCache()
+	case errors.Is(err, download.ErrNoEngine):
+		return locales.ErrNoEngine()
+	case errors.Is(err, download.ErrBookRemoved):
+		return locales.ErrBookRemoved()
+	}
+	var compactErr *download.CompactError
+	if errors.As(err, &compactErr) {
+		return locales.ErrCompact(formatError(compactErr.Err))
+	}
+	var unsafeDir *download.UnsafeDirError
+	if errors.As(err, &unsafeDir) {
+		if unsafeDir.Maybe {
+			return locales.ErrUnsafeDirMaybe(unsafeDir.Dir)
+		}
+		return locales.ErrUnsafeDir(unsafeDir.Dir)
+	}
+
+	// Connection-level failures: match syscall and DNS types, never text.
+	if errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.EHOSTUNREACH) {
+		return locales.ErrConnectFailed()
+	}
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return locales.ErrConnectFailed()
 	}
 	var netErr net.Error
 	if errors.As(err, &netErr) {
@@ -1017,11 +1203,7 @@ func formatError(err error) string {
 		}
 		return locales.ErrNetFailed()
 	}
-	msg := err.Error()
-	if strings.Contains(msg, "connection refused") || strings.Contains(msg, "no such host") || strings.Contains(msg, "network is unreachable") {
-		return locales.ErrConnectFailed()
-	}
-	return msg
+	return err.Error()
 }
 
 func defaultPickFiles(title string, exts []string) ([]string, error) {

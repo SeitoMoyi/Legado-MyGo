@@ -317,10 +317,10 @@ func newTXTBook(path string) *model.Book {
 func parseTXTWithRules(path string, rules []*model.TxtTocRule) (*model.Book, []*model.Chapter, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+		return nil, nil, &ReadFileError{Err: err}
 	}
 	if len(data) == 0 {
-		return nil, nil, errors.New("TXT 文件为空")
+		return nil, nil, ErrEmptyTXT
 	}
 	book := newTXTBook(path)
 	book.Charset = detectTXTCharset(data)
@@ -347,10 +347,10 @@ func parseTXTWithRules(path string, rules []*model.TxtTocRule) (*model.Book, []*
 func parseTXTForBook(path string, existing *model.Book, rules []*model.TxtTocRule) (*model.Book, []*model.Chapter, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+		return nil, nil, &ReadFileError{Err: err}
 	}
 	if len(data) == 0 {
-		return nil, nil, errors.New("TXT 文件为空")
+		return nil, nil, ErrEmptyTXT
 	}
 	doc, err := newTXTDocument(data, detectTXTCharset(data))
 	if err != nil {
@@ -386,7 +386,7 @@ func txtChapters(doc *txtDoc, book *model.Book, tocURL string, splitLong bool) (
 	if tocURL != "" {
 		re, err := jre.CompileRegex("(?m)" + tocURL)
 		if err != nil {
-			return nil, 0, fmt.Errorf("TXT目录规则无效：%w", err)
+			return nil, 0, &TOCRuleError{Err: err}
 		}
 		matches, err := re.FindAll(doc.decoded)
 		if err != nil {
@@ -569,7 +569,7 @@ func makeTXTChapter(book *model.Book, idx int, title string, start, end int64) *
 func ReadTXTChapter(book *model.Book, ch *model.Chapter) (string, error) {
 	f, err := os.Open(book.URL)
 	if err != nil {
-		return "", fmt.Errorf("打开本地 TXT 失败：%w", err)
+		return "", &OpenFileError{Err: err, TXT: true}
 	}
 	defer f.Close()
 
@@ -613,10 +613,10 @@ func ReparseTXTChapters(db *store.Store, book *model.Book) ([]*model.Chapter, er
 	}
 	data, err := os.ReadFile(book.URL)
 	if err != nil {
-		return nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+		return nil, &ReadFileError{Err: err}
 	}
 	if len(data) == 0 {
-		return nil, errors.New("TXT 文件为空")
+		return nil, ErrEmptyTXT
 	}
 	if book.Charset == "" {
 		book.Charset = detectTXTCharset(data)

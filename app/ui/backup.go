@@ -366,7 +366,7 @@ func (st *backupState) saveAndTest() {
 	}
 	normURL, err := backup.NormalizeWebDAVURL(rawURL)
 	if err != nil {
-		st.setStatus(err.Error(), false)
+		st.setStatus(formatError(err), false)
 		return
 	}
 	acct := strings.TrimSpace(st.account.Peek())
@@ -378,7 +378,7 @@ func (st *backupState) saveAndTest() {
 
 	client, err := st.clientFromForm()
 	if err != nil {
-		st.setStatus(err.Error(), false)
+		st.setStatus(formatError(err), false)
 		return
 	}
 	ctx, run := st.startOp(locales.BackupTestingConnection())
@@ -387,7 +387,7 @@ func (st *backupState) saveAndTest() {
 		st.postOp(run, func() {
 			if err != nil {
 				// Never wipe saved credentials or overwrite working config on 401/transient error.
-				st.setStatus(locales.BackupNotOverwritten(err.Error()), false)
+				st.setStatus(locales.BackupNotOverwritten(formatError(err)), false)
 				return
 			}
 			if db := st.app.cfg.Store; db != nil {
@@ -398,7 +398,7 @@ func (st *backupState) saveAndTest() {
 			}
 			if sec := st.secrets(); sec != nil && pw != "" {
 				if err := sec.SetSecret(backup.WebDAVPasswordSecretKey, pw); err != nil {
-					st.setStatus(locales.BackupSavePasswordError(err.Error()), false)
+					st.setStatus(locales.BackupSavePasswordError(formatError(err)), false)
 					return
 				}
 			}
@@ -425,7 +425,7 @@ func (st *backupState) backupToWebDAV() {
 	}
 	client, err := st.clientFromStore()
 	if err != nil {
-		st.setStatus(err.Error(), false)
+		st.setStatus(formatError(err), false)
 		return
 	}
 	db := st.app.cfg.Store
@@ -457,7 +457,7 @@ func (st *backupState) backupToWebDAV() {
 			if run != st.runID {
 				return
 			}
-			st.setStatus(err.Error(), false)
+			st.setStatus(formatError(err), false)
 		})
 	}()
 }
@@ -468,7 +468,7 @@ func (st *backupState) openWebDAVRestoreList() {
 	}
 	client, err := st.clientFromStore()
 	if err != nil {
-		st.setStatus(err.Error(), false)
+		st.setStatus(formatError(err), false)
 		return
 	}
 	ctx, run := st.startOp(locales.BackupLoadingList())
@@ -476,7 +476,7 @@ func (st *backupState) openWebDAVRestoreList() {
 		files, err := client.ListBackups(ctx)
 		st.postOp(run, func() {
 			if err != nil {
-				st.setStatus(err.Error(), false)
+				st.setStatus(formatError(err), false)
 				return
 			}
 			if len(files) == 0 {
@@ -496,7 +496,7 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 	st.listOpen.Set(false)
 	client, err := st.clientFromStore()
 	if err != nil {
-		st.setStatus(err.Error(), false)
+		st.setStatus(formatError(err), false)
 		return
 	}
 	ctx, run := st.startOp(locales.BackupDownloading())
@@ -508,7 +508,7 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 		}
 		st.postOp(run, func() {
 			if err != nil {
-				st.setStatus(err.Error(), false)
+				st.setStatus(formatError(err), false)
 				return
 			}
 			st.showConfirm(locales.BackupSourceWebDAV(f.Name), parsed, false)
@@ -530,7 +530,7 @@ func (st *backupState) backupToLocalFile() {
 		data, err := backup.Build(db, backup.BuildOptions{DeviceID: devID})
 		st.postOp(run, func() {
 			if err != nil {
-				st.setStatus(err.Error(), false)
+				st.setStatus(formatError(err), false)
 				return
 			}
 			if st.app.cfg.SaveFile == nil {
@@ -539,7 +539,7 @@ func (st *backupState) backupToLocalFile() {
 			}
 			saved, saveErr := st.app.cfg.SaveFile(fileName, data)
 			if saveErr != nil {
-				st.setStatus(locales.BackupSaveError(saveErr.Error()), false)
+				st.setStatus(locales.BackupSaveError(formatError(saveErr)), false)
 				return
 			}
 			if saved == "" {
@@ -566,7 +566,7 @@ func (st *backupState) restoreFromLocalFile() {
 			st.picking = false
 			if err != nil {
 				if !isPickerCancel(err) {
-					st.setStatus(locales.BackupPickError(err.Error()), false)
+					st.setStatus(locales.BackupPickError(formatError(err)), false)
 				}
 				return
 			}
@@ -588,7 +588,7 @@ func (st *backupState) validateLocalBackup(path string) {
 		}
 		st.postOp(run, func() {
 			if err != nil {
-				st.setStatus(err.Error(), false)
+				st.setStatus(formatError(err), false)
 				return
 			}
 			st.showConfirm(locales.BackupSourceLocal(filepath.Base(path)), parsed, false)
@@ -607,7 +607,7 @@ func (st *backupState) selectSnapshot(snap backup.SnapshotInfo) {
 		}
 		st.postOp(run, func() {
 			if err != nil {
-				st.setStatus(err.Error(), false)
+				st.setStatus(formatError(err), false)
 				return
 			}
 			st.showConfirm(locales.BackupSourceSnapshot(snap.Name), parsed, true)
@@ -654,7 +654,7 @@ func (st *backupState) confirmRestore() {
 				if run != st.runID {
 					return
 				}
-				st.setStatus(err.Error(), false)
+				st.setStatus(formatError(err), false)
 				return
 			}
 			// Restore writes without a context: once it succeeds the UI must

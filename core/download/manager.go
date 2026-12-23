@@ -13,6 +13,7 @@ import (
 	"legado-mygo/core/host"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
+	"legado-mygo/core/script"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
 )
@@ -64,10 +65,14 @@ const maxAttempts = 3
 const fetchTimeout = 2 * time.Minute
 
 var (
-	errStaleCache = errors.New("书籍或目录已更新，缓存已停止")
-	errNoEngine   = errors.New("下载引擎未就绪")
+	// ErrStaleCache ends work when the book or its chapter list changed.
+	ErrStaleCache = errors.New("书籍或目录已更新，缓存已停止")
+	// ErrNoEngine means the download manager has no engine.
+	ErrNoEngine = errors.New("下载引擎未就绪")
 	// errChapterGone ends one job: a new chapter list does not have it any more.
 	errChapterGone = errors.New("章节已不在目录中")
+	// ErrBookRemoved means the book is no longer on the bookshelf.
+	ErrBookRemoved = errors.New("书籍已不在书架")
 )
 
 type sourceStopError struct{ reason string }
@@ -503,14 +508,14 @@ func (m *Manager) runDownload(ctx context.Context, r *jobRun) {
 
 func (m *Manager) downloadOne(ctx context.Context, j *job) (fetchResult, error) {
 	if m.engine == nil {
-		return fetchResult{}, errNoEngine
+		return fetchResult{}, ErrNoEngine
 	}
 	current, ok, err := m.store.CacheToken(j.book.URL)
 	if err != nil {
 		return fetchResult{}, err
 	}
 	if !ok || current != j.token {
-		return fetchResult{}, errStaleCache
+		return fetchResult{}, ErrStaleCache
 	}
 	src, err := m.store.Source(j.token.Origin)
 	if err != nil {
@@ -538,21 +543,21 @@ func (m *Manager) downloadOne(ctx context.Context, j *job) (fetchResult, error) 
 		if now, ok, err := m.store.CacheToken(j.book.URL); err == nil && ok && now == j.token {
 			return res, errChapterGone
 		}
-		return res, errStaleCache
+		return res, ErrStaleCache
 	}
 	return res, nil
 }
 
 func (m *Manager) prepareOne(ctx context.Context, j *job) (*preparedTOC, error) {
 	if m.engine == nil {
-		return nil, errNoEngine
+		return nil, ErrNoEngine
 	}
 	current, ok, err := m.store.CacheToken(j.book.URL)
 	if err != nil {
 		return nil, err
 	}
 	if !ok || current != j.token {
-		return nil, errStaleCache
+		return nil, ErrStaleCache
 	}
 	src, err := m.store.Source(j.token.Origin)
 	if err != nil {
@@ -585,14 +590,14 @@ func (m *Manager) prepareOne(ctx context.Context, j *job) (*preparedTOC, error) 
 		return nil, err
 	}
 	if !saved {
-		return nil, errStaleCache
+		return nil, ErrStaleCache
 	}
 	token, ok, err := m.store.CacheToken(book.URL)
 	if err != nil {
 		return nil, err
 	}
 	if !ok {
-		return nil, errStaleCache
+		return nil, ErrStaleCache
 	}
 	return &preparedTOC{book: book, chapters: cloneChapters(chs), token: token}, nil
 }
@@ -664,7 +669,7 @@ func (m *Manager) runPrefetch(ctx context.Context, j *job, r *jobRun) {
 
 func (m *Manager) fetchShared(ctx context.Context, src *model.BookSource, book *model.Book, ch *model.Chapter, nextURL string, token store.CacheToken, skipCached bool) fetchResult {
 	if m == nil || m.engine == nil {
-		return fetchResult{err: errNoEngine}
+		return fetchResult{err: ErrNoEngine}
 	}
 	if err := ctx.Err(); err != nil {
 		return fetchResult{err: err}
@@ -782,7 +787,7 @@ func (m *Manager) loadRange(bookURL string, epoch uint64, start, end int) {
 	defer m.wg.Done()
 	book, err := m.store.Book(bookURL)
 	if err == nil && book == nil {
-		err = errors.New("书籍已不在书架")
+		err = ErrBookRemoved
 	}
 	var chapters []*model.Chapter
 	var token store.CacheToken
@@ -794,7 +799,7 @@ func (m *Manager) loadRange(bookURL string, epoch uint64, start, end int) {
 		var ok bool
 		token, ok, err = m.store.CacheToken(bookURL)
 		if err == nil && !ok {
-			err = errors.New("书籍已不在书架")
+			err = ErrBookRemoved
 		}
 	}
 	if err == nil && len(chapters) > 0 {
@@ -838,7 +843,7 @@ func (m *Manager) loadRange(bookURL string, epoch uint64, start, end int) {
 	t.chapters = cloneChapters(chapters)
 	if len(chapters) == 0 {
 		if m.engine == nil {
-			m.stopTaskLocked(t, StatusFailed, errNoEngine.Error())
+			m.stopTaskLocked(t, StatusFailed, ErrNoEngine.Error())
 			m.mu.Unlock()
 			m.emit(bookURL)
 			return
@@ -1041,7 +1046,7 @@ func (m *Manager) Prefetch(ctx context.Context, book *model.Book, chapters []*mo
 // download for the same chapter is already running, it waits for that work.
 func (m *Manager) ReaderContent(ctx context.Context, src *model.BookSource, book *model.Book, ch *model.Chapter, nextURL string) (ContentResult, error) {
 	if m == nil || m.store == nil || m.engine == nil {
-		return ContentResult{}, errNoEngine
+		return ContentResult{}, ErrNoEngine
 	}
 	if src == nil {
 		var err error
@@ -1244,7 +1249,7 @@ func (m *Manager) ClearAll() error {
 		return err
 	}
 	if err := m.store.Compact(); err != nil {
-		return fmt.Errorf("缓存已清理，但整理数据库失败：%w", err)
+		return &CompactError{Err: err}
 	}
 	m.mu.Lock()
 	urls := slices.Clone(m.taskOrder)
@@ -1281,7 +1286,7 @@ func (m *Manager) pendingCancelLocked() {
 	m.prefetch = nil
 }
 
-func isStale(err error) bool { return errors.Is(err, errStaleCache) }
+func isStale(err error) bool { return errors.Is(err, ErrStaleCache) }
 
 func sourceStop(err error) string {
 	var stop *sourceStopError
@@ -1292,16 +1297,41 @@ func sourceStop(err error) string {
 }
 
 func authFailure(err error) bool {
-	if errors.Is(err, host.ErrPromptSilent) || errors.Is(err, corenet.ErrCertificate) || errors.Is(err, source.ErrNotLoggedIn) {
+	if errors.Is(err, host.ErrPromptSilent) || errors.Is(err, corenet.ErrCertificate) ||
+		errors.Is(err, source.ErrNotLoggedIn) || errors.Is(err, source.ErrLoginRejected) ||
+		errors.Is(err, source.ErrLoginCheck) {
 		return true
 	}
 	var status *source.StatusError
-	if errors.As(err, &status) && (status.Code == 401 || status.Code == 403 || status.Code == 422) {
+	if errors.As(err, &status) && authStatus(status.Code) {
 		return true
 	}
-	msg := err.Error()
-	return strings.Contains(msg, host.ErrPromptSilent.Error()) || strings.Contains(msg, "登录检查") || strings.Contains(msg, "需要登录") || strings.Contains(msg, "登录失效")
+	var httpStatus *script.HTTPStatusError
+	if errors.As(err, &httpStatus) && authStatus(httpStatus.Code) {
+		return true
+	}
+	return scriptAuthFailureText(err)
 }
+
+func authStatus(code int) bool { return code == 401 || code == 403 || code == 422 }
+
+// scriptAuthFailureText matches only phrases a source's own script throws as a
+// plain string (such as throw '需要登录'), which carry no Go error chain.
+func scriptAuthFailureText(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "需要登录") || strings.Contains(msg, "登录失效")
+}
+
+// CompactError means the cache was cleared but compacting the database failed.
+type CompactError struct{ Err error }
+
+func (e *CompactError) Error() string {
+	return "缓存已清理，但整理数据库失败：" + e.Err.Error()
+}
+func (e *CompactError) Unwrap() error { return e.Err }
 
 func cloneBook(b *model.Book) *model.Book {
 	if b == nil {

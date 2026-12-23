@@ -38,7 +38,7 @@ func (a *App) pickReplaceImportFile() {
 		paths, err := a.cfg.PickFiles(locales.ReplacePickFileTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !isPickerCancel(err) {
-				a.Toast(locales.ReplacePickFileError(err.Error()), true)
+				a.Toast(locales.ReplacePickFileError(formatError(err)), true)
 			}
 			return
 		}
@@ -47,7 +47,7 @@ func (a *App) pickReplaceImportFile() {
 		}
 		data, err := os.ReadFile(paths[0])
 		if err != nil {
-			msg := locales.ReplaceReadFileError(err.Error())
+			msg := locales.ReplaceReadFileError(formatError(err))
 			a.post(func() {
 				a.replace.status.Set(msg)
 				a.Toast(msg, true)
@@ -179,7 +179,7 @@ func (a *App) confirmReplaceImport() {
 	}, func(err error) {
 		a.replace.importBusy.Set(false)
 		if err != nil {
-			a.replace.importErr.Set(locales.ReplaceImportError(err.Error()))
+			a.replace.importErr.Set(locales.ReplaceImportError(formatError(err)))
 			return
 		}
 		a.replace.importOpen.Set(false)

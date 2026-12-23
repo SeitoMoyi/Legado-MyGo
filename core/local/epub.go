@@ -65,7 +65,7 @@ type epubNavItem struct {
 func openEPUB(filePath string) (*epubArchive, error) {
 	zr, err := zip.OpenReader(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("打开 EPUB 文件失败：%w", err)
+		return nil, &EPUBError{Op: "open", Err: err}
 	}
 	a := &epubArchive{
 		zr:       zr,
@@ -102,7 +102,7 @@ func (a *epubArchive) lookupFile(zipPath string) *zip.File {
 func (a *epubArchive) readEntry(zipPath string) ([]byte, error) {
 	f := a.lookupFile(zipPath)
 	if f == nil {
-		return nil, fmt.Errorf("EPUB 中找不到条目 %s", zipPath)
+		return nil, &EPUBEntryError{Path: zipPath}
 	}
 	rc, err := f.Open()
 	if err != nil {
@@ -154,7 +154,7 @@ func (a *epubArchive) findOPFPath() (string, error) {
 			return name, nil
 		}
 	}
-	return "", errors.New("EPUB 缺少 package (.opf) 文件")
+	return "", ErrEPUBNoOPF
 }
 
 func (a *epubArchive) parsePackage() error {
@@ -164,7 +164,7 @@ func (a *epubArchive) parsePackage() error {
 	}
 	raw, err := a.readEntry(opfPath)
 	if err != nil {
-		return fmt.Errorf("读取 EPUB 包描述失败：%w", err)
+		return &EPUBError{Op: "read_opf", Err: err}
 	}
 	a.opfDir = path.Dir(opfPath)
 	if a.opfDir == "." {
@@ -204,7 +204,7 @@ func (a *epubArchive) parsePackage() error {
 		} `xml:"guide"`
 	}
 	if err := xml.Unmarshal(raw, &pkg); err != nil {
-		return fmt.Errorf("解析 EPUB OPF 失败：%w", err)
+		return &EPUBError{Op: "parse_opf", Err: err}
 	}
 
 	if len(pkg.Metadata.Titles) > 0 {
@@ -516,7 +516,7 @@ func ParseEPUB(filePath string) (*model.Book, []*model.Chapter, error) {
 	}
 
 	if len(chapters) == 0 {
-		return nil, nil, errors.New("EPUB 中没有可阅读的章节")
+		return nil, nil, ErrEPUBNoChapters
 	}
 	return book, chapters, nil
 }

@@ -539,6 +539,28 @@ func (t *task) webPage(p *host.WebPage, headers *jre.Object, explicit map[string
 	return &response{url: url, body: body}, nil
 }
 
+// ErrLoginCheck marks a failure of loginCheckJs, which checks or refreshes a
+// source's login before a page is read.
+var ErrLoginCheck = errors.New("登录检查出错")
+
+// LoginCheckError is a failure of loginCheckJs; a nil Err means the script did
+// not return a response object.
+type LoginCheckError struct{ Err error }
+
+func (e *LoginCheckError) Error() string {
+	if e.Err != nil {
+		return "登录检查出错：" + e.Err.Error()
+	}
+	return "登录检查的 JS 应返回响应对象"
+}
+func (e *LoginCheckError) Unwrap() error {
+	if e.Err != nil {
+		return e.Err
+	}
+	return ErrLoginCheck
+}
+func (e *LoginCheckError) Is(target error) bool { return target == ErrLoginCheck }
+
 // checked runs loginCheckJs, which may log in and ask again.
 func (a *address) checked(r *response) (*response, error) {
 	js := a.t.src.LoginCheckJS
@@ -547,11 +569,11 @@ func (a *address) checked(r *response) (*response, error) {
 	}
 	v, err := a.evalJS(js, r)
 	if err != nil {
-		return nil, fmt.Errorf("登录检查出错：%w", err)
+		return nil, &LoginCheckError{Err: err}
 	}
 	out, ok := v.(*response)
 	if !ok {
-		return nil, errors.New("登录检查的 JS 应返回响应对象")
+		return nil, &LoginCheckError{}
 	}
 	return out, nil
 }

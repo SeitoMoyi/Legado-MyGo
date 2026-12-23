@@ -153,26 +153,26 @@ func (c *cacheUI) refresh(sizes bool) {
 		var errs []string
 		books, err := storeDB.Books()
 		if err != nil {
-			errs = append(errs, locales.CacheLoadShelfError(err.Error()))
+			errs = append(errs, locales.CacheLoadShelfError(formatError(err)))
 		}
 		stats, err := storeDB.AllCacheStats()
 		if err != nil {
-			errs = append(errs, locales.CacheStatsError(err.Error()))
+			errs = append(errs, locales.CacheStatsError(formatError(err)))
 		}
 		var size int64
 		if sizes {
 			dbSize, err := storeDB.CacheSize()
 			if err != nil {
-				errs = append(errs, locales.CacheSizeError(err.Error()))
+				errs = append(errs, locales.CacheSizeError(formatError(err)))
 			}
 			fileSize, err := download.DirSize(cacheDir)
 			if err != nil {
-				errs = append(errs, locales.CacheFilesError(err.Error()))
+				errs = append(errs, locales.CacheFilesError(formatError(err)))
 			}
 			if c.app.covers != nil {
 				coverSize, coverErr := c.app.covers.diskSize()
 				if coverErr != nil {
-					errs = append(errs, locales.CacheCoverSizeError(coverErr.Error()))
+					errs = append(errs, locales.CacheCoverSizeError(formatError(coverErr)))
 				}
 				fileSize = max(fileSize-coverSize, 0)
 			}
@@ -353,8 +353,8 @@ func (c *cacheUI) confirmClear() {
 			c.busy.Set(false)
 			c.status.Set("")
 			if err != nil {
-				c.app.Toast(locales.CacheClearError(err.Error()), true)
-				c.loadErr.Set(locales.CacheClearError(err.Error()))
+				c.app.Toast(locales.CacheClearError(formatError(err)), true)
+				c.loadErr.Set(locales.CacheClearError(formatError(err)))
 			} else {
 				c.loadErr.Set("")
 				if all {

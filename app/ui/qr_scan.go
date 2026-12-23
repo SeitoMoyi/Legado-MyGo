@@ -166,7 +166,7 @@ func (a *App) pickSourceQRImage(fromScanner bool) {
 		paths, err := a.cfg.PickFiles(locales.QrPickImageTitle(), []string{"png", "jpg", "jpeg", "webp", "gif"})
 		if err != nil {
 			if !isPickerCancel(err) {
-				a.Toast(locales.QrPickFailedPrefix()+err.Error(), true)
+				a.Toast(locales.QrPickFailedPrefix()+formatError(err), true)
 			}
 			return
 		}
@@ -175,7 +175,7 @@ func (a *App) pickSourceQRImage(fromScanner bool) {
 		}
 		text, derr := decodeQRFromFile(paths[0])
 		if derr != nil {
-			msg := locales.QrRecognizeFailedPrefix() + derr.Error()
+			msg := locales.QrRecognizeFailedPrefix() + formatError(derr)
 			a.post(func() {
 				if fromScanner {
 					if a.qrScan.active() == nil {

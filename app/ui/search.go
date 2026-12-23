@@ -119,7 +119,7 @@ func (a *App) StartSearch(rawKey string) {
 	scope := model.ParseSearchScope(a.searchScope.Peek())
 	allSearchable, err := a.cfg.Store.SearchableSources()
 	if err != nil {
-		a.searchStatus.Set(locales.SearchLoadSourcesFailed(err.Error()))
+		a.searchStatus.Set(locales.SearchLoadSourcesFailed(formatError(err)))
 		return
 	}
 	res := model.ResolveSearchScope(scope, allSearchable)

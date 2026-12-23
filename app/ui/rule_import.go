@@ -144,7 +144,7 @@ func pickRuleImportFile[T any](a *App, st *ruleImportState[T], spec ruleImportSp
 		paths, err := a.cfg.PickFiles(m.pickTitle(), []string{"json", "txt"})
 		if err != nil {
 			if !isPickerCancel(err) {
-				a.Toast(m.pickError(err.Error()), true)
+				a.Toast(m.pickError(formatError(err)), true)
 			}
 			return
 		}
@@ -153,7 +153,7 @@ func pickRuleImportFile[T any](a *App, st *ruleImportState[T], spec ruleImportSp
 		}
 		data, err := os.ReadFile(paths[0])
 		if err != nil {
-			msg := m.readError(err.Error())
+			msg := m.readError(formatError(err))
 			a.post(func() {
 				st.status.Set(msg)
 				a.Toast(msg, true)
@@ -286,7 +286,7 @@ func confirmRuleImport[T any](a *App, st *ruleImportState[T], spec ruleImportSpe
 	}, func(err error) {
 		st.importBusy.Set(false)
 		if err != nil {
-			st.importErr.Set(m.importError(err.Error()))
+			st.importErr.Set(m.importError(formatError(err)))
 			return
 		}
 		st.importOpen.Set(false)

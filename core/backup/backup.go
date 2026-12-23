@@ -168,20 +168,20 @@ type SnapshotInfo struct {
 func validateZipEntry(f *zip.File) error {
 	name := f.Name
 	if strings.HasPrefix(name, "/") || strings.HasPrefix(name, `\`) {
-		return errors.New("备份文件包含非法绝对路径")
+		return ErrBackupAbsPath
 	}
 	if strings.Contains(name, "..") {
 		for _, part := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == '\\' }) {
 			if part == ".." {
-				return errors.New("备份文件包含非法路径穿越")
+				return ErrBackupTraversal
 			}
 		}
 	}
 	if f.Mode()&os.ModeSymlink != 0 {
-		return errors.New("备份文件包含非法符号链接")
+		return ErrBackupSymlink
 	}
 	if f.UncompressedSize64 > maxSingleEntryBytes {
-		return errors.New("备份文件包含超大条目，已拒绝读取")
+		return ErrBackupEntryTooLarge
 	}
 	return nil
 }
@@ -189,11 +189,11 @@ func validateZipEntry(f *zip.File) error {
 // Parse reads and validates a Legado backup ZIP into memory without modifying the store.
 func Parse(data []byte) (*Backup, error) {
 	if len(data) == 0 {
-		return nil, errors.New("备份文件损坏或不是有效的 Legado 备份包")
+		return nil, ErrInvalidBackup
 	}
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return nil, errors.New("备份文件损坏或不是有效的 Legado 备份包")
+		return nil, ErrInvalidBackup
 	}
 
 	b := &Backup{Passthrough: make(map[string][]byte)}
@@ -213,19 +213,19 @@ func Parse(data []byte) (*Backup, error) {
 		}
 		rc, err := f.Open()
 		if err != nil {
-			return nil, errors.New("备份文件损坏或无法解压")
+			return nil, ErrBackupUnzip
 		}
 		content, err := io.ReadAll(io.LimitReader(rc, maxSingleEntryBytes+1))
 		_ = rc.Close()
 		if err != nil {
-			return nil, errors.New("备份文件损坏或无法读取")
+			return nil, ErrBackupRead
 		}
 		if len(content) > maxSingleEntryBytes {
-			return nil, errors.New("备份文件包含超大条目，已拒绝读取")
+			return nil, ErrBackupEntryTooLarge
 		}
 		totalRead += int64(len(content))
 		if totalRead > maxTotalUncompressed {
-			return nil, errors.New("备份文件解压后超过 128 MB 上限，已拒绝读取")
+			return nil, ErrBackupTooLarge
 		}
 
 		name := f.Name
@@ -244,7 +244,7 @@ func Parse(data []byte) (*Backup, error) {
 	}
 
 	if validEntries == 0 {
-		return nil, errors.New("备份文件损坏或不是有效的 Legado 备份包")
+		return nil, ErrInvalidBackup
 	}
 	return b, nil
 }
@@ -437,7 +437,7 @@ func isLocalBook(bk *model.Book) bool {
 // Restore writes a parsed Backup into s atomically after saving a local snapshot.
 func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	if s == nil || b == nil {
-		return "", errors.New("备份数据为空")
+		return "", ErrBackupEmpty
 	}
 	if opts.Exact {
 		opts.Ignore = IgnoreOptions{}

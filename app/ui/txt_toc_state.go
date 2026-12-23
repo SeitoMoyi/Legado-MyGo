@@ -61,7 +61,7 @@ func (a *App) initTxtTocRules() {
 		return
 	}
 	if err := local.EnsureDefaultTxtTocRules(a.cfg.Store); err != nil {
-		a.txtTocRules.status.Set(locales.TxtTocInitError(err.Error()))
+		a.txtTocRules.status.Set(locales.TxtTocInitError(formatError(err)))
 		return
 	}
 	a.reloadTxtTocRules()
@@ -136,7 +136,7 @@ func (a *App) saveTxtTocForm() {
 	rule.Example = f.example.Peek()
 	rule.Enable = f.enabled.Peek()
 	if err := rule.Validate(); err != nil {
-		f.err.Set(err.Error())
+		f.err.Set(formatError(err))
 		return
 	}
 	f.err.Set("")
@@ -146,7 +146,7 @@ func (a *App) saveTxtTocForm() {
 	}, func(err error) {
 		f.saving.Set(false)
 		if err != nil {
-			f.err.Set(locales.TxtTocSaveError(err.Error()))
+			f.err.Set(locales.TxtTocSaveError(formatError(err)))
 			return
 		}
 		if a.txtTocRules.form == f {
@@ -175,7 +175,7 @@ func (a *App) setTxtTocRuleEnabled(id int64, on bool) {
 		return st.SaveTxtTocRule(rule)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.TxtTocStatusSaveError(err.Error())
+			msg := locales.TxtTocStatusSaveError(formatError(err))
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 		}
@@ -228,7 +228,7 @@ func (a *App) moveTxtTocRule(id int64, where string) {
 		return st.ReorderTxtTocRules(ids)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.TxtTocMoveError(err.Error())
+			msg := locales.TxtTocMoveError(formatError(err))
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -252,7 +252,7 @@ func (a *App) confirmDeleteTxtTocRule() {
 		a.txtTocRules.deleteID.Set(0)
 		a.txtTocRules.deleteName.Set("")
 		if err != nil {
-			msg := locales.TxtTocDeleteError(err.Error())
+			msg := locales.TxtTocDeleteError(formatError(err))
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -273,7 +273,7 @@ func (a *App) restoreDefaultTxtTocRules() {
 		return st.ResetDefaultTxtTocRules(defaults)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.TxtTocRestoreError(err.Error())
+			msg := locales.TxtTocRestoreError(formatError(err))
 			a.txtTocRules.status.Set(msg)
 			a.Toast(msg, true)
 			return

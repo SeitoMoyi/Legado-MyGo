@@ -20,7 +20,7 @@ func (a *App) reloadSources() {
 	if err == nil {
 		a.sources.Set(list)
 	} else {
-		a.sourcesStatus.Set(locales.SourceReadFailedPrefix() + err.Error())
+		a.sourcesStatus.Set(locales.SourceReadFailedPrefix() + formatError(err))
 	}
 }
 
@@ -403,7 +403,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 							}
 							if err := a.cfg.Store.SetSourceEnabled(item.URL, on); err != nil {
 								enabledSig.Set(saved)
-								a.Toast(locales.SourceSaveStateFailedPrefix()+err.Error(), true)
+								a.Toast(locales.SourceSaveStateFailedPrefix()+formatError(err), true)
 								return
 							}
 							saved = on
@@ -443,7 +443,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 									return
 								}
 								if err := a.cfg.Store.SetAllowBadCert(item.URL, !item.AllowBadCert); err != nil {
-									a.Toast(locales.SourceSaveCertFailedPrefix()+err.Error(), true)
+									a.Toast(locales.SourceSaveCertFailedPrefix()+formatError(err), true)
 									return
 								}
 								a.reloadSources()

@@ -88,7 +88,7 @@ func (a *App) openLoginForm(src *model.BookSource, done func()) {
 		f.ctx, f.cancel = context.WithCancel(context.Background())
 		if err != nil {
 			f.broken = true
-			f.err.Set(err.Error())
+			f.err.Set(formatError(err))
 		}
 		for _, x := range fields {
 			v, _ := saved.Get(x.Name)
@@ -179,7 +179,7 @@ func (a *App) logout(src *model.BookSource) {
 		a.post(func() {
 			a.reloadSources()
 			if err != nil {
-				a.Toast(locales.LoginLogoutFailedPrefix()+err.Error(), true)
+				a.Toast(locales.LoginLogoutFailedPrefix()+formatError(err), true)
 				return
 			}
 			a.Toast(locales.LoginLoggedOutPrefix()+src.Name, false)
@@ -258,7 +258,7 @@ func (a *App) loginButton(f *loginForm, x source.LoginField) {
 		if a.cfg.OpenURL != nil {
 			go func() {
 				if err := a.cfg.OpenURL(action); err != nil {
-					a.Toast(locales.LoginOpenWebFailedPrefix()+err.Error(), true)
+					a.Toast(locales.LoginOpenWebFailedPrefix()+formatError(err), true)
 				}
 			}()
 		}

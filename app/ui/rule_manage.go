@@ -17,7 +17,7 @@ func reloadRuleList[T any](a *App, rules *myui.Signal[[]*T], status *myui.Signal
 	}
 	list, err := load(a.cfg.Store)
 	if err != nil {
-		msg := errMsg(err.Error())
+		msg := errMsg(formatError(err))
 		status.Set(msg)
 		a.Toast(msg, true)
 		return

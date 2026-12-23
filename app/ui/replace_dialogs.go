@@ -86,7 +86,7 @@ func (a *App) saveReplaceForm() {
 		rule.Order = nextOrder
 	}
 	if err := rule.Validate(); err != nil {
-		f.err.Set(err.Error())
+		f.err.Set(formatError(err))
 		return
 	}
 	f.err.Set("")
@@ -96,7 +96,7 @@ func (a *App) saveReplaceForm() {
 	}, func(err error) {
 		f.saving.Set(false)
 		if err != nil {
-			f.err.Set(locales.ReplaceSaveError(err.Error()))
+			f.err.Set(locales.ReplaceSaveError(formatError(err)))
 			return
 		}
 		if a.replace.form == f {

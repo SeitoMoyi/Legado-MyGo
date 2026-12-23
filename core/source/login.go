@@ -10,6 +10,7 @@ import (
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 	"legado-mygo/core/net"
+	"legado-mygo/core/script"
 	"legado-mygo/core/text"
 )
 
@@ -34,6 +35,15 @@ type LoginField struct {
 // ErrLoginRejected is wrapped when the site refused the last request of the
 // login script.
 var ErrLoginRejected = errors.New("网站拒绝了登录请求，账号或密码可能不正确")
+
+// LoginRejectedError wraps ErrLoginRejected with the HTTP status that the site
+// refused the login with.
+type LoginRejectedError struct{ Code int }
+
+func (e *LoginRejectedError) Error() string {
+	return fmt.Sprintf("网站拒绝了登录请求，账号或密码可能不正确（HTTP %d）", e.Code)
+}
+func (e *LoginRejectedError) Unwrap() error { return ErrLoginRejected }
 
 // loginScript is the code of loginUrl, if it holds code and not an address.
 func loginScript(src *model.BookSource) (string, bool) {
@@ -136,10 +146,15 @@ func (e *Engine) Login(ctx context.Context, src *model.BookSource, data *model.S
 	err := s.login()
 	// java.post throws on these, with words for programmers; other ways of
 	// asking do not, and few scripts look.
-	if err == nil || strings.Contains(err.Error(), "HttpStatusException") {
-		switch t.status {
+	var httpStatus *script.HTTPStatusError
+	if err == nil || errors.As(err, &httpStatus) {
+		code := t.status
+		if code == 0 && httpStatus != nil {
+			code = httpStatus.Code
+		}
+		switch code {
 		case 400, 401, 403, 422:
-			err = fmt.Errorf("%w（HTTP %d）", ErrLoginRejected, t.status)
+			err = &LoginRejectedError{Code: code}
 		}
 	}
 	if err == nil {

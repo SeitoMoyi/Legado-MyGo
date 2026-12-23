@@ -18873,3 +18873,711 @@ func TxtTocCopied() string {
 func (msgs Messages) TxtTocCopied() string {
 	return Catalog.Format(msgs.locale, "txtTocCopied", nil)
 }
+
+// ErrBackupWebDAVURL says "WebDAV 服务器地址格式无效，请使用 https:// 或 http://"
+// in the language the app shows.
+func ErrBackupWebDAVURL() string {
+	return Catalog.Say("errBackupWebDAVURL", nil)
+}
+
+// ErrBackupWebDAVURL says "WebDAV 服务器地址格式无效，请使用 https:// 或 http://"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWebDAVURL() string {
+	return Catalog.Format(msgs.locale, "errBackupWebDAVURL", nil)
+}
+
+// ErrBackupWebDAVNotConfigured says "尚未配置 WebDAV，请先填写服务器地址、账号和密码"
+// in the language the app shows.
+func ErrBackupWebDAVNotConfigured() string {
+	return Catalog.Say("errBackupWebDAVNotConfigured", nil)
+}
+
+// ErrBackupWebDAVNotConfigured says "尚未配置 WebDAV，请先填写服务器地址、账号和密码"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWebDAVNotConfigured() string {
+	return Catalog.Format(msgs.locale, "errBackupWebDAVNotConfigured", nil)
+}
+
+// ErrBackupWebDAVTimeout says "无法连接 WebDAV 服务器，请求超时，请检查网络连接后重试"
+// in the language the app shows.
+func ErrBackupWebDAVTimeout() string {
+	return Catalog.Say("errBackupWebDAVTimeout", nil)
+}
+
+// ErrBackupWebDAVTimeout says "无法连接 WebDAV 服务器，请求超时，请检查网络连接后重试"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWebDAVTimeout() string {
+	return Catalog.Format(msgs.locale, "errBackupWebDAVTimeout", nil)
+}
+
+// ErrBackupWebDAVCert says "WebDAV 服务器 HTTPS 证书校验失败，请检查地址或系统证书"
+// in the language the app shows.
+func ErrBackupWebDAVCert() string {
+	return Catalog.Say("errBackupWebDAVCert", nil)
+}
+
+// ErrBackupWebDAVCert says "WebDAV 服务器 HTTPS 证书校验失败，请检查地址或系统证书"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWebDAVCert() string {
+	return Catalog.Format(msgs.locale, "errBackupWebDAVCert", nil)
+}
+
+// ErrBackupWebDAVConnect says "无法连接 WebDAV 服务器，请检查网络连接后重试"
+// in the language the app shows.
+func ErrBackupWebDAVConnect() string {
+	return Catalog.Say("errBackupWebDAVConnect", nil)
+}
+
+// ErrBackupWebDAVConnect says "无法连接 WebDAV 服务器，请检查网络连接后重试"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWebDAVConnect() string {
+	return Catalog.Format(msgs.locale, "errBackupWebDAVConnect", nil)
+}
+
+// ErrBackupProgressFormat says "云端阅读进度文件格式无效"
+// in the language the app shows.
+func ErrBackupProgressFormat() string {
+	return Catalog.Say("errBackupProgressFormat", nil)
+}
+
+// ErrBackupProgressFormat says "云端阅读进度文件格式无效"
+// in the language of msgs.
+func (msgs Messages) ErrBackupProgressFormat() string {
+	return Catalog.Format(msgs.locale, "errBackupProgressFormat", nil)
+}
+
+// ErrBackupInvalid says "备份文件损坏或不是有效的 Legado 备份包"
+// in the language the app shows.
+func ErrBackupInvalid() string {
+	return Catalog.Say("errBackupInvalid", nil)
+}
+
+// ErrBackupInvalid says "备份文件损坏或不是有效的 Legado 备份包"
+// in the language of msgs.
+func (msgs Messages) ErrBackupInvalid() string {
+	return Catalog.Format(msgs.locale, "errBackupInvalid", nil)
+}
+
+// ErrBackupUnzip says "备份文件损坏或无法解压"
+// in the language the app shows.
+func ErrBackupUnzip() string {
+	return Catalog.Say("errBackupUnzip", nil)
+}
+
+// ErrBackupUnzip says "备份文件损坏或无法解压"
+// in the language of msgs.
+func (msgs Messages) ErrBackupUnzip() string {
+	return Catalog.Format(msgs.locale, "errBackupUnzip", nil)
+}
+
+// ErrBackupRead says "备份文件损坏或无法读取"
+// in the language the app shows.
+func ErrBackupRead() string {
+	return Catalog.Say("errBackupRead", nil)
+}
+
+// ErrBackupRead says "备份文件损坏或无法读取"
+// in the language of msgs.
+func (msgs Messages) ErrBackupRead() string {
+	return Catalog.Format(msgs.locale, "errBackupRead", nil)
+}
+
+// ErrBackupEntryTooLarge says "备份文件包含超大条目，已拒绝读取"
+// in the language the app shows.
+func ErrBackupEntryTooLarge() string {
+	return Catalog.Say("errBackupEntryTooLarge", nil)
+}
+
+// ErrBackupEntryTooLarge says "备份文件包含超大条目，已拒绝读取"
+// in the language of msgs.
+func (msgs Messages) ErrBackupEntryTooLarge() string {
+	return Catalog.Format(msgs.locale, "errBackupEntryTooLarge", nil)
+}
+
+// ErrBackupTooLarge says "备份文件解压后超过 128 MB 上限，已拒绝读取"
+// in the language the app shows.
+func ErrBackupTooLarge() string {
+	return Catalog.Say("errBackupTooLarge", nil)
+}
+
+// ErrBackupTooLarge says "备份文件解压后超过 128 MB 上限，已拒绝读取"
+// in the language of msgs.
+func (msgs Messages) ErrBackupTooLarge() string {
+	return Catalog.Format(msgs.locale, "errBackupTooLarge", nil)
+}
+
+// ErrBackupAbsPath says "备份文件包含非法绝对路径"
+// in the language the app shows.
+func ErrBackupAbsPath() string {
+	return Catalog.Say("errBackupAbsPath", nil)
+}
+
+// ErrBackupAbsPath says "备份文件包含非法绝对路径"
+// in the language of msgs.
+func (msgs Messages) ErrBackupAbsPath() string {
+	return Catalog.Format(msgs.locale, "errBackupAbsPath", nil)
+}
+
+// ErrBackupTraversal says "备份文件包含非法路径穿越"
+// in the language the app shows.
+func ErrBackupTraversal() string {
+	return Catalog.Say("errBackupTraversal", nil)
+}
+
+// ErrBackupTraversal says "备份文件包含非法路径穿越"
+// in the language of msgs.
+func (msgs Messages) ErrBackupTraversal() string {
+	return Catalog.Format(msgs.locale, "errBackupTraversal", nil)
+}
+
+// ErrBackupSymlink says "备份文件包含非法符号链接"
+// in the language the app shows.
+func ErrBackupSymlink() string {
+	return Catalog.Say("errBackupSymlink", nil)
+}
+
+// ErrBackupSymlink says "备份文件包含非法符号链接"
+// in the language of msgs.
+func (msgs Messages) ErrBackupSymlink() string {
+	return Catalog.Format(msgs.locale, "errBackupSymlink", nil)
+}
+
+// ErrBackupEmpty says "备份数据为空"
+// in the language the app shows.
+func ErrBackupEmpty() string {
+	return Catalog.Say("errBackupEmpty", nil)
+}
+
+// ErrBackupEmpty says "备份数据为空"
+// in the language of msgs.
+func (msgs Messages) ErrBackupEmpty() string {
+	return Catalog.Format(msgs.locale, "errBackupEmpty", nil)
+}
+
+// ErrBackupWrongPassword says "解密失败：密码不正确或密文已损坏"
+// in the language the app shows.
+func ErrBackupWrongPassword() string {
+	return Catalog.Say("errBackupWrongPassword", nil)
+}
+
+// ErrBackupWrongPassword says "解密失败：密码不正确或密文已损坏"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWrongPassword() string {
+	return Catalog.Format(msgs.locale, "errBackupWrongPassword", nil)
+}
+
+// ErrBackupCiphertextBase64 says "解密失败：密文不是有效的 Base64"
+// in the language the app shows.
+func ErrBackupCiphertextBase64() string {
+	return Catalog.Say("errBackupCiphertextBase64", nil)
+}
+
+// ErrBackupCiphertextBase64 says "解密失败：密文不是有效的 Base64"
+// in the language of msgs.
+func (msgs Messages) ErrBackupCiphertextBase64() string {
+	return Catalog.Format(msgs.locale, "errBackupCiphertextBase64", nil)
+}
+
+// ErrBackupCiphertextLength says "解密失败：密文长度无效"
+// in the language the app shows.
+func ErrBackupCiphertextLength() string {
+	return Catalog.Say("errBackupCiphertextLength", nil)
+}
+
+// ErrBackupCiphertextLength says "解密失败：密文长度无效"
+// in the language of msgs.
+func (msgs Messages) ErrBackupCiphertextLength() string {
+	return Catalog.Format(msgs.locale, "errBackupCiphertextLength", nil)
+}
+
+// ErrBackupWebDAVFileTooLarge says "备份文件过大，已超过 128 MB 上限"
+// in the language the app shows.
+func ErrBackupWebDAVFileTooLarge() string {
+	return Catalog.Say("errBackupWebDAVFileTooLarge", nil)
+}
+
+// ErrBackupWebDAVFileTooLarge says "备份文件过大，已超过 128 MB 上限"
+// in the language of msgs.
+func (msgs Messages) ErrBackupWebDAVFileTooLarge() string {
+	return Catalog.Format(msgs.locale, "errBackupWebDAVFileTooLarge", nil)
+}
+
+// ErrWebDAVStatus401 says "WebDAV 认证失败（401），请检查账号或应用专用密码是否正确"
+// in the language the app shows.
+func ErrWebDAVStatus401() string {
+	return Catalog.Say("errWebDAVStatus401", nil)
+}
+
+// ErrWebDAVStatus401 says "WebDAV 认证失败（401），请检查账号或应用专用密码是否正确"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVStatus401() string {
+	return Catalog.Format(msgs.locale, "errWebDAVStatus401", nil)
+}
+
+// ErrWebDAVStatus403 says "WebDAV 无权访问该目录（403），请检查账号权限或子目录设置"
+// in the language the app shows.
+func ErrWebDAVStatus403() string {
+	return Catalog.Say("errWebDAVStatus403", nil)
+}
+
+// ErrWebDAVStatus403 says "WebDAV 无权访问该目录（403），请检查账号权限或子目录设置"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVStatus403() string {
+	return Catalog.Format(msgs.locale, "errWebDAVStatus403", nil)
+}
+
+// ErrWebDAVStatus404 says "WebDAV 目录或文件不存在（404）"
+// in the language the app shows.
+func ErrWebDAVStatus404() string {
+	return Catalog.Say("errWebDAVStatus404", nil)
+}
+
+// ErrWebDAVStatus404 says "WebDAV 目录或文件不存在（404）"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVStatus404() string {
+	return Catalog.Format(msgs.locale, "errWebDAVStatus404", nil)
+}
+
+// ErrWebDAVStatus409 says "WebDAV 上级目录不存在（409），请先在网盘中创建父目录"
+// in the language the app shows.
+func ErrWebDAVStatus409() string {
+	return Catalog.Say("errWebDAVStatus409", nil)
+}
+
+// ErrWebDAVStatus409 says "WebDAV 上级目录不存在（409），请先在网盘中创建父目录"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVStatus409() string {
+	return Catalog.Format(msgs.locale, "errWebDAVStatus409", nil)
+}
+
+// ErrWebDAVStatusBusy says "WebDAV 服务器繁忙或请求受限（{code}），请稍后重试"
+// in the language the app shows.
+func ErrWebDAVStatusBusy(code int) string {
+	return Catalog.Say("errWebDAVStatusBusy", map[string]any{"code": code})
+}
+
+// ErrWebDAVStatusBusy says "WebDAV 服务器繁忙或请求受限（{code}），请稍后重试"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVStatusBusy(code int) string {
+	return Catalog.Format(msgs.locale, "errWebDAVStatusBusy", map[string]any{"code": code})
+}
+
+// ErrWebDAVStatusOther says "WebDAV 请求失败（HTTP {code}）"
+// in the language the app shows.
+func ErrWebDAVStatusOther(code int) string {
+	return Catalog.Say("errWebDAVStatusOther", map[string]any{"code": code})
+}
+
+// ErrWebDAVStatusOther says "WebDAV 请求失败（HTTP {code}）"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVStatusOther(code int) string {
+	return Catalog.Format(msgs.locale, "errWebDAVStatusOther", map[string]any{"code": code})
+}
+
+// ErrBodyTooLargePage says "网页超过 {mb} MB"
+// in the language the app shows.
+func ErrBodyTooLargePage(mb int) string {
+	return Catalog.Say("errBodyTooLargePage", map[string]any{"mb": mb})
+}
+
+// ErrBodyTooLargePage says "网页超过 {mb} MB"
+// in the language of msgs.
+func (msgs Messages) ErrBodyTooLargePage(mb int) string {
+	return Catalog.Format(msgs.locale, "errBodyTooLargePage", map[string]any{"mb": mb})
+}
+
+// ErrBodyTooLargeBytes says "响应超过 {bytes} 字节"
+// in the language the app shows.
+func ErrBodyTooLargeBytes(bytes string) string {
+	return Catalog.Say("errBodyTooLargeBytes", map[string]any{"bytes": bytes})
+}
+
+// ErrBodyTooLargeBytes says "响应超过 {bytes} 字节"
+// in the language of msgs.
+func (msgs Messages) ErrBodyTooLargeBytes(bytes string) string {
+	return Catalog.Format(msgs.locale, "errBodyTooLargeBytes", map[string]any{"bytes": bytes})
+}
+
+// ErrBodyTooLargeMB says "响应超过 {mb} MB"
+// in the language the app shows.
+func ErrBodyTooLargeMB(mb int) string {
+	return Catalog.Say("errBodyTooLargeMB", map[string]any{"mb": mb})
+}
+
+// ErrBodyTooLargeMB says "响应超过 {mb} MB"
+// in the language of msgs.
+func (msgs Messages) ErrBodyTooLargeMB(mb int) string {
+	return Catalog.Format(msgs.locale, "errBodyTooLargeMB", map[string]any{"mb": mb})
+}
+
+// ErrBadProxy says "代理写法有误，应为 http://地址:端口 或 socks5://地址:端口"
+// in the language the app shows.
+func ErrBadProxy() string {
+	return Catalog.Say("errBadProxy", nil)
+}
+
+// ErrBadProxy says "代理写法有误，应为 http://地址:端口 或 socks5://地址:端口"
+// in the language of msgs.
+func (msgs Messages) ErrBadProxy() string {
+	return Catalog.Format(msgs.locale, "errBadProxy", nil)
+}
+
+// ErrProxySocks4 says "不支持 socks4 代理，请用 socks5"
+// in the language the app shows.
+func ErrProxySocks4() string {
+	return Catalog.Say("errProxySocks4", nil)
+}
+
+// ErrProxySocks4 says "不支持 socks4 代理，请用 socks5"
+// in the language of msgs.
+func (msgs Messages) ErrProxySocks4() string {
+	return Catalog.Format(msgs.locale, "errProxySocks4", nil)
+}
+
+// ErrHTTPStatus says "网站返回错误 {code}"
+// in the language the app shows.
+func ErrHTTPStatus(code int) string {
+	return Catalog.Say("errHTTPStatus", map[string]any{"code": code})
+}
+
+// ErrHTTPStatus says "网站返回错误 {code}"
+// in the language of msgs.
+func (msgs Messages) ErrHTTPStatus(code int) string {
+	return Catalog.Format(msgs.locale, "errHTTPStatus", map[string]any{"code": code})
+}
+
+// ErrNotLoggedIn says "网站仍然要求登录"
+// in the language the app shows.
+func ErrNotLoggedIn() string {
+	return Catalog.Say("errNotLoggedIn", nil)
+}
+
+// ErrNotLoggedIn says "网站仍然要求登录"
+// in the language of msgs.
+func (msgs Messages) ErrNotLoggedIn() string {
+	return Catalog.Format(msgs.locale, "errNotLoggedIn", nil)
+}
+
+// ErrLoginRejected says "网站拒绝了登录请求，账号或密码可能不正确"
+// in the language the app shows.
+func ErrLoginRejected() string {
+	return Catalog.Say("errLoginRejected", nil)
+}
+
+// ErrLoginRejected says "网站拒绝了登录请求，账号或密码可能不正确"
+// in the language of msgs.
+func (msgs Messages) ErrLoginRejected() string {
+	return Catalog.Format(msgs.locale, "errLoginRejected", nil)
+}
+
+// ErrLoginRejectedCode says "网站拒绝了登录请求，账号或密码可能不正确（HTTP {code}）"
+// in the language the app shows.
+func ErrLoginRejectedCode(code int) string {
+	return Catalog.Say("errLoginRejectedCode", map[string]any{"code": code})
+}
+
+// ErrLoginRejectedCode says "网站拒绝了登录请求，账号或密码可能不正确（HTTP {code}）"
+// in the language of msgs.
+func (msgs Messages) ErrLoginRejectedCode(code int) string {
+	return Catalog.Format(msgs.locale, "errLoginRejectedCode", map[string]any{"code": code})
+}
+
+// ErrLoginCheckDetail says "登录检查出错：{detail}"
+// in the language the app shows.
+func ErrLoginCheckDetail(detail string) string {
+	return Catalog.Say("errLoginCheckDetail", map[string]any{"detail": detail})
+}
+
+// ErrLoginCheckDetail says "登录检查出错：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrLoginCheckDetail(detail string) string {
+	return Catalog.Format(msgs.locale, "errLoginCheckDetail", map[string]any{"detail": detail})
+}
+
+// ErrLoginCheckResponse says "登录检查的 JS 应返回响应对象"
+// in the language the app shows.
+func ErrLoginCheckResponse() string {
+	return Catalog.Say("errLoginCheckResponse", nil)
+}
+
+// ErrLoginCheckResponse says "登录检查的 JS 应返回响应对象"
+// in the language of msgs.
+func (msgs Messages) ErrLoginCheckResponse() string {
+	return Catalog.Format(msgs.locale, "errLoginCheckResponse", nil)
+}
+
+// ErrNoSearchURL says "搜索url不能为空"
+// in the language the app shows.
+func ErrNoSearchURL() string {
+	return Catalog.Say("errNoSearchURL", nil)
+}
+
+// ErrNoSearchURL says "搜索url不能为空"
+// in the language of msgs.
+func (msgs Messages) ErrNoSearchURL() string {
+	return Catalog.Format(msgs.locale, "errNoSearchURL", nil)
+}
+
+// ErrLocalEmptyFile says "文件内容为空"
+// in the language the app shows.
+func ErrLocalEmptyFile() string {
+	return Catalog.Say("errLocalEmptyFile", nil)
+}
+
+// ErrLocalEmptyFile says "文件内容为空"
+// in the language of msgs.
+func (msgs Messages) ErrLocalEmptyFile() string {
+	return Catalog.Format(msgs.locale, "errLocalEmptyFile", nil)
+}
+
+// ErrLocalEmptyTXT says "TXT 文件为空"
+// in the language the app shows.
+func ErrLocalEmptyTXT() string {
+	return Catalog.Say("errLocalEmptyTXT", nil)
+}
+
+// ErrLocalEmptyTXT says "TXT 文件为空"
+// in the language of msgs.
+func (msgs Messages) ErrLocalEmptyTXT() string {
+	return Catalog.Format(msgs.locale, "errLocalEmptyTXT", nil)
+}
+
+// ErrLocalImportDir says "不能导入目录，请选择 TXT 或 EPUB 文件"
+// in the language the app shows.
+func ErrLocalImportDir() string {
+	return Catalog.Say("errLocalImportDir", nil)
+}
+
+// ErrLocalImportDir says "不能导入目录，请选择 TXT 或 EPUB 文件"
+// in the language of msgs.
+func (msgs Messages) ErrLocalImportDir() string {
+	return Catalog.Format(msgs.locale, "errLocalImportDir", nil)
+}
+
+// ErrEPUBNoOPF says "EPUB 缺少 package (.opf) 文件"
+// in the language the app shows.
+func ErrEPUBNoOPF() string {
+	return Catalog.Say("errEPUBNoOPF", nil)
+}
+
+// ErrEPUBNoOPF says "EPUB 缺少 package (.opf) 文件"
+// in the language of msgs.
+func (msgs Messages) ErrEPUBNoOPF() string {
+	return Catalog.Format(msgs.locale, "errEPUBNoOPF", nil)
+}
+
+// ErrEPUBNoChapters says "EPUB 中没有可阅读的章节"
+// in the language the app shows.
+func ErrEPUBNoChapters() string {
+	return Catalog.Say("errEPUBNoChapters", nil)
+}
+
+// ErrEPUBNoChapters says "EPUB 中没有可阅读的章节"
+// in the language of msgs.
+func (msgs Messages) ErrEPUBNoChapters() string {
+	return Catalog.Format(msgs.locale, "errEPUBNoChapters", nil)
+}
+
+// ErrUnsupportedFormat says "暂不支持该本地格式：{ext}"
+// in the language the app shows.
+func ErrUnsupportedFormat(ext string) string {
+	return Catalog.Say("errUnsupportedFormat", map[string]any{"ext": ext})
+}
+
+// ErrUnsupportedFormat says "暂不支持该本地格式：{ext}"
+// in the language of msgs.
+func (msgs Messages) ErrUnsupportedFormat(ext string) string {
+	return Catalog.Format(msgs.locale, "errUnsupportedFormat", map[string]any{"ext": ext})
+}
+
+// ErrOpenLocalTXT says "打开本地 TXT 失败：{detail}"
+// in the language the app shows.
+func ErrOpenLocalTXT(detail string) string {
+	return Catalog.Say("errOpenLocalTXT", map[string]any{"detail": detail})
+}
+
+// ErrOpenLocalTXT says "打开本地 TXT 失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrOpenLocalTXT(detail string) string {
+	return Catalog.Format(msgs.locale, "errOpenLocalTXT", map[string]any{"detail": detail})
+}
+
+// ErrOpenLocalFile says "打开本地文件失败：{detail}"
+// in the language the app shows.
+func ErrOpenLocalFile(detail string) string {
+	return Catalog.Say("errOpenLocalFile", map[string]any{"detail": detail})
+}
+
+// ErrOpenLocalFile says "打开本地文件失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrOpenLocalFile(detail string) string {
+	return Catalog.Format(msgs.locale, "errOpenLocalFile", map[string]any{"detail": detail})
+}
+
+// ErrReadTXT says "读取 TXT 文件失败：{detail}"
+// in the language the app shows.
+func ErrReadTXT(detail string) string {
+	return Catalog.Say("errReadTXT", map[string]any{"detail": detail})
+}
+
+// ErrReadTXT says "读取 TXT 文件失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrReadTXT(detail string) string {
+	return Catalog.Format(msgs.locale, "errReadTXT", map[string]any{"detail": detail})
+}
+
+// ErrEPUBOpen says "打开 EPUB 文件失败：{detail}"
+// in the language the app shows.
+func ErrEPUBOpen(detail string) string {
+	return Catalog.Say("errEPUBOpen", map[string]any{"detail": detail})
+}
+
+// ErrEPUBOpen says "打开 EPUB 文件失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrEPUBOpen(detail string) string {
+	return Catalog.Format(msgs.locale, "errEPUBOpen", map[string]any{"detail": detail})
+}
+
+// ErrEPUBReadOPF says "读取 EPUB 包描述失败：{detail}"
+// in the language the app shows.
+func ErrEPUBReadOPF(detail string) string {
+	return Catalog.Say("errEPUBReadOPF", map[string]any{"detail": detail})
+}
+
+// ErrEPUBReadOPF says "读取 EPUB 包描述失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrEPUBReadOPF(detail string) string {
+	return Catalog.Format(msgs.locale, "errEPUBReadOPF", map[string]any{"detail": detail})
+}
+
+// ErrEPUBParseOPF says "解析 EPUB OPF 失败：{detail}"
+// in the language the app shows.
+func ErrEPUBParseOPF(detail string) string {
+	return Catalog.Say("errEPUBParseOPF", map[string]any{"detail": detail})
+}
+
+// ErrEPUBParseOPF says "解析 EPUB OPF 失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrEPUBParseOPF(detail string) string {
+	return Catalog.Format(msgs.locale, "errEPUBParseOPF", map[string]any{"detail": detail})
+}
+
+// ErrEPUBEntry says "EPUB 中找不到条目 {path}"
+// in the language the app shows.
+func ErrEPUBEntry(path string) string {
+	return Catalog.Say("errEPUBEntry", map[string]any{"path": path})
+}
+
+// ErrEPUBEntry says "EPUB 中找不到条目 {path}"
+// in the language of msgs.
+func (msgs Messages) ErrEPUBEntry(path string) string {
+	return Catalog.Format(msgs.locale, "errEPUBEntry", map[string]any{"path": path})
+}
+
+// ErrTOCRule says "TXT目录规则无效：{detail}"
+// in the language the app shows.
+func ErrTOCRule(detail string) string {
+	return Catalog.Say("errTOCRule", map[string]any{"detail": detail})
+}
+
+// ErrTOCRule says "TXT目录规则无效：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrTOCRule(detail string) string {
+	return Catalog.Format(msgs.locale, "errTOCRule", map[string]any{"detail": detail})
+}
+
+// ErrDuplicateBook says "书架上已有同名同作者的书"
+// in the language the app shows.
+func ErrDuplicateBook() string {
+	return Catalog.Say("errDuplicateBook", nil)
+}
+
+// ErrDuplicateBook says "书架上已有同名同作者的书"
+// in the language of msgs.
+func (msgs Messages) ErrDuplicateBook() string {
+	return Catalog.Format(msgs.locale, "errDuplicateBook", nil)
+}
+
+// ErrStaleCache says "书籍或目录已更新，缓存已停止"
+// in the language the app shows.
+func ErrStaleCache() string {
+	return Catalog.Say("errStaleCache", nil)
+}
+
+// ErrStaleCache says "书籍或目录已更新，缓存已停止"
+// in the language of msgs.
+func (msgs Messages) ErrStaleCache() string {
+	return Catalog.Format(msgs.locale, "errStaleCache", nil)
+}
+
+// ErrNoEngine says "下载引擎未就绪"
+// in the language the app shows.
+func ErrNoEngine() string {
+	return Catalog.Say("errNoEngine", nil)
+}
+
+// ErrNoEngine says "下载引擎未就绪"
+// in the language of msgs.
+func (msgs Messages) ErrNoEngine() string {
+	return Catalog.Format(msgs.locale, "errNoEngine", nil)
+}
+
+// ErrBookRemoved says "书籍已不在书架"
+// in the language the app shows.
+func ErrBookRemoved() string {
+	return Catalog.Say("errBookRemoved", nil)
+}
+
+// ErrBookRemoved says "书籍已不在书架"
+// in the language of msgs.
+func (msgs Messages) ErrBookRemoved() string {
+	return Catalog.Format(msgs.locale, "errBookRemoved", nil)
+}
+
+// ErrCompact says "缓存已清理，但整理数据库失败：{detail}"
+// in the language the app shows.
+func ErrCompact(detail string) string {
+	return Catalog.Say("errCompact", map[string]any{"detail": detail})
+}
+
+// ErrCompact says "缓存已清理，但整理数据库失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrCompact(detail string) string {
+	return Catalog.Format(msgs.locale, "errCompact", map[string]any{"detail": detail})
+}
+
+// ErrUnsafeDirMaybe says "拒绝清理可能包含应用数据的目录：{dir}"
+// in the language the app shows.
+func ErrUnsafeDirMaybe(dir string) string {
+	return Catalog.Say("errUnsafeDirMaybe", map[string]any{"dir": dir})
+}
+
+// ErrUnsafeDirMaybe says "拒绝清理可能包含应用数据的目录：{dir}"
+// in the language of msgs.
+func (msgs Messages) ErrUnsafeDirMaybe(dir string) string {
+	return Catalog.Format(msgs.locale, "errUnsafeDirMaybe", map[string]any{"dir": dir})
+}
+
+// ErrUnsafeDir says "拒绝清理包含应用数据的目录：{dir}"
+// in the language the app shows.
+func ErrUnsafeDir(dir string) string {
+	return Catalog.Say("errUnsafeDir", map[string]any{"dir": dir})
+}
+
+// ErrUnsafeDir says "拒绝清理包含应用数据的目录：{dir}"
+// in the language of msgs.
+func (msgs Messages) ErrUnsafeDir(dir string) string {
+	return Catalog.Format(msgs.locale, "errUnsafeDir", map[string]any{"dir": dir})
+}
+
+// ErrLoginCheck says "登录检查出错"
+// in the language the app shows.
+func ErrLoginCheck() string {
+	return Catalog.Say("errLoginCheck", nil)
+}
+
+// ErrLoginCheck says "登录检查出错"
+// in the language of msgs.
+func (msgs Messages) ErrLoginCheck() string {
+	return Catalog.Format(msgs.locale, "errLoginCheck", nil)
+}

@@ -296,7 +296,7 @@ func (a *App) saveSourceSort() {
 	pref := sourceSortPref{By: a.sourceManage.sortBy.Peek(), Asc: a.sourceManage.sortAsc.Peek()}
 	raw, _ := json.Marshal(pref)
 	if err := a.cfg.Store.SetSetting(sourceSortSetting, string(raw)); err != nil {
-		a.Toast(locales.SourceSaveSortFailedPrefix()+err.Error(), true)
+		a.Toast(locales.SourceSaveSortFailedPrefix()+formatError(err), true)
 	}
 }
 
@@ -314,7 +314,7 @@ func (a *App) runSourceUpdate(success string, write func() error, after func()) 
 		a.post(func() {
 			a.sourceManage.busy.Set(false)
 			if err != nil {
-				msg := locales.SourceActionFailedPrefix() + err.Error()
+				msg := locales.SourceActionFailedPrefix() + formatError(err)
 				a.sourcesStatus.Set(msg)
 				a.Toast(msg, true)
 				return
@@ -445,7 +445,7 @@ func (a *App) saveSources(list []*model.BookSource, emptyMsg string) {
 		}
 		a.post(func() {
 			if err != nil {
-				msg := locales.SourceExportFailedPrefix() + err.Error()
+				msg := locales.SourceExportFailedPrefix() + formatError(err)
 				a.sourcesStatus.Set(msg)
 				a.Toast(msg, true)
 				return

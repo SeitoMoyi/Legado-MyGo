@@ -110,7 +110,7 @@ func (a *App) reloadReplaceRules() {
 	}
 	list, err := a.cfg.Store.ReplaceRules()
 	if err != nil {
-		msg := locales.ReplaceLoadError(err.Error())
+		msg := locales.ReplaceLoadError(formatError(err))
 		a.replace.status.Set(msg)
 		a.Toast(msg, true)
 		return
@@ -293,7 +293,7 @@ func (a *App) deleteReplaceRules() {
 	}, func(err error) {
 		a.replace.deleteBusy.Set(false)
 		if err != nil {
-			msg := locales.ReplaceDeleteError(err.Error())
+			msg := locales.ReplaceDeleteError(formatError(err))
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -315,7 +315,7 @@ func (a *App) setReplaceRulesEnabled(ids []int64, on bool) {
 		return st.SetReplaceRulesEnabled(ids, on)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.ReplaceStatusSaveError(err.Error())
+			msg := locales.ReplaceStatusSaveError(formatError(err))
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -361,7 +361,7 @@ func (a *App) moveReplaceRule(id int64, how string) {
 		return st.ReorderReplaceRules(ids)
 	}, func(err error) {
 		if err != nil {
-			msg := locales.ReplaceMoveError(err.Error())
+			msg := locales.ReplaceMoveError(formatError(err))
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 		}
@@ -393,7 +393,7 @@ func (a *App) applyReplaceRuleGroup() {
 	}, func(err error) {
 		a.replace.groupBusy.Set(false)
 		if err != nil {
-			msg := locales.ReplaceGroupError(err.Error())
+			msg := locales.ReplaceGroupError(formatError(err))
 			a.replace.status.Set(msg)
 			a.Toast(msg, true)
 			return
@@ -417,7 +417,7 @@ func (a *App) exportReplaceRules(rules []*model.ReplaceRule) {
 			msg := locales.ReplaceExported(len(rules))
 			switch {
 			case err != nil:
-				msg = locales.ReplaceExportError(err.Error())
+				msg = locales.ReplaceExportError(formatError(err))
 			case path == "":
 				a.replace.status.Set(locales.ReplaceExportCanceled())
 				return

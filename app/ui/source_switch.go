@@ -137,7 +137,7 @@ func (a *App) openSourceSwitchFor(book *model.Book, inShelf bool, mode sourceSwi
 	st.open.Set(true)
 	sources, err := a.cfg.Store.SearchableSources()
 	if err != nil {
-		st.err.Set(locales.SourceReadFailedPrefix() + err.Error())
+		st.err.Set(locales.SourceReadFailedPrefix() + formatError(err))
 		return
 	}
 	var usable []*model.BookSource
@@ -471,7 +471,7 @@ func (a *App) chooseChapterContent(idx int) {
 			if rs.inShelf && a.cfg.Store != nil {
 				if saveErr := a.cfg.Store.SaveContent(curCh, body); saveErr != nil {
 					st.moving.Set(false)
-					st.err.Set(locales.SourceSwitchSaveCacheFailedPrefix() + saveErr.Error())
+					st.err.Set(locales.SourceSwitchSaveCacheFailedPrefix() + formatError(saveErr))
 					return
 				}
 			}

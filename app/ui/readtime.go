@@ -72,7 +72,7 @@ func (a *App) readTimeError(err error) {
 	if err == nil {
 		return
 	}
-	a.Toast(locales.ReadtimeSaveFailed(err.Error()), true)
+	a.Toast(locales.ReadtimeSaveFailed(formatError(err)), true)
 }
 
 // SetWindowFocused lets the platform report whether this app's window has
@@ -411,7 +411,7 @@ func (a *App) loadDetailReadTime(bookName string) {
 				return
 			}
 			if err != nil {
-				a.Toast(locales.ReadtimeLoadFailed(err.Error()), true)
+				a.Toast(locales.ReadtimeLoadFailed(formatError(err)), true)
 				return
 			}
 			a.detailReadTime.Set(total)

@@ -595,7 +595,7 @@ func (a *App) readerSelectionMenuView() {
 				return
 			}
 			if err := a.cfg.OpenURL("https://www.baidu.com/s?wd=" + url.QueryEscape(text)); err != nil {
-				a.Toast(locales.ReaderOpenBrowserFailed(err.Error()), true)
+				a.Toast(locales.ReaderOpenBrowserFailed(formatError(err)), true)
 			}
 		})
 	})

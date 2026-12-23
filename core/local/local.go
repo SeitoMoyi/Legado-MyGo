@@ -86,13 +86,13 @@ func importPath(path string, parseTXT func(string) (*model.Book, []*model.Chapte
 	}
 	info, err := os.Stat(abs)
 	if err != nil {
-		return nil, nil, fmt.Errorf("打开本地文件失败：%w", err)
+		return nil, nil, &OpenFileError{Err: err}
 	}
 	if info.IsDir() {
-		return nil, nil, errors.New("不能导入目录，请选择 TXT 或 EPUB 文件")
+		return nil, nil, ErrImportDir
 	}
 	if info.Size() == 0 {
-		return nil, nil, errors.New("文件内容为空")
+		return nil, nil, ErrEmptyFile
 	}
 	fmtKind, err := DetectFormat(abs)
 	if err != nil {
@@ -112,7 +112,7 @@ func importPath(path string, parseTXT func(string) (*model.Book, []*model.Chapte
 			book, chs, err = ParseTXT(abs)
 		}
 	default:
-		return nil, nil, fmt.Errorf("暂不支持该本地格式：%s", filepath.Ext(abs))
+		return nil, nil, &UnsupportedFormatError{Ext: filepath.Ext(abs)}
 	}
 	if err != nil {
 		return nil, nil, err
@@ -147,10 +147,10 @@ func Chapters(book *model.Book) ([]*model.Chapter, error) {
 	default:
 		data, err := os.ReadFile(book.URL)
 		if err != nil {
-			return nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+			return nil, &ReadFileError{Err: err}
 		}
 		if len(data) == 0 {
-			return nil, errors.New("TXT 文件为空")
+			return nil, ErrEmptyTXT
 		}
 		doc, err := newTXTDocument(data, book.Charset)
 		if err != nil {
@@ -285,10 +285,10 @@ func ImportToStorePersistent(db *store.Store, path, userDataDir string) (*model.
 	}
 	info, err := os.Stat(abs)
 	if err != nil {
-		return nil, nil, fmt.Errorf("打开本地文件失败：%w", err)
+		return nil, nil, &OpenFileError{Err: err}
 	}
 	if info.IsDir() {
-		return nil, nil, errors.New("不能导入目录，请选择 TXT 或 EPUB 文件")
+		return nil, nil, ErrImportDir
 	}
 	h := sha256.Sum256([]byte(abs))
 	itemDir := filepath.Join(booksDir, hex.EncodeToString(h[:6]))

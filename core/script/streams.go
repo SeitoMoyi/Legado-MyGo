@@ -472,6 +472,18 @@ func (j *connection) execute(c *Call) *Response {
 // jsoupUserAgent is what jsoup sends by default.
 const jsoupUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 
+// HTTPStatusError is a request refused with HTTP status 400 or more. It is
+// thrown into scripts as org.jsoup.HttpStatusException and survives in the
+// error chain of a failed script.
+type HTTPStatusError struct {
+	Code int
+	URL  string
+}
+
+func (e *HTTPStatusError) Error() string {
+	return fmt.Sprintf("HTTP error fetching URL. Status=%d, URL=[%s]", e.Code, e.URL)
+}
+
 func jsoupFetch(c *Call, fetch func(*net.Request) *net.Response, q *net.Request, anyStatus bool) *net.Response {
 	if _, ok := q.Header.Find("User-Agent"); !ok {
 		q.Header.Set("User-Agent", jsoupUserAgent)
@@ -483,7 +495,7 @@ func jsoupFetch(c *Call, fetch func(*net.Request) *net.Response, q *net.Request,
 	}
 	r := fetch(q)
 	if r.Status >= 400 && !anyStatus {
-		c.Fail(Named("org.jsoup.HttpStatusException", fmt.Errorf("HTTP error fetching URL. Status=%d, URL=[%s]", r.Status, r.URL)))
+		c.Fail(Named("org.jsoup.HttpStatusException", &HTTPStatusError{Code: r.Status, URL: r.URL}))
 	}
 	return r
 }

@@ -4224,5 +4224,204 @@
     }
   },
   "txtTocNoCopy": "没有可复制的TXT目录规则",
-  "txtTocCopied": "已复制TXT目录规则到剪贴板"
+  "txtTocCopied": "已复制TXT目录规则到剪贴板",
+  "errBackupWebDAVURL": "WebDAV 服务器地址格式无效，请使用 https:// 或 http://",
+  "errBackupWebDAVNotConfigured": "尚未配置 WebDAV，请先填写服务器地址、账号和密码",
+  "errBackupWebDAVTimeout": "无法连接 WebDAV 服务器，请求超时，请检查网络连接后重试",
+  "errBackupWebDAVCert": "WebDAV 服务器 HTTPS 证书校验失败，请检查地址或系统证书",
+  "errBackupWebDAVConnect": "无法连接 WebDAV 服务器，请检查网络连接后重试",
+  "errBackupProgressFormat": "云端阅读进度文件格式无效",
+  "errBackupInvalid": "备份文件损坏或不是有效的 Legado 备份包",
+  "errBackupUnzip": "备份文件损坏或无法解压",
+  "errBackupRead": "备份文件损坏或无法读取",
+  "errBackupEntryTooLarge": "备份文件包含超大条目，已拒绝读取",
+  "errBackupTooLarge": "备份文件解压后超过 128 MB 上限，已拒绝读取",
+  "errBackupAbsPath": "备份文件包含非法绝对路径",
+  "errBackupTraversal": "备份文件包含非法路径穿越",
+  "errBackupSymlink": "备份文件包含非法符号链接",
+  "errBackupEmpty": "备份数据为空",
+  "errBackupWrongPassword": "解密失败：密码不正确或密文已损坏",
+  "errBackupCiphertextBase64": "解密失败：密文不是有效的 Base64",
+  "errBackupCiphertextLength": "解密失败：密文长度无效",
+  "errBackupWebDAVFileTooLarge": "备份文件过大，已超过 128 MB 上限",
+  "errWebDAVStatus401": "WebDAV 认证失败（401），请检查账号或应用专用密码是否正确",
+  "errWebDAVStatus403": "WebDAV 无权访问该目录（403），请检查账号权限或子目录设置",
+  "errWebDAVStatus404": "WebDAV 目录或文件不存在（404）",
+  "errWebDAVStatus409": "WebDAV 上级目录不存在（409），请先在网盘中创建父目录",
+  "errWebDAVStatusBusy": "WebDAV 服务器繁忙或请求受限（{code}），请稍后重试",
+  "@errWebDAVStatusBusy": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errWebDAVStatusOther": "WebDAV 请求失败（HTTP {code}）",
+  "@errWebDAVStatusOther": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errBodyTooLargePage": "网页超过 {mb} MB",
+  "@errBodyTooLargePage": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "errBodyTooLargeBytes": "响应超过 {bytes} 字节",
+  "@errBodyTooLargeBytes": {
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "errBodyTooLargeMB": "响应超过 {mb} MB",
+  "@errBodyTooLargeMB": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "errBadProxy": "代理写法有误，应为 http://地址:端口 或 socks5://地址:端口",
+  "errProxySocks4": "不支持 socks4 代理，请用 socks5",
+  "errHTTPStatus": "网站返回错误 {code}",
+  "@errHTTPStatus": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errNotLoggedIn": "网站仍然要求登录",
+  "errLoginRejected": "网站拒绝了登录请求，账号或密码可能不正确",
+  "errLoginRejectedCode": "网站拒绝了登录请求，账号或密码可能不正确（HTTP {code}）",
+  "@errLoginRejectedCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errLoginCheckDetail": "登录检查出错：{detail}",
+  "@errLoginCheckDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errLoginCheckResponse": "登录检查的 JS 应返回响应对象",
+  "errNoSearchURL": "搜索url不能为空",
+  "errLocalEmptyFile": "文件内容为空",
+  "errLocalEmptyTXT": "TXT 文件为空",
+  "errLocalImportDir": "不能导入目录，请选择 TXT 或 EPUB 文件",
+  "errEPUBNoOPF": "EPUB 缺少 package (.opf) 文件",
+  "errEPUBNoChapters": "EPUB 中没有可阅读的章节",
+  "errUnsupportedFormat": "暂不支持该本地格式：{ext}",
+  "@errUnsupportedFormat": {
+    "placeholders": {
+      "ext": {
+        "type": "String"
+      }
+    }
+  },
+  "errOpenLocalTXT": "打开本地 TXT 失败：{detail}",
+  "@errOpenLocalTXT": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errOpenLocalFile": "打开本地文件失败：{detail}",
+  "@errOpenLocalFile": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errReadTXT": "读取 TXT 文件失败：{detail}",
+  "@errReadTXT": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errEPUBOpen": "打开 EPUB 文件失败：{detail}",
+  "@errEPUBOpen": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errEPUBReadOPF": "读取 EPUB 包描述失败：{detail}",
+  "@errEPUBReadOPF": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errEPUBParseOPF": "解析 EPUB OPF 失败：{detail}",
+  "@errEPUBParseOPF": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errEPUBEntry": "EPUB 中找不到条目 {path}",
+  "@errEPUBEntry": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "errTOCRule": "TXT目录规则无效：{detail}",
+  "@errTOCRule": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errDuplicateBook": "书架上已有同名同作者的书",
+  "errStaleCache": "书籍或目录已更新，缓存已停止",
+  "errNoEngine": "下载引擎未就绪",
+  "errBookRemoved": "书籍已不在书架",
+  "errCompact": "缓存已清理，但整理数据库失败：{detail}",
+  "@errCompact": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnsafeDirMaybe": "拒绝清理可能包含应用数据的目录：{dir}",
+  "@errUnsafeDirMaybe": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnsafeDir": "拒绝清理包含应用数据的目录：{dir}",
+  "@errUnsafeDir": {
+    "placeholders": {
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "errLoginCheck": "登录检查出错"
 }

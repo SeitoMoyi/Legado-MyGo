@@ -319,7 +319,7 @@ func (ps *progressSyncState) pullManual() {
 	}
 	client, err := ps.app.backup.clientFromStore()
 	if err != nil {
-		ps.app.Toast(err.Error(), true)
+		ps.app.Toast(formatError(err), true)
 		return
 	}
 	run := ps.sessionRun
@@ -332,7 +332,7 @@ func (ps *progressSyncState) pullManual() {
 				return
 			}
 			if err != nil {
-				ps.app.Toast(err.Error(), true)
+				ps.app.Toast(formatError(err), true)
 				return
 			}
 			if remote == nil {
@@ -357,7 +357,7 @@ func (ps *progressSyncState) pushManual() {
 	}
 	client, err := ps.app.backup.clientFromStore()
 	if err != nil {
-		ps.app.Toast(err.Error(), true)
+		ps.app.Toast(formatError(err), true)
 		return
 	}
 	bookURL := b.URL
@@ -365,7 +365,7 @@ func (ps *progressSyncState) pushManual() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		if err := client.UploadProgress(ctx, localP); err != nil {
-			ps.app.post(func() { ps.app.Toast(err.Error(), true) })
+			ps.app.post(func() { ps.app.Toast(formatError(err), true) })
 			return
 		}
 		_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())

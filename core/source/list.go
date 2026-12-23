@@ -16,6 +16,9 @@ import (
 // does not run, such as audio and image sources.
 var ErrUnsupported = errors.New("不支持的书源类型")
 
+// ErrNoSearchURL means a source has no searchUrl rule.
+var ErrNoSearchURL = errors.New("搜索url不能为空")
+
 func (e *Engine) usable(src *model.BookSource) error {
 	if why := src.Unsupported(); why != "" {
 		return fmt.Errorf("%w：%s", ErrUnsupported, why)
@@ -45,7 +48,7 @@ type filter func(name, author string) bool
 
 func (t *task) search(key string, page int, keep filter, one bool) ([]*model.SearchBook, error) {
 	if jre.IsBlank(t.src.SearchURL) {
-		return nil, errors.New("搜索url不能为空")
+		return nil, ErrNoSearchURL
 	}
 	l := &listing{t: t, data: &model.Variables{}, search: true, keep: keep, one: one}
 	return l.load(t.src.SearchURL, withKey(key), withPage(page))
