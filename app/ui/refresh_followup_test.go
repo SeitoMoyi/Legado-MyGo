@@ -359,7 +359,7 @@ func TestShelfRefreshURLChangeMovesOpenReaderAndDetail(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	app.detailBook.Set(cloneBook(b))
+	app.detailBook.Set(b.Clone())
 	app.detailChapters.Set(chs)
 	app.openReader(b, chs, 0, 0, true)
 

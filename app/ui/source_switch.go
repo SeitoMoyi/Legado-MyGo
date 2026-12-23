@@ -98,7 +98,7 @@ func (a *App) openReaderBookSourceSwitch() {
 	if book == nil || local.IsLocal(book) {
 		return
 	}
-	a.openSourceSwitchFor(cloneBook(book), rs.inShelf, sourceSwitchBook, true, 0, "", len(rs.chapters.Peek()))
+	a.openSourceSwitchFor(book.Clone(), rs.inShelf, sourceSwitchBook, true, 0, "", len(rs.chapters.Peek()))
 }
 
 func (a *App) openReaderChapterSourceSwitch() {
@@ -108,7 +108,7 @@ func (a *App) openReaderChapterSourceSwitch() {
 	if book == nil || ch == nil || local.IsLocal(book) {
 		return
 	}
-	a.openSourceSwitchFor(cloneBook(book), rs.inShelf, sourceSwitchChapter, true, ch.Index, ch.Title, len(rs.chapters.Peek()))
+	a.openSourceSwitchFor(book.Clone(), rs.inShelf, sourceSwitchChapter, true, ch.Index, ch.Title, len(rs.chapters.Peek()))
 }
 
 // openSourceSwitchFor searches the other enabled sources for books of the
@@ -239,7 +239,7 @@ func (a *App) chooseSource(c *sourceCandidate) {
 	ctx, cancel := host.WithTimeout(context.Background(), 60*time.Second)
 	st.cancel = cancel
 	run := st.run
-	oldSnap := cloneBook(old)
+	oldSnap := old.Clone()
 	oldURL := old.URL
 	inShelf, fromReader := st.inShelf, st.fromReader
 	engine := a.cfg.Engine
@@ -432,8 +432,8 @@ func (a *App) chooseChapterContent(idx int) {
 	st.cancel = cancel
 	run := st.run
 	src := cand.src
-	bookSnap := cloneBook(candBook)
-	chSnap := cloneChapter(toc[idx])
+	bookSnap := candBook.Clone()
+	chSnap := toc[idx].Clone()
 	nextURL := ""
 	if idx+1 < len(toc) {
 		nextURL = toc[idx+1].URL

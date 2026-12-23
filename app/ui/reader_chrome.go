@@ -225,7 +225,7 @@ func (a *App) readerOverflowMenu() myui.Element {
 			b := rs.book.Peek()
 			rs.closeReader()
 			if b != nil {
-				a.openDetail(cloneBook(b), inShelf)
+				a.openDetail(b.Clone(), inShelf)
 			}
 		})
 	})

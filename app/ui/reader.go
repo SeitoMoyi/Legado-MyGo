@@ -156,7 +156,7 @@ func (a *App) openReader(b *model.Book, chs []*model.Chapter, idx, pos int, inSh
 	if pos < 0 {
 		pos = 0
 	}
-	bookCopy := cloneBook(b)
+	bookCopy := b.Clone()
 	rs := a.reader
 	rs.inShelf = inShelf
 	rs.open = true
@@ -234,7 +234,7 @@ func (a *App) syncDetailAfterReparse(book *model.Book, chs []*model.Chapter) {
 	if cur == nil || cur.URL != book.URL {
 		return
 	}
-	a.detailBook.Set(cloneBook(book))
+	a.detailBook.Set(book.Clone())
 	a.detailChapters.Set(chs)
 	if len(chs) == 0 {
 		a.detailErr.Set(locales.ReaderNoMatchingChapters())
@@ -333,8 +333,8 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	ctx, cancel := host.WithTimeout(context.Background(), 35*time.Second)
 	rs.loadCancel = cancel
 
-	bookSnap := cloneBook(book)
-	chSnap := cloneChapter(ch)
+	bookSnap := book.Clone()
+	chSnap := ch.Clone()
 	nextURL := ""
 	if idx+1 < len(chs) {
 		nextURL = chs[idx+1].URL
@@ -406,7 +406,7 @@ func (rs *readerState) prefetchAhead(book *model.Book, chs []*model.Chapter, cur
 	rs.cancelPrefetch()
 	ctx, cancel := context.WithCancel(context.Background())
 	rs.prefetchCancel = cancel
-	rs.app.download.Prefetch(ctx, cloneBook(book), chs, curIdx, count)
+	rs.app.download.Prefetch(ctx, book.Clone(), chs, curIdx, count)
 }
 
 func (rs *readerState) cancelPrefetch() {

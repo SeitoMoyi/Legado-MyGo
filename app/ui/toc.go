@@ -98,7 +98,7 @@ func (a *App) tocPanelView(
 		if b == nil {
 			return
 		}
-		snap := cloneBook(b)
+		snap := b.Clone()
 		if beforeReparse != nil {
 			beforeReparse(snap)
 		}

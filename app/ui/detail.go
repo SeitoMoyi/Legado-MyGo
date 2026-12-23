@@ -31,13 +31,13 @@ func (a *App) openDetail(b *model.Book, fromShelf bool) {
 
 	// Check if already on shelf (by URL or by name+author).
 	inShelf := false
-	bookCopy := cloneBook(b)
+	bookCopy := b.Clone()
 	if a.cfg.Store != nil {
 		if saved, err := a.cfg.Store.Book(b.URL); err == nil && saved != nil {
-			bookCopy = cloneBook(saved)
+			bookCopy = saved.Clone()
 			inShelf = true
 		} else if saved, err := a.cfg.Store.BookByName(b.Name, b.Author); err == nil && saved != nil {
-			bookCopy = cloneBook(saved)
+			bookCopy = saved.Clone()
 			inShelf = true
 		}
 	}
@@ -97,7 +97,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			}
 		})
 	}
-	bookSnap := cloneBook(b)
+	bookSnap := b.Clone()
 	oldURL := bookSnap.URL
 	go func() {
 		defer cancel()
@@ -243,7 +243,7 @@ func (a *App) moveOpenBookToNewURL(oldURL, newURL string) {
 		out := make([]*model.Chapter, len(list))
 		for i, ch := range list {
 			if ch != nil {
-				cp := cloneChapter(ch)
+				cp := ch.Clone()
 				cp.BookURL = newURL
 				out[i] = cp
 			}
@@ -251,7 +251,7 @@ func (a *App) moveOpenBookToNewURL(oldURL, newURL string) {
 		return out
 	}
 	if cur := a.detailBook.Peek(); cur != nil && cur.URL == oldURL {
-		moved := cloneBook(cur)
+		moved := cur.Clone()
 		moved.URL = newURL
 		a.detailBook.Set(moved)
 		a.detailChapters.Set(withBookURL(a.detailChapters.Peek()))
@@ -261,7 +261,7 @@ func (a *App) moveOpenBookToNewURL(oldURL, newURL string) {
 		return
 	}
 	if rb := rs.book.Peek(); rb != nil && rb.URL == oldURL {
-		moved := cloneBook(rb)
+		moved := rb.Clone()
 		moved.URL = newURL
 		rs.book.Set(moved)
 		rs.chapters.Set(withBookURL(rs.chapters.Peek()))
@@ -277,7 +277,7 @@ func (a *App) applyDetailTXTTocReparsed(book *model.Book, chs []*model.Chapter) 
 	if cur == nil || cur.URL != book.URL {
 		return
 	}
-	a.detailBook.Set(cloneBook(book))
+	a.detailBook.Set(book.Clone())
 	a.detailChapters.Set(chs)
 	if len(chs) == 0 {
 		a.detailErr.Set(locales.DetailNoChaptersMatched())

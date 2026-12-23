@@ -113,7 +113,7 @@ func (a *App) toggleReaderSameTitle() {
 
 func (rs *readerState) receiveRaw(body string, book *model.Book, ch *model.Chapter) {
 	rs.content.rawBody = body
-	rs.startContentProcessing(cloneBook(book), cloneChapter(ch), "")
+	rs.startContentProcessing(book.Clone(), ch.Clone(), "")
 }
 
 func (rs *readerState) reprocessCurrent() {
@@ -134,7 +134,7 @@ func (cs *readerContentState) reprocess() {
 	rs.chapterBody.Set("")
 	cs.currentTitle.Set(ch.Title)
 	rs.content.effective.Set(nil)
-	rs.startContentProcessing(cloneBook(book), cloneChapter(ch), old)
+	rs.startContentProcessing(book.Clone(), ch.Clone(), old)
 }
 
 func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapter, oldBody string) {
@@ -293,7 +293,7 @@ func (rs *readerState) refreshReaderTitles() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cs.titleCancel = cancel
-	bookSnap := cloneBook(book)
+	bookSnap := book.Clone()
 	list := append([]*model.Chapter(nil), chs...)
 	go func() {
 		defer cancel()
@@ -363,7 +363,7 @@ func (a *App) refreshDetailTitles() {
 		a.detailTitleCancel()
 		a.detailTitleCancel = nil
 	}
-	book := cloneBook(a.detailBook.Peek())
+	book := a.detailBook.Peek().Clone()
 	chs := append([]*model.Chapter(nil), a.detailChapters.Peek()...)
 	converter := a.prefs.Peek().ChineseConverter
 	useReplace := book.UseReplaceRule()

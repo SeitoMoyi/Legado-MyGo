@@ -38,7 +38,7 @@ func TestChapterTitleFollowsCachedChapter(t *testing.T) {
 func TestBookNameBesideLongSourceName(t *testing.T) {
 	app, tt := openOnlineReader(t, "")
 	app.reader.closeReader()
-	b := cloneBook(app.books.Peek()[0])
+	b := app.books.Peek()[0].Clone()
 	b.OriginName = "八轮测试书源名称比较长的一个"
 	app.books.Set(append(app.books.Peek()[:0:0], b))
 	app.screen.Set(ScreenMain)

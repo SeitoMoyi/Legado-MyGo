@@ -237,7 +237,7 @@ func (a *App) refreshShelfTOC() {
 	var online []*model.Book
 	for _, b := range groupBooks {
 		if !local.IsLocal(b) && b.CanUpdate {
-			online = append(online, cloneBook(b))
+			online = append(online, b.Clone())
 		}
 	}
 	if len(online) == 0 {

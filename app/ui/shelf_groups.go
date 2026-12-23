@@ -366,7 +366,7 @@ func (a *App) openBookGroupAssignFor(b *model.Book) {
 		return
 	}
 	st := a.shelf
-	st.assignBook.Set(cloneBook(b))
+	st.assignBook.Set(b.Clone())
 	st.assignChecks = make(map[int64]*myui.Signal[bool])
 	for _, g := range a.bookGroups.Peek() {
 		if g != nil && g.GroupID > 0 {
@@ -408,7 +408,7 @@ func (a *App) confirmBookGroupAssign() {
 		return
 	}
 	if cur := a.detailBook.Peek(); cur != nil && cur.URL == book.URL {
-		next := cloneBook(cur)
+		next := cur.Clone()
 		next.Group = mask
 		a.detailBook.Set(next)
 	}

@@ -572,7 +572,7 @@ func (m *Manager) prepareOne(ctx context.Context, j *job) (*preparedTOC, error) 
 	if why := src.Unsupported(); why != "" {
 		return nil, &sourceStopError{reason: why}
 	}
-	book := cloneBook(j.book)
+	book := j.book.Clone()
 	if book.TocURL == "" {
 		if err := m.engine.Info(ctx, src, book, false); err != nil {
 			return nil, err
@@ -689,7 +689,7 @@ func (m *Manager) fetchShared(ctx context.Context, src *model.BookSource, book *
 		callCtx, cancel := m.callContext(ctx)
 		c = &fetchCall{key: key, done: make(chan struct{}), cancel: cancel, silent: host.IsSilent(ctx)}
 		m.inflight[key] = c
-		bookCopy, chCopy := cloneBook(book), cloneChapter(ch)
+		bookCopy, chCopy := book.Clone(), ch.Clone()
 		m.wg.Add(1)
 		go m.runFetch(callCtx, c, src, bookCopy, chCopy, nextURL, token)
 	}
@@ -839,7 +839,7 @@ func (m *Manager) loadRange(bookURL string, epoch uint64, start, end int) {
 	}
 	epoch = t.epoch
 	t.token = token
-	t.book = cloneBook(book)
+	t.book = book.Clone()
 	t.chapters = cloneChapters(chapters)
 	if len(chapters) == 0 {
 		if m.engine == nil {
@@ -863,7 +863,7 @@ func (m *Manager) loadRange(bookURL string, epoch uint64, start, end int) {
 		}
 		if !found {
 			t.pending = append(t.pending, &job{
-				kind: jobPrepare, task: t, epoch: epoch, book: cloneBook(book), token: token, start: start, end: end,
+				kind: jobPrepare, task: t, epoch: epoch, book: book.Clone(), token: token, start: start, end: end,
 			})
 		}
 		m.finalizeTaskLocked(t)
@@ -912,7 +912,7 @@ func (m *Manager) appendRangeLocked(t *bookTask, cached map[string]bool, start, 
 			nextURL = chapters[i+1].URL
 		}
 		t.pending = append(t.pending, &job{
-			kind: jobDownload, task: t, epoch: t.epoch, book: cloneBook(t.book), chapter: cloneChapter(ch), nextURL: nextURL, token: t.token,
+			kind: jobDownload, task: t, epoch: t.epoch, book: t.book.Clone(), chapter: ch.Clone(), nextURL: nextURL, token: t.token,
 		})
 		pendingURLs[ch.URL] = true
 	}
@@ -989,7 +989,7 @@ func (m *Manager) RetryFailed(bookURL string) {
 				nextURL = t.chapters[idx+1].URL
 			}
 			t.pending = append(t.pending, &job{
-				kind: jobDownload, task: t, epoch: t.epoch, book: cloneBook(t.book), chapter: cloneChapter(ch),
+				kind: jobDownload, task: t, epoch: t.epoch, book: t.book.Clone(), chapter: ch.Clone(),
 				nextURL: nextURL, token: t.token,
 			})
 		}
@@ -1028,7 +1028,7 @@ func (m *Manager) Prefetch(ctx context.Context, book *model.Book, chapters []*mo
 			nextURL = chapters[i+1].URL
 		}
 		queued = append(queued, &job{
-			kind: jobPrefetch, book: cloneBook(book), chapter: cloneChapter(ch), nextURL: nextURL, ctx: ctx,
+			kind: jobPrefetch, book: book.Clone(), chapter: ch.Clone(), nextURL: nextURL, ctx: ctx,
 		})
 	}
 	if len(queued) == 0 {
@@ -1065,10 +1065,10 @@ func (m *Manager) ReaderContent(ctx context.Context, src *model.BookSource, book
 	if !ok {
 		// A book opened from search but not yet on the shelf is readable but
 		// has no foreign-key parent for offline storage.
-		body, err := m.engine.Content(ctx, src, cloneBook(book), cloneChapter(ch), nextURL)
+		body, err := m.engine.Content(ctx, src, book.Clone(), ch.Clone(), nextURL)
 		return ContentResult{Text: body}, err
 	}
-	res := m.fetchShared(ctx, src, cloneBook(book), cloneChapter(ch), nextURL, token, false)
+	res := m.fetchShared(ctx, src, book.Clone(), ch.Clone(), nextURL, token, false)
 	if res.err != nil {
 		return ContentResult{}, res.err
 	}
@@ -1336,47 +1336,10 @@ func (e *CompactError) Error() string {
 }
 func (e *CompactError) Unwrap() error { return e.Err }
 
-func cloneBook(b *model.Book) *model.Book {
-	if b == nil {
-		return nil
-	}
-	cp := &model.Book{
-		URL: b.URL, TocURL: b.TocURL, Origin: b.Origin, OriginName: b.OriginName,
-		Name: b.Name, Author: b.Author, Kind: b.Kind, CustomTag: b.CustomTag,
-		CoverURL: b.CoverURL, CustomCoverURL: b.CustomCoverURL, Intro: b.Intro,
-		CustomIntro: b.CustomIntro, Charset: b.Charset, Type: b.Type, Group: b.Group,
-		LatestChapterTitle: b.LatestChapterTitle, LatestChapterTime: b.LatestChapterTime,
-		LastCheckTime: b.LastCheckTime, LastCheckCount: b.LastCheckCount,
-		TotalChapterNum: b.TotalChapterNum, DurChapterTitle: b.DurChapterTitle,
-		DurChapterIndex: b.DurChapterIndex, DurChapterPos: b.DurChapterPos,
-		DurChapterTime: b.DurChapterTime, WordCount: b.WordCount, CanUpdate: b.CanUpdate,
-		Order: b.Order, OriginOrder: b.OriginOrder, ReadConfig: b.ReadConfig,
-		SyncTime: b.SyncTime, Extra: b.Extra, InfoHTML: b.InfoHTML, TocHTML: b.TocHTML,
-		DownloadURLs: append([]string(nil), b.DownloadURLs...),
-	}
-	cp.SetVariableJSON(b.VariableJSON())
-	return cp
-}
-
-func cloneChapter(c *model.Chapter) *model.Chapter {
-	if c == nil {
-		return nil
-	}
-	cp := &model.Chapter{
-		URL: c.URL, Title: c.Title, IsVolume: c.IsVolume, BaseURL: c.BaseURL,
-		BookURL: c.BookURL, Index: c.Index, IsVip: c.IsVip, IsPay: c.IsPay,
-		ResourceURL: c.ResourceURL, Tag: c.Tag, WordCount: c.WordCount,
-		Start: c.Start, End: c.End, StartFragmentID: c.StartFragmentID,
-		EndFragmentID: c.EndFragmentID,
-	}
-	cp.SetVariableJSON(c.VariableJSON())
-	return cp
-}
-
 func cloneChapters(src []*model.Chapter) []*model.Chapter {
 	out := make([]*model.Chapter, len(src))
 	for i, ch := range src {
-		out[i] = cloneChapter(ch)
+		out[i] = ch.Clone()
 	}
 	return out
 }
