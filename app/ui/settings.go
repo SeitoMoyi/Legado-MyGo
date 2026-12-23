@@ -256,6 +256,9 @@ func (a *App) settingsHomeView() {
 							locales.SettingsBackup(),
 							func() string {
 								if a.backup.configured.Get() {
+									if msg := a.backup.autoError.Get(); msg != "" {
+										return locales.BackupAutoFailed(msg)
+									}
 									return locales.SettingsBackupConfigured(a.backup.account.Get())
 								}
 								return locales.SettingsBackupUnconfigured()

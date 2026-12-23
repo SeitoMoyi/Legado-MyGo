@@ -4618,5 +4618,13 @@
   "coverRuleEmptyFields": "搜索url和cover规则不能为空",
   "coverRuleSaved": "封面搜索规则已保存",
   "coverRuleResetDone": "已恢复默认封面搜索规则",
-  "coverRuleSaveFailed": "保存封面搜索规则失败：{error}"
+  "coverRuleSaveFailed": "保存封面搜索规则失败：{error}",
+  "backupAutoFailed": "自动备份失败：{err}",
+  "@backupAutoFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  }
 }

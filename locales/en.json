@@ -1710,5 +1710,6 @@
   "coverRuleEmptyFields": "Search URL and cover rule cannot be blank",
   "coverRuleSaved": "Cover search rule saved",
   "coverRuleResetDone": "Default cover search rule restored",
-  "coverRuleSaveFailed": "Failed to save cover search rule: {error}"
+  "coverRuleSaveFailed": "Failed to save cover search rule: {error}",
+  "backupAutoFailed": "Automatic backup failed: {err}"
 }

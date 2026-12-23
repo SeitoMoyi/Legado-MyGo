@@ -20565,3 +20565,15 @@ func CoverRuleSaveFailed(error string) string {
 func (msgs Messages) CoverRuleSaveFailed(error string) string {
 	return Catalog.Format(msgs.locale, "coverRuleSaveFailed", map[string]any{"error": error})
 }
+
+// BackupAutoFailed says "自动备份失败：{err}"
+// in the language the app shows.
+func BackupAutoFailed(err string) string {
+	return Catalog.Say("backupAutoFailed", map[string]any{"err": err})
+}
+
+// BackupAutoFailed says "自动备份失败：{err}"
+// in the language of msgs.
+func (msgs Messages) BackupAutoFailed(err string) string {
+	return Catalog.Format(msgs.locale, "backupAutoFailed", map[string]any{"err": err})
+}
