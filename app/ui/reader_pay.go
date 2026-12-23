@@ -268,6 +268,9 @@ func (a *App) finishPayRun(run uint64, after func()) {
 
 func (a *App) refreshAfterPurchase(ctx context.Context, src *model.BookSource, bSnap *model.Book, chSnap *model.Chapter, oldIdx int, inShelf bool, pos int, run uint64) {
 	bFresh := bSnap.Clone()
+	// The detail page leaves the contents page it loaded in the book. It is
+	// from before the purchase.
+	bFresh.InfoHTML, bFresh.TocHTML = "", ""
 	chs, err := a.cfg.Engine.Toc(ctx, src, bFresh, true)
 	if err != nil {
 		a.finishPayRun(run, func() {
@@ -350,8 +353,8 @@ func (a *App) readerPayDialog() {
 	}
 	st := rs.pay
 	keyboardDialog(st.open, func(panel myui.Element) {
-		panel.Style(s.Width(380), s.MaxWidth(420))
-		myui.Column().Style(s.Padding(18), s.Gap(12)).Children(func() {
+		panel.Style(s.Width(380), s.MaxWidth(s.Percent(92)))
+		myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 			myui.Text(locales.PayChapterTitle()).Style(s.FontSize(17), s.FontWeight(s.Semibold))
 			myui.Text(func() string {
 				_, _, ch, _ := a.readerPayChapter(true)

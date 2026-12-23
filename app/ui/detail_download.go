@@ -650,8 +650,8 @@ func (a *App) webFileDialogs() {
 		return
 	}
 	keyboardDialog(wf.choiceOpen, func(panel myui.Element) {
-		panel.Style(s.Width(420), s.MaxWidth(460))
-		myui.Column().Style(s.Padding(18), s.Gap(12)).Children(func() {
+		panel.Style(s.Width(420), s.MaxWidth(s.Percent(92)))
+		myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 			myui.Text(locales.WebFileChooseTitle()).Style(s.FontSize(17), s.FontWeight(s.Semibold))
 			myui.Text(locales.WebFileChooseBody()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			myui.Show(func() bool { return len(wf.files.Get()) == 0 }, func() {
@@ -660,7 +660,7 @@ func (a *App) webFileDialogs() {
 			myui.Dynamic(func() {
 				for _, it := range wf.files.Get() {
 					item := it
-					kit.ListRowLabeled(nil, item.Name, item.URL, nil, item.Name, func() {
+					kit.ListRowLabeled(kit.FileText(), item.Name, item.URL, nil, item.Name, func() {
 						wf.choiceOpen.Set(false)
 						a.startWebFileDownload(item, wf.openAfter)
 					})
@@ -675,15 +675,15 @@ func (a *App) webFileDialogs() {
 	})
 
 	keyboardDialog(wf.zipOpen, func(panel myui.Element) {
-		panel.Style(s.Width(420), s.MaxWidth(460))
-		myui.Column().Style(s.Padding(18), s.Gap(12)).Children(func() {
+		panel.Style(s.Width(420), s.MaxWidth(s.Percent(92)))
+		myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 			myui.Text(locales.ArchiveZipChooseTitle()).Style(s.FontSize(17), s.FontWeight(s.Semibold))
 			myui.Text(func() string { return locales.ArchiveZipChooseBody(wf.zipName.Get()) }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			myui.Dynamic(func() {
 				for _, e := range wf.zipEntries.Get() {
 					entry := e
 					label := locales.ArchiveZipEntryA11y(entry.Name)
-					kit.ListRowLabeled(nil, entry.Name, humanBytes(int64(entry.Size)), nil, label, func() {
+					kit.ListRowLabeled(kit.FileText(), entry.Name, humanBytes(int64(entry.Size)), nil, label, func() {
 						a.importWebFileZipEntry(entry.Name)
 					})
 				}
@@ -699,8 +699,8 @@ func (a *App) webFileDialogs() {
 	})
 
 	keyboardDialog(wf.unsupOpen, func(panel myui.Element) {
-		panel.Style(s.Width(420), s.MaxWidth(460))
-		myui.Column().Style(s.Padding(18), s.Gap(12)).Children(func() {
+		panel.Style(s.Width(420), s.MaxWidth(s.Percent(92)))
+		myui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 			myui.Text(locales.WebFileUnsupportedTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
 			myui.Text(func() string { return locales.WebFileUnsupportedBody(wf.unsupName.Get()) }).Style(s.FontSize(14))
 			myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Justify(s.End), s.Gap(8)).Children(func() {

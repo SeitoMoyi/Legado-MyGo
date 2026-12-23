@@ -96,6 +96,10 @@ func openPaidReaderAt(t *testing.T, app *App, db *store.Store, tt *myui.Tester, 
 	if err := db.SaveContent(chs[1], "数据库缓存的旧预览正文"); err != nil {
 		t.Fatal(err)
 	}
+	// The detail page leaves the contents page in the book it opens.
+	b.TocURL = b.URL
+	b.TocHTML = `<ul><li><a href="/book/1/c1">第一章 免费</a></li><li><a href="/book/1/c2" data-vip="true">第二章 付费</a></li>` +
+		`<li><a href="/book/1/c3" data-vip="true" data-pay="true">第三章 已购</a></li></ul>`
 	app.openReader(b, chs, idx, 0, true)
 	waitUntil(t, tt, 5*time.Second, "chapter loaded", func() bool {
 		return app.screen.Peek() == ScreenReader && !app.reader.loading.Peek() && app.reader.chapterBody.Peek() != ""

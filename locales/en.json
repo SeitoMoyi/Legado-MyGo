@@ -399,8 +399,8 @@
   "searchClearHistoryBody": "All recent search history will be deleted.",
   "searchClear": "Clear",
   "searchScopeTitle": "Choose Search Scope",
-  "searchScopeByGroup": "By Group (Multiple)",
-  "searchScopeBySource": "By Source (Single)",
+  "searchScopeByGroup": "Groups",
+  "searchScopeBySource": "One Source",
   "searchScopeTypeLabel": "Search scope type",
   "searchScopeNoGroups": "No groups available (enabled, searchable sources have no groups)",
   "searchScopeFilterSources": "Filter Sources",
@@ -1991,7 +1991,7 @@
   "archiveZipNoBooks": "No importable TXT, EPUB or MOBI files in this ZIP archive",
   "payChapterMenu": "Buy chapter",
   "payChapterTitle": "Buy VIP chapter",
-  "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”? The purchase rule runs only after you confirm.",
+  "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”?",
   "@payChapterConfirmBody": {
     "placeholders": {
       "book": {
@@ -2028,8 +2028,8 @@
   "webFileChooseAndDownload": "Choose file and download",
   "webFileChooseTitle": "Choose a file to download",
   "webFileChooseBody": "This book has several download links. Choose one to download:",
-  "webFileDownloadRead": "Download and read",
-  "webFileDownloadShelf": "Download and add to shelf",
+  "webFileDownloadRead": "Download & Read",
+  "webFileDownloadShelf": "Download",
   "webFileResolving": "Loading download file details…",
   "webFileDownloading": "Downloading file…",
   "webFileDownloadProgress": "Downloading {name}: {progress}",
@@ -2046,7 +2046,7 @@
   "webFileCancel": "Cancel download",
   "webFileImporting": "Importing file…",
   "webFileImported": "Downloaded and imported as a local book",
-  "webFileUnsupportedTitle": "File downloaded, format not supported for reading",
+  "webFileUnsupportedTitle": "This format cannot be read here",
   "webFileUnsupportedBody": "The file “{name}” has been downloaded. This format cannot be read in the app yet; save it to your device or open it in another app.",
   "@webFileUnsupportedBody": {
     "placeholders": {

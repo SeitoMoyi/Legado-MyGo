@@ -4985,7 +4985,7 @@
   "archiveZipNoBooks": "压缩包内没有可导入的 TXT、EPUB 或 MOBI 文件",
   "payChapterMenu": "购买本章",
   "payChapterTitle": "购买付费章节",
-  "payChapterConfirmBody": "确定购买《{book}》的章节“{chapter}”吗？购买规则只会在此确认后运行。",
+  "payChapterConfirmBody": "确定购买《{book}》的章节“{chapter}”吗？",
   "@payChapterConfirmBody": {
     "placeholders": {
       "book": {

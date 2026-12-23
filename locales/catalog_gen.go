@@ -22654,13 +22654,13 @@ func (msgs Messages) PayChapterTitle() string {
 	return Catalog.Format(msgs.locale, "payChapterTitle", nil)
 }
 
-// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？购买规则只会在此确认后运行。"
+// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？"
 // in the language the app shows.
 func PayChapterConfirmBody(book string, chapter string) string {
 	return Catalog.Say("payChapterConfirmBody", map[string]any{"book": book, "chapter": chapter})
 }
 
-// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？购买规则只会在此确认后运行。"
+// PayChapterConfirmBody says "确定购买《{book}》的章节“{chapter}”吗？"
 // in the language of msgs.
 func (msgs Messages) PayChapterConfirmBody(book string, chapter string) string {
 	return Catalog.Format(msgs.locale, "payChapterConfirmBody", map[string]any{"book": book, "chapter": chapter})
