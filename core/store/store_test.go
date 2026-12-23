@@ -100,6 +100,49 @@ func TestSourcePersistenceFilteringAndBadCertPreservation(t *testing.T) {
 	}
 }
 
+func TestUpsertSourceMergesBadCertFlagBothWays(t *testing.T) {
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	src := &model.BookSource{URL: "https://cert.test", Name: "证书源", AllowBadCert: true}
+	if err := s.SaveSources(src); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Source(src.URL); got == nil || !got.AllowBadCert {
+		t.Fatalf("new source AllowBadCert = %+v", got)
+	}
+	src.AllowBadCert = false
+	if err := s.SaveSources(src); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Source(src.URL); got == nil || !got.AllowBadCert {
+		t.Fatal("SaveSources with false cleared local AllowBadCert")
+	}
+
+	if err := s.SetAllowBadCert(src.URL, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ApplyBackup(func(btx *BackupTx) error {
+		return btx.UpsertSource(&model.BookSource{URL: src.URL, Name: "证书源", AllowBadCert: true})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Source(src.URL); got == nil || !got.AllowBadCert {
+		t.Fatal("UpsertSource with true did not raise AllowBadCert")
+	}
+	if err := s.ApplyBackup(func(btx *BackupTx) error {
+		return btx.UpsertSource(&model.BookSource{URL: src.URL, Name: "证书源", AllowBadCert: false})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Source(src.URL); got == nil || !got.AllowBadCert {
+		t.Fatal("UpsertSource with false cleared AllowBadCert")
+	}
+}
+
 func TestBooksChaptersContentsAndValues(t *testing.T) {
 	s, err := Open(":memory:")
 	if err != nil {

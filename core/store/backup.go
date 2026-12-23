@@ -238,18 +238,7 @@ func (b *BackupTx) UpsertBook(book *model.Book) error {
 
 // UpsertSource writes a book source while preserving local allow_bad_cert.
 func (b *BackupTx) UpsertSource(src *model.BookSource) error {
-	cols := sourceArgs(src)
-	q := upsert("book_sources", "url", cols)
-	// Preserve an existing allow_bad_cert = 1 on restore.
-	for i := 0; i < len(q); i++ {
-		const target = "allow_bad_cert = excluded.allow_bad_cert"
-		if i+len(target) <= len(q) && q[i:i+len(target)] == target {
-			q = q[:i] + "allow_bad_cert = max(allow_bad_cert, excluded.allow_bad_cert)" + q[i+len(target):]
-			break
-		}
-	}
-	_, err := b.tx.Exec(q, values(cols)...)
-	return err
+	return upsertSourceKeepBadCert(b.tx, src)
 }
 
 // UpsertReplaceRule writes a replacement rule by primary key.

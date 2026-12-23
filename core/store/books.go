@@ -279,9 +279,7 @@ func (s *Store) Content(c *model.Chapter) (text string, ok bool, err error) {
 
 // SaveContent keeps the text of a chapter for reading offline.
 func (s *Store) SaveContent(c *model.Chapter, text string) error {
-	_, err := s.db.Exec(`INSERT INTO chapter_contents (book_url, url, content, time) VALUES (?, ?, ?, ?)
-		ON CONFLICT(book_url, url) DO UPDATE SET content = excluded.content, time = excluded.time`, c.BookURL, c.URL, text, now())
-	return err
+	return saveChapterContent(s.db, c.BookURL, c.URL, text)
 }
 
 func searchColumns(b *model.SearchBook, variable *string) []column {

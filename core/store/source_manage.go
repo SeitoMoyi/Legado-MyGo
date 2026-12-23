@@ -194,6 +194,26 @@ func groupsArg(groups []string) []string {
 	return model.SplitSourceGroups(strings.Join(groups, ","))
 }
 
+// updateSourceGroups writes back changed groups. sourceGroupsTx closes its rows
+// before any UPDATE runs; change must not touch s.db (one SQLite connection).
+func (s *Store) updateSourceGroups(change func(url, group string) string) error {
+	return s.tx(func(tx *sql.Tx) error {
+		rows, err := sourceGroupsTx(tx)
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			next := change(row.url, row.group)
+			if next != row.group {
+				if _, err := tx.Exec("UPDATE book_sources SET grp = ? WHERE url = ?", next, row.url); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
 // AddSourceGroups adds groups to selected sources in one transaction.
 func (s *Store) AddSourceGroups(urls, groups []string) error {
 	groups = groupsArg(groups)
@@ -204,24 +224,13 @@ func (s *Store) AddSourceGroups(urls, groups []string) error {
 	for _, url := range urls {
 		selected[url] = true
 	}
-	return s.tx(func(tx *sql.Tx) error {
-		rows, err := sourceGroupsTx(tx)
-		if err != nil {
-			return err
+	return s.updateSourceGroups(func(url, group string) string {
+		if !selected[url] {
+			return group
 		}
-		for _, row := range rows {
-			if !selected[row.url] {
-				continue
-			}
-			src := &model.BookSource{Group: row.group}
-			src.AddSourceGroups(groups...)
-			if src.Group != row.group {
-				if _, err := tx.Exec("UPDATE book_sources SET grp = ? WHERE url = ?", src.Group, row.url); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
+		src := &model.BookSource{Group: group}
+		src.AddSourceGroups(groups...)
+		return src.Group
 	})
 }
 
@@ -235,24 +244,13 @@ func (s *Store) RemoveSourceGroups(urls, groups []string) error {
 	for _, url := range urls {
 		selected[url] = true
 	}
-	return s.tx(func(tx *sql.Tx) error {
-		rows, err := sourceGroupsTx(tx)
-		if err != nil {
-			return err
+	return s.updateSourceGroups(func(url, group string) string {
+		if !selected[url] {
+			return group
 		}
-		for _, row := range rows {
-			if !selected[row.url] {
-				continue
-			}
-			src := &model.BookSource{Group: row.group}
-			src.RemoveSourceGroups(groups...)
-			if src.Group != row.group {
-				if _, err := tx.Exec("UPDATE book_sources SET grp = ? WHERE url = ?", src.Group, row.url); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
+		src := &model.BookSource{Group: group}
+		src.RemoveSourceGroups(groups...)
+		return src.Group
 	})
 }
 
@@ -270,23 +268,14 @@ func (s *Store) RenameSourceGroup(oldName, newName string) error {
 	if oldName == newName {
 		return nil
 	}
-	return s.tx(func(tx *sql.Tx) error {
-		rows, err := sourceGroupsTx(tx)
-		if err != nil {
-			return err
+	return s.updateSourceGroups(func(_, group string) string {
+		src := &model.BookSource{Group: group}
+		if !src.HasSourceGroup(oldName) {
+			return group
 		}
-		for _, row := range rows {
-			src := &model.BookSource{Group: row.group}
-			if !src.HasSourceGroup(oldName) {
-				continue
-			}
-			src.RemoveSourceGroups(oldName)
-			src.AddSourceGroups(newName)
-			if _, err := tx.Exec("UPDATE book_sources SET grp = ? WHERE url = ?", src.Group, row.url); err != nil {
-				return err
-			}
-		}
-		return nil
+		src.RemoveSourceGroups(oldName)
+		src.AddSourceGroups(newName)
+		return src.Group
 	})
 }
 
@@ -296,21 +285,12 @@ func (s *Store) DeleteSourceGroup(group string) error {
 	if group == "" {
 		return nil
 	}
-	return s.tx(func(tx *sql.Tx) error {
-		rows, err := sourceGroupsTx(tx)
-		if err != nil {
-			return err
+	return s.updateSourceGroups(func(_, old string) string {
+		src := &model.BookSource{Group: old}
+		if !src.HasSourceGroup(group) {
+			return old
 		}
-		for _, row := range rows {
-			src := &model.BookSource{Group: row.group}
-			if !src.HasSourceGroup(group) {
-				continue
-			}
-			src.RemoveSourceGroups(group)
-			if _, err := tx.Exec("UPDATE book_sources SET grp = ? WHERE url = ?", src.Group, row.url); err != nil {
-				return err
-			}
-		}
-		return nil
+		src.RemoveSourceGroups(group)
+		return src.Group
 	})
 }

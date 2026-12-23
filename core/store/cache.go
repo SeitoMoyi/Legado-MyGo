@@ -32,14 +32,38 @@ func bumpCacheVersion(tx *sql.Tx, bookURL string) error {
 
 // CacheToken returns the current guarded-write token of a book.
 func (s *Store) CacheToken(bookURL string) (CacheToken, bool, error) {
+	return readCacheToken(s.db, bookURL)
+}
+
+func readCacheToken(q interface{ QueryRow(string, ...any) *sql.Row }, bookURL string) (CacheToken, bool, error) {
 	t := CacheToken{BookURL: bookURL}
-	err := s.db.QueryRow(`SELECT b.origin, COALESCE(v.version, 0)
+	err := q.QueryRow(`SELECT b.origin, COALESCE(v.version, 0)
 		FROM books b LEFT JOIN cache_versions v ON v.book_url = b.url
 		WHERE b.url = ?`, bookURL).Scan(&t.Origin, &t.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CacheToken{}, false, nil
 	}
 	return t, err == nil, err
+}
+
+func checkCacheTokenTx(tx *sql.Tx, token CacheToken) error {
+	cur, ok, err := readCacheToken(tx, token.BookURL)
+	if err != nil {
+		return err
+	}
+	if !ok || cur.Origin != token.Origin || cur.Revision != token.Revision {
+		return errStaleCacheWrite
+	}
+	return nil
+}
+
+func saveChapterContent(execer interface {
+	Exec(string, ...any) (sql.Result, error)
+}, bookURL, chapterURL, text string) error {
+	_, err := execer.Exec(`INSERT INTO chapter_contents (book_url, url, content, time) VALUES (?, ?, ?, ?)
+		ON CONFLICT(book_url, url) DO UPDATE SET content = excluded.content, time = excluded.time`,
+		bookURL, chapterURL, text, now())
+	return err
 }
 
 // HasChapter tells whether the chapter is still in its book's chapter list.
@@ -56,32 +80,18 @@ func (s *Store) SaveCachedContent(token CacheToken, c *model.Chapter, text strin
 		return false, nil
 	}
 	err := s.tx(func(tx *sql.Tx) error {
-		var origin string
-		var revision int64
-		err := tx.QueryRow(`SELECT b.origin, COALESCE(v.version, 0)
-			FROM books b LEFT JOIN cache_versions v ON v.book_url = b.url
-			WHERE b.url = ?`, token.BookURL).Scan(&origin, &revision)
-		if errors.Is(err, sql.ErrNoRows) {
-			return errStaleCacheWrite
-		}
-		if err != nil {
+		if err := checkCacheTokenTx(tx, token); err != nil {
 			return err
-		}
-		if origin != token.Origin || revision != token.Revision {
-			return errStaleCacheWrite
 		}
 		var one int
-		err = tx.QueryRow("SELECT 1 FROM chapters WHERE book_url = ? AND url = ?", c.BookURL, c.URL).Scan(&one)
+		err := tx.QueryRow("SELECT 1 FROM chapters WHERE book_url = ? AND url = ?", c.BookURL, c.URL).Scan(&one)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errStaleCacheWrite
 		}
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(`INSERT INTO chapter_contents (book_url, url, content, time) VALUES (?, ?, ?, ?)
-			ON CONFLICT(book_url, url) DO UPDATE SET content = excluded.content, time = excluded.time`,
-			c.BookURL, c.URL, text, now())
-		return err
+		return saveChapterContent(tx, c.BookURL, c.URL, text)
 	})
 	if errors.Is(err, errStaleCacheWrite) {
 		return false, nil
@@ -96,19 +106,8 @@ func (s *Store) SavePreparedTOC(token CacheToken, b *model.Book, chapters []*mod
 		return false, nil
 	}
 	err := s.tx(func(tx *sql.Tx) error {
-		var origin string
-		var revision int64
-		err := tx.QueryRow(`SELECT b.origin, COALESCE(v.version, 0)
-			FROM books b LEFT JOIN cache_versions v ON v.book_url = b.url
-			WHERE b.url = ?`, token.BookURL).Scan(&origin, &revision)
-		if errors.Is(err, sql.ErrNoRows) {
-			return errStaleCacheWrite
-		}
-		if err != nil {
+		if err := checkCacheTokenTx(tx, token); err != nil {
 			return err
-		}
-		if origin != token.Origin || revision != token.Revision {
-			return errStaleCacheWrite
 		}
 		if err := saveBook(tx, b); err != nil {
 			return err

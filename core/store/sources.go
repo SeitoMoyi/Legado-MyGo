@@ -117,15 +117,22 @@ func (s *Store) Source(url string) (*model.BookSource, error) {
 	return first(s.sources("WHERE url = ?", url))
 }
 
+// upsertSourceKeepBadCert writes a source but never clears an existing
+// allow_bad_cert = 1. Both import and restore must keep the user's certificate choice.
+func upsertSourceKeepBadCert(tx *sql.Tx, src *model.BookSource) error {
+	cols := sourceArgs(src)
+	q := strings.Replace(upsert("book_sources", "url", cols), "allow_bad_cert = excluded.allow_bad_cert",
+		"allow_bad_cert = max(allow_bad_cert, excluded.allow_bad_cert)", 1)
+	_, err := tx.Exec(q, values(cols)...)
+	return err
+}
+
 // SaveSources adds or replaces sources, all or none. The local choice about
 // certificates survives an update.
 func (s *Store) SaveSources(list ...*model.BookSource) error {
 	return s.tx(func(tx *sql.Tx) error {
 		for _, b := range list {
-			cols := sourceArgs(b)
-			q := strings.Replace(upsert("book_sources", "url", cols), "= excluded.allow_bad_cert",
-				"= max(allow_bad_cert, excluded.allow_bad_cert)", 1)
-			if _, err := tx.Exec(q, values(cols)...); err != nil {
+			if err := upsertSourceKeepBadCert(tx, b); err != nil {
 				return err
 			}
 		}

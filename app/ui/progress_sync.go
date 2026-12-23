@@ -115,6 +115,20 @@ func (ps *progressSyncState) recordUploaded(idx, pos int) {
 	ps.hasLastUp = true
 }
 
+// uploadSessionProgress uploads localP silently, saves the sync time, and posts
+// recordUploaded for the live session. Errors are swallowed.
+func (ps *progressSyncState) uploadSessionProgress(ctx context.Context, client *backup.WebDAVClient, bookURL string, localP backup.BookProgress, run uint64) {
+	if err := client.UploadProgress(ctx, localP); err != nil {
+		return
+	}
+	_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
+	ps.app.post(func() {
+		if run == ps.sessionRun {
+			ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
+		}
+	})
+}
+
 func (ps *progressSyncState) startSessionWatchers(ctx context.Context, run uint64) {
 	// Periodic 5-minute background upload while reading (only when progress changed).
 	go func() {
@@ -144,14 +158,7 @@ func (ps *progressSyncState) startSessionWatchers(ctx context.Context, run uint6
 					go func() {
 						upCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 						defer cancel()
-						if err := client.UploadProgress(upCtx, localP); err == nil {
-							_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
-							ps.app.post(func() {
-								if run == ps.sessionRun {
-									ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
-								}
-							})
-						}
+						ps.uploadSessionProgress(upCtx, client, bookURL, localP, run)
 					}()
 				})
 			}
@@ -181,6 +188,26 @@ func (ps *progressSyncState) startSessionWatchers(ctx context.Context, run uint6
 	})
 }
 
+func (ps *progressSyncState) runTwoWayCheck(parent context.Context, client *backup.WebDAVClient, bookURL string, localP backup.BookProgress, total int, plus bool, run uint64) {
+	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
+	defer cancel()
+	remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
+	if err != nil {
+		return
+	}
+	action := backup.DecideProgressSync(localP, remote, total, plus, false)
+	if action == backup.SyncUpload {
+		ps.uploadSessionProgress(ctx, client, bookURL, localP, run)
+		return
+	}
+	ps.app.post(func() {
+		if run != ps.sessionRun {
+			return
+		}
+		ps.applyAction(action, localP, remote, false)
+	})
+}
+
 func (ps *progressSyncState) checkSyncBidirectional(run uint64) {
 	if !ps.enabled() {
 		return
@@ -193,33 +220,7 @@ func (ps *progressSyncState) checkSyncBidirectional(run uint64) {
 	if err != nil {
 		return
 	}
-	bookURL := b.URL
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		remote, err := client.DownloadProgress(ctx, localP.Name, localP.Author)
-		if err != nil {
-			return
-		}
-		action := backup.DecideProgressSync(localP, remote, total, true, false)
-		if action == backup.SyncUpload {
-			if err := client.UploadProgress(ctx, localP); err == nil {
-				_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
-				ps.app.post(func() {
-					if run == ps.sessionRun {
-						ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
-					}
-				})
-			}
-			return
-		}
-		ps.app.post(func() {
-			if run != ps.sessionRun {
-				return
-			}
-			ps.applyAction(action, localP, remote, false)
-		})
-	}()
+	go ps.runTwoWayCheck(context.Background(), client, b.URL, localP, total, true, run)
 }
 
 func (ps *progressSyncState) syncOnOpen() {
@@ -245,33 +246,7 @@ func (ps *progressSyncState) syncOnOpen() {
 	plus := ps.plusEnabled()
 	bookURL := b.URL
 	ps.startSessionWatchers(ctx, run)
-
-	go func() {
-		reqCtx, reqCancel := context.WithTimeout(ctx, 15*time.Second)
-		defer reqCancel()
-		remote, err := client.DownloadProgress(reqCtx, localP.Name, localP.Author)
-		if err != nil {
-			return
-		}
-		action := backup.DecideProgressSync(localP, remote, total, plus, false)
-		if action == backup.SyncUpload {
-			if err := client.UploadProgress(reqCtx, localP); err == nil {
-				_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
-				ps.app.post(func() {
-					if run == ps.sessionRun {
-						ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
-					}
-				})
-			}
-			return
-		}
-		ps.app.post(func() {
-			if run != ps.sessionRun {
-				return
-			}
-			ps.applyAction(action, localP, remote, false)
-		})
-	}()
+	go ps.runTwoWayCheck(ctx, client, bookURL, localP, total, plus, run)
 }
 
 // pushOnClose uploads the open book's progress when the reader, the window or

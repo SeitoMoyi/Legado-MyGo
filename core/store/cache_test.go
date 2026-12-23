@@ -170,3 +170,83 @@ func TestSavePreparedTOCUsesTheSameRevisionGuard(t *testing.T) {
 		t.Fatalf("stale prepared TOC save = %v, %v", saved, err)
 	}
 }
+
+func TestCacheGuardRejectsOriginChangeAndInvalidInput(t *testing.T) {
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	if _, ok, err := s.CacheToken("https://missing.test/book"); ok || err != nil {
+		t.Fatalf("missing book token = %v, %v", ok, err)
+	}
+	b := cacheTestBook(t, s, "https://guard.test/book", "守护书")
+	token, ok, err := s.CacheToken(b.URL)
+	if err != nil || !ok {
+		t.Fatalf("token = %+v, %v, %v", token, ok, err)
+	}
+	ch := &model.Chapter{BookURL: b.URL, URL: b.URL + "/1", Title: "第一章", Index: 1}
+
+	for _, bad := range []*model.Chapter{nil, {BookURL: b.URL + "/other", URL: ch.URL}, {BookURL: b.URL, URL: ""}} {
+		if saved, err := s.SaveCachedContent(token, bad, "x"); err != nil || saved {
+			t.Fatalf("invalid chapter %+v accepted = %v, %v", bad, saved, err)
+		}
+	}
+	if saved, err := s.SavePreparedTOC(token, nil, []*model.Chapter{ch}); err != nil || saved {
+		t.Fatalf("nil book TOC accepted = %v, %v", saved, err)
+	}
+	other := &model.Book{URL: b.URL + "/other", Name: "别的书"}
+	if saved, err := s.SavePreparedTOC(token, other, []*model.Chapter{ch}); err != nil || saved {
+		t.Fatalf("mismatched book URL accepted = %v, %v", saved, err)
+	}
+	if saved, err := s.SavePreparedTOC(token, b, nil); err != nil || saved {
+		t.Fatalf("empty TOC accepted = %v, %v", saved, err)
+	}
+
+	// Changing the book's source origin invalidates the token even without a clear.
+	b2 := &model.Book{URL: b.URL, Origin: "https://other-source.test", Name: b.Name, Author: b.Author}
+	if err := s.SaveBook(b2); err != nil {
+		t.Fatal(err)
+	}
+	if saved, err := s.SaveCachedContent(token, ch, "换源后的正文"); err != nil || saved {
+		t.Fatalf("save after origin change = %v, %v", saved, err)
+	}
+	if saved, err := s.SavePreparedTOC(token, b, []*model.Chapter{ch}); err != nil || saved {
+		t.Fatalf("TOC after origin change = %v, %v", saved, err)
+	}
+
+	// Deleting the book without recreating it also rejects a held token.
+	if err := s.DeleteBook(b.URL); err != nil {
+		t.Fatal(err)
+	}
+	if saved, err := s.SaveCachedContent(token, ch, "书已删除"); err != nil || saved {
+		t.Fatalf("save after delete = %v, %v", saved, err)
+	}
+}
+
+func TestChapterContentUpsertOverwritesExistingText(t *testing.T) {
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	b := cacheTestBook(t, s, "https://overwrite.test/book", "覆盖书")
+	ch := &model.Chapter{BookURL: b.URL, URL: b.URL + "/1", Title: "第一章", Index: 1}
+	token, _, _ := s.CacheToken(b.URL)
+	if saved, err := s.SaveCachedContent(token, ch, "第一版"); err != nil || !saved {
+		t.Fatalf("first cached save = %v, %v", saved, err)
+	}
+	if saved, err := s.SaveCachedContent(token, ch, "第二版"); err != nil || !saved {
+		t.Fatalf("second cached save = %v, %v", saved, err)
+	}
+	if got, ok, err := s.Content(ch); err != nil || !ok || got != "第二版" {
+		t.Fatalf("cached content = %q, %v, %v", got, ok, err)
+	}
+	if err := s.SaveContent(ch, "第三版"); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := s.Content(ch); err != nil || !ok || got != "第三版" {
+		t.Fatalf("SaveContent overwrite = %q, %v, %v", got, ok, err)
+	}
+}
