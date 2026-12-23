@@ -1675,6 +1675,114 @@
   "stepLabelPassthrough": "Saving passthrough file {name}",
   "stepLabelConfig": "Restoring settings",
   "stepLabelPassword": "Saving the WebDAV password to the credential store",
+  "errMobiDRM": "This book is DRM-protected and cannot be read",
+  "errMobiCharset": "Unsupported MOBI text encoding (only UTF-8 and CP1252 are supported)",
+  "errMobiCompression": "This MOBI compression format is not supported",
+  "errMobiNoChapters": "No readable chapters found in this MOBI file",
+  "errMobiOpen": "Could not open MOBI file: {detail}",
+  "@errMobiOpen": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiChapter": "Could not read MOBI chapter: {detail}",
+  "@errMobiChapter": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiImage": "Could not read MOBI image: {detail}",
+  "@errMobiImage": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiCover": "Could not read MOBI cover: {detail}",
+  "@errMobiCover": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "readerImageRetry": "Retry",
+  "remoteMenuOpen": "Remote Books",
+  "remoteBack": "Back",
+  "remoteRefresh": "Refresh remote list",
+  "remoteMoreOptions": "Remote book options",
+  "remoteSortByName": "Sort by name",
+  "remoteSortByTime": "Sort by modified time",
+  "remoteSortAscBadge": "Ascending",
+  "remoteSortDescBadge": "Descending",
+  "remoteServerConfig": "Servers",
+  "remoteFilterPlaceholder": "Filter by file name",
+  "remoteFilterInputLabel": "Filter remote books",
+  "remoteUpFolder": "Up one folder",
+  "remoteEmptyFolder": "No supported ebooks in this folder",
+  "remoteEmptyFilter": "No remote books match the filter",
+  "remoteLoading": "Loading remote folder…",
+  "remoteOnShelfBadge": "On shelf",
+  "remoteFolderBadge": "Folder",
+  "remoteSelectAll": "Select all shown",
+  "remoteCancelSelect": "Clear selection",
+  "remoteRedownload": "Download again",
+  "remoteDownloading": "Downloading remote books…",
+  "remoteCancelDownload": "Cancel download",
+  "remoteDefaultServerName": "Default WebDAV (backup settings)",
+  "remoteCurrentServer": "Current server",
+  "remoteAddServer": "Add server",
+  "remoteEditServerTitle": "Edit server",
+  "remoteAddServerTitle": "Add WebDAV server",
+  "remoteSave": "Save",
+  "remoteFieldServerName": "Server name",
+  "remoteFieldServerURL": "Server URL",
+  "remoteFieldServerUser": "Username",
+  "remoteFieldServerPassword": "Password",
+  "remoteFieldServerPasswordHint": "Leave blank to keep saved password",
+  "remoteErrServerNotFound": "Server configuration no longer exists",
+  "remoteErrSecretsUnavailable": "Password storage is unavailable in this environment",
+  "remoteErrServerURL": "Enter a valid WebDAV server URL (including http:// or https://)",
+  "remoteErrBadFileName": "Unsafe file name rejected",
+  "remoteErrNotLocalBook": "Only local books can be uploaded",
+  "remoteErrNoBookDir": "No local book directory configured for downloads",
+  "remoteErrNotRemoteBook": "This book is not a WebDAV remote book",
+  "remoteErrFileTooLarge": "File exceeds the size limit (256 MB)",
+  "remoteErrUploadNotFile": "Cannot upload a folder",
+  "remoteServerSaved": "Server configuration saved",
+  "remoteServerDeleted": "Server deleted",
+  "remoteDetailUpload": "Upload to WebDAV",
+  "remoteDetailUploadTitle": "Upload local book to WebDAV",
+  "remoteDetailUploadBody": "This uploads the local file to the default WebDAV books folder and overwrites any file with the same name.",
+  "remoteDetailUploadConfirm": "Upload",
+  "remoteDetailUploaded": "Uploaded to WebDAV",
+  "remoteDetailUploading": "Uploading to WebDAV…",
+  "remoteDetailCheckUpdate": "Check remote update",
+  "remoteDetailCheckingUpdate": "Checking remote update…",
+  "remoteDetailUpdateLatest": "Remote file is not newer",
+  "remoteDetailUpdateMissing": "The remote file could no longer be found",
+  "remoteDetailUpdateTitle": "Newer remote version",
+  "remoteDetailUpdateBody": "A newer remote file was found. Download it and keep reading progress?",
+  "remoteDetailUpdateConfirm": "Update now",
+  "remoteDetailUpdated": "Local book updated from WebDAV",
+  "remoteOpenFolderA11y": "Open folder {name}",
+  "remoteToggleSelectA11y": "Toggle selection of {name}",
+  "remoteOpenBookA11y": "Open {name} on shelf",
+  "remoteRedownloadA11y": "Download {name} again",
+  "remoteEditServerA11y": "Edit server {name}",
+  "remoteDeleteServerA11y": "Delete server {name}",
+  "remoteAddSelected": "Add to shelf ({count})",
+  "remoteDownloadDone": "Added {count} books to shelf",
+  "remoteDownloadPartial": "Added {ok}, {fail} failed: {first}",
+  "remoteConfirmRedownloadTitle": "Download again to shelf",
+  "remoteConfirmRedownloadBody": "Re-download {name}? It replaces the local file and keeps reading progress.",
+  "remoteConfirmDeleteServerTitle": "Delete server",
+  "remoteConfirmDeleteServerBody": "Delete server {name}? Its saved password will also be deleted.",
   "chapterEditTitle": "Edit chapter",
   "chapterEditFieldLabel": "Chapter body text",
   "chapterEditLoading": "Loading chapter text…",
@@ -1989,250 +2097,6 @@
   "archiveZipEntryA11y": "Import archive entry: {name}",
   "archiveZipLoading": "Reading archive contents...",
   "archiveZipNoBooks": "No importable TXT, EPUB or MOBI files in this ZIP archive",
-  "payChapterMenu": "Buy chapter",
-  "payChapterTitle": "Buy VIP chapter",
-  "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”?",
-  "@payChapterConfirmBody": {
-    "placeholders": {
-      "book": {
-        "type": "String"
-      },
-      "chapter": {
-        "type": "String"
-      }
-    }
-  },
-  "payChapterConfirm": "Buy",
-  "payChapterRunning": "Running purchase rule…",
-  "payChapterOpenedPage": "Purchase page opened. This chapter refreshes after you finish paying and close the page.",
-  "payChapterLockedBadge": "Unpaid",
-  "payChapterSuccess": "Chapter unlocked",
-  "payChapterStillLocked": "Chapter is still locked. If you paid, refresh again in a moment.",
-  "payChapterFailed": "Purchase not completed (rule returned: {result})",
-  "@payChapterFailed": {
-    "placeholders": {
-      "result": {
-        "type": "String"
-      }
-    }
-  },
-  "webFilePanelTitle": "Download files",
-  "webFileFileCount": "{count, plural, one {# download link} other {# download links}}",
-  "@webFileFileCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "webFileChooseAndDownload": "Choose file and download",
-  "webFileChooseTitle": "Choose a file to download",
-  "webFileChooseBody": "This book has several download links. Choose one to download:",
-  "webFileDownloadRead": "Download & Read",
-  "webFileDownloadShelf": "Download",
-  "webFileResolving": "Loading download file details…",
-  "webFileDownloading": "Downloading file…",
-  "webFileDownloadProgress": "Downloading {name}: {progress}",
-  "@webFileDownloadProgress": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "progress": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileCancel": "Cancel download",
-  "webFileImporting": "Importing file…",
-  "webFileImported": "Downloaded and imported as a local book",
-  "webFileUnsupportedTitle": "This format cannot be read here",
-  "webFileUnsupportedBody": "The file “{name}” has been downloaded. This format cannot be read in the app yet; save it to your device or open it in another app.",
-  "@webFileUnsupportedBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileSaveToLocal": "Save to device",
-  "webFileOpenExternal": "Open in another app",
-  "webFileSavedTo": "Saved to {path}",
-  "@webFileSavedTo": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileSaveFailed": "Failed to save file: {err}",
-  "@webFileSaveFailed": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileOpenFailed": "Failed to open file: {err}",
-  "@webFileOpenFailed": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileNoDownloadURL": "No download links returned by book info",
-  "exportBookMenu": "Export",
-  "exportBookA11y": "Export {name}",
-  "exportBookTitle": "Export book",
-  "exportBookSummaryLoading": "Checking chapters and cache…",
-  "exportBookSummary": "{total} chapters, {cached} cached, {missing} not cached",
-  "exportBookSummaryLocal": "{total} chapters (local book, read from file)",
-  "exportBookFormatLabel": "Export format",
-  "exportBookCharsetLabel": "Charset (TXT)",
-  "exportBookUseReplace": "Use replacement rules",
-  "exportBookIncludeTitle": "Include chapter titles (TXT)",
-  "exportBookCustom": "Custom chapter range",
-  "exportBookScopeLabel": "Chapter range (e.g. 1-5,8,10-18)",
-  "exportBookScopePlaceholder": "Leave empty for all chapters",
-  "exportBookEpubSizeLabel": "Chapters per EPUB part",
-  "exportBookEpisodeRuleLabel": "Part filename rule (JavaScript: name, author, epubIndex)",
-  "exportBookFileNameRuleLabel": "Filename rule (JavaScript: name, author)",
-  "exportBookToWebDAV": "Also upload to WebDAV (books folder)",
-  "exportBookStart": "Start export",
-  "exportBookScopeInvalid": "Invalid chapter range",
-  "exportBookEpubSizeInvalid": "Chapters per EPUB part must be a positive integer",
-  "exportBookCharsetInvalid": "Unsupported charset: {charset}",
-  "exportBookNoChapters": "No chapters to export",
-  "exportBookMissingTitle": "Some chapters are not cached",
-  "exportBookMissingBody": "{count, plural, one {# selected chapter is} other {# selected chapters are}} not cached and will be exported as \"null\". Download them first or export anyway.",
-  "exportBookDownloadFirst": "Download first",
-  "exportBookExportAnyway": "Export anyway",
-  "exportBookProgressTitle": "Exporting book",
-  "exportBookProgressPrepare": "Preparing export…",
-  "exportBookProgressDownloading": "Downloading uncached chapters: {done} / {total} cached",
-  "exportBookProgressPart": "Writing part {part} / {parts}: {done} / {total} chapters",
-  "exportBookProgressSaving": "Choose where to save in the system dialog…",
-  "exportBookProgressWebDAV": "Uploading to WebDAV…",
-  "exportBookDone": "{saved, plural, one {# file saved} other {# files saved}}",
-  "exportBookDoneWithMissing": "{saved, plural, one {# file saved} other {# files saved}}, {missing, plural, one {# chapter missing} other {# chapters missing}}",
-  "exportBookCanceled": "Export canceled",
-  "exportBookFailed": "Export failed: {err}",
-  "exportBookWebDAVFailed": "File saved, but WebDAV upload failed: {err}",
-  "exportBookWebDAVNotConfigured": "File saved, but WebDAV account or password is not configured",
-  "exportBookScopeInputA11y": "Export scope input",
-  "exportBookEpubSizeInputA11y": "Chapters per EPUB part input",
-  "exportBookFileRuleInputA11y": "File name rule input",
-  "exportBookEpisodeRuleInputA11y": "Part file name rule input",
-  "errMobiDRM": "This book is DRM-protected and cannot be read",
-  "errMobiCharset": "Unsupported MOBI text encoding (only UTF-8 and CP1252 are supported)",
-  "errMobiCompression": "This MOBI compression format is not supported",
-  "errMobiNoChapters": "No readable chapters found in this MOBI file",
-  "errMobiOpen": "Could not open MOBI file: {detail}",
-  "@errMobiOpen": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "errMobiChapter": "Could not read MOBI chapter: {detail}",
-  "@errMobiChapter": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "errMobiImage": "Could not read MOBI image: {detail}",
-  "@errMobiImage": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "errMobiCover": "Could not read MOBI cover: {detail}",
-  "@errMobiCover": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "readerImageRetry": "Retry",
-  "remoteMenuOpen": "Remote Books",
-  "remoteBack": "Back",
-  "remoteRefresh": "Refresh remote list",
-  "remoteMoreOptions": "Remote book options",
-  "remoteSortByName": "Sort by name",
-  "remoteSortByTime": "Sort by modified time",
-  "remoteSortAscBadge": "Ascending",
-  "remoteSortDescBadge": "Descending",
-  "remoteServerConfig": "Servers",
-  "remoteFilterPlaceholder": "Filter by file name",
-  "remoteFilterInputLabel": "Filter remote books",
-  "remoteUpFolder": "Up one folder",
-  "remoteEmptyFolder": "No supported ebooks in this folder",
-  "remoteEmptyFilter": "No remote books match the filter",
-  "remoteLoading": "Loading remote folder…",
-  "remoteOnShelfBadge": "On shelf",
-  "remoteFolderBadge": "Folder",
-  "remoteSelectAll": "Select all shown",
-  "remoteCancelSelect": "Clear selection",
-  "remoteRedownload": "Download again",
-  "remoteDownloading": "Downloading remote books…",
-  "remoteCancelDownload": "Cancel download",
-  "remoteDefaultServerName": "Default WebDAV (backup settings)",
-  "remoteCurrentServer": "Current server",
-  "remoteAddServer": "Add server",
-  "remoteEditServerTitle": "Edit server",
-  "remoteAddServerTitle": "Add WebDAV server",
-  "remoteSave": "Save",
-  "remoteFieldServerName": "Server name",
-  "remoteFieldServerURL": "Server URL",
-  "remoteFieldServerUser": "Username",
-  "remoteFieldServerPassword": "Password",
-  "remoteFieldServerPasswordHint": "Leave blank to keep saved password",
-  "remoteErrServerNotFound": "Server configuration no longer exists",
-  "remoteErrSecretsUnavailable": "Password storage is unavailable in this environment",
-  "remoteErrServerURL": "Enter a valid WebDAV server URL (including http:// or https://)",
-  "remoteErrBadFileName": "Unsafe file name rejected",
-  "remoteErrNotLocalBook": "Only local books can be uploaded",
-  "remoteErrNoBookDir": "No local book directory configured for downloads",
-  "remoteErrNotRemoteBook": "This book is not a WebDAV remote book",
-  "remoteErrFileTooLarge": "File exceeds the size limit (256 MB)",
-  "remoteErrUploadNotFile": "Cannot upload a folder",
-  "remoteServerSaved": "Server configuration saved",
-  "remoteServerDeleted": "Server deleted",
-  "remoteDetailUpload": "Upload to WebDAV",
-  "remoteDetailUploadTitle": "Upload local book to WebDAV",
-  "remoteDetailUploadBody": "This uploads the local file to the default WebDAV books folder and overwrites any file with the same name.",
-  "remoteDetailUploadConfirm": "Upload",
-  "remoteDetailUploaded": "Uploaded to WebDAV",
-  "remoteDetailUploading": "Uploading to WebDAV…",
-  "remoteDetailCheckUpdate": "Check remote update",
-  "remoteDetailCheckingUpdate": "Checking remote update…",
-  "remoteDetailUpdateLatest": "Remote file is not newer",
-  "remoteDetailUpdateMissing": "The remote file could no longer be found",
-  "remoteDetailUpdateTitle": "Newer remote version",
-  "remoteDetailUpdateBody": "A newer remote file was found. Download it and keep reading progress?",
-  "remoteDetailUpdateConfirm": "Update now",
-  "remoteDetailUpdated": "Local book updated from WebDAV",
-  "remoteOpenFolderA11y": "Open folder {name}",
-  "remoteToggleSelectA11y": "Toggle selection of {name}",
-  "remoteOpenBookA11y": "Open {name} on shelf",
-  "remoteRedownloadA11y": "Download {name} again",
-  "remoteEditServerA11y": "Edit server {name}",
-  "remoteDeleteServerA11y": "Delete server {name}",
-  "remoteAddSelected": "Add to shelf ({count})",
-  "remoteDownloadDone": "Added {count} books to shelf",
-  "remoteDownloadPartial": "Added {ok}, {fail} failed: {first}",
-  "remoteConfirmRedownloadTitle": "Download again to shelf",
-  "remoteConfirmRedownloadBody": "Re-download {name}? It replaces the local file and keeps reading progress.",
-  "remoteConfirmDeleteServerTitle": "Delete server",
-  "remoteConfirmDeleteServerBody": "Delete server {name}? Its saved password will also be deleted.",
-  "coverRuleSettingsDesc": "One more site to search in Change Cover",
   "ruleSubSettingsTitle": "Rule Subscriptions",
   "ruleSubSettingsDesc": "Subscribe to book sources or replace rules and import after preview",
   "ruleSubSettingsOpen": "Manage rule subscriptions",
@@ -2355,5 +2219,180 @@
   "extLinkFileUnsupported": "This file's content cannot be imported; nothing was changed",
   "bookListPickTitle": "Pick book list file",
   "bookListLoadError": "Failed to read shelf or sources: {error}",
-  "extLinkNoMatchingSource": "No matching book source found"
+  "extLinkNoMatchingSource": "No matching book source found",
+  "rlAutoRead": "Auto-read",
+  "rlAutoPanelLabel": "Auto-read controls",
+  "rlAutoSpeedValue": "{seconds}s per page",
+  "@rlAutoSpeedValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "rlAutoSlower": "Slower",
+  "rlAutoFaster": "Faster",
+  "rlAutoStop": "Stop",
+  "rlAutoPanelToc": "Auto-read: Contents",
+  "rlAutoPanelMenu": "Auto-read: Menu",
+  "rlDoubleLabel": "Two pages",
+  "rlDoubleOff": "Off",
+  "rlDoubleAlways": "Always",
+  "rlDoubleLandscape": "Landscape",
+  "rlDoubleTablet": "Wide/tablet",
+  "rlDoubleOffA11y": "Two pages: Off",
+  "rlDoubleAlwaysA11y": "Two pages: Always",
+  "rlDoubleLandscapeA11y": "Two pages: Landscape",
+  "rlDoubleTabletA11y": "Two pages: Wide or tablet",
+  "rlBgLabel": "Background picture (current theme)",
+  "rlBgChoose": "Choose background",
+  "rlBgClear": "Remove background",
+  "rlBgAlphaLabel": "Background opacity",
+  "rlBgAlphaDec": "Decrease background opacity",
+  "rlBgAlphaInc": "Increase background opacity",
+  "rlBgPickTitle": "Choose reader background",
+  "rlBgImportFailed": "Could not import background: {error}",
+  "@rlBgImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "rlBgTooLarge": "Image dimensions too large",
+  "payChapterMenu": "Buy chapter",
+  "payChapterTitle": "Buy VIP chapter",
+  "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”?",
+  "@payChapterConfirmBody": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "payChapterConfirm": "Buy",
+  "payChapterRunning": "Running purchase rule…",
+  "payChapterLockedBadge": "Unpaid",
+  "payChapterSuccess": "Chapter unlocked",
+  "payChapterStillLocked": "Chapter is still locked. If you paid, refresh again in a moment.",
+  "payChapterFailed": "Purchase not completed (rule returned: {result})",
+  "@payChapterFailed": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "webFilePanelTitle": "Download files",
+  "webFileFileCount": "{count, plural, one {# download link} other {# download links}}",
+  "@webFileFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webFileChooseAndDownload": "Choose file and download",
+  "webFileChooseTitle": "Choose a file to download",
+  "webFileChooseBody": "This book has several download links. Choose one to download:",
+  "webFileDownloadRead": "Download & Read",
+  "webFileDownloadShelf": "Download",
+  "webFileResolving": "Loading download file details…",
+  "webFileDownloading": "Downloading file…",
+  "webFileDownloadProgress": "Downloading {name}: {progress}",
+  "@webFileDownloadProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileCancel": "Cancel download",
+  "webFileImporting": "Importing file…",
+  "webFileImported": "Downloaded and imported as a local book",
+  "webFileUnsupportedTitle": "This format cannot be read here",
+  "webFileUnsupportedBody": "The file “{name}” has been downloaded. This format cannot be read in the app yet; save it to your device or open it in another app.",
+  "@webFileUnsupportedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveToLocal": "Save to device",
+  "webFileOpenExternal": "Open in another app",
+  "webFileSavedTo": "Saved to {path}",
+  "@webFileSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveFailed": "Failed to save file: {err}",
+  "@webFileSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileOpenFailed": "Failed to open file: {err}",
+  "@webFileOpenFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileNoDownloadURL": "No download links returned by book info",
+  "exportBookMenu": "Export",
+  "exportBookA11y": "Export {name}",
+  "exportBookTitle": "Export book",
+  "exportBookSummaryLoading": "Checking chapters and cache…",
+  "exportBookSummary": "{total} chapters, {cached} cached, {missing} not cached",
+  "exportBookSummaryLocal": "{total} chapters (local book, read from file)",
+  "exportBookFormatLabel": "Export format",
+  "exportBookCharsetLabel": "Charset (TXT)",
+  "exportBookUseReplace": "Use replacement rules",
+  "exportBookIncludeTitle": "Include chapter titles (TXT)",
+  "exportBookCustom": "Custom chapter range",
+  "exportBookScopeLabel": "Chapter range (e.g. 1-5,8,10-18)",
+  "exportBookScopePlaceholder": "Leave empty for all chapters",
+  "exportBookEpubSizeLabel": "Chapters per EPUB part",
+  "exportBookEpisodeRuleLabel": "Part filename rule (JavaScript: name, author, epubIndex)",
+  "exportBookFileNameRuleLabel": "Filename rule (JavaScript: name, author)",
+  "exportBookToWebDAV": "Also upload to WebDAV (books folder)",
+  "exportBookStart": "Start export",
+  "exportBookScopeInvalid": "Invalid chapter range",
+  "exportBookEpubSizeInvalid": "Chapters per EPUB part must be a positive integer",
+  "exportBookCharsetInvalid": "Unsupported charset: {charset}",
+  "exportBookNoChapters": "No chapters to export",
+  "exportBookMissingTitle": "Some chapters are not cached",
+  "exportBookMissingBody": "{count, plural, one {# selected chapter is} other {# selected chapters are}} not cached and will be exported as \"null\". Download them first or export anyway.",
+  "exportBookDownloadFirst": "Download first",
+  "exportBookExportAnyway": "Export anyway",
+  "exportBookProgressTitle": "Exporting book",
+  "exportBookProgressPrepare": "Preparing export…",
+  "exportBookProgressDownloading": "Downloading uncached chapters: {done} / {total} cached",
+  "exportBookProgressPart": "Writing part {part} / {parts}: {done} / {total} chapters",
+  "exportBookProgressSaving": "Choose where to save in the system dialog…",
+  "exportBookProgressWebDAV": "Uploading to WebDAV…",
+  "exportBookDone": "{saved, plural, one {# file saved} other {# files saved}}",
+  "exportBookDoneWithMissing": "{saved, plural, one {# file saved} other {# files saved}}, {missing, plural, one {# chapter missing} other {# chapters missing}}",
+  "exportBookCanceled": "Export canceled",
+  "exportBookFailed": "Export failed: {err}",
+  "exportBookWebDAVFailed": "File saved, but WebDAV upload failed: {err}",
+  "exportBookWebDAVNotConfigured": "File saved, but WebDAV account or password is not configured",
+  "exportBookScopeInputA11y": "Export scope input",
+  "exportBookEpubSizeInputA11y": "Chapters per EPUB part input",
+  "exportBookFileRuleInputA11y": "File name rule input",
+  "exportBookEpisodeRuleInputA11y": "Part file name rule input",
+  "coverRuleSettingsDesc": "One more site to search in Change Cover"
 }

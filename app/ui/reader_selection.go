@@ -128,8 +128,8 @@ func (rs *readerState) selectionLines(prefs ReaderPrefs) (lay *typeset.ChapterLa
 	if prefs.ScrollMode {
 		return lay, lay.ScrollLines, prefs.MarginX, scrollTextTop(prefs) - rs.scrollState.Y()
 	}
-	pgIdx := min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1)
-	return lay, lay.Pages[pgIdx].Lines, prefs.MarginX, prefs.MarginY + 26
+	pgIdx := rs.alignSpreadIndex(min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1))
+	return lay, rs.spreadLines(lay, pgIdx), prefs.MarginX, prefs.MarginY + 26
 }
 
 // utf16AtViewPoint maps a pointer in reading-surface coordinates to a UTF-16

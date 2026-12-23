@@ -89,6 +89,9 @@ func (a *App) SetAppActive(active bool) {
 	if a.readTime != nil {
 		a.readTime.setAppActive(active)
 	}
+	if !active && a.reader != nil {
+		a.post(func() { a.reader.stopAutoRead() })
+	}
 	// A phone may end an app in the background without a word.
 	if !active && a.reader != nil && a.reader.open {
 		a.reader.persistProgress()
@@ -100,6 +103,9 @@ func (a *App) SetAppActive(active bool) {
 func (a *App) SetSuspended(suspended bool) {
 	if a.readTime != nil {
 		a.readTime.setSuspended(suspended)
+	}
+	if suspended && a.reader != nil {
+		a.post(func() { a.reader.stopAutoRead() })
 	}
 }
 

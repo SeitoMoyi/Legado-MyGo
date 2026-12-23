@@ -684,7 +684,7 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		if opts.Ignore.ThreadCount && k == "threadCount" {
 			continue
 		}
-		if opts.Ignore.ReadingConfig && (k == "mygo_reader_prefs" || isClickActionKey(k)) {
+		if opts.Ignore.ReadingConfig && (k == "mygo_reader_prefs" || isClickActionKey(k) || k == "doubleHorizontalPage" || k == "autoReadSpeed") {
 			continue
 		}
 		if opts.Ignore.ThemeConfig && isThemeConfigKey(k) {
@@ -804,6 +804,19 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		}
 		if conv, ok := incoming.getInt("chineseConverterType"); ok {
 			prefsRaw["chineseConverterType"] = conv
+			prefsChanged = true
+		}
+		if dp, ok := incoming.getString("doubleHorizontalPage"); ok {
+			switch dp {
+			case "0", "1", "2", "3":
+				prefsRaw["doublePage"] = dp
+			default:
+				prefsRaw["doublePage"] = "0"
+			}
+			prefsChanged = true
+		}
+		if sp, ok := incoming.getInt("autoReadSpeed"); ok {
+			prefsRaw["autoReadSpeed"] = model.Clamp(sp, 1, 600)
 			prefsChanged = true
 		}
 		var actions [9]int
@@ -1236,6 +1249,17 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 			}
 			if v, ok := prefs["chineseConverterType"].(float64); ok {
 				cm.setInt("chineseConverterType", int(v))
+			}
+			if dp, ok := prefs["doublePage"].(string); ok {
+				switch dp {
+				case "0", "1", "2", "3":
+				default:
+					dp = "0"
+				}
+				cm.setString("doubleHorizontalPage", dp)
+			}
+			if v, ok := prefs["autoReadSpeed"].(float64); ok {
+				cm.setInt("autoReadSpeed", int(v))
 			}
 			if v, ok := prefs["threadCount"].(float64); ok {
 				outTC := int(v)

@@ -274,9 +274,13 @@ func (rs *readerState) currentPageText() string {
 	if len(lay.Pages) == 0 {
 		return ""
 	}
-	idx := min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1)
+	idx := rs.alignSpreadIndex(min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1))
 	pg := lay.Pages[idx]
-	return text.StripImageTags(typeset.TextRange(body, pg.StartUTF16, pg.EndUTF16))
+	end := pg.EndUTF16
+	if rs.isDoubleLaid() && idx+1 < len(lay.Pages) {
+		end = lay.Pages[idx+1].EndUTF16
+	}
+	return text.StripImageTags(typeset.TextRange(body, pg.StartUTF16, end))
 }
 
 // resolveBookmarkPos finds a bookmark's quoted text near its stored offset,
@@ -430,8 +434,9 @@ func (rs *readerState) goToUTF16(pos int) {
 	body := rs.chapterBody.Peek()
 	pos = min(max(pos, 0), typeset.UTF16Len(body))
 	rs.charPos.Set(pos)
+	rs.resetAutoReadProgress()
 	if lay != nil {
-		rs.pageIdx.Set(lay.PageForUTF16(pos))
+		rs.pageIdx.Set(rs.pageIndexForUTF16(lay, pos))
 		if rs.app.prefs.Peek().ScrollMode {
 			rs.scrollState.ScrollTo(0, scrollYFor(lay, pos, rs.app.prefs.Peek()))
 		}

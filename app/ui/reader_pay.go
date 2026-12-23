@@ -214,7 +214,6 @@ func (a *App) confirmReaderPay() {
 				}
 				st.open.Set(false)
 			})
-			a.Toast(locales.PayChapterOpenedPage(), true)
 			if a.cfg.Engine.Host.Browser == nil {
 				a.finishPayRun(run, func() { a.Toast(locales.PayChapterStillLocked(), true) })
 				return

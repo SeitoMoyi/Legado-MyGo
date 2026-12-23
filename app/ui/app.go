@@ -483,6 +483,9 @@ func (a *App) FinishUploads() {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.reader != nil {
+		a.reader.stopAutoRead()
+	}
 	if a.bookList != nil {
 		a.SaveOnCloseBookList()
 	}

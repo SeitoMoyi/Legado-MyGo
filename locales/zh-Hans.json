@@ -4583,6 +4583,197 @@
   },
   "stepLabelConfig": "恢复配置失败",
   "stepLabelPassword": "保存 WebDAV 密码到凭据库失败",
+  "errMobiDRM": "这本书受 DRM 保护，当前版本不支持阅读",
+  "errMobiCharset": "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）",
+  "errMobiCompression": "MOBI 压缩格式不受支持",
+  "errMobiNoChapters": "MOBI 中没有可阅读的章节",
+  "errMobiOpen": "打开 MOBI 文件失败：{detail}",
+  "@errMobiOpen": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiChapter": "读取 MOBI 章节失败：{detail}",
+  "@errMobiChapter": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiImage": "读取 MOBI 图片失败：{detail}",
+  "@errMobiImage": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errMobiCover": "读取 MOBI 封面失败：{detail}",
+  "@errMobiCover": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "readerImageRetry": "重试",
+  "remoteMenuOpen": "远程书籍",
+  "remoteBack": "返回",
+  "remoteRefresh": "刷新远程列表",
+  "remoteMoreOptions": "远程书籍更多选项",
+  "remoteSortByName": "按名称排序",
+  "remoteSortByTime": "按修改时间排序",
+  "remoteSortAscBadge": "升序",
+  "remoteSortDescBadge": "降序",
+  "remoteServerConfig": "服务器管理",
+  "remoteFilterPlaceholder": "筛选文件名",
+  "remoteFilterInputLabel": "筛选远程书籍",
+  "remoteUpFolder": "上一级目录",
+  "remoteEmptyFolder": "这个目录里没有支持的电子书",
+  "remoteEmptyFilter": "没有符合筛选条件的远程书籍",
+  "remoteLoading": "正在获取远程目录…",
+  "remoteOnShelfBadge": "已在书架",
+  "remoteFolderBadge": "文件夹",
+  "remoteSelectAll": "全选本页",
+  "remoteCancelSelect": "取消选择",
+  "remoteRedownload": "重新下载",
+  "remoteDownloading": "正在下载远程书籍…",
+  "remoteCancelDownload": "取消下载",
+  "remoteDefaultServerName": "默认 WebDAV（备份设置）",
+  "remoteCurrentServer": "当前服务器",
+  "remoteAddServer": "添加服务器",
+  "remoteEditServerTitle": "编辑服务器",
+  "remoteAddServerTitle": "添加 WebDAV 服务器",
+  "remoteSave": "保存",
+  "remoteFieldServerName": "服务器名称",
+  "remoteFieldServerURL": "服务器地址",
+  "remoteFieldServerUser": "用户名",
+  "remoteFieldServerPassword": "密码",
+  "remoteFieldServerPasswordHint": "留空则不修改已保存密码",
+  "remoteErrServerNotFound": "服务器配置不存在或已删除",
+  "remoteErrSecretsUnavailable": "当前环境不支持保存密码到凭据库",
+  "remoteErrServerURL": "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）",
+  "remoteErrBadFileName": "文件名不合法，已拒绝保存",
+  "remoteErrNotLocalBook": "只能上传本地书籍",
+  "remoteErrNoBookDir": "没有设置书籍保存位置，无法保存远程书籍",
+  "remoteErrNotRemoteBook": "这本书不是 WebDAV 远程书籍",
+  "remoteErrFileTooLarge": "文件超过大小限制（上限 256 MB）",
+  "remoteErrUploadNotFile": "不能上传文件夹",
+  "remoteServerSaved": "服务器配置已保存",
+  "remoteServerDeleted": "已删除服务器",
+  "remoteDetailUpload": "上传到 WebDAV",
+  "remoteDetailUploadTitle": "上传本地书到 WebDAV",
+  "remoteDetailUploadBody": "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。",
+  "remoteDetailUploadConfirm": "上传",
+  "remoteDetailUploaded": "已上传到 WebDAV",
+  "remoteDetailUploading": "正在上传到 WebDAV…",
+  "remoteDetailCheckUpdate": "检查远程更新",
+  "remoteDetailCheckingUpdate": "正在检查远程更新…",
+  "remoteDetailUpdateLatest": "远程没有更新的版本",
+  "remoteDetailUpdateMissing": "远程服务器上已找不到该文件",
+  "remoteDetailUpdateTitle": "远程有新版本",
+  "remoteDetailUpdateBody": "检测到远程文件更新，是否下载更新？会保留阅读进度。",
+  "remoteDetailUpdateConfirm": "下载更新",
+  "remoteDetailUpdated": "已从远程更新本地书籍",
+  "remoteOpenFolderA11y": "打开目录 {name}",
+  "@remoteOpenFolderA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteToggleSelectA11y": "选择文件 {name}",
+  "@remoteToggleSelectA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteOpenBookA11y": "打开书架上的 {name}",
+  "@remoteOpenBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteRedownloadA11y": "重新下载 {name}",
+  "@remoteRedownloadA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteEditServerA11y": "编辑服务器 {name}",
+  "@remoteEditServerA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDeleteServerA11y": "删除服务器 {name}",
+  "@remoteDeleteServerA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteAddSelected": "加入书架（{count}）",
+  "@remoteAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDownloadDone": "已加入书架 {count} 本",
+  "@remoteDownloadDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDownloadPartial": "已加入 {ok} 本，{fail} 本失败：{first}",
+  "@remoteDownloadPartial": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "fail": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteConfirmRedownloadTitle": "重新下载到书架",
+  "remoteConfirmRedownloadBody": "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。",
+  "@remoteConfirmRedownloadBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteConfirmDeleteServerTitle": "删除服务器",
+  "remoteConfirmDeleteServerBody": "确定删除服务器“{name}”吗？其保存的密码也会删除。",
+  "@remoteConfirmDeleteServerBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chapterEditTitle": "编辑内容",
   "chapterEditFieldLabel": "章节正文编辑框",
   "chapterEditLoading": "正在载入章节内容…",
@@ -4983,431 +5174,6 @@
   },
   "archiveZipLoading": "正在读取压缩包目录...",
   "archiveZipNoBooks": "压缩包内没有可导入的 TXT、EPUB 或 MOBI 文件",
-  "payChapterMenu": "购买本章",
-  "payChapterTitle": "购买付费章节",
-  "payChapterConfirmBody": "确定购买《{book}》的章节“{chapter}”吗？",
-  "@payChapterConfirmBody": {
-    "placeholders": {
-      "book": {
-        "type": "String"
-      },
-      "chapter": {
-        "type": "String"
-      }
-    }
-  },
-  "payChapterConfirm": "购买",
-  "payChapterRunning": "正在运行购买规则…",
-  "payChapterOpenedPage": "已打开购买网页，完成支付并关闭网页后将刷新本章",
-  "payChapterLockedBadge": "未购买",
-  "payChapterSuccess": "本章已解锁",
-  "payChapterStillLocked": "本章尚未解锁，若已完成支付请稍后刷新重试",
-  "payChapterFailed": "购买未完成（规则返回：{result}）",
-  "@payChapterFailed": {
-    "placeholders": {
-      "result": {
-        "type": "String"
-      }
-    }
-  },
-  "webFilePanelTitle": "下载文件",
-  "webFileFileCount": "{count} 个下载地址",
-  "@webFileFileCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "webFileChooseAndDownload": "选择文件并下载",
-  "webFileChooseTitle": "选择下载文件",
-  "webFileChooseBody": "该书提供多个下载地址，请选择要下载的文件：",
-  "webFileDownloadRead": "下载并阅读",
-  "webFileDownloadShelf": "下载并加入书架",
-  "webFileResolving": "正在获取下载文件信息…",
-  "webFileDownloading": "正在下载文件…",
-  "webFileDownloadProgress": "正在下载 {name}：{progress}",
-  "@webFileDownloadProgress": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "progress": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileCancel": "取消下载",
-  "webFileImporting": "正在导入文件…",
-  "webFileImported": "已下载并导入为本地书籍",
-  "webFileUnsupportedTitle": "文件已下载，格式暂不支持直接阅读",
-  "webFileUnsupportedBody": "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。",
-  "@webFileUnsupportedBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileSaveToLocal": "保存到本地",
-  "webFileOpenExternal": "用其他应用打开",
-  "webFileSavedTo": "已保存到 {path}",
-  "@webFileSavedTo": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileSaveFailed": "保存文件失败：{err}",
-  "@webFileSaveFailed": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileOpenFailed": "打开文件失败：{err}",
-  "@webFileOpenFailed": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "webFileNoDownloadURL": "详情页没有返回下载链接",
-  "exportBookMenu": "导出",
-  "exportBookA11y": "导出《{name}》",
-  "@exportBookA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "exportBookTitle": "导出书籍",
-  "exportBookSummaryLoading": "正在统计章节与缓存…",
-  "exportBookSummary": "共 {total} 章，已缓存 {cached} 章，未缓存 {missing} 章",
-  "@exportBookSummary": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      },
-      "cached": {
-        "type": "int"
-      },
-      "missing": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookSummaryLocal": "共 {total} 章（本地书籍直接读取文件）",
-  "@exportBookSummaryLocal": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookFormatLabel": "导出格式",
-  "exportBookCharsetLabel": "文本编码（TXT）",
-  "exportBookUseReplace": "使用替换规则",
-  "exportBookIncludeTitle": "包含章节标题（TXT）",
-  "exportBookCustom": "自定义导出范围",
-  "exportBookScopeLabel": "章节范围（如 1-5,8,10-18）",
-  "exportBookScopePlaceholder": "留空导出全部章节",
-  "exportBookEpubSizeLabel": "EPUB 每卷章节数",
-  "exportBookEpisodeRuleLabel": "分卷文件名规则（JavaScript，可用 name、author、epubIndex）",
-  "exportBookFileNameRuleLabel": "文件名规则（JavaScript，可用 name、author）",
-  "exportBookToWebDAV": "同时上传到 WebDAV（books 文件夹）",
-  "exportBookStart": "开始导出",
-  "exportBookScopeInvalid": "章节范围格式不正确",
-  "exportBookEpubSizeInvalid": "EPUB 每卷章节数必须是大于 0 的整数",
-  "exportBookCharsetInvalid": "不支持的编码：{charset}",
-  "@exportBookCharsetInvalid": {
-    "placeholders": {
-      "charset": {
-        "type": "String"
-      }
-    }
-  },
-  "exportBookNoChapters": "没有可导出的章节",
-  "exportBookMissingTitle": "部分章节未缓存",
-  "exportBookMissingBody": "所选范围中有 {count} 章未缓存，导出时将标记为 null。可先下载再导出，或直接导出。",
-  "@exportBookMissingBody": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookDownloadFirst": "先下载再导出",
-  "exportBookExportAnyway": "直接导出",
-  "exportBookProgressTitle": "正在导出书籍",
-  "exportBookProgressPrepare": "正在准备导出…",
-  "exportBookProgressDownloading": "正在下载未缓存章节：已缓存 {done} / {total} 章",
-  "@exportBookProgressDownloading": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookProgressPart": "正在导出第 {part} / {parts} 个文件：{done} / {total} 章",
-  "@exportBookProgressPart": {
-    "placeholders": {
-      "part": {
-        "type": "int"
-      },
-      "parts": {
-        "type": "int"
-      },
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookProgressSaving": "请在系统窗口中选择保存位置…",
-  "exportBookProgressWebDAV": "正在上传到 WebDAV…",
-  "exportBookDone": "已导出 {saved} 个文件",
-  "@exportBookDone": {
-    "placeholders": {
-      "saved": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookDoneWithMissing": "已导出 {saved} 个文件，{missing} 章未缓存",
-  "@exportBookDoneWithMissing": {
-    "placeholders": {
-      "saved": {
-        "type": "int"
-      },
-      "missing": {
-        "type": "int"
-      }
-    }
-  },
-  "exportBookCanceled": "已取消导出",
-  "exportBookFailed": "导出失败：{err}",
-  "@exportBookFailed": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "exportBookWebDAVFailed": "文件已保存，但 WebDAV 上传失败：{err}",
-  "@exportBookWebDAVFailed": {
-    "placeholders": {
-      "err": {
-        "type": "String"
-      }
-    }
-  },
-  "exportBookWebDAVNotConfigured": "文件已保存，但未配置 WebDAV 账号或密码",
-  "exportBookScopeInputA11y": "导出范围输入框",
-  "exportBookEpubSizeInputA11y": "每卷章节数输入框",
-  "exportBookFileRuleInputA11y": "文件名规则输入框",
-  "exportBookEpisodeRuleInputA11y": "分卷文件名规则输入框",
-  "errMobiDRM": "这本书受 DRM 保护，当前版本不支持阅读",
-  "errMobiCharset": "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）",
-  "errMobiCompression": "MOBI 压缩格式不受支持",
-  "errMobiNoChapters": "MOBI 中没有可阅读的章节",
-  "errMobiOpen": "打开 MOBI 文件失败：{detail}",
-  "@errMobiOpen": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "errMobiChapter": "读取 MOBI 章节失败：{detail}",
-  "@errMobiChapter": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "errMobiImage": "读取 MOBI 图片失败：{detail}",
-  "@errMobiImage": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "errMobiCover": "读取 MOBI 封面失败：{detail}",
-  "@errMobiCover": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "readerImageRetry": "重试",
-  "remoteMenuOpen": "远程书籍",
-  "remoteBack": "返回",
-  "remoteRefresh": "刷新远程列表",
-  "remoteMoreOptions": "远程书籍更多选项",
-  "remoteSortByName": "按名称排序",
-  "remoteSortByTime": "按修改时间排序",
-  "remoteSortAscBadge": "升序",
-  "remoteSortDescBadge": "降序",
-  "remoteServerConfig": "服务器管理",
-  "remoteFilterPlaceholder": "筛选文件名",
-  "remoteFilterInputLabel": "筛选远程书籍",
-  "remoteUpFolder": "上一级目录",
-  "remoteEmptyFolder": "这个目录里没有支持的电子书",
-  "remoteEmptyFilter": "没有符合筛选条件的远程书籍",
-  "remoteLoading": "正在获取远程目录…",
-  "remoteOnShelfBadge": "已在书架",
-  "remoteFolderBadge": "文件夹",
-  "remoteSelectAll": "全选本页",
-  "remoteCancelSelect": "取消选择",
-  "remoteRedownload": "重新下载",
-  "remoteDownloading": "正在下载远程书籍…",
-  "remoteCancelDownload": "取消下载",
-  "remoteDefaultServerName": "默认 WebDAV（备份设置）",
-  "remoteCurrentServer": "当前服务器",
-  "remoteAddServer": "添加服务器",
-  "remoteEditServerTitle": "编辑服务器",
-  "remoteAddServerTitle": "添加 WebDAV 服务器",
-  "remoteSave": "保存",
-  "remoteFieldServerName": "服务器名称",
-  "remoteFieldServerURL": "服务器地址",
-  "remoteFieldServerUser": "用户名",
-  "remoteFieldServerPassword": "密码",
-  "remoteFieldServerPasswordHint": "留空则不修改已保存密码",
-  "remoteErrServerNotFound": "服务器配置不存在或已删除",
-  "remoteErrSecretsUnavailable": "当前环境不支持保存密码到凭据库",
-  "remoteErrServerURL": "请填写有效的 WebDAV 服务器地址（含 http:// 或 https://）",
-  "remoteErrBadFileName": "文件名不合法，已拒绝保存",
-  "remoteErrNotLocalBook": "只能上传本地书籍",
-  "remoteErrNoBookDir": "没有设置书籍保存位置，无法保存远程书籍",
-  "remoteErrNotRemoteBook": "这本书不是 WebDAV 远程书籍",
-  "remoteErrFileTooLarge": "文件超过大小限制（上限 256 MB）",
-  "remoteErrUploadNotFile": "不能上传文件夹",
-  "remoteServerSaved": "服务器配置已保存",
-  "remoteServerDeleted": "已删除服务器",
-  "remoteDetailUpload": "上传到 WebDAV",
-  "remoteDetailUploadTitle": "上传本地书到 WebDAV",
-  "remoteDetailUploadBody": "将把本地文件上传到默认 WebDAV 的 books 目录，同名文件会被覆盖。",
-  "remoteDetailUploadConfirm": "上传",
-  "remoteDetailUploaded": "已上传到 WebDAV",
-  "remoteDetailUploading": "正在上传到 WebDAV…",
-  "remoteDetailCheckUpdate": "检查远程更新",
-  "remoteDetailCheckingUpdate": "正在检查远程更新…",
-  "remoteDetailUpdateLatest": "远程没有更新的版本",
-  "remoteDetailUpdateMissing": "远程服务器上已找不到该文件",
-  "remoteDetailUpdateTitle": "远程有新版本",
-  "remoteDetailUpdateBody": "检测到远程文件更新，是否下载更新？会保留阅读进度。",
-  "remoteDetailUpdateConfirm": "下载更新",
-  "remoteDetailUpdated": "已从远程更新本地书籍",
-  "remoteOpenFolderA11y": "打开目录 {name}",
-  "@remoteOpenFolderA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteToggleSelectA11y": "选择文件 {name}",
-  "@remoteToggleSelectA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteOpenBookA11y": "打开书架上的 {name}",
-  "@remoteOpenBookA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteRedownloadA11y": "重新下载 {name}",
-  "@remoteRedownloadA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteEditServerA11y": "编辑服务器 {name}",
-  "@remoteEditServerA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteDeleteServerA11y": "删除服务器 {name}",
-  "@remoteDeleteServerA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteAddSelected": "加入书架（{count}）",
-  "@remoteAddSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "remoteDownloadDone": "已加入书架 {count} 本",
-  "@remoteDownloadDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "remoteDownloadPartial": "已加入 {ok} 本，{fail} 本失败：{first}",
-  "@remoteDownloadPartial": {
-    "placeholders": {
-      "ok": {
-        "type": "int"
-      },
-      "fail": {
-        "type": "int"
-      },
-      "first": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteConfirmRedownloadTitle": "重新下载到书架",
-  "remoteConfirmRedownloadBody": "《{name}》已在书架上，重新下载会覆盖本地文件（保留阅读进度）。",
-  "@remoteConfirmRedownloadBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteConfirmDeleteServerTitle": "删除服务器",
-  "remoteConfirmDeleteServerBody": "确定删除服务器“{name}”吗？其保存的密码也会删除。",
-  "@remoteConfirmDeleteServerBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "coverRuleSettingsDesc": "换封面时多搜索一个网站",
   "ruleSubSettingsTitle": "规则订阅",
   "ruleSubSettingsDesc": "订阅书源或替换规则，点开预览后再导入",
   "ruleSubSettingsOpen": "管理规则订阅",
@@ -5806,5 +5572,278 @@
       }
     }
   },
-  "extLinkNoMatchingSource": "未找到匹配书源"
+  "extLinkNoMatchingSource": "未找到匹配书源",
+  "rlAutoRead": "自动阅读",
+  "rlAutoPanelLabel": "自动阅读控制面板",
+  "rlAutoSpeedValue": "{seconds} 秒/页",
+  "@rlAutoSpeedValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "rlAutoSlower": "减速",
+  "rlAutoFaster": "加速",
+  "rlAutoStop": "停止",
+  "rlAutoPanelToc": "自动阅读：目录",
+  "rlAutoPanelMenu": "自动阅读：菜单",
+  "rlDoubleLabel": "双页显示",
+  "rlDoubleOff": "关闭",
+  "rlDoubleAlways": "总是",
+  "rlDoubleLandscape": "横屏",
+  "rlDoubleTablet": "横屏/平板",
+  "rlDoubleOffA11y": "双页：关闭",
+  "rlDoubleAlwaysA11y": "双页：总是",
+  "rlDoubleLandscapeA11y": "双页：横屏",
+  "rlDoubleTabletA11y": "双页：横屏或平板",
+  "rlBgLabel": "背景图片（当前配色）",
+  "rlBgChoose": "选择背景图",
+  "rlBgClear": "清除背景图",
+  "rlBgAlphaLabel": "背景不透明度",
+  "rlBgAlphaDec": "降低背景不透明度",
+  "rlBgAlphaInc": "提高背景不透明度",
+  "rlBgPickTitle": "选择阅读背景图",
+  "rlBgImportFailed": "背景图导入失败：{error}",
+  "@rlBgImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "rlBgTooLarge": "图片尺寸过大",
+  "payChapterMenu": "购买本章",
+  "payChapterTitle": "购买付费章节",
+  "payChapterConfirmBody": "确定购买《{book}》的章节“{chapter}”吗？",
+  "@payChapterConfirmBody": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "payChapterConfirm": "购买",
+  "payChapterRunning": "正在运行购买规则…",
+  "payChapterLockedBadge": "未购买",
+  "payChapterSuccess": "本章已解锁",
+  "payChapterStillLocked": "本章尚未解锁，若已完成支付请稍后刷新重试",
+  "payChapterFailed": "购买未完成（规则返回：{result}）",
+  "@payChapterFailed": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "webFilePanelTitle": "下载文件",
+  "webFileFileCount": "{count} 个下载地址",
+  "@webFileFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webFileChooseAndDownload": "选择文件并下载",
+  "webFileChooseTitle": "选择下载文件",
+  "webFileChooseBody": "该书提供多个下载地址，请选择要下载的文件：",
+  "webFileDownloadRead": "下载并阅读",
+  "webFileDownloadShelf": "下载并加入书架",
+  "webFileResolving": "正在获取下载文件信息…",
+  "webFileDownloading": "正在下载文件…",
+  "webFileDownloadProgress": "正在下载 {name}：{progress}",
+  "@webFileDownloadProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileCancel": "取消下载",
+  "webFileImporting": "正在导入文件…",
+  "webFileImported": "已下载并导入为本地书籍",
+  "webFileUnsupportedTitle": "文件已下载，格式暂不支持直接阅读",
+  "webFileUnsupportedBody": "文件“{name}”已下载，当前版本不能直接阅读此格式，可保存到本地或用其他应用打开。",
+  "@webFileUnsupportedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveToLocal": "保存到本地",
+  "webFileOpenExternal": "用其他应用打开",
+  "webFileSavedTo": "已保存到 {path}",
+  "@webFileSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileSaveFailed": "保存文件失败：{err}",
+  "@webFileSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileOpenFailed": "打开文件失败：{err}",
+  "@webFileOpenFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "webFileNoDownloadURL": "详情页没有返回下载链接",
+  "exportBookMenu": "导出",
+  "exportBookA11y": "导出《{name}》",
+  "@exportBookA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBookTitle": "导出书籍",
+  "exportBookSummaryLoading": "正在统计章节与缓存…",
+  "exportBookSummary": "共 {total} 章，已缓存 {cached} 章，未缓存 {missing} 章",
+  "@exportBookSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "cached": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookSummaryLocal": "共 {total} 章（本地书籍直接读取文件）",
+  "@exportBookSummaryLocal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookFormatLabel": "导出格式",
+  "exportBookCharsetLabel": "文本编码（TXT）",
+  "exportBookUseReplace": "使用替换规则",
+  "exportBookIncludeTitle": "包含章节标题（TXT）",
+  "exportBookCustom": "自定义导出范围",
+  "exportBookScopeLabel": "章节范围（如 1-5,8,10-18）",
+  "exportBookScopePlaceholder": "留空导出全部章节",
+  "exportBookEpubSizeLabel": "EPUB 每卷章节数",
+  "exportBookEpisodeRuleLabel": "分卷文件名规则（JavaScript，可用 name、author、epubIndex）",
+  "exportBookFileNameRuleLabel": "文件名规则（JavaScript，可用 name、author）",
+  "exportBookToWebDAV": "同时上传到 WebDAV（books 文件夹）",
+  "exportBookStart": "开始导出",
+  "exportBookScopeInvalid": "章节范围格式不正确",
+  "exportBookEpubSizeInvalid": "EPUB 每卷章节数必须是大于 0 的整数",
+  "exportBookCharsetInvalid": "不支持的编码：{charset}",
+  "@exportBookCharsetInvalid": {
+    "placeholders": {
+      "charset": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBookNoChapters": "没有可导出的章节",
+  "exportBookMissingTitle": "部分章节未缓存",
+  "exportBookMissingBody": "所选范围中有 {count} 章未缓存，导出时将标记为 null。可先下载再导出，或直接导出。",
+  "@exportBookMissingBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookDownloadFirst": "先下载再导出",
+  "exportBookExportAnyway": "直接导出",
+  "exportBookProgressTitle": "正在导出书籍",
+  "exportBookProgressPrepare": "正在准备导出…",
+  "exportBookProgressDownloading": "正在下载未缓存章节：已缓存 {done} / {total} 章",
+  "@exportBookProgressDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookProgressPart": "正在导出第 {part} / {parts} 个文件：{done} / {total} 章",
+  "@exportBookProgressPart": {
+    "placeholders": {
+      "part": {
+        "type": "int"
+      },
+      "parts": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookProgressSaving": "请在系统窗口中选择保存位置…",
+  "exportBookProgressWebDAV": "正在上传到 WebDAV…",
+  "exportBookDone": "已导出 {saved} 个文件",
+  "@exportBookDone": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookDoneWithMissing": "已导出 {saved} 个文件，{missing} 章未缓存",
+  "@exportBookDoneWithMissing": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      }
+    }
+  },
+  "exportBookCanceled": "已取消导出",
+  "exportBookFailed": "导出失败：{err}",
+  "@exportBookFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBookWebDAVFailed": "文件已保存，但 WebDAV 上传失败：{err}",
+  "@exportBookWebDAVFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBookWebDAVNotConfigured": "文件已保存，但未配置 WebDAV 账号或密码",
+  "exportBookScopeInputA11y": "导出范围输入框",
+  "exportBookEpubSizeInputA11y": "每卷章节数输入框",
+  "exportBookFileRuleInputA11y": "文件名规则输入框",
+  "exportBookEpisodeRuleInputA11y": "分卷文件名规则输入框",
+  "coverRuleSettingsDesc": "换封面时多搜索一个网站"
 }

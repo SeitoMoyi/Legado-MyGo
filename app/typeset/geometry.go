@@ -81,12 +81,44 @@ func (cl *ChapterLayout) hit(lines []Line, x, y float32, character bool) (int, b
 	if cl == nil || len(lines) == 0 {
 		return 0, false
 	}
+	// A spread combines two half-pages with distinct X offsets: pick the column
+	// nearest to x first, then hit-test vertically inside that column only.
+	colX := float32(0)
+	var colXs []float32
+	for i := range lines {
+		lx := lines[i].X
+		found := false
+		for _, v := range colXs {
+			if v == lx {
+				found = true
+				break
+			}
+		}
+		if !found {
+			colXs = append(colXs, lx)
+		}
+	}
+	if len(colXs) > 1 {
+		best := float32(0)
+		for i, cx := range colXs {
+			d := float32(0)
+			if x < cx {
+				d = cx - x
+			} else if x > cx+cl.Config.Width {
+				d = x - (cx + cl.Config.Width)
+			}
+			if i == 0 || d < best {
+				best = d
+				colX = cx
+			}
+		}
+	}
 	// Find the body line containing y; in a gap between paragraphs keep the
 	// line above it, and above the first line take the first.
 	var chosen *Line
 	for i := range lines {
 		l := &lines[i]
-		if l.IsTitle || l.IsImage || l.Layout == nil {
+		if l.X != colX || l.IsTitle || l.IsImage || l.Layout == nil {
 			continue
 		}
 		if y < l.Y {
@@ -115,9 +147,9 @@ func (cl *ChapterLayout) hit(lines []Line, x, y float32, character bool) (int, b
 	// chosen.Y in body coordinates. Below the line, in the gap after it, the
 	// line itself still counts.
 	localY := min(y-(chosen.Y-ln.Y), ln.Y+ln.Height*0.99)
-	index := chosen.Layout.IndexAt(x, localY)
+	index := chosen.Layout.IndexAt(x-colX, localY)
 	if character {
-		index = characterAt(chosen.Layout, ln.Start, ln.End, index, x)
+		index = characterAt(chosen.Layout, ln.Start, ln.End, index, x-colX)
 	}
 	runeIdx := chosen.ParaRuneStart + chosen.LeadRunes + index
 	if chosen.RuneBoundary != nil && index >= 0 && index < len(chosen.RuneBoundary) {
@@ -204,7 +236,7 @@ func (cl *ChapterLayout) SelectionRects(lines []Line, start, end int) []ui.Rect 
 		rects := l.Layout.Selection(sa, sb)
 		dy := l.Y - ln.Y
 		for _, r := range rects {
-			out = append(out, ui.Rect{X: r.X, Y: r.Y + dy, W: r.W, H: r.H})
+			out = append(out, ui.Rect{X: l.X + r.X, Y: r.Y + dy, W: r.W, H: r.H})
 		}
 	}
 	return out
@@ -266,7 +298,7 @@ func HitImage(lines []Line, x, y float32) *Line {
 		if !l.IsImage {
 			continue
 		}
-		if x >= l.ImageX && x <= l.ImageX+l.ImageW && y >= l.Y && y <= l.Y+l.ImageH {
+		if x >= l.X+l.ImageX && x <= l.X+l.ImageX+l.ImageW && y >= l.Y && y <= l.Y+l.ImageH {
 			return l
 		}
 	}
