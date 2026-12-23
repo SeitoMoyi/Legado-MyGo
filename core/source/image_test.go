@@ -300,3 +300,43 @@ func TestImageStoreDecodeBoundsComicAndParallel(t *testing.T) {
 		t.Fatal("comic fetch reached decode hook")
 	}
 }
+
+// A closed reader must not take the picture away from the offline download.
+func TestImageStoreSharedLoadOutlivesItsFirstCaller(t *testing.T) {
+	gate := make(chan struct{})
+	started := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-gate
+		_, _ = w.Write(testPNG(t, 8, 8))
+	}))
+	defer srv.Close()
+	store := NewImageStore(newImageStoreEngine(t), nil)
+	src := &model.BookSource{URL: srv.URL, Name: "图源", Enabled: true}
+	book := &model.Book{URL: srv.URL + "/b", Origin: src.URL}
+	ctx, cancel := context.WithCancel(context.Background())
+	first, second := make(chan error, 1), make(chan error, 1)
+	go func() { _, err := store.Get(ctx, src, book, srv.URL+"/a.png"); first <- err }()
+	<-started
+	go func() { _, err := store.Get(context.Background(), src, book, srv.URL+"/a.png"); second <- err }()
+	for {
+		store.mu.Lock()
+		refs := 0
+		for _, c := range store.inflight {
+			refs = c.refs
+		}
+		store.mu.Unlock()
+		if refs == 2 {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	if err := <-first; !errors.Is(err, context.Canceled) {
+		t.Fatalf("first caller: %v", err)
+	}
+	close(gate)
+	if err := <-second; err != nil {
+		t.Fatalf("second caller: %v", err)
+	}
+}

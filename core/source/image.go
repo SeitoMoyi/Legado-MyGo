@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	_ "golang.org/x/image/webp"
 
@@ -29,6 +30,7 @@ const (
 	bookImageMaxBytes    = 20 << 20
 	bookImageMaxPixels   = 64 << 20
 	bookImageParallel    = 4
+	bookImageTimeout     = 2 * time.Minute
 	bookImageCacheFolder = "book_images"
 )
 
@@ -229,36 +231,53 @@ func (s *ImageStore) Get(ctx context.Context, src *model.BookSource, book *model
 			return nil, ctx.Err()
 		}
 	}
-	fetchCtx, cancel := context.WithCancel(host.WithSilent(ctx))
+	// The load is shared: it goes on while anyone still waits for it, also when
+	// the first caller, such as a closed reader, gives up.
+	fetchCtx, cancel := host.WithTimeout(host.WithSilent(context.WithoutCancel(ctx)), bookImageTimeout)
 	call := &imageCall{done: make(chan struct{}), cancel: cancel, refs: 1, bookURL: bookURL}
 	s.inflight[key] = call
 	s.mu.Unlock()
+	go func() {
+		data, err := s.load(fetchCtx, src, book, imageURL, path)
+		s.finishCall(key, call, data, err)
+	}()
+	select {
+	case <-call.done:
+		return call.data, call.err
+	case <-ctx.Done():
+		s.releaseCall(key, call)
+		return nil, ctx.Err()
+	}
+}
 
-	s.sem <- struct{}{}
-	data, err := s.loadBytes(fetchCtx, src, book, imageURL)
-	<-s.sem
-
-	if err == nil {
-		if dec := s.getDecode(); dec != nil {
-			var derr error
-			data, derr = dec(fetchCtx, src, book, false, imageURL, data)
-			if derr != nil {
-				err = derr
-			} else if len(data) == 0 {
-				err = errors.New("图片解密结果为空")
-			}
+func (s *ImageStore) load(ctx context.Context, src *model.BookSource, book *model.Book, imageURL, path string) ([]byte, error) {
+	select {
+	case s.sem <- struct{}{}:
+		defer func() { <-s.sem }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	data, err := s.loadBytes(ctx, src, book, imageURL)
+	if err != nil {
+		return nil, err
+	}
+	if dec := s.getDecode(); dec != nil {
+		if data, err = dec(ctx, src, book, false, imageURL, data); err != nil {
+			return nil, err
+		}
+		if len(data) == 0 {
+			return nil, errors.New("图片解密结果为空")
 		}
 	}
-	if err == nil && !validBookImage(data) {
-		err = errors.New("图片内容无效或尺寸超限")
+	if !validBookImage(data) {
+		return nil, errors.New("图片内容无效或尺寸超限")
 	}
-	if err == nil && path != "" {
-		if werr := writeImageAtomic(path, data); werr != nil {
-			err = werr
+	if path != "" && ctx.Err() == nil {
+		if err := writeImageAtomic(path, data); err != nil {
+			return nil, err
 		}
 	}
-	s.finishCall(key, call, data, err)
-	return data, err
+	return data, nil
 }
 
 func (s *ImageStore) getDecode() ImageDecodeFunc {

@@ -713,3 +713,15 @@ func TestBookmarkPosWithInlineImageTags(t *testing.T) {
 		t.Fatalf("bookmark after dropped tag line resolved to %d, want %d", got, wantPos)
 	}
 }
+
+func TestOnlineImagesInBookNotOnShelf(t *testing.T) {
+	f := newOnlineImgFixture(t, "", `<p>正文。</p><p><img src="/pic/off.png"/></p>`, 1)
+	if err := f.db.DeleteBook(f.book.URL); err != nil {
+		t.Fatal(err)
+	}
+	f.app.openReader(f.book, f.chs, 0, 0, false)
+	waitUntil(t, f.tt, 5*time.Second, "picture of an unshelved book", func() bool {
+		_, st, _ := f.app.reader.images.lookup(f.book.URL, f.base+"/pic/off.png")
+		return st == readerImageReady
+	})
+}

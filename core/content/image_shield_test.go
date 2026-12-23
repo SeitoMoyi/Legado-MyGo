@@ -8,28 +8,25 @@ import (
 	"legado-mygo/core/model"
 )
 
-func TestReplacementAndConversionLeaveImageTagsIntact(t *testing.T) {
-	tag := `<img src="https://img.example/體驗.png,{"headers":{"Referer":"體驗.com"}}" alt="體驗">`
-	rule := testReplaceRule(1, "img-shield", "體驗", "替换", false, true, false)
+func TestConversionLeavesImageTagsAndRulesCanRemoveThem(t *testing.T) {
+	tag := `<img src="https://img.example/体验.png,{"headers":{"Referer":"体验.com"}}" alt="体验">`
 	book := &model.Book{Name: "测试书"}
-	ch := &model.Chapter{Title: "體驗", Index: 0}
-	body := "體驗前文 <img src=\"https://img.example/a.png\"> 體驗后文\n" + tag + "\n體驗末行"
-	res, err := Process(context.Background(), body, book, ch,
-		RuleSet{Content: []*model.ReplaceRule{rule}},
-		Options{UseReplaceRule: true, ChineseConverter: ChineseSimplifiedToTraditional})
+	ch := &model.Chapter{Title: "标题", Index: 0}
+	body := "体验前文\n" + tag + "\n体验末行"
+	opts := Options{UseReplaceRule: true, ChineseConverter: ChineseSimplifiedToTraditional}
+	res, err := Process(context.Background(), body, book, ch, RuleSet{}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(res.Text, tag) {
-		t.Fatalf("image tag with Chinese/JSON options was altered:\n%s", res.Text)
+	if !strings.Contains(res.Text, tag) || !strings.Contains(res.Text, "體驗前文") || !strings.Contains(res.Text, "體驗末行") {
+		t.Fatalf("conversion result:\n%s", res.Text)
 	}
-	if !strings.Contains(res.Text, `<img src="https://img.example/a.png">`) {
-		t.Fatalf("simple image tag was altered:\n%s", res.Text)
+	rule := testReplaceRule(1, "去图片", `<img[^>]*>\n?`, "", true, true, false)
+	res, err = Process(context.Background(), body, book, ch, RuleSet{Content: []*model.ReplaceRule{rule}}, opts)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(res.Text, "替換") || strings.Count(res.Text, "體驗") != 3 {
-		t.Fatalf("image options alt or tag body was rewritten unexpectedly:\n%s", res.Text)
-	}
-	if !strings.Contains(res.Text, "替换後文") || !strings.Contains(res.Text, "替换末行") {
-		t.Fatalf("text outside image tags was not replaced: %q", res.Text)
+	if strings.Contains(res.Text, "<img") || !strings.Contains(res.Text, "體驗末行") {
+		t.Fatalf("the rule did not remove the picture:\n%s", res.Text)
 	}
 }

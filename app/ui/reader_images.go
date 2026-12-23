@@ -170,7 +170,13 @@ func (c *readerImageCache) request(bookURL, src string) {
 	if isEPUB {
 		go c.load(ctx, gen, key, zipPath)
 	} else {
-		go c.loadOnline(ctx, gen, key)
+		var book *model.Book
+		if rs := c.app.reader; rs != nil {
+			if b := rs.book.Peek(); b != nil && b.URL == bookURL {
+				book = b.Clone() // a book read from its details is not in the store
+			}
+		}
+		go c.loadOnline(ctx, gen, key, book)
 	}
 }
 
@@ -228,12 +234,15 @@ func (c *readerImageCache) imageStyle(book *model.Book) string {
 	return c.styles[book.URL]
 }
 
-func (c *readerImageCache) loadOnline(ctx context.Context, gen uint64, key readerImageKey) {
+func (c *readerImageCache) loadOnline(ctx context.Context, gen uint64, key readerImageKey, book *model.Book) {
 	if c.app.cfg.Store == nil {
 		c.finish(ctx, gen, key, 0, 0, nil, errors.New(locales.ReaderInvalidImageURL()), false)
 		return
 	}
-	book, err := c.app.cfg.Store.Book(key.bookURL)
+	var err error
+	if book == nil {
+		book, err = c.app.cfg.Store.Book(key.bookURL)
+	}
 	if err != nil || book == nil || local.IsLocal(book) || book.Type&model.BookImage != 0 {
 		if err == nil {
 			err = errors.New(locales.ReaderInvalidImageURL())

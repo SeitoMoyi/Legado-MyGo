@@ -104,21 +104,11 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 		if opts.UseReplaceRule && len(rules.Content) > 0 {
 			result.Text = trimLines(result.Text)
 			var contentApplied []*model.ReplaceRule
-			var applyErr error
-			result.Text = text.MapOutsideImages(result.Text, func(seg string) string {
-				if applyErr != nil || strings.TrimSpace(seg) == "" {
-					return seg
-				}
-				out, applied, err := p.apply(ctx, seg, rules.Content, false)
-				if err != nil {
-					applyErr = err
-					return seg
-				}
-				contentApplied = append(contentApplied, applied...)
-				return out
-			})
-			if applyErr != nil {
-				return Result{}, applyErr
+			var err error
+			// Rules see the <img> tags, as on Android: some exist to remove them.
+			result.Text, contentApplied, err = p.apply(ctx, result.Text, rules.Content, false)
+			if err != nil {
+				return Result{}, err
 			}
 			titleApplied = append(titleApplied, contentApplied...)
 		}
