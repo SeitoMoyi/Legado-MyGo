@@ -579,7 +579,7 @@ func groupBookmarkEntries(list []*model.Bookmark) []bookmarkEntry {
 			name, author = bm.BookName, bm.BookAuthor
 			out = append(out, bookmarkEntry{
 				key:    fmt.Sprintf("h%d", i),
-				header: fmt.Sprintf("%s(%s)", bm.BookName, bm.BookAuthor),
+				header: fmt.Sprintf("%s(%s)", bm.BookName, localAuthorLabel(bm.BookAuthor)),
 			})
 		}
 		out = append(out, bookmarkEntry{key: fmt.Sprintf("b%d", i), bookmark: bm})

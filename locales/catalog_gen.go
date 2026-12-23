@@ -2230,6 +2230,54 @@ func (msgs Messages) GroupAllFallback() string {
 	return Catalog.Format(msgs.locale, "groupAllFallback", nil)
 }
 
+// GroupAudio says "音频"
+// in the language the app shows.
+func GroupAudio() string {
+	return Catalog.Say("groupAudio", nil)
+}
+
+// GroupAudio says "音频"
+// in the language of msgs.
+func (msgs Messages) GroupAudio() string {
+	return Catalog.Format(msgs.locale, "groupAudio", nil)
+}
+
+// GroupNetNone says "网络未分组"
+// in the language the app shows.
+func GroupNetNone() string {
+	return Catalog.Say("groupNetNone", nil)
+}
+
+// GroupNetNone says "网络未分组"
+// in the language of msgs.
+func (msgs Messages) GroupNetNone() string {
+	return Catalog.Format(msgs.locale, "groupNetNone", nil)
+}
+
+// GroupLocalNone says "本地未分组"
+// in the language the app shows.
+func GroupLocalNone() string {
+	return Catalog.Say("groupLocalNone", nil)
+}
+
+// GroupLocalNone says "本地未分组"
+// in the language of msgs.
+func (msgs Messages) GroupLocalNone() string {
+	return Catalog.Format(msgs.locale, "groupLocalNone", nil)
+}
+
+// LocalBookAuthor says "本地书籍"
+// in the language the app shows.
+func LocalBookAuthor() string {
+	return Catalog.Say("localBookAuthor", nil)
+}
+
+// LocalBookAuthor says "本地书籍"
+// in the language of msgs.
+func (msgs Messages) LocalBookAuthor() string {
+	return Catalog.Format(msgs.locale, "localBookAuthor", nil)
+}
+
 // GroupReorderFailed says "调整分组顺序失败：{error}"
 // in the language the app shows.
 func GroupReorderFailed(error string) string {
