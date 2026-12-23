@@ -19,4 +19,17 @@ const (
 	SettingOnlyLatestBackup     = "onlyLatestBackup"
 	SettingAutoCheckNewBackup   = "autoCheckNewBackup"
 	SettingEnableReadRecord     = "enableReadRecord"
+
+	// Export keys use Android's PreferKey names so config.xml round-trips them.
+	SettingExportCharset         = "exportCharset"
+	SettingExportUseReplace      = "exportUseReplace"
+	SettingExportToWebDAV        = "webDavCacheBackup"
+	SettingExportNoChapterName   = "exportNoChapterName"
+	SettingExportType            = "exportType" // 0 = txt, 1 = epub
+	SettingBookExportFileName    = "bookExportFileName"
+	SettingEpisodeExportFileName = "episodeExportFileName"
+	SettingEnableCustomExport    = "enableCustomExport"
+	// SQLite-only last inputs of the custom export dialog (not Android config.xml keys).
+	SettingExportScope    = "mygo_export_scope"
+	SettingExportEpubSize = "mygo_export_epub_size"
 )

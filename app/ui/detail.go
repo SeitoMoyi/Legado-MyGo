@@ -541,6 +541,11 @@ func (a *App) detailHeader() {
 					a.openBookGroupPicker(a.detailBook.Peek())
 				})
 			}
+			if b != nil && a.export != nil {
+				m.Item(locales.ExportBookMenu()).OnClick(func() {
+					a.export.openForBook(b)
+				})
+			}
 			if b != nil {
 				m.Item(locales.ChangeCoverTitle()).OnClick(func() {
 					a.openChangeCover()
