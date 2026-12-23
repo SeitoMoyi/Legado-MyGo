@@ -6166,6 +6166,18 @@ func (msgs Messages) ReaderImageCannotDisplay() string {
 	return Catalog.Format(msgs.locale, "readerImageCannotDisplay", nil)
 }
 
+// ReaderImageRetry says "重试"
+// in the language the app shows.
+func ReaderImageRetry() string {
+	return Catalog.Say("readerImageRetry", nil)
+}
+
+// ReaderImageRetry says "重试"
+// in the language of msgs.
+func (msgs Messages) ReaderImageRetry() string {
+	return Catalog.Format(msgs.locale, "readerImageRetry", nil)
+}
+
 // ReaderIllustrationPreview says "插图预览"
 // in the language the app shows.
 func ReaderIllustrationPreview() string {

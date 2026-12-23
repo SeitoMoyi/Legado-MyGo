@@ -98,14 +98,27 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 			result.Text = body
 			result.SameTitleRemoved = removed
 		}
-		result.Text = conv.convert(result.Text, opts.ChineseConverter)
+		result.Text = text.MapOutsideImages(result.Text, func(seg string) string {
+			return conv.convert(seg, opts.ChineseConverter)
+		})
 		if opts.UseReplaceRule && len(rules.Content) > 0 {
 			result.Text = trimLines(result.Text)
 			var contentApplied []*model.ReplaceRule
-			var err error
-			result.Text, contentApplied, err = p.apply(ctx, result.Text, rules.Content, false)
-			if err != nil {
-				return Result{}, err
+			var applyErr error
+			result.Text = text.MapOutsideImages(result.Text, func(seg string) string {
+				if applyErr != nil || strings.TrimSpace(seg) == "" {
+					return seg
+				}
+				out, applied, err := p.apply(ctx, seg, rules.Content, false)
+				if err != nil {
+					applyErr = err
+					return seg
+				}
+				contentApplied = append(contentApplied, applied...)
+				return out
+			})
+			if applyErr != nil {
+				return Result{}, applyErr
 			}
 			titleApplied = append(titleApplied, contentApplied...)
 		}

@@ -13,6 +13,7 @@ import (
 
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/model"
+	"legado-mygo/core/text"
 	"legado-mygo/locales"
 )
 
@@ -113,7 +114,7 @@ func (rs *readerState) selectionText() string {
 	if rs.sel == nil || !rs.sel.active.Peek() {
 		return ""
 	}
-	return typeset.TextRange(rs.chapterBody.Peek(), rs.sel.start.Peek(), rs.sel.end.Peek())
+	return text.StripImageTags(typeset.TextRange(rs.chapterBody.Peek(), rs.sel.start.Peek(), rs.sel.end.Peek()))
 }
 
 // selectionLines returns the lines selection may cover and the offset of the

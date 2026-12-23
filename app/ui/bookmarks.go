@@ -12,6 +12,7 @@ import (
 	"legado-mygo/app/typeset"
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/model"
+	"legado-mygo/core/text"
 	"legado-mygo/locales"
 )
 
@@ -268,24 +269,57 @@ func (rs *readerState) currentPageText() string {
 		if end <= start {
 			end = min(typeset.UTF16Len(body), start+400)
 		}
-		return strings.TrimSpace(typeset.TextRange(body, start, end))
+		return text.StripImageTags(typeset.TextRange(body, start, end))
 	}
 	if len(lay.Pages) == 0 {
 		return ""
 	}
 	idx := min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1)
 	pg := lay.Pages[idx]
-	return strings.TrimSpace(typeset.TextRange(body, pg.StartUTF16, pg.EndUTF16))
+	return text.StripImageTags(typeset.TextRange(body, pg.StartUTF16, pg.EndUTF16))
 }
 
 // resolveBookmarkPos finds a bookmark's quoted text near its stored offset,
 // so a bookmark still lands in the right place after replacement rules moved
-// the chapter text.
+// the chapter text. <img> tags are hidden from matching so clean bookmark
+// quotes still match chapter bodies that hold tags.
 func resolveBookmarkPos(body, bookText string, pos int) int {
 	total := typeset.UTF16Len(body)
 	pos = min(max(pos, 0), total)
 	needle := strings.TrimSpace(bookText)
 	if needle == "" || body == "" {
+		return pos
+	}
+	if clean, orig := text.StripImages(body); orig != nil && len(clean) > 0 {
+		cleanRunes := []rune(clean)
+		cleanU16 := make([]int, len(cleanRunes)+1)
+		for i, r := range cleanRunes {
+			cleanU16[i+1] = cleanU16[i] + utf16.RuneLen(r)
+		}
+		posRune := runeAtUTF16(body, pos)
+		cr := 0
+		for cr < len(orig) && orig[cr] < posRune {
+			cr++
+		}
+		cleanPos := cleanU16[min(cr, len(cleanRunes))]
+		toBody := func(cleanU16Pos int) int {
+			sr := runeAtUTF16(clean, cleanU16Pos)
+			if sr >= 0 && sr < len(orig) {
+				return min(u16AtRuneOffset(body, orig[sr]), total)
+			}
+			return pos
+		}
+		if start, ok := findTextNearest(clean, needle, cleanPos); ok {
+			return toBody(start)
+		}
+		if line, _, ok := strings.Cut(needle, "\n"); ok {
+			line = strings.TrimSpace(line)
+			if line != "" {
+				if start, ok := findTextNearest(clean, line, cleanPos); ok {
+					return toBody(start)
+				}
+			}
+		}
 		return pos
 	}
 	if start, ok := findTextNearest(body, needle, pos); ok {
@@ -300,6 +334,33 @@ func resolveBookmarkPos(body, bookText string, pos int) int {
 		}
 	}
 	return pos
+}
+
+func runeAtUTF16(s string, pos int) int {
+	u16, r := 0, 0
+	for _, ch := range s {
+		if u16 >= pos {
+			return r
+		}
+		u16 += utf16.RuneLen(ch)
+		r++
+	}
+	return r
+}
+
+func u16AtRuneOffset(s string, targetRune int) int {
+	if targetRune <= 0 {
+		return 0
+	}
+	u16, r := 0, 0
+	for _, ch := range s {
+		if r >= targetRune {
+			break
+		}
+		u16 += utf16.RuneLen(ch)
+		r++
+	}
+	return u16
 }
 
 func findTextNearest(body, needle string, pos int) (int, bool) {

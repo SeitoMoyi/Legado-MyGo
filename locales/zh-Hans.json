@@ -1511,6 +1511,7 @@
   "readerImageLoading": "图片加载中...",
   "readerImagePreview": "图片预览",
   "readerImageCannotDisplay": "图片无法显示",
+  "readerImageRetry": "重试",
   "readerIllustrationPreview": "插图预览",
   "readerClose": "关闭",
   "readerCloseImagePreview": "关闭图片预览",

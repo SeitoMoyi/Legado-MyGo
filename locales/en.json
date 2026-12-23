@@ -511,6 +511,7 @@
   "readerImageLoading": "Loading image...",
   "readerImagePreview": "Image preview",
   "readerImageCannotDisplay": "Image unavailable",
+  "readerImageRetry": "Retry",
   "readerIllustrationPreview": "Illustration preview",
   "readerClose": "Close",
   "readerCloseImagePreview": "Close image preview",
