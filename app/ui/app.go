@@ -376,6 +376,7 @@ func New(cfg Config) *App {
 	a.backup = newBackupState(a)
 	a.progressSync = newProgressSyncState(a)
 	a.backup.checkNewBackupOnLaunch()
+	a.backup.remindAutoBackup()
 	a.progressSync.pullAllOnLaunch()
 	return a
 }
