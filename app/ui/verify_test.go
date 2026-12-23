@@ -145,9 +145,8 @@ func TestVerifyPageStoresCookiesAndReturnsHTML(t *testing.T) {
 	if app.screen.Peek() != ScreenMain {
 		t.Fatalf("verification changed the screen to %v", app.screen.Peek())
 	}
-	if page.close.Load() != 1 {
-		t.Fatalf("page closed %d times", page.close.Load())
-	}
+	// The page closes in the background, after the prompt.
+	waitUntil(t, tt, 3*time.Second, "page to close once", func() bool { return page.close.Load() == 1 })
 	assertCleanTester(t, tt)
 }
 
