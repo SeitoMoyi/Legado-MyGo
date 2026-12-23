@@ -612,6 +612,8 @@ func TestOnlineImagesOfflineDownloadAndUICacheClear(t *testing.T) {
 	if err := tt.Click("底部:设置"); err != nil {
 		t.Fatal(err)
 	}
+	tt.Scroll(myui.Point{X: 200, Y: 400}, 0, 200) // the row can start behind the bottom bar
+	tt.Frame()
 	if err := tt.Click(locales.SettingsOpenOfflineCache()); err != nil {
 		t.Fatal(err)
 	}
@@ -673,6 +675,8 @@ func TestOnlineImagesOfflineDownloadAndUICacheClear(t *testing.T) {
 	if err := tt.Click("底部:设置"); err != nil {
 		t.Fatal(err)
 	}
+	tt.Scroll(myui.Point{X: 200, Y: 400}, 0, 200) // the row can start behind the bottom bar
+	tt.Frame()
 	if err := tt.Click(locales.SettingsOpenOfflineCache()); err != nil {
 		t.Fatal(err)
 	}
