@@ -60,11 +60,11 @@ func (ps *progressSyncState) enabled() bool {
 	if ps.app.backup == nil || !ps.app.backup.isWebDAVConfigured() {
 		return false
 	}
-	return readBoolSetting(ps.app.cfg.Store, "syncBookProgress", true)
+	return readBoolSetting(ps.app.cfg.Store, model.SettingSyncBookProgress, true)
 }
 
 func (ps *progressSyncState) plusEnabled() bool {
-	return readBoolSetting(ps.app.cfg.Store, "syncBookProgressPlus", false)
+	return readBoolSetting(ps.app.cfg.Store, model.SettingSyncBookProgressPlus, false)
 }
 
 func (ps *progressSyncState) currentLocalProgress() (backup.BookProgress, *model.Book, int, bool) {

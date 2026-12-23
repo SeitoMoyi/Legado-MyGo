@@ -91,7 +91,7 @@ func (e *Engine) SetDebug(fn func(Message)) func() {
 
 // DeviceID stands for Settings.Secure.ANDROID_ID: random, made once.
 func (e *Engine) DeviceID() string {
-	const key = "deviceId"
+	const key = model.SettingDeviceID
 	if v, ok, _ := e.Store.Setting(key); ok && v != "" {
 		return v
 	}

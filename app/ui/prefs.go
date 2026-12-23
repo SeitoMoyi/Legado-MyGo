@@ -10,7 +10,7 @@ import (
 	"legado-mygo/locales"
 )
 
-const prefsSettingKey = "reader_prefs_v1"
+const prefsSettingKey = model.SettingReaderPrefs
 
 const (
 	ThemeModeSystem = "system"

@@ -559,7 +559,7 @@ func applyThemeMode(p ReaderPrefs, mode string) ReaderPrefs {
 
 func (a *App) clearRawThemeMode() {
 	if a.cfg.Store != nil {
-		_ = a.cfg.Store.SetSetting("backup_raw_themeMode", "")
+		_ = a.cfg.Store.SetSetting(model.SettingRawThemeMode, "")
 	}
 }
 

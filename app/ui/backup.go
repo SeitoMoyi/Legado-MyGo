@@ -17,6 +17,7 @@ import (
 	"legado-mygo/app/ui/kit"
 	"legado-mygo/core/backup"
 	"legado-mygo/core/host"
+	"legado-mygo/core/model"
 	"legado-mygo/locales"
 )
 
@@ -156,16 +157,16 @@ func (st *backupState) loadFromStore() {
 	st.url.Set(backup.DefaultWebDAVURL)
 	st.account.Set("")
 	st.subDir.Set(backup.DefaultWebDAVSubDir)
-	if v, ok, _ := db.Setting("web_dav_url"); ok && strings.TrimSpace(v) != "" {
+	if v, ok, _ := db.Setting(model.SettingWebDAVURL); ok && strings.TrimSpace(v) != "" {
 		st.url.Set(v)
 	}
-	if v, ok, _ := db.Setting("web_dav_account"); ok {
+	if v, ok, _ := db.Setting(model.SettingWebDAVAccount); ok {
 		st.account.Set(v)
 	}
-	if v, ok, _ := db.Setting("webDavDir"); ok {
+	if v, ok, _ := db.Setting(model.SettingWebDAVDir); ok {
 		st.subDir.Set(v)
 	}
-	if v, ok, _ := db.Setting("webDavDeviceName"); ok {
+	if v, ok, _ := db.Setting(model.SettingWebDAVDeviceName); ok {
 		st.deviceName.Set(v)
 	}
 	if sec := st.secrets(); sec != nil {
@@ -173,10 +174,10 @@ func (st *backupState) loadFromStore() {
 			st.password.Set(pw)
 		}
 	}
-	st.syncProgress.Set(readBoolSetting(db, "syncBookProgress", true))
-	st.syncProgressPlus.Set(readBoolSetting(db, "syncBookProgressPlus", false))
-	st.autoCheckNew.Set(readBoolSetting(db, "autoCheckNewBackup", true))
-	st.onlyLatest.Set(readBoolSetting(db, "onlyLatestBackup", true))
+	st.syncProgress.Set(readBoolSetting(db, model.SettingSyncBookProgress, true))
+	st.syncProgressPlus.Set(readBoolSetting(db, model.SettingSyncBookProgressPlus, false))
+	st.autoCheckNew.Set(readBoolSetting(db, model.SettingAutoCheckNewBackup, true))
+	st.onlyLatest.Set(readBoolSetting(db, model.SettingOnlyLatestBackup, true))
 
 	if raw, ok, _ := db.Setting(backupIgnoreSettingKey); ok && raw != "" {
 		var ig backup.IgnoreOptions
@@ -209,7 +210,7 @@ func (st *backupState) isWebDAVConfigured() bool {
 	if st.app.cfg.Store == nil {
 		return false
 	}
-	acct, _, _ := st.app.cfg.Store.Setting("web_dav_account")
+	acct, _, _ := st.app.cfg.Store.Setting(model.SettingWebDAVAccount)
 	pw := ""
 	if sec := st.secrets(); sec != nil {
 		pw, _ = sec.Secret(backup.WebDAVPasswordSecretKey)
@@ -221,13 +222,13 @@ func (st *backupState) clientFromStore() (*backup.WebDAVClient, error) {
 	if st.app.cfg.Store == nil {
 		return nil, fmt.Errorf("%s", locales.BackupErrNoDB())
 	}
-	rawURL, _, _ := st.app.cfg.Store.Setting("web_dav_url")
-	acct, _, _ := st.app.cfg.Store.Setting("web_dav_account")
-	subDir, ok, _ := st.app.cfg.Store.Setting("webDavDir")
+	rawURL, _, _ := st.app.cfg.Store.Setting(model.SettingWebDAVURL)
+	acct, _, _ := st.app.cfg.Store.Setting(model.SettingWebDAVAccount)
+	subDir, ok, _ := st.app.cfg.Store.Setting(model.SettingWebDAVDir)
 	if !ok {
 		subDir = backup.DefaultWebDAVSubDir
 	}
-	dev, _, _ := st.app.cfg.Store.Setting("webDavDeviceName")
+	dev, _, _ := st.app.cfg.Store.Setting(model.SettingWebDAVDeviceName)
 	pw := ""
 	if sec := st.secrets(); sec != nil {
 		pw, _ = sec.Secret(backup.WebDAVPasswordSecretKey)
@@ -391,10 +392,10 @@ func (st *backupState) saveAndTest() {
 				return
 			}
 			if db := st.app.cfg.Store; db != nil {
-				_ = db.SetSetting("web_dav_url", normURL)
-				_ = db.SetSetting("web_dav_account", acct)
-				_ = db.SetSetting("webDavDir", subDir)
-				_ = db.SetSetting("webDavDeviceName", dev)
+				_ = db.SetSetting(model.SettingWebDAVURL, normURL)
+				_ = db.SetSetting(model.SettingWebDAVAccount, acct)
+				_ = db.SetSetting(model.SettingWebDAVDir, subDir)
+				_ = db.SetSetting(model.SettingWebDAVDeviceName, dev)
 			}
 			if sec := st.secrets(); sec != nil && pw != "" {
 				if err := sec.SetSecret(backup.WebDAVPasswordSecretKey, pw); err != nil {
@@ -430,7 +431,7 @@ func (st *backupState) backupToWebDAV() {
 	}
 	db := st.app.cfg.Store
 	devID := st.app.readDeviceID()
-	devName, _, _ := db.Setting("webDavDeviceName")
+	devName, _, _ := db.Setting(model.SettingWebDAVDeviceName)
 	fileName := backup.BackupFileName(time.Now(), devName, false)
 
 	ctx, run := st.startOp(locales.BackupInProgress())
@@ -443,7 +444,7 @@ func (st *backupState) backupToWebDAV() {
 			err = client.UploadBackup(ctx, fileName, data)
 		}
 		if err == nil {
-			_ = db.SetSetting("lastBackup", strconv.FormatInt(time.Now().UnixMilli(), 10))
+			_ = db.SetSetting(model.SettingLastBackup, strconv.FormatInt(time.Now().UnixMilli(), 10))
 		}
 		st.app.post(func() {
 			defer st.finishOp(run)
@@ -522,7 +523,7 @@ func (st *backupState) backupToLocalFile() {
 	}
 	db := st.app.cfg.Store
 	devID := st.app.readDeviceID()
-	devName, _, _ := db.Setting("webDavDeviceName")
+	devName, _, _ := db.Setting(model.SettingWebDAVDeviceName)
 	fileName := backup.BackupFileName(time.Now(), devName, st.onlyLatest.Peek())
 
 	_, run := st.startOp(locales.BackupPackaging())
@@ -638,7 +639,7 @@ func (st *backupState) confirmRestore() {
 	opts := backup.RestoreOptions{
 		DeviceID:     st.app.readDeviceID(),
 		SnapshotDir:  st.snapshotDir(),
-		MaxSnapshots: 5,
+		MaxSnapshots: backup.DefaultMaxSnapshots,
 		Secrets:      st.secrets(),
 		Ignore:       st.ignoreOptions(),
 		Exact:        st.confirmExact.Peek(),
@@ -687,7 +688,7 @@ func (st *backupState) reloadAfterRestore() {
 	}
 	if a.readRecords != nil {
 		a.readRecords.sortMode.Set(loadReadRecordSort(a.cfg.Store))
-		a.readRecords.enabled.Set(readBoolSetting(a.cfg.Store, "enableReadRecord", true))
+		a.readRecords.enabled.Set(readBoolSetting(a.cfg.Store, model.SettingEnableReadRecord, true))
 		a.reloadReadRecords()
 	}
 	st.loadFromStore()
@@ -701,7 +702,7 @@ func (st *backupState) checkNewBackupOnLaunch() {
 	if err != nil {
 		return
 	}
-	lastBackupStr, _, _ := st.app.cfg.Store.Setting("lastBackup")
+	lastBackupStr, _, _ := st.app.cfg.Store.Setting(model.SettingLastBackup)
 	lastBackupMs, _ := strconv.ParseInt(lastBackupStr, 10, 64)
 	lastCheckedStr, _, _ := st.app.cfg.Store.Setting(backupLastCheckKey)
 	lastCheckedMs, _ := strconv.ParseInt(lastCheckedStr, 10, 64)
@@ -743,7 +744,7 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 	if !st.isWebDAVConfigured() || st.app.cfg.Store == nil {
 		return
 	}
-	lastStr, _, _ := st.app.cfg.Store.Setting("lastBackup")
+	lastStr, _, _ := st.app.cfg.Store.Setting(model.SettingLastBackup)
 	lastMs, _ := strconv.ParseInt(lastStr, 10, 64)
 	if time.Since(time.UnixMilli(lastMs)) < 24*time.Hour {
 		return
@@ -754,7 +755,7 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 	}
 	db := st.app.cfg.Store
 	devID := st.app.readDeviceID()
-	devName, _, _ := db.Setting("webDavDeviceName")
+	devName, _, _ := db.Setting(model.SettingWebDAVDeviceName)
 	fileName := backup.BackupFileName(time.Now(), devName, false)
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
@@ -776,7 +777,7 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 		return
 	}
 	if err := client.UploadBackup(ctx, fileName, data); err == nil {
-		_ = db.SetSetting("lastBackup", strconv.FormatInt(time.Now().UnixMilli(), 10))
+		_ = db.SetSetting(model.SettingLastBackup, strconv.FormatInt(time.Now().UnixMilli(), 10))
 	}
 }
 
@@ -828,10 +829,10 @@ func (st *backupState) screenView() {
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
 			backupCard(locales.BackupConfigTitle(), func() {
-				myui.TextInput(st.url).Placeholder("https://dav.jianguoyun.com/dav/").Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(st.url).Placeholder(backup.DefaultWebDAVURL).Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
 				myui.TextInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Label(locales.BackupAccountFieldLabel()).Style(s.Width(s.Fill))
 				myui.TextInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Label(locales.BackupPasswordFieldLabel()).Style(s.Width(s.Fill))
-				myui.TextInput(st.subDir).Placeholder("legado").Label(locales.BackupDirFieldLabel()).Style(s.Width(s.Fill))
+				myui.TextInput(st.subDir).Placeholder(backup.DefaultWebDAVSubDir).Label(locales.BackupDirFieldLabel()).Style(s.Width(s.Fill))
 				myui.TextInput(st.deviceName).Placeholder(locales.BackupDevicePlaceholder()).Label(locales.BackupDeviceFieldLabel()).Style(s.Width(s.Fill))
 				if st.app.cfg.SecretsNote != nil {
 					if note := st.app.cfg.SecretsNote(); note != "" {
@@ -894,22 +895,22 @@ func (st *backupState) screenView() {
 			backupCard(locales.BackupOptionsTitle(), func() {
 				kit.Switch(st.syncProgress, locales.BackupSyncProgress()).OnChange(func() {
 					if st.app.cfg.Store != nil {
-						_ = st.app.cfg.Store.SetSetting("syncBookProgress", strconv.FormatBool(st.syncProgress.Peek()))
+						_ = st.app.cfg.Store.SetSetting(model.SettingSyncBookProgress, strconv.FormatBool(st.syncProgress.Peek()))
 					}
 				})
 				kit.Switch(st.syncProgressPlus, locales.BackupSyncProgressPlus()).OnChange(func() {
 					if st.app.cfg.Store != nil {
-						_ = st.app.cfg.Store.SetSetting("syncBookProgressPlus", strconv.FormatBool(st.syncProgressPlus.Peek()))
+						_ = st.app.cfg.Store.SetSetting(model.SettingSyncBookProgressPlus, strconv.FormatBool(st.syncProgressPlus.Peek()))
 					}
 				})
 				kit.Switch(st.autoCheckNew, locales.BackupAutoCheckNew()).OnChange(func() {
 					if st.app.cfg.Store != nil {
-						_ = st.app.cfg.Store.SetSetting("autoCheckNewBackup", strconv.FormatBool(st.autoCheckNew.Peek()))
+						_ = st.app.cfg.Store.SetSetting(model.SettingAutoCheckNewBackup, strconv.FormatBool(st.autoCheckNew.Peek()))
 					}
 				})
 				kit.Switch(st.onlyLatest, locales.BackupOnlyLatest()).OnChange(func() {
 					if st.app.cfg.Store != nil {
-						_ = st.app.cfg.Store.SetSetting("onlyLatestBackup", strconv.FormatBool(st.onlyLatest.Peek()))
+						_ = st.app.cfg.Store.SetSetting(model.SettingOnlyLatestBackup, strconv.FormatBool(st.onlyLatest.Peek()))
 					}
 				})
 				kit.PlainButton(locales.BackupIgnoreOptions()).OnClick(func() {

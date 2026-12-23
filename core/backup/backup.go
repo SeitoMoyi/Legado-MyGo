@@ -29,17 +29,14 @@ const (
 
 	maxTotalUncompressed = 128 * 1024 * 1024
 	maxSingleEntryBytes  = 32 * 1024 * 1024
-	defaultMaxSnapshots  = 5
+
+	// DefaultMaxSnapshots is how many pre-restore snapshots to keep by default.
+	DefaultMaxSnapshots = 5
 
 	// Setting keys used for preserving unmodified out-of-range Android values.
 	// SettingSourceSort and SettingReadRecordSort hold the list orders.
 	SettingSourceSort     = "book_source_sort_v1"
 	SettingReadRecordSort = "readRecordSort"
-
-	settingRawThreadCount    = "backup_raw_threadCount"
-	settingRawPreDownloadNum = "backup_raw_preDownloadNum"
-	settingRawThemeMode      = "backup_raw_themeMode"
-	settingReaderPrefs       = "reader_prefs_v1"
 )
 
 var clickActionKeys = [9]string{
@@ -444,7 +441,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	}
 	maxSnaps := opts.MaxSnapshots
 	if maxSnaps <= 0 {
-		maxSnaps = defaultMaxSnapshots
+		maxSnaps = DefaultMaxSnapshots
 	}
 
 	// Step 2: create pre-restore snapshot. Failure aborts restore before touching DB.
@@ -459,7 +456,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 
 	localDeviceID := strings.TrimSpace(opts.DeviceID)
 	if localDeviceID == "" {
-		localDeviceID, _, _ = s.Setting("deviceId")
+		localDeviceID, _, _ = s.Setting(model.SettingDeviceID)
 	}
 
 	// Step 3: single atomic SQLite transaction.
@@ -516,7 +513,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 			}
 		}
 		if len(b.DictRules) > 0 {
-			if err := tx.SetSetting("dict_rules_seeded_v1", "1"); err != nil {
+			if err := tx.SetSetting(model.SettingDictRulesSeededV1, "1"); err != nil {
 				return err
 			}
 		}
@@ -558,7 +555,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 				return &RestoreStepError{Step: RestoreStepConfig, Err: err}
 			}
 		}
-		if err := tx.SetSetting("lastBackup", strconv.FormatInt(time.Now().UnixMilli(), 10)); err != nil {
+		if err := tx.SetSetting(model.SettingLastBackup, strconv.FormatInt(time.Now().UnixMilli(), 10)); err != nil {
 			return err
 		}
 		if opts.BeforeCommit != nil {
@@ -585,11 +582,11 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 
 // mappedSettings are the settings config.xml carries.
 var mappedSettings = []string{
-	"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup",
-	"web_dav_url", "web_dav_account", "webDavDir",
+	model.SettingEnableReadRecord, model.SettingSyncBookProgress, model.SettingSyncBookProgressPlus, model.SettingOnlyLatestBackup, model.SettingAutoCheckNewBackup,
+	model.SettingWebDAVURL, model.SettingWebDAVAccount, model.SettingWebDAVDir,
 	SettingSourceSort, SettingReadRecordSort,
 	model.SearchScopeSetting,
-	settingReaderPrefs, settingRawThreadCount, settingRawPreDownloadNum, settingRawThemeMode,
+	model.SettingReaderPrefs, model.SettingRawThreadCount, model.SettingRawPreDownloadNum, model.SettingRawThemeMode,
 }
 
 func clearForExact(tx *store.BackupTx, b *Backup) error {
@@ -623,18 +620,18 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 
 	// Never overwrite device identity / local-only keys.
 	neverKeys := map[string]bool{
-		"deviceId":           true,
-		"webDavDeviceName":   true,
-		"web_dav_password":   true,
-		"backupUri":          true,
-		"defaultBookTreeUri": true,
-		"defaultCover":       true,
-		"defaultCoverDark":   true,
-		"launcherIcon":       true,
-		"bitmapCacheSize":    true,
-		"webServiceWakeLock": true,
-		"readAloudWakeLock":  true,
-		"audioPlayWakeLock":  true,
+		model.SettingDeviceID:         true,
+		model.SettingWebDAVDeviceName: true,
+		"web_dav_password":            true,
+		"backupUri":                   true,
+		"defaultBookTreeUri":          true,
+		"defaultCover":                true,
+		"defaultCoverDark":            true,
+		"launcherIcon":                true,
+		"bitmapCacheSize":             true,
+		"webServiceWakeLock":          true,
+		"readAloudWakeLock":           true,
+		"audioPlayWakeLock":           true,
 	}
 
 	for _, k := range incoming.order {
@@ -674,14 +671,14 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 	}
 
 	// Apply mapped settings — only overwrite when key is actually present in incoming XML.
-	for _, k := range []string{"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup"} {
+	for _, k := range []string{model.SettingEnableReadRecord, model.SettingSyncBookProgress, model.SettingSyncBookProgressPlus, model.SettingOnlyLatestBackup, model.SettingAutoCheckNewBackup} {
 		if val, ok := incoming.getBool(k); ok {
 			if err := tx.SetSetting(k, strconv.FormatBool(val)); err != nil {
 				return "", err
 			}
 		}
 	}
-	for _, k := range []string{"web_dav_url", "web_dav_account", "webDavDir"} {
+	for _, k := range []string{model.SettingWebDAVURL, model.SettingWebDAVAccount, model.SettingWebDAVDir} {
 		if val, ok := incoming.getString(k); ok {
 			if err := tx.SetSetting(k, val); err != nil {
 				return "", err
@@ -706,7 +703,7 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 
 	// Update reader_prefs_v1 JSON if any mapped reader preference is present.
 	prefsRaw := make(map[string]any)
-	if existing, ok, _ := tx.Setting(settingReaderPrefs); ok && existing != "" {
+	if existing, ok, _ := tx.Setting(model.SettingReaderPrefs); ok && existing != "" {
 		_ = json.Unmarshal([]byte(existing), &prefsRaw)
 	}
 	prefsChanged := false
@@ -784,7 +781,7 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 	if !opts.Ignore.ThemeMode {
 		if tm, ok := incoming.getString("themeMode"); ok {
 			localMode, rawKeep := androidThemeModeToLocal(tm)
-			_ = tx.SetSetting(settingRawThemeMode, rawKeep)
+			_ = tx.SetSetting(model.SettingRawThemeMode, rawKeep)
 			// Older MyGo backups lack themeMode in mygo_reader_prefs; when its
 			// darkUi agrees with config.xml, leave the raw JSON unchanged.
 			legacyMatch := mygoHasPrefs && !mygoHasThemeMode &&
@@ -800,9 +797,9 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 		if tc, ok := incoming.getInt("threadCount"); ok {
 			// Preserve raw value when out of local range [1,16].
 			if tc < model.MinThreads || tc > model.MaxThreads {
-				_ = tx.SetSetting(settingRawThreadCount, strconv.Itoa(tc))
+				_ = tx.SetSetting(model.SettingRawThreadCount, strconv.Itoa(tc))
 			} else {
-				_ = tx.SetSetting(settingRawThreadCount, "")
+				_ = tx.SetSetting(model.SettingRawThreadCount, "")
 			}
 			prefsRaw["threadCount"] = model.Clamp(tc, model.MinThreads, model.MaxThreads)
 			prefsChanged = true
@@ -811,9 +808,9 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 	if pd, ok := incoming.getInt("preDownloadNum"); ok {
 		// Preserve raw value when out of local range [0,20].
 		if pd < model.MinPreDownloadNum || pd > model.MaxPreDownloadNum {
-			_ = tx.SetSetting(settingRawPreDownloadNum, strconv.Itoa(pd))
+			_ = tx.SetSetting(model.SettingRawPreDownloadNum, strconv.Itoa(pd))
 		} else {
-			_ = tx.SetSetting(settingRawPreDownloadNum, "")
+			_ = tx.SetSetting(model.SettingRawPreDownloadNum, "")
 		}
 		prefsRaw["preDownloadNum"] = model.Clamp(pd, model.MinPreDownloadNum, model.MaxPreDownloadNum)
 		prefsChanged = true
@@ -832,7 +829,7 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 
 	if prefsChanged {
 		if pb, err := json.Marshal(prefsRaw); err == nil {
-			if err := tx.SetSetting(settingReaderPrefs, string(pb)); err != nil {
+			if err := tx.SetSetting(model.SettingReaderPrefs, string(pb)); err != nil {
 				return "", err
 			}
 		}
@@ -1099,16 +1096,16 @@ func localThemeModeToAndroid(mode string) string {
 
 func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 	// Boolean mapped settings (only write if present in settings).
-	for _, k := range []string{"enableReadRecord", "syncBookProgress", "syncBookProgressPlus", "onlyLatestBackup", "autoCheckNewBackup"} {
+	for _, k := range []string{model.SettingEnableReadRecord, model.SettingSyncBookProgress, model.SettingSyncBookProgressPlus, model.SettingOnlyLatestBackup, model.SettingAutoCheckNewBackup} {
 		if raw, ok := settings[k]; ok && raw != "" {
 			if b, err := strconv.ParseBool(strings.ToLower(strings.TrimSpace(raw))); err == nil {
 				cm.setBool(k, b)
 			}
 		}
 	}
-	for _, k := range []string{"web_dav_url", "web_dav_account", "webDavDir"} {
+	for _, k := range []string{model.SettingWebDAVURL, model.SettingWebDAVAccount, model.SettingWebDAVDir} {
 		// An empty folder is a choice of its own: the server's root.
-		if raw, ok := settings[k]; ok && (raw != "" || k == "webDavDir") {
+		if raw, ok := settings[k]; ok && (raw != "" || k == model.SettingWebDAVDir) {
 			cm.setString(k, raw)
 		}
 	}
@@ -1123,7 +1120,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 	cm.setString("searchGroup", scope.SingleGroup())
 
 	// Reader prefs -> Android config.xml types (strictly <string> for themeMode, <int> for getPrefInt keys).
-	if rawPrefs, ok := settings[settingReaderPrefs]; ok && rawPrefs != "" {
+	if rawPrefs, ok := settings[model.SettingReaderPrefs]; ok && rawPrefs != "" {
 		var prefs map[string]any
 		if err := json.Unmarshal([]byte(rawPrefs), &prefs); err == nil {
 			mode := ""
@@ -1147,7 +1144,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 			}
 			if mode != "" {
 				outMode := localThemeModeToAndroid(mode)
-				if mode == "light" && strings.TrimSpace(settings[settingRawThemeMode]) == "3" {
+				if mode == "light" && strings.TrimSpace(settings[model.SettingRawThemeMode]) == "3" {
 					outMode = "3"
 				}
 				cm.setString("themeMode", outMode)
@@ -1158,7 +1155,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 			if v, ok := prefs["threadCount"].(float64); ok {
 				outTC := int(v)
 				// If user never modified an out-of-range backup value locally, write back raw value.
-				if rawTC := strings.TrimSpace(settings[settingRawThreadCount]); rawTC != "" {
+				if rawTC := strings.TrimSpace(settings[model.SettingRawThreadCount]); rawTC != "" {
 					if n, err := strconv.Atoi(rawTC); err == nil {
 						if outTC == model.Clamp(n, model.MinThreads, model.MaxThreads) {
 							outTC = n
@@ -1175,7 +1172,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 			}
 			if v, ok := prefs["preDownloadNum"].(float64); ok {
 				outPD := int(v)
-				if rawPD := strings.TrimSpace(settings[settingRawPreDownloadNum]); rawPD != "" {
+				if rawPD := strings.TrimSpace(settings[model.SettingRawPreDownloadNum]); rawPD != "" {
 					if n, err := strconv.Atoi(rawPD); err == nil {
 						if outPD == model.Clamp(n, model.MinPreDownloadNum, model.MaxPreDownloadNum) {
 							outPD = n
@@ -1209,7 +1206,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 // CreateSnapshot saves an atomic local backup ZIP under dir and prunes old snapshots.
 func CreateSnapshot(s *store.Store, dir, deviceID string, maxKeep int) (string, error) {
 	if maxKeep <= 0 {
-		maxKeep = defaultMaxSnapshots
+		maxKeep = DefaultMaxSnapshots
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err

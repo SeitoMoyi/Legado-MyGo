@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"legado-mygo/core/model"
 	"legado-mygo/core/store"
 	"legado-mygo/locales"
 )
@@ -14,7 +15,7 @@ import (
 const (
 	readTimeIdleLimit    = 5 * time.Minute
 	readTimeSaveEvery    = 30 * time.Second
-	readRecordEnabledKey = "enableReadRecord"
+	readRecordEnabledKey = model.SettingEnableReadRecord
 )
 
 type readSaveJob struct {
