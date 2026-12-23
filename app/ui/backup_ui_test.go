@@ -5,19 +5,23 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	myui "github.com/egoist/mygo/ui"
 	_ "modernc.org/sqlite"
 
+	"legado-mygo/core/backup"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
 	"legado-mygo/internal/testserver"
+	"legado-mygo/locales"
 )
 
 func newBackupTestApp(t *testing.T, pick func(string, []string) ([]string, error)) (*App, *store.Store, string, string) {
@@ -428,4 +432,214 @@ func TestBackupIgnoreLayoutUIAndRestoreReloadsGroups(t *testing.T) {
 		t.Fatalf("restored group tab missing: %q", tt.Texts())
 	}
 	assertCleanTester(t, tt)
+}
+
+func TestRestoreWritingCannotBeCancelled(t *testing.T) {
+	zipPath := makeBackupZipFile(t, t.TempDir(), "cancel-restore.zip", map[string][]byte{
+		"bookshelf.json": []byte(`[{"bookUrl":"http://127.0.0.1:9007/r1","name":"恢复完成的书","author":"丙","type":0}]`),
+	})
+	app, db, _, _ := newBackupTestApp(t, func(string, []string) ([]string, error) {
+		return []string{zipPath}, nil
+	})
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:设置")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
+	waitUntil(t, tt, 2*time.Second, "backup screen", func() bool { return tt.HasText("保存并测试连接") })
+
+	st := app.backup
+	cancelLabel := locales.BackupCancelOpLabel()
+
+	// A cancellable op (check/download) shows Cancel and cancelOp cancels it.
+	_, cRun := st.startOp("检查中")
+	tt.Frame()
+	if _, ok := tt.Find(cancelLabel); !ok {
+		t.Fatal("Cancel button missing for cancellable op")
+	}
+	st.cancelOp()
+	tt.Frame()
+	if st.busy.Peek() || st.status.Peek() != locales.BackupCanceled() {
+		t.Fatalf("cancellable op did not cancel: busy=%v status=%q", st.busy.Peek(), st.status.Peek())
+	}
+	if _, ok := tt.Find(cancelLabel); ok {
+		t.Fatal("Cancel button still shown after cancel")
+	}
+	_ = cRun
+
+	// During the restore write phase, Cancel is hidden and cancelOp is a no-op.
+	ctx, run := st.startOp(locales.BackupRestoring())
+	st.restoring.Set(true)
+	tt.Frame()
+	if _, ok := tt.Find(cancelLabel); ok {
+		t.Fatal("Cancel button must not be shown while restore writes the database")
+	}
+	st.cancelOp()
+	if !st.busy.Peek() || st.runID != run || ctx.Err() != nil {
+		t.Fatalf("cancelOp affected restore: busy=%v runID=%d/%d ctxErr=%v", st.busy.Peek(), st.runID, run, ctx.Err())
+	}
+	st.restoring.Set(false)
+	st.finishOp(run)
+
+	// Full UI flow: trigger Cancel after confirm and leave the screen while writing.
+	click(t, tt, "从本地文件恢复")
+	waitUntil(t, tt, 3*time.Second, "restore confirm", func() bool { return tt.HasText("确认恢复备份") })
+	click(t, tt, "确认恢复")
+	click(t, tt, "返回设置")
+	waitUntil(t, tt, 20*time.Second, "restore finished", func() bool {
+		return !st.busy.Peek() && !st.restoring.Peek()
+	})
+	if got := st.status.Peek(); got != locales.BackupRestored() {
+		t.Fatalf("status after restore = %q, want %q", got, locales.BackupRestored())
+	}
+	found := false
+	for _, b := range app.books.Peek() {
+		if b.URL == "http://127.0.0.1:9007/r1" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("shelf signal not reloaded after restore: %v", app.books.Peek())
+	}
+	if b, _ := db.Book("http://127.0.0.1:9007/r1"); b == nil {
+		t.Fatal("restored book missing from database")
+	}
+	assertCleanTester(t, tt)
+}
+
+func TestRestoreReloadsShelfWhenAnotherOpSupersedesRun(t *testing.T) {
+	books := make([]*model.Book, 300)
+	for i := range books {
+		books[i] = &model.Book{
+			URL:  fmt.Sprintf("http://127.0.0.1:9010/b%d", i),
+			Name: fmt.Sprintf("批量书%d", i), Author: "甲", Type: model.BookText,
+		}
+	}
+	data, err := json.Marshal(books)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zipPath := makeBackupZipFile(t, t.TempDir(), "big.zip", map[string][]byte{"bookshelf.json": data})
+	app, _, _, _ := newBackupTestApp(t, func(string, []string) ([]string, error) {
+		return []string{zipPath}, nil
+	})
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:设置")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
+	click(t, tt, "从本地文件恢复")
+	waitUntil(t, tt, 3*time.Second, "restore confirm", func() bool { return tt.HasText("确认恢复备份") })
+	click(t, tt, "确认恢复")
+
+	st := app.backup
+	otherRun := uint64(0)
+	waitUntil(t, tt, 20*time.Second, "restore finished after supersede", func() bool {
+		if st.restoring.Peek() && otherRun == 0 {
+			// Another op starts while Restore is mid-write: it must not cancel the
+			// restore, and the restore's later success must still reload the shelf.
+			_, otherRun = st.startOp("另一个任务")
+		}
+		return otherRun != 0 && !st.restoring.Peek()
+	})
+	if st.busy.Peek() != true {
+		t.Fatal("restore completion must not clear the superseding op's busy state")
+	}
+	st.finishOp(otherRun)
+	if st.status.Peek() != locales.BackupRestored() {
+		t.Fatalf("status = %q, want restored message", st.status.Peek())
+	}
+	if len(app.books.Peek()) != 300 {
+		t.Fatalf("shelf signal books = %d, want 300 reloaded", len(app.books.Peek()))
+	}
+}
+
+func TestCancelRemoteBackupDownloadStillWorks(t *testing.T) {
+	dav := testserver.StartWebDAV("alice", "s3cr3t")
+	defer dav.Close()
+	dav.SetDir("/dav/legado")
+
+	app, db, _, _ := newBackupTestApp(t, nil)
+	_ = db.SetSetting("web_dav_url", dav.URL+"/dav/")
+	_ = db.SetSetting("web_dav_account", "alice")
+	_ = db.SetSetting("webDavDir", "legado")
+	_ = app.cfg.Engine.Host.Secrets.SetSecret("webdav_password", "s3cr3t")
+	data, err := backup.Build(db, backup.BuildOptions{DeviceID: "dev1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dav.SetFile("/dav/legado/backup-1.zip", data, time.Now())
+
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:设置")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
+	click(t, tt, "从 WebDAV 恢复")
+	waitUntil(t, tt, 3*time.Second, "remote list", func() bool { return tt.HasText("backup-1.zip") })
+
+	dav.SetDelay(2 * time.Second)
+	defer dav.SetDelay(0)
+	click(t, tt, "backup-1.zip")
+	waitUntil(t, tt, 2*time.Second, "downloading busy", func() bool {
+		tt.Frame()
+		_, ok := tt.Find(locales.BackupCancelOpLabel())
+		return app.backup.busy.Peek() && ok
+	})
+	click(t, tt, locales.BackupCancelOpLabel())
+	if app.backup.busy.Peek() || app.backup.status.Peek() != locales.BackupCanceled() {
+		t.Fatalf("download cancel failed: busy=%v status=%q", app.backup.busy.Peek(), app.backup.status.Peek())
+	}
+	time.Sleep(150 * time.Millisecond)
+	settle(tt)
+	if app.backup.confirmOpen.Peek() || app.backup.confirmData != nil {
+		t.Fatal("canceled download still opened restore confirmation")
+	}
+	assertCleanTester(t, tt)
+}
+
+func TestRestoreFromLocalFilePicksOffUIGoroutineOnce(t *testing.T) {
+	zipPath := makeBackupZipFile(t, t.TempDir(), "pick.zip", map[string][]byte{
+		"bookshelf.json": []byte(`[{"bookUrl":"http://127.0.0.1:9011/p1","name":"选文件恢复书","author":"丁","type":0}]`),
+	})
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var calls atomic.Int32
+	app, db, _, _ := newBackupTestApp(t, func(string, []string) ([]string, error) {
+		if calls.Add(1) == 1 {
+			close(started)
+		}
+		<-release
+		return []string{zipPath}, nil
+	})
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	click(t, tt, "导航:设置")
+	clickSettingsLabel(t, tt, "打开备份与恢复")
+	click(t, tt, "从本地文件恢复") // returns promptly if PickFiles is not on the UI goroutine
+
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("PickFiles was not called in background")
+	}
+	// Second click while the picker is still open must not start another picker.
+	settle(tt)
+	app.backup.restoreFromLocalFile()
+	time.Sleep(100 * time.Millisecond)
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("PickFiles called %d times while picker open, want 1", got)
+	}
+	close(release)
+	waitUntil(t, tt, 3*time.Second, "confirm dialog", func() bool { return tt.HasText("确认恢复备份") })
+	click(t, tt, "确认恢复")
+	waitUntil(t, tt, 3*time.Second, "book restored", func() bool {
+		b, _ := db.Book("http://127.0.0.1:9011/p1")
+		return b != nil
+	})
+	assertCleanTester(t, tt)
+}
+
+func TestFormatBackupMetaUsesGBSize(t *testing.T) {
+	meta := formatBackupMeta(backup.RemoteFile{Size: 3 << 30})
+	if !strings.Contains(meta, "3.00 GB") {
+		t.Fatalf("formatBackupMeta size = %q, want GB", meta)
+	}
 }

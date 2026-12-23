@@ -335,6 +335,38 @@ func parseSourceURLsWrapper(text string) ([]string, bool, error) {
 	return urls, true, nil
 }
 
+// OpenSourceJSONFile imports a book source .json opened via file association.
+// Reading and saving run off the UI goroutine; errors and counts are reported.
+func (a *App) OpenSourceJSONFile(path string) {
+	go func() {
+		raw, rerr := os.ReadFile(path)
+		if rerr != nil {
+			msg := locales.SourceImportReadFileFailedPrefix() + rerr.Error()
+			a.post(func() {
+				a.sourcesStatus.Set(msg)
+				a.Toast(msg, true)
+			})
+			return
+		}
+		imported, unsupported, err := a.importSourcesToStore(string(raw))
+		a.post(func() {
+			if err != nil {
+				msg := locales.SourceImportFailedPrefix() + formatError(err)
+				a.sourcesStatus.Set(msg)
+				a.Toast(msg, true)
+				return
+			}
+			a.reloadSources()
+			msg := locales.SourceImportDoneTitle(imported)
+			if unsupported > 0 {
+				msg += locales.SourceImportDoneUnsupported(unsupported)
+			}
+			a.sourcesStatus.Set(msg)
+			a.Toast(msg, false)
+		})
+	}()
+}
+
 func (a *App) pickSourceFiles() {
 	go func() {
 		paths, err := a.cfg.PickFiles(locales.SourceImportPickTitle(), []string{"json", "txt"})

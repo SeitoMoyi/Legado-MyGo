@@ -52,13 +52,15 @@ type backupState struct {
 	ignoreLayout *myui.Signal[bool]
 
 	// Status & progress
-	status   *myui.Signal[string]
-	statusOK *myui.Signal[bool]
-	busy     *myui.Signal[bool]
-	busyText *myui.Signal[string]
-	cancelFn context.CancelFunc
-	runID    uint64
-	daily    atomic.Bool // a daily backup is under way
+	status    *myui.Signal[string]
+	statusOK  *myui.Signal[bool]
+	busy      *myui.Signal[bool]
+	busyText  *myui.Signal[string]
+	restoring *myui.Signal[bool] // a database restore is writing; cannot cancel
+	cancelFn  context.CancelFunc
+	runID     uint64
+	picking   bool        // a file picker is open on a background goroutine (UI only)
+	daily     atomic.Bool // a daily backup is under way
 
 	// Remote backup list dialog
 	listOpen *myui.Signal[bool]
@@ -107,6 +109,7 @@ func newBackupState(a *App) *backupState {
 		statusOK:         myui.NewSignal(false),
 		busy:             myui.NewSignal(false),
 		busyText:         myui.NewSignal(""),
+		restoring:        myui.NewSignal(false),
 		listOpen:         myui.NewSignal(false),
 		list:             myui.NewSignalFunc([]backup.RemoteFile(nil), nil),
 		snapOpen:         myui.NewSignal(false),
@@ -300,8 +303,13 @@ func (st *backupState) openScreen() {
 	st.app.screen.Set(ScreenBackup)
 }
 
+func (st *backupState) setStatus(msg string, ok bool) {
+	st.status.Set(msg)
+	st.statusOK.Set(ok)
+}
+
 func (st *backupState) startOp(label string) (context.Context, uint64) {
-	if st.cancelFn != nil {
+	if st.cancelFn != nil && !st.restoring.Peek() {
 		st.cancelFn()
 	}
 	st.runID++
@@ -322,7 +330,21 @@ func (st *backupState) finishOp(run uint64) {
 	st.busyText.Set("")
 }
 
+// postOp posts a completion callback for run, dropping it if run was superseded.
+func (st *backupState) postOp(run uint64, fn func()) {
+	st.app.post(func() {
+		defer st.finishOp(run)
+		if run != st.runID {
+			return
+		}
+		fn()
+	})
+}
+
 func (st *backupState) cancelOp() {
+	if !st.busy.Peek() || st.restoring.Peek() {
+		return
+	}
 	if st.cancelFn != nil {
 		st.cancelFn()
 		st.cancelFn = nil
@@ -330,8 +352,7 @@ func (st *backupState) cancelOp() {
 	st.runID++
 	st.busy.Set(false)
 	st.busyText.Set("")
-	st.status.Set(locales.BackupCanceled())
-	st.statusOK.Set(false)
+	st.setStatus(locales.BackupCanceled(), false)
 }
 
 func (st *backupState) saveAndTest() {
@@ -345,8 +366,7 @@ func (st *backupState) saveAndTest() {
 	}
 	normURL, err := backup.NormalizeWebDAVURL(rawURL)
 	if err != nil {
-		st.status.Set(err.Error())
-		st.statusOK.Set(false)
+		st.setStatus(err.Error(), false)
 		return
 	}
 	acct := strings.TrimSpace(st.account.Peek())
@@ -358,22 +378,16 @@ func (st *backupState) saveAndTest() {
 
 	client, err := st.clientFromForm()
 	if err != nil {
-		st.status.Set(err.Error())
-		st.statusOK.Set(false)
+		st.setStatus(err.Error(), false)
 		return
 	}
 	ctx, run := st.startOp(locales.BackupTestingConnection())
 	go func() {
 		err := client.EnsureDirs(ctx)
-		st.app.post(func() {
-			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
+		st.postOp(run, func() {
 			if err != nil {
 				// Never wipe saved credentials or overwrite working config on 401/transient error.
-				st.status.Set(locales.BackupNotOverwritten(err.Error()))
-				st.statusOK.Set(false)
+				st.setStatus(locales.BackupNotOverwritten(err.Error()), false)
 				return
 			}
 			if db := st.app.cfg.Store; db != nil {
@@ -384,14 +398,12 @@ func (st *backupState) saveAndTest() {
 			}
 			if sec := st.secrets(); sec != nil && pw != "" {
 				if err := sec.SetSecret(backup.WebDAVPasswordSecretKey, pw); err != nil {
-					st.status.Set(locales.BackupSavePasswordError(err.Error()))
-					st.statusOK.Set(false)
+					st.setStatus(locales.BackupSavePasswordError(err.Error()), false)
 					return
 				}
 			}
 			st.refreshConfigured()
-			st.status.Set(locales.BackupConnectedReady())
-			st.statusOK.Set(true)
+			st.setStatus(locales.BackupConnectedReady(), true)
 			st.app.Toast(locales.BackupConnectedToast(), false)
 		})
 	}()
@@ -403,8 +415,7 @@ func (st *backupState) clearCredentials() {
 	}
 	st.password.Set("")
 	st.refreshConfigured()
-	st.status.Set(locales.BackupCredentialsCleared())
-	st.statusOK.Set(false)
+	st.setStatus(locales.BackupCredentialsCleared(), false)
 	st.app.Toast(locales.BackupCredentialsCleared(), false)
 }
 
@@ -414,8 +425,7 @@ func (st *backupState) backupToWebDAV() {
 	}
 	client, err := st.clientFromStore()
 	if err != nil {
-		st.status.Set(err.Error())
-		st.statusOK.Set(false)
+		st.setStatus(err.Error(), false)
 		return
 	}
 	db := st.app.cfg.Store
@@ -437,18 +447,17 @@ func (st *backupState) backupToWebDAV() {
 		}
 		st.app.post(func() {
 			defer st.finishOp(run)
+			if err == nil {
+				// Upload already reached the server even if Cancel raced with it.
+				msg := locales.BackupBackedUp(fileName)
+				st.setStatus(msg, true)
+				st.app.Toast(msg, false)
+				return
+			}
 			if run != st.runID {
 				return
 			}
-			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
-				return
-			}
-			msg := locales.BackupBackedUp(fileName)
-			st.status.Set(msg)
-			st.statusOK.Set(true)
-			st.app.Toast(msg, false)
+			st.setStatus(err.Error(), false)
 		})
 	}()
 }
@@ -459,26 +468,19 @@ func (st *backupState) openWebDAVRestoreList() {
 	}
 	client, err := st.clientFromStore()
 	if err != nil {
-		st.status.Set(err.Error())
-		st.statusOK.Set(false)
+		st.setStatus(err.Error(), false)
 		return
 	}
 	ctx, run := st.startOp(locales.BackupLoadingList())
 	go func() {
 		files, err := client.ListBackups(ctx)
-		st.app.post(func() {
-			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
+		st.postOp(run, func() {
 			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
+				st.setStatus(err.Error(), false)
 				return
 			}
 			if len(files) == 0 {
-				st.status.Set(locales.BackupNoFiles())
-				st.statusOK.Set(false)
+				st.setStatus(locales.BackupNoFiles(), false)
 				return
 			}
 			st.list.Set(files)
@@ -494,8 +496,7 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 	st.listOpen.Set(false)
 	client, err := st.clientFromStore()
 	if err != nil {
-		st.status.Set(err.Error())
-		st.statusOK.Set(false)
+		st.setStatus(err.Error(), false)
 		return
 	}
 	ctx, run := st.startOp(locales.BackupDownloading())
@@ -505,14 +506,9 @@ func (st *backupState) selectRemoteBackup(f backup.RemoteFile) {
 		if err == nil {
 			parsed, err = backup.Parse(data)
 		}
-		st.app.post(func() {
-			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
+		st.postOp(run, func() {
 			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
+				st.setStatus(err.Error(), false)
 				return
 			}
 			st.showConfirm(locales.BackupSourceWebDAV(f.Name), parsed, false)
@@ -532,56 +528,57 @@ func (st *backupState) backupToLocalFile() {
 	_, run := st.startOp(locales.BackupPackaging())
 	go func() {
 		data, err := backup.Build(db, backup.BuildOptions{DeviceID: devID})
-		st.app.post(func() {
-			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
+		st.postOp(run, func() {
 			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
+				st.setStatus(err.Error(), false)
 				return
 			}
 			if st.app.cfg.SaveFile == nil {
-				st.status.Set(locales.BackupSaveUnsupported())
-				st.statusOK.Set(false)
+				st.setStatus(locales.BackupSaveUnsupported(), false)
 				return
 			}
 			saved, saveErr := st.app.cfg.SaveFile(fileName, data)
 			if saveErr != nil {
-				st.status.Set(locales.BackupSaveError(saveErr.Error()))
-				st.statusOK.Set(false)
+				st.setStatus(locales.BackupSaveError(saveErr.Error()), false)
 				return
 			}
 			if saved == "" {
 				return
 			}
-			st.status.Set(locales.BackupSavedLocal(filepath.Base(saved)))
-			st.statusOK.Set(true)
+			st.setStatus(locales.BackupSavedLocal(filepath.Base(saved)), true)
 			st.app.Toast(locales.BackupSavedLocalToast(), false)
 		})
 	}()
 }
 
 func (st *backupState) restoreFromLocalFile() {
-	if st.busy.Peek() {
+	if st.busy.Peek() || st.picking {
 		return
 	}
 	if st.app.cfg.PickFiles == nil {
-		st.status.Set(locales.BackupPickUnsupported())
-		st.statusOK.Set(false)
+		st.setStatus(locales.BackupPickUnsupported(), false)
 		return
 	}
-	paths, err := st.app.cfg.PickFiles(locales.BackupPickTitle(), []string{".zip"})
-	if err != nil {
-		st.status.Set(locales.BackupPickError(err.Error()))
-		st.statusOK.Set(false)
-		return
-	}
-	if len(paths) == 0 {
-		return
-	}
-	path := paths[0]
+	st.picking = true
+	go func() {
+		paths, err := st.app.cfg.PickFiles(locales.BackupPickTitle(), []string{".zip"})
+		st.app.post(func() {
+			st.picking = false
+			if err != nil {
+				if !isPickerCancel(err) {
+					st.setStatus(locales.BackupPickError(err.Error()), false)
+				}
+				return
+			}
+			if len(paths) == 0 {
+				return
+			}
+			st.validateLocalBackup(paths[0])
+		})
+	}()
+}
+
+func (st *backupState) validateLocalBackup(path string) {
 	_, run := st.startOp(locales.BackupValidating())
 	go func() {
 		data, err := os.ReadFile(path)
@@ -589,14 +586,9 @@ func (st *backupState) restoreFromLocalFile() {
 		if err == nil {
 			parsed, err = backup.Parse(data)
 		}
-		st.app.post(func() {
-			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
+		st.postOp(run, func() {
 			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
+				st.setStatus(err.Error(), false)
 				return
 			}
 			st.showConfirm(locales.BackupSourceLocal(filepath.Base(path)), parsed, false)
@@ -613,14 +605,9 @@ func (st *backupState) selectSnapshot(snap backup.SnapshotInfo) {
 		if err == nil {
 			parsed, err = backup.Parse(data)
 		}
-		st.app.post(func() {
-			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
+		st.postOp(run, func() {
 			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
+				st.setStatus(err.Error(), false)
 				return
 			}
 			st.showConfirm(locales.BackupSourceSnapshot(snap.Name), parsed, true)
@@ -657,21 +644,23 @@ func (st *backupState) confirmRestore() {
 		Exact:        st.confirmExact.Peek(),
 	}
 	_, run := st.startOp(locales.BackupRestoring())
+	st.restoring.Set(true)
 	go func() {
 		_, err := backup.Restore(st.app.cfg.Store, parsed, opts)
 		st.app.post(func() {
+			st.restoring.Set(false)
 			defer st.finishOp(run)
-			if run != st.runID {
-				return
-			}
 			if err != nil {
-				st.status.Set(err.Error())
-				st.statusOK.Set(false)
+				if run != st.runID {
+					return
+				}
+				st.setStatus(err.Error(), false)
 				return
 			}
+			// Restore writes without a context: once it succeeds the UI must
+			// reload even if another op started or the screen was closed.
 			st.reloadAfterRestore()
-			st.status.Set(locales.BackupRestored())
-			st.statusOK.Set(true)
+			st.setStatus(locales.BackupRestored(), true)
 			st.app.Toast(locales.BackupRestored(), false)
 		})
 	}()
@@ -791,7 +780,7 @@ func (st *backupState) autoDailyBackup(timeout time.Duration) {
 	}
 }
 
-func (st *backupState) settingsCard() {
+func backupCard(title string, children func()) {
 	myui.Column().Style(
 		s.Width(s.Fill),
 		s.MaxWidth(720),
@@ -803,7 +792,13 @@ func (st *backupState) settingsCard() {
 		s.Radius(kit.Radius2XL),
 		s.Gap(10),
 	).Children(func() {
-		myui.Text(locales.BackupCardTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+		myui.Text(title).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+		children()
+	})
+}
+
+func (st *backupState) settingsCard() {
+	backupCard(locales.BackupCardTitle(), func() {
 		myui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 			myui.Text(func() string {
 				if st.configured.Get() {
@@ -832,19 +827,7 @@ func (st *backupState) screenView() {
 		subpageHeader(locales.BackupTitle(), nil, locales.SettingsBack(), closeScreen, nil)
 
 		myui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.Padding(16), s.Gap(14)).Children(func() {
-			// WebDAV config card
-			myui.Column().Style(
-				s.Width(s.Fill),
-				s.MaxWidth(720),
-				s.Margin(0, s.AutoMargin),
-				s.Padding(16),
-				s.Background(s.Palette.Surface),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Radius(kit.Radius2XL),
-				s.Gap(10),
-			).Children(func() {
-				myui.Text(locales.BackupConfigTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+			backupCard(locales.BackupConfigTitle(), func() {
 				myui.TextInput(st.url).Placeholder("https://dav.jianguoyun.com/dav/").Label(locales.BackupURLFieldLabel()).Style(s.Width(s.Fill))
 				myui.TextInput(st.account).Placeholder(locales.BackupAccountPlaceholder()).Label(locales.BackupAccountFieldLabel()).Style(s.Width(s.Fill))
 				myui.TextInput(st.password).Password(true).Placeholder(locales.BackupPasswordPlaceholder()).Label(locales.BackupPasswordFieldLabel()).Style(s.Width(s.Fill))
@@ -873,19 +856,7 @@ func (st *backupState) screenView() {
 				})
 			})
 
-			// Backup & restore actions card
-			myui.Column().Style(
-				s.Width(s.Fill),
-				s.MaxWidth(720),
-				s.Margin(0, s.AutoMargin),
-				s.Padding(16),
-				s.Background(s.Palette.Surface),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Radius(kit.Radius2XL),
-				s.Gap(10),
-			).Children(func() {
-				myui.Text(locales.BackupActionsTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+			backupCard(locales.BackupActionsTitle(), func() {
 				myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(8)).Children(func() {
 					kit.PlainPrimaryButton(func() string {
 						if st.busy.Get() && st.busyText.Get() != "" {
@@ -898,7 +869,7 @@ func (st *backupState) screenView() {
 					kit.PlainButton(locales.BackupRestoreWebDAV()).Disabled(st.busy).OnClick(func() {
 						st.openWebDAVRestoreList()
 					})
-					myui.Show(st.busy, func() {
+					myui.Show(func() bool { return st.busy.Get() && !st.restoring.Get() }, func() {
 						kit.PlainButton(locales.KitCancel()).Label(locales.BackupCancelOpLabel()).OnClick(func() {
 							st.cancelOp()
 						})
@@ -920,19 +891,7 @@ func (st *backupState) screenView() {
 				})
 			})
 
-			// Sync & backup options card
-			myui.Column().Style(
-				s.Width(s.Fill),
-				s.MaxWidth(720),
-				s.Margin(0, s.AutoMargin),
-				s.Padding(16),
-				s.Background(s.Palette.Surface),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Radius(kit.Radius2XL),
-				s.Gap(10),
-			).Children(func() {
-				myui.Text(locales.BackupOptionsTitle()).Style(s.FontSize(16), s.FontWeight(s.Semibold))
+			backupCard(locales.BackupOptionsTitle(), func() {
 				kit.Switch(st.syncProgress, locales.BackupSyncProgress()).OnChange(func() {
 					if st.app.cfg.Store != nil {
 						_ = st.app.cfg.Store.SetSetting("syncBookProgress", strconv.FormatBool(st.syncProgress.Peek()))
@@ -1102,20 +1061,9 @@ func formatBackupMeta(f backup.RemoteFile) string {
 		parts = append(parts, f.LastModify.Local().Format("2006-01-02 15:04"))
 	}
 	if f.Size > 0 {
-		parts = append(parts, formatFileSize(f.Size))
+		parts = append(parts, humanBytes(f.Size))
 	}
 	return strings.Join(parts, " · ")
-}
-
-func formatFileSize(n int64) string {
-	switch {
-	case n >= 1024*1024:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
-	case n >= 1024:
-		return fmt.Sprintf("%.1f KB", float64(n)/1024)
-	default:
-		return fmt.Sprintf("%d B", n)
-	}
 }
 
 func (st *backupState) activeIgnoreLabel() string {

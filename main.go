@@ -201,12 +201,7 @@ func main() {
 			lower := strings.ToLower(path)
 			switch {
 			case strings.HasSuffix(lower, ".json"):
-				if raw, err := os.ReadFile(path); err == nil {
-					if n, _, err := app.ImportSourcesJSON(string(raw)); err == nil {
-						app.Toast(locales.MainImportedSourceFile(), false)
-						_ = n
-					}
-				}
+				app.OpenSourceJSONFile(path)
 			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
 				importLocalBatch([]string{path})
 			}

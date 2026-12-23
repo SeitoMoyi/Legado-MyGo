@@ -27,6 +27,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/core/model"
+	"legado-mygo/locales"
 )
 
 func TestImportFetchURLUAAndErrors(t *testing.T) {
@@ -779,4 +780,70 @@ func TestSourceCameraScanOverlayLifecycle(t *testing.T) {
 		t.Fatalf("SaveOnClose then UI close closes = %d", sc4.closeCount())
 	}
 	assertCleanTester(t, tt)
+}
+
+func TestOpenSourceJSONFileReportsResult(t *testing.T) {
+	dir := t.TempDir()
+	broken := filepath.Join(dir, "broken.json")
+	if err := os.WriteFile(broken, []byte("{not valid json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(dir, "missing.json")
+	good := filepath.Join(dir, "good.json")
+	goodJSON := `[{"bookSourceName":"文件导入源一","bookSourceUrl":"https://file-one.test","searchUrl":"https://file-one.test/s?q={{key}}"},{"bookSourceName":"文件导入源二","bookSourceUrl":"https://file-two.test","searchUrl":"https://file-two.test/s?q={{key}}"}]`
+	if err := os.WriteFile(good, []byte(goodJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	app, db := newTestApp(t, filepath.Join(dir, "open.db"), nil)
+	tt := myui.NewTester(app.View, 1000, 700)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	openAndWait := func(path string) string {
+		t.Helper()
+		app.sourcesStatus.Set("")
+		start := time.Now()
+		app.OpenSourceJSONFile(path)
+		if time.Since(start) > 200*time.Millisecond {
+			t.Fatal("OpenSourceJSONFile blocked the calling goroutine")
+		}
+		waitUntil(t, tt, 3*time.Second, "source file status for "+filepath.Base(path), func() bool {
+			return app.sourcesStatus.Peek() != ""
+		})
+		return app.sourcesStatus.Peek()
+	}
+
+	if msg := openAndWait(broken); !strings.HasPrefix(msg, locales.SourceImportFailedPrefix()) {
+		t.Fatalf("broken file status = %q, want prefix %q", msg, locales.SourceImportFailedPrefix())
+	}
+	if msg := openAndWait(missing); !strings.HasPrefix(msg, locales.SourceImportReadFileFailedPrefix()) {
+		t.Fatalf("missing file status = %q, want prefix %q", msg, locales.SourceImportReadFileFailedPrefix())
+	}
+	if list, _ := db.Sources(); len(list) != 0 {
+		t.Fatalf("failed imports saved %d sources, want 0", len(list))
+	}
+
+	if msg := openAndWait(good); msg != locales.SourceImportDoneTitle(2) {
+		t.Fatalf("good file status = %q, want %q", msg, locales.SourceImportDoneTitle(2))
+	}
+	if list, _ := db.Sources(); len(list) != 2 {
+		t.Fatalf("good file saved %d sources, want 2", len(list))
+	}
+	if len(app.sources.Peek()) != 2 {
+		t.Fatalf("sources signal has %d items, want 2", len(app.sources.Peek()))
+	}
+
+	// Messages follow the app language, in English when English is active.
+	tt.SetLocale("en")
+	defer tt.SetLocale("")
+	if msg := openAndWait(missing); !strings.HasPrefix(msg, "Failed to read source file: ") {
+		t.Fatalf("English missing file status = %q", msg)
+	}
+	if msg := openAndWait(broken); !strings.HasPrefix(msg, "Failed to import sources: ") {
+		t.Fatalf("English broken file status = %q", msg)
+	}
+	if msg := openAndWait(good); msg != "Imported 2 sources" {
+		t.Fatalf("English good file status = %q", msg)
+	}
 }
