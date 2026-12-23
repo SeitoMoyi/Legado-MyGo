@@ -38,7 +38,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 - **goja:** running top-level `let`/`const` twice in one runtime fails. A stuck regex stops only through regexp2's match timeout. Sources often swallow errors in `try/catch`, so unsupported Java calls must also go to the debug log.
 - **Android web pages:** MyGo's hidden page cannot read cookies there, so `platform/webfetch` has its own Kotlin plugin.
 - **Android fonts:** the system serif font is not found by name, and loading the whole TTC picks Japanese shapes. `platform/fonts` takes out "Noto Serif CJK SC".
-- **Dashes on Android:** the second half of “——” overlaps the next letter unless it is split into two runs before layout.
+- **Dashes on Android:** the second half of “——” (U+2014) or “――” (U+2015, common in Japanese books) overlaps the next letter unless it is split into runs of different styles before layout (`typeset.BuildSpans`).
 - **Hidden failures:** automatic sync and daily backup do not show errors. When changing them, test a missing folder, a slow server and closing the app.
 - **Builds:** `mygo build` ignores `GOFLAGS=-overlay`.
 - **Updates on Android:** they need the same signing key, now `~/.android/debug.keystore`. Do not delete it. GitHub builds take the same key from the secret `ANDROID_KEYSTORE_BASE64`; `.github/scripts/android-key.sh` puts it in place and checks the signature.

@@ -24,7 +24,7 @@ type Config struct {
 	Font          string  // font fallback chain
 	Bold          bool    // use a bold body font instead of regular
 	LetterSpacing float32 // extra spacing between characters in DIPs
-	SplitDash     bool    // split "——" into separate spans (Android Noto Serif workaround)
+	SplitDash     bool    // keep characters the font fuses, such as "——", in separate spans (Android workaround)
 	// ImageSize reports the natural pixel size of an image source. When it is
 	// nil or returns false, the layout uses a default placeholder box.
 	ImageSize func(src string) (w, h int, ok bool)
@@ -100,31 +100,49 @@ func UTF16Len(str string) int {
 	return n
 }
 
-// BuildSpans prepares spans for one paragraph, splitting consecutive em-dashes
-// when splitDash is true so Android's text shaping does not overlap the second dash
-// with the following character. Rune and UTF-16 offsets remain identical.
-func BuildSpans(para string, splitDash bool) []ui.Span {
-	if !splitDash || !strings.Contains(para, "——") {
+// fuses reports whether Noto Serif CJK draws two characters as one glyph,
+// even with its optional ligatures off: a run of either dash, and the two
+// halves of the vertical kana repeat mark.
+func fuses(a, b rune) bool {
+	switch b {
+	case '—', '―': // U+2014, U+2015
+		return a == b
+	case '〵':
+		return a == '〳' || a == '〴'
+	}
+	return false
+}
+
+// BuildSpans prepares spans for one paragraph. When splitDash is true, no span
+// holds two characters the font fuses (see fuses): MyGo on Android measures
+// them together but draws them one by one, which puts the second on top of the
+// character after it. Rune and UTF-16 offsets remain identical.
+//
+// MyGo joins neighbouring spans of the same style again, so every other
+// character of such a run gets a letter spacing a hair above the text's own.
+func BuildSpans(para string, splitDash bool, letterSpacing float32) []ui.Span {
+	if !splitDash {
 		return []ui.Span{{Text: para}}
 	}
 	var out []ui.Span
+	start, apart := 0, false
+	flush := func(end int) {
+		sp := ui.Span{Text: para[start:end]}
+		if apart {
+			sp.Style = s.LetterSpacing(letterSpacing + 0.001)
+		}
+		out = append(out, sp)
+		start = end
+	}
 	var last rune
-	for _, r := range para {
-		n := len(out)
-		if n > 0 && !(r == '—' && last == '—') && !(last == '—' && n > 1) {
-			out[n-1].Text += string(r)
-		} else {
-			sp := ui.Span{Text: string(r)}
-			if r == '—' && last == '—' {
-				sp.Style = s.LetterSpacing(0.001)
-			}
-			out = append(out, sp)
+	for i, r := range para {
+		if next := fuses(last, r) && !apart; next != apart {
+			flush(i)
+			apart = next
 		}
 		last = r
 	}
-	if len(out) == 0 {
-		return []ui.Span{{Text: ""}}
-	}
+	flush(len(para))
 	return out
 }
 
@@ -272,7 +290,7 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			s.Font(c.Font),
 			s.LetterSpacing(c.LetterSpacing),
 		)
-		tl := ui.ShapeRichTextWith(BuildSpans(out.Title, c.SplitDash), titleAttrs, ui.TextShape{
+		tl := ui.ShapeRichTextWith(BuildSpans(out.Title, c.SplitDash, c.LetterSpacing), titleAttrs, ui.TextShape{
 			Width: c.Width,
 		})
 		for i := range tl.Lines {
@@ -366,7 +384,7 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			// offsets into the unchanged body.
 			trimmed := strings.TrimLeftFunc(p, unicode.IsSpace)
 			lead := len(pRunes) - utf8.RuneCountInString(trimmed)
-			spans := BuildSpans(trimmed, c.SplitDash)
+			spans := BuildSpans(trimmed, c.SplitDash, c.LetterSpacing)
 			layout := ui.ShapeRichTextWith(spans, bodyAttrs, ui.TextShape{
 				Width:   c.Width,
 				Justify: true,

@@ -28,8 +28,9 @@ func ReaderFont() string {
 	return defaultChain
 }
 
-// NeedsDashSplit reports whether consecutive em-dashes ("——") should be split into
-// distinct spans before shaping to avoid the Android MyGo shaping overlap bug.
+// NeedsDashSplit reports whether characters the serif font fuses, such as "——"
+// and "――", should be split into distinct spans before shaping to avoid the
+// Android MyGo shaping overlap bug.
 func NeedsDashSplit() bool {
 	return runtime.GOOS == "android"
 }

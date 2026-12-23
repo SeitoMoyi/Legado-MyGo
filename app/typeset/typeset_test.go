@@ -2,6 +2,7 @@ package typeset
 
 import (
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -120,7 +121,7 @@ func TestUTF16SurrogatePairsAndDashSplit(t *testing.T) {
 		SplitDash:   true,
 	}
 
-	spans := BuildSpans("渡口见——别带旁人。", true)
+	spans := BuildSpans("渡口见——别带旁人。", true, 0)
 	if len(spans) < 3 {
 		t.Fatalf("expected em-dash split into >=3 spans, got %+v", spans)
 	}
@@ -241,12 +242,43 @@ func TestBodyWeightLetterSpacingAndChosenFontKeepCoverage(t *testing.T) {
 	if strings.Join(strings.Fields(got), "") != strings.Join(strings.Fields(want), "") {
 		t.Fatal("chosen font layout lost or reordered text")
 	}
-	spans := BuildSpans("渡口见——别带旁人。", true)
+	spans := BuildSpans("渡口见——别带旁人。", true, 0)
 	var joined strings.Builder
 	for _, span := range spans {
 		joined.WriteString(span.Text)
 	}
 	if joined.String() != "渡口见——别带旁人。" {
 		t.Fatalf("dash workaround changed text: %q", joined.String())
+	}
+}
+
+// Characters the serif font fuses must land in neighbouring spans of different
+// styles, or MyGo shapes them together and Android draws them overlapping.
+func TestBuildSpansKeepsFusedCharactersApart(t *testing.T) {
+	for para, want := range map[string]string{
+		"「——、俺は」":    "「—|*—|、俺は」",
+		"「――、俺は」":    "「―|*―|、俺は」",
+		"「俺、も、――」":   "「俺、も、―|*―|」",
+		"あ―――い":      "あ―|*―|―い",
+		"――――":       "―|*―|―|*―",
+		"――あ――":      "―|*―|あ―|*―",
+		"いよ〳〵、たま〴〵だ": "いよ〳|*〵|、たま〴|*〵|だ",
+		"—―あ……":      "—―あ……",
+		"":           "",
+	} {
+		var got []string
+		for _, sp := range BuildSpans(para, true, 1.5) {
+			mark := ""
+			if !reflect.ValueOf(sp.Style).IsZero() {
+				mark = "*"
+			}
+			got = append(got, mark+sp.Text)
+		}
+		if g := strings.Join(got, "|"); g != want {
+			t.Errorf("BuildSpans(%q) = %q, want %q", para, g, want)
+		}
+		if sp := BuildSpans(para, false, 1.5); len(sp) != 1 || sp[0].Text != para {
+			t.Errorf("BuildSpans(%q) split without being asked: %+v", para, sp)
+		}
 	}
 }
