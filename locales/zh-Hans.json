@@ -5368,7 +5368,6 @@
   "ruleSubNameLabel": "订阅名称",
   "ruleSubURLPlaceholder": "规则地址（http(s) 网址、JSON 或 legado:// 链接）",
   "ruleSubURLLabel": "订阅地址",
-  "ruleSubFormHint": "自动更新字段会随备份保留；当前与安卓版一致，不会在后台静默覆盖规则。",
   "ruleSubSave": "保存",
   "ruleSubSaveLabel": "保存规则订阅",
   "ruleSubDeleteTitle": "删除规则订阅",

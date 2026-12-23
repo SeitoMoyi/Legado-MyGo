@@ -24406,18 +24406,6 @@ func (msgs Messages) RuleSubURLLabel() string {
 	return Catalog.Format(msgs.locale, "ruleSubURLLabel", nil)
 }
 
-// RuleSubFormHint says "自动更新字段会随备份保留；当前与安卓版一致，不会在后台静默覆盖规则。"
-// in the language the app shows.
-func RuleSubFormHint() string {
-	return Catalog.Say("ruleSubFormHint", nil)
-}
-
-// RuleSubFormHint says "自动更新字段会随备份保留；当前与安卓版一致，不会在后台静默覆盖规则。"
-// in the language of msgs.
-func (msgs Messages) RuleSubFormHint() string {
-	return Catalog.Format(msgs.locale, "ruleSubFormHint", nil)
-}
-
 // RuleSubSave says "保存"
 // in the language the app shows.
 func RuleSubSave() string {

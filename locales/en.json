@@ -2007,7 +2007,7 @@
   "sourceCheckVisible": "Check shown sources",
   "sourceCheckSettings": "Check settings",
   "sourceCheckKeywordTitle": "Source check",
-  "sourceCheckTargetCount": "Checking {count} sources (unsupported types are skipped)",
+  "sourceCheckTargetCount": "Checking {count, plural, one {# source} other {# sources}} (unsupported types are skipped)",
   "@sourceCheckTargetCount": {
     "placeholders": {
       "count": {
@@ -2151,9 +2151,9 @@
   "ruleSubNewLabel": "Add rule subscription",
   "ruleSubNewTitle": "New Rule Subscription",
   "ruleSubEditTitle": "Edit Rule Subscription",
-  "ruleSubTypeBookSource": "Book Source",
-  "ruleSubTypeReplaceRule": "Replace Rule",
-  "ruleSubTypeRSS": "RSS (unsupported)",
+  "ruleSubTypeBookSource": "Sources",
+  "ruleSubTypeReplaceRule": "Replace",
+  "ruleSubTypeRSS": "RSS",
   "ruleSubTypeOther": "Other",
   "ruleSubOpenButton": "Open",
   "ruleSubOpenLabel": "Open subscription {name}",
@@ -2165,7 +2165,6 @@
   "ruleSubNameLabel": "Subscription name",
   "ruleSubURLPlaceholder": "Address (http(s) URL, JSON, or legado:// link)",
   "ruleSubURLLabel": "Subscription address",
-  "ruleSubFormHint": "The auto-update flag is kept in backups; like Android, rules are never silently overwritten in the background.",
   "ruleSubSave": "Save",
   "ruleSubSaveLabel": "Save rule subscription",
   "ruleSubDeleteTitle": "Delete Rule Subscription",
