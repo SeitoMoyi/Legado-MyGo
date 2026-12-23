@@ -106,7 +106,7 @@ func TestReplaceRulesTitlesChineseAndLiveEditInReader(t *testing.T) {
 	// Editing an effective rule while the chapter is open re-processes it from raw cache.
 	click(t, tt, "查看生效规则 (2)")
 	waitUntil(t, tt, 2*time.Second, "effective rule dialog", func() bool {
-		return tt.HasText("生效替换规则") && tt.HasText("本章共 2 条生效规则")
+		return tt.HasText("生效替换规则") && tt.HasText("本章共 2 条生效规则") && tt.HasText("简繁转换已生效")
 	})
 	click(t, tt, "编辑生效规则:清理雨落")
 	waitUntil(t, tt, 2*time.Second, "effective rule editor", func() bool { return tt.HasText("编辑替换规则") })
@@ -312,6 +312,47 @@ func TestReplaceControlsFitNarrowScreen(t *testing.T) {
 		return app.prefs.Peek().ChineseConverter == 2 && !app.reader.loading.Peek() &&
 			strings.Contains(app.reader.chapterBody.Peek(), "燈籠")
 	})
+	assertCleanTester(t, tt)
+}
+
+func TestJapaneseChapterStaysAsWrittenWithConversionOn(t *testing.T) {
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "japanese.db"), nil)
+	book := &model.Book{
+		URL: "https://example.test/ja", Origin: "https://example.test", Name: "青春の追録",
+		Author: "作者", Type: model.BookText, CanUpdate: true,
+	}
+	chapter := &model.Chapter{BookURL: book.URL, URL: "/c1", Title: "後悔", Index: 0}
+	if err := db.SaveBook(book); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.ReplaceChapters(book.URL, []*model.Chapter{chapter}); err != nil {
+		t.Fatal(err)
+	}
+	const text = "違う。俺はそんなにできた人間じゃない。\n「無論」"
+	if err := db.SaveContent(chapter, text); err != nil {
+		t.Fatal(err)
+	}
+	app.reloadShelf()
+	tt := myui.NewTester(app.View, 360, 760)
+	t.Cleanup(tt.Close)
+	click(t, tt, "打开书籍:青春の追録")
+	waitUntil(t, tt, 3*time.Second, "reader", func() bool { return app.reader.chapterBody.Peek() == text })
+	tt.ClickAt(myui.Point{X: 180, Y: 380})
+	tt.Frame()
+	click(t, tt, "净化")
+	click(t, tt, "繁→简")
+	waitUntil(t, tt, 3*time.Second, "conversion on", func() bool {
+		return app.prefs.Peek().ChineseConverter == 1 && !app.reader.loading.Peek()
+	})
+	settle(tt)
+	if body, title := app.reader.chapterBody.Peek(), app.reader.chapterTitlePeek(); body != text || title != "後悔" {
+		t.Fatalf("Japanese was converted: %q %q", title, body)
+	}
+	clickInReaderSettings(t, tt, "查看生效规则 (0)")
+	waitUntil(t, tt, 2*time.Second, "rules dialog", func() bool { return tt.HasText("生效替换规则") })
+	if tt.HasText("简繁转换已生效") {
+		t.Fatal("the dialog says a Japanese chapter is converted")
+	}
 	assertCleanTester(t, tt)
 }
 

@@ -31,6 +31,7 @@ type readerContentState struct {
 	titles       *myui.Signal[map[string]string]
 	effective    *myui.Signal[[]*model.ReplaceRule]
 	useReplace   *myui.Signal[bool]
+	converted    *myui.Signal[bool] // the Chinese conversion applies to this chapter
 }
 
 func newReaderContentState(app *App) *readerContentState {
@@ -40,6 +41,7 @@ func newReaderContentState(app *App) *readerContentState {
 		titles:       myui.NewSignalFunc(map[string]string(nil), nil),
 		effective:    myui.NewSignalFunc([]*model.ReplaceRule(nil), nil),
 		useReplace:   myui.NewSignal(true),
+		converted:    myui.NewSignal(false),
 	}
 }
 
@@ -215,6 +217,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 		rs.chapterBody.Set(res.Text)
 		rs.content.currentTitle.Set(res.Title)
 		rs.content.effective.Set(res.Applied)
+		rs.content.converted.Set(res.Converted)
 		rs.sameTitleRemoved.Set(res.SameTitleRemoved)
 		rs.loading.Set(false)
 		rs.errMsg.Set("")
@@ -327,7 +330,7 @@ func (rs *readerState) refreshReaderTitles() {
 		for i, ch := range list {
 			rawTitles[i] = ch.Title
 		}
-		processed, err := content.ProcessTitles(ctx, rawTitles, rules, opts)
+		processed, err := content.ProcessTitles(ctx, bookSnap, rawTitles, rules, opts)
 		if err != nil {
 			return
 		}
@@ -403,7 +406,7 @@ func (a *App) refreshDetailTitles() {
 		for i, ch := range chs {
 			rawTitles[i] = ch.Title
 		}
-		processed, err := content.ProcessTitles(ctx, rawTitles, rules, opts)
+		processed, err := content.ProcessTitles(ctx, book, rawTitles, rules, opts)
 		if err != nil {
 			return
 		}
@@ -496,7 +499,7 @@ func (a *App) readerContentControls() {
 			myui.Text(func() string {
 				return locales.ReaderEffectiveRulesCount(len(cs.effective.Get()))
 			}).Style(s.FontSize(13), s.FontWeight(s.Semibold))
-			myui.Show(func() bool { return a.prefs.Get().ChineseConverter != content.ChineseOff }, func() {
+			myui.Show(cs.converted.Get, func() {
 				myui.Badge(locales.ReaderScriptConversionActive())
 			})
 		})
@@ -726,7 +729,7 @@ func (a *App) readerEffectiveRulesDialog() {
 		panel.Label(locales.ReaderEffectiveRulesTitle()).Style(s.Width(520), s.MaxWidth(s.Percent(94)), s.MaxHeight(s.Percent(82)), s.Gap(10))
 		myui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
 			myui.Text(locales.ReaderEffectiveRulesTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold), s.Grow(1))
-			myui.Show(func() bool { return a.prefs.Get().ChineseConverter != content.ChineseOff }, func() {
+			myui.Show(cs.converted.Get, func() {
 				myui.Badge(locales.ReaderScriptConversionActive())
 			})
 			kit.PlainButton(locales.ReaderClose()).Label(locales.ReaderCloseEffectiveRules()).OnClick(func() { rs.effectiveOpen.Set(false) })

@@ -78,7 +78,7 @@ func TestTitleBlankResultIsIgnored(t *testing.T) {
 func TestProcessTitlesReportsBrokenRuleOnceForList(t *testing.T) {
 	rule := testReplaceRule(1, "bad", "a", "$9", true, true, true)
 	var notices []string
-	titles, err := ProcessTitles(context.Background(), []string{"aaa", "aaa", "aaa"}, []*model.ReplaceRule{rule}, Options{
+	titles, err := ProcessTitles(context.Background(), nil, []string{"aaa", "aaa", "aaa"}, []*model.ReplaceRule{rule}, Options{
 		UseReplaceRule: true,
 		Notify:         func(s string) { notices = append(notices, s) },
 	})
@@ -150,7 +150,7 @@ func TestTitleConvertsBeforeRules(t *testing.T) {
 	if err != nil || title != "體驗" {
 		t.Fatalf("title = %q, %v", title, err)
 	}
-	list, err := ProcessTitles(context.Background(), []string{"体验"}, []*model.ReplaceRule{rule}, opts)
+	list, err := ProcessTitles(context.Background(), nil, []string{"体验"}, []*model.ReplaceRule{rule}, opts)
 	if err != nil || list[0] != "體驗" {
 		t.Fatalf("titles = %q, %v", list, err)
 	}

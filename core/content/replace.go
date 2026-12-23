@@ -46,6 +46,9 @@ type Result struct {
 	Text             string
 	Applied          []*model.ReplaceRule
 	SameTitleRemoved bool
+	// Converted reports whether the Chinese conversion applies to this
+	// chapter: it is on and the chapter is not Japanese.
+	Converted bool
 }
 
 // Process prepares one chapter for display. Errors returned by this function
@@ -63,7 +66,12 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 	// As on Android the shown title is converted first and then replaced, while
 	// the title looked for at the start of the body is replaced but not converted.
 	titleNoConvert := result.Title
-	result.Title = convertChinese(result.Title, opts.ChineseConverter)
+	conv := convertNone
+	if opts.ChineseConverter != ChineseOff {
+		conv = conversionFor(strings.Split(raw, "\n"), book)
+	}
+	result.Converted = conv != convertNone
+	result.Title = conv.convert(result.Title, opts.ChineseConverter)
 	var titleApplied []*model.ReplaceRule
 	if opts.UseReplaceRule && len(rules.Title) > 0 {
 		shown := result.Title
@@ -88,7 +96,7 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 			result.Text = text
 			result.SameTitleRemoved = removed
 		}
-		result.Text = convertChineseKeepImages(result.Text, opts.ChineseConverter)
+		result.Text = conv.convert(result.Text, opts.ChineseConverter)
 		if opts.UseReplaceRule && len(rules.Content) > 0 {
 			result.Text = trimLines(result.Text)
 			var contentApplied []*model.ReplaceRule
@@ -107,7 +115,8 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 // ProcessTitle converts the title first, then applies the title rules.
 func ProcessTitle(ctx context.Context, title string, rules []*model.ReplaceRule, opts Options) (string, []*model.ReplaceRule, error) {
 	p := newProcessor(ctx, opts)
-	title = convertChinese(strings.NewReplacer("\r", "", "\n", "").Replace(title), opts.ChineseConverter)
+	title = strings.NewReplacer("\r", "", "\n", "").Replace(title)
+	title = titleConversionFor([]string{title}, nil).convert(title, opts.ChineseConverter)
 	var applied []*model.ReplaceRule
 	if opts.UseReplaceRule && len(rules) > 0 {
 		var err error
@@ -121,14 +130,15 @@ func ProcessTitle(ctx context.Context, title string, rules []*model.ReplaceRule,
 
 // ProcessTitles processes a chapter list with one shared error report, so a
 // broken or timed-out rule is reported and disabled once for the whole list.
-func ProcessTitles(ctx context.Context, titles []string, rules []*model.ReplaceRule, opts Options) ([]string, error) {
+func ProcessTitles(ctx context.Context, book *model.Book, titles []string, rules []*model.ReplaceRule, opts Options) ([]string, error) {
 	p := newProcessor(ctx, opts)
+	conv := titleConversionFor(titles, book)
 	out := make([]string, len(titles))
 	for i, title := range titles {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		title = convertChinese(strings.NewReplacer("\r", "", "\n", "").Replace(title), opts.ChineseConverter)
+		title = conv.convert(strings.NewReplacer("\r", "", "\n", "").Replace(title), opts.ChineseConverter)
 		if opts.UseReplaceRule && len(rules) > 0 {
 			var err error
 			title, _, err = p.apply(ctx, title, rules, true)
@@ -311,20 +321,6 @@ func convertChinese(s string, mode int) string {
 	default:
 		return s
 	}
-}
-
-func convertChineseKeepImages(s string, mode int) string {
-	if mode != ChineseTraditionalToSimplified && mode != ChineseSimplifiedToTraditional {
-		return s
-	}
-	lines := strings.Split(s, "\n")
-	for i, line := range lines {
-		if isImageMarkerLine(line) {
-			continue
-		}
-		lines[i] = convertChinese(line, mode)
-	}
-	return strings.Join(lines, "\n")
 }
 
 func isImageMarkerLine(line string) bool {
