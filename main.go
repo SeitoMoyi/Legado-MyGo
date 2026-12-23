@@ -178,6 +178,13 @@ func main() {
 			},
 			CanVolumeKeyPage: volumekeys.Supported(),
 			SetVolumeKeyPage: volumekeys.SetActive,
+			SetDarkScreen: func(dark bool) {
+				style := mygo.BarStyleDark // dark icons
+				if dark {
+					style = mygo.BarStyleLight
+				}
+				mygo.SystemBars.SetStyle(style)
+			},
 			OpenLoginPage: func(ctx context.Context, w *source.WebLogin, ev appui.LoginPageEvents) (appui.LoginPage, error) {
 				p, err := webfetch.OpenLogin(ctx, win, webfetch.LoginOptions{
 					SourceURL:    w.SourceURL,

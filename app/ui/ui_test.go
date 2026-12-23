@@ -667,3 +667,31 @@ func TestVisualRenderScreens(t *testing.T) {
 
 	assertCleanTester(t, tt)
 }
+
+func TestStatusBarFollowsThePageShown(t *testing.T) {
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "bars.db"), nil)
+	var dark []bool
+	app.cfg.SetDarkScreen = func(d bool) { dark = append(dark, d) }
+	b, _, _ := importLocalBookForSearchEdit(t, app, db, "夜.txt", "第一章 夜\n夜里读书。\n")
+	tt := myui.NewTester(app.View, 412, 800)
+	t.Cleanup(tt.Close)
+	settle(tt)
+	now := func(where string, want bool) {
+		t.Helper()
+		if len(dark) == 0 || dark[len(dark)-1] != want {
+			t.Fatalf("%s: dark screen %v, want %v last", where, dark, want)
+		}
+	}
+	now("light shelf", false)
+	stored, _ := db.Book(b.URL)
+	app.openReaderFromShelf(stored)
+	app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThemeID = "night"; return p })
+	settle(tt)
+	now("night page", true)
+	app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ThemeID = "paper"; return p })
+	settle(tt)
+	now("paper page", false)
+	app.reader.closeReader()
+	settle(tt)
+	now("shelf again", app.prefs.Peek().EffectiveDark(false))
+}

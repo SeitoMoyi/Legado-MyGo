@@ -104,6 +104,9 @@ type Config struct {
 	CanVolumeKeyPage bool
 	// SetVolumeKeyPage enables or disables hardware volume-key interception.
 	SetVolumeKeyPage func(active bool)
+	// SetDarkScreen says whether the page shown is dark, so that a phone draws
+	// its clock and battery over it in a color that can be read.
+	SetDarkScreen func(dark bool)
 }
 
 // App holds all reactive UI state and coordinates background engine operations.
@@ -732,6 +735,14 @@ func (a *App) View() {
 
 	// Keep Android hardware volume-key interception active only while actively
 	// reading with the preference enabled and no overlays/dialogs open.
+	if a.cfg.SetDarkScreen != nil {
+		myui.Watch(func() bool {
+			if a.screen.Get() == ScreenReader {
+				return readerThemeGet(a).Dark
+			}
+			return a.prefs.Get().EffectiveDark(a.systemDark.Get())
+		}, func(dark, _ bool) { a.cfg.SetDarkScreen(dark) })
+	}
 	if a.cfg.SetVolumeKeyPage != nil {
 		myui.Effect(func() {
 			active := a.volumeKeyCaptureActive()
