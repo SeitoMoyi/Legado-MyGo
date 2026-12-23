@@ -112,7 +112,7 @@
 - **离开时上传**：离开阅读页、切到后台、关闭应用时上传进度，位置没变就不重复上传；退出最多等 3 秒。每日自动备份在离开阅读页或关闭应用时检查。
 - **书架合并策略**：同 `url` 使用 `ON CONFLICT(url) DO UPDATE` 避免级联删除已缓存章节与正文；同名同作者不同 `url` 时在事务内迁移并替换旧记录，避免唯一约束冲突。`config.xml` 对 `threadCount`、`preDownloadNum`、`chineseConverterType` 和 9 个点击区域键写出固定为 `<int>`，`themeMode` 固定为 `<string>`；未在本机修改的超范围 `threadCount` / `preDownloadNum` 原值在再次备份时原样写回。
 - **日夜模式与备份 `themeMode`**：设置页提供“跟随系统 / 日间 / 夜间”三档，仅控制整个应用界面外观；阅读配色（米纸 / 护眼 / 夜间 / 跟随系统）在阅读器外观页或“默认阅读排版”单独设置，两者互不覆盖，阅读器“日夜”按钮只切换阅读配色，设置为跟随系统时按设备日夜切换。安卓的电子墨水主题（备份值 `3`）不单独提供，恢复时按日间显示；未修改主题模式前再次备份保留原值 `3`，修改后按 `0/1/2` 写回。
-- **本地备份与透传**：本地备份使用系统保存对话框（`Dialog.SaveCopy`），与 WebDAV 备份分离；`readConfig.json`、`shareReadConfig.json`、`themeConfig.json`、`coverRule.json` 及未知单层文件（如 `videoConfig.xml`、`servers.json` 密文）原样存入 `backup_passthrough` 并在再次备份时字节级写回。不支持背景图上传/下载、远程书籍目录和旧版 2.x 独立目录导入。
+- **本地备份与透传**：本地备份使用系统保存对话框（`Dialog.SaveCopy`），与 WebDAV 备份分离；`readConfig.json`、`shareReadConfig.json`、`themeConfig.json`、`coverRule.json` 及未知单层文件（如 `videoConfig.xml`、`servers.json` 密文）原样存入 `backup_passthrough` 并在再次备份时字节级写回。不支持背景图上传/下载和旧版 2.x 独立目录导入。
 - **安全网络策略**：WebDAV 默认校验证书，跨主机重定向剥离 `Authorization` 请求头，不与书源共用 Cookie。
 
 ## 10. 本地 TXT 目录规则
@@ -129,7 +129,16 @@
 - **外部链接（`legado://`、`yuedu://`）**：路径表与安卓 `OnLineImportActivity` 一致（区分大小写，`/bookSource`、`/replaceRule`、`/textTocRule`、`/dictRule`、`/addToBookshelf` 为支持的显式类型；`/rssSource`、`/httpTTS`、`/theme`、`/readConfig` 明确提示不支持且不发起请求；`/importonline` 按 `booksource`/`rsssource`/`replace` 三个 host 分支，其余路径/host 走内容类型自动识别；`Content-Type` 为 `application/zip` 或 `application/octet-stream` 视为不支持的排版压缩包，只提示不解析）。缺少 `src` 或格式非法时给出明确提示（安卓直接静默关闭）。**安全差异（有意）**：外部链接一律先弹确认框展示目标地址与来源链接，用户点击“继续”后才请求网络或执行书源脚本；显式类型打开已有导入预览后仍需在预览里再次确认才保存；自动识别类型在确认后只请求一次并直接把已下载内容交给预览（避免二次请求内容被替换）；`addToBookshelf` 按安卓顺序匹配候选书源（UrlOption `origin` → 同源地址 → `bookUrlPattern` 全串正则）并静默读取书籍信息后打开书籍详情页，由用户在详情页点“加入书架”才写入书架，已在书架时提示且不重复抓取。
 - **文件关联与分享文本**：`mygo.json` 声明 `txt`（`text/plain`）、`epub`（`application/epub+zip`）、`json`（`application/json`）标准 MIME 的 Viewer 关联及 `urlSchemes`（`legado`、`yuedu`），开启安卓 `receiveSharedText` 并使用单实例锁与 `RegisterURLScheme` 保证冷启动、热启动与二次打开都能送达。用本应用打开 `.json` 文件时改为先嗅探 JSON 类型（书源、替换、字典、TXT 目录四类）并打开对应导入预览，**不再像旧版本地代码那样直接写入书源表**；无法识别的 JSON 或不支持的类型弹窗说明并附文件状态提示。分享文本中的 `legado://`/`yuedu://` 链接走同一确认流程，分享网页地址走“确认后自动识别导入”，分享内联规则 JSON 直接打开对应预览，普通文本切换到搜索页按该关键词搜索（安卓只对外链或首页分流，普通纯文本不触发这种带预览的链路）。平台限制：macOS 必须在打包 `urlSchemes` 中声明才能接收 Apple Event 链接；Windows/Linux 未打包直接运行时依赖运行时 `RegisterURLScheme` 写入当前用户默认处理程序，同一程序位置只登记一次，之后用户另选的程序不会被改回（HKCU / 用户级 desktop 文件），正式桌面安装支持以打包安装器注册结果为准。
 
-## 11. 书源编辑与校验
+## 12. 远程书籍（WebDAV）
+
+- **目录与服务器**：默认服务器使用“备份设置”里的 WebDAV（账号和密码都非空才启用），根目录为 `<webDavURL><webDavDir>/books/`；自定义服务器根目录为其服务器地址本身，不追加 `books/`。首次打开若 `books/` 不存在会自动创建，或按空目录显示，不报错。自定义服务器允许空用户名/密码（无认证 WebDAV），但地址必须显式带 `http://` 或 `https://`。
+- **来源标记与本地书兼容**：远程书下载后作为本地书加入书架（`BookLocal`），origin 与安卓格式一致：默认服务器为 `webDav::<url>`（不带 `serverID`），自定义服务器为 `webDav::<url>,{"serverID":id}`。同 remote URL 或同文件名已存在时原地更新并保留阅读进度、分组与设置；重下确认后覆盖本地文件（安卓是长按已在架项弹确认，本项目另提供行内“重新下载”按钮）。
+- **密码与服务器存储**：自定义服务器元数据（不含密码字段）存在 `settings` 的 `remote_servers_v1`，选中服务器存在 `remoteServerId`（沿用安卓键名字符串，存于 SQLite 而非 SharedPreferences）；密码只存 `host.Secrets`（键 `webdav_server_<id>_password`），不写 SQLite、日志或错误提示，改服务器时密码留空表示不修改。
+- **servers.json 不导入**：与安卓不同，`servers.json` 继续作为密文在 `backup_passthrough` 中原样透传，自定义服务器列表不写入也不从 `servers.json` 解析，迁移安卓服务器时需在本机“服务器管理”里手动添加一次；备份 zip 中不会新增包含服务器列表或密码的文件。
+- **格式与安全限制**：远程列表与下载支持的扩展名取自 `core/local`（当前 TXT/EPUB），压缩包、MOBI 等待二期对应格式任务支持后自动生效；服务器返回的文件名必须是纯文件名（拒绝 `/`、`\`、`..` 和跨主机 href），下载/上传单文件上限 256 MB，超出即中止且不留半截文件。下载的文件先确认能作为书籍打开，再替换本地文件；密码只发给填写它的那台服务器，来源地址指向其他主机时不带密码。
+- **详情页上传与更新**：本地书“上传到 WebDAV”固定上传到默认 WebDAV 的 `books/` 目录（与安卓 `RemoteBookWebDav.upload` 一致，覆盖同名文件，并把 origin 改为默认服务器的 `webDav::` 地址）。详情页“检查远程更新”由用户手动触发（安卓在详情页刷新时顺带检查），按 `远程 LastModify > LastCheckTime` 判断：无更新或远程 404 时只提示不动本地文件；有更新时先弹确认，下载成功后再原子替换本地文件并刷新目录、保留进度，origin 保持不变。
+
+## 13. 书源编辑与校验
 
 - **编辑入口与页面**：书源编辑是独立全屏子页（返回/Esc 在有未保存修改时先弹确认框），固定“基本、搜索、发现、详情、目录、正文”六个页签；书源管理行菜单（含不支持类型的书源）、书籍详情与阅读器“⋯”菜单、发现页书源菜单均可进入。复制/粘贴书源 JSON 通过剪贴板或手动粘贴对话框完成，粘贴只载入表单不自动入库。
 - **地址变更与手动排序**：修改书源地址时在同一事务内原地更新 `book_sources` 主键并同步迁移书架 `books.origin`、缓存键、登录凭据与 Cookie（不重排手动顺序、不因 `search_books` 外键级联删除而丢搜索记录），安卓版为删旧插新再恢复部分数据。`search`/`explore`/`info` 中安卓未展示的旧 `updateTime` 字段界面不显示但保存时原样保留；`allow_bad_cert` 只保留本机勾选值不外导。
