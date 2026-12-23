@@ -3,6 +3,7 @@ package ui
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -430,4 +431,36 @@ func filenamesOf(list []*remote.Book) []string {
 		out = append(out, b.Filename)
 	}
 	return out
+}
+
+func TestRemoteBooksUICancelDownload(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "PROPFIND" {
+			w.WriteHeader(http.StatusMultiStatus)
+			_, _ = w.Write([]byte(`<d:multistatus xmlns:d="DAV:"><d:response><d:href>/legado/books/slow.txt</d:href><d:propstat><d:prop><d:getcontentlength>9000</d:getcontentlength><d:resourcetype/></d:prop></d:propstat></d:response></d:multistatus>`))
+			return
+		}
+		w.Header().Set("Content-Length", "9000")
+		_, _ = w.Write(make([]byte, 100))
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "remote-cancel.db"), nil)
+	app.cfg.UserDataDir = filepath.Join(t.TempDir(), "data")
+	setupDefaultWebDAV(t, app, db, &testserver.FakeWebDAV{Server: srv, User: "u", Pass: "p"})
+	tt := myui.NewTester(app.View, 412, 900)
+	t.Cleanup(tt.Close)
+	openRemoteViaShelfMenu(t, tt, app)
+	waitUntil(t, tt, 5*time.Second, "books listed", func() bool { return len(app.remote.items.Peek()) == 1 })
+	click(t, tt, locales.RemoteToggleSelectA11y("slow.txt"))
+	click(t, tt, locales.RemoteAddSelected(1))
+	waitUntil(t, tt, 5*time.Second, "download started", func() bool { return tt.HasText(locales.RemoteCancelDownload()) })
+	click(t, tt, locales.RemoteCancelDownload())
+	waitUntil(t, tt, 5*time.Second, "page usable again", func() bool {
+		return !app.remote.busy.Peek() && !app.remote.showProgress.Peek() && !app.remote.loading.Peek()
+	})
+	if books, _ := db.Books(); len(books) != 0 {
+		t.Fatalf("cancelled download added %d books", len(books))
+	}
 }

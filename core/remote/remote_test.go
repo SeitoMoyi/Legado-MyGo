@@ -712,3 +712,90 @@ func TestBadServerURLRejected(t *testing.T) {
 		t.Fatal("NewClient accepted bad rootURL")
 	}
 }
+
+// Origins come from restored backups, so their address may be anyone's server.
+func TestPasswordStaysWithItsServer(t *testing.T) {
+	var auth atomic.Value
+	auth.Store("")
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth.Store(auth.Load().(string) + r.Header.Get("Authorization"))
+		http.NotFound(w, r)
+	}))
+	defer other.Close()
+	db, _ := openTestStore(t)
+	sec := &host.MemorySecrets{}
+	configureDefaultWebDAV(t, db, sec, "https://dav.example.com/", "u", "p")
+	for _, origin := range []string{WebDavTag + other.URL + "/a.txt", WebDavTag + other.URL + `/a.txt,{"serverID":77}`} {
+		c, err := ClientForRemoteURL(db, sec, origin, nil, 5*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.CheckUpdate(context.Background(), &model.Book{Origin: origin}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := auth.Load(); got != "" {
+		t.Fatalf("another server was sent %q", got)
+	}
+}
+
+// A transfer may take longer than the limit as long as data keeps coming, and
+// a file that is no book never replaces the one on the shelf.
+func TestDownloadStallsAndBrokenFiles(t *testing.T) {
+	stall := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/bad.epub" {
+			_, _ = w.Write([]byte("<html>please log in</html>"))
+			return
+		}
+		body := txtSample("slow")
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		for i := 0; i < len(body); i += 16 {
+			if r.URL.Path == "/stall.txt" && i > 0 {
+				select {
+				case <-stall:
+				case <-r.Context().Done():
+				}
+				return
+			}
+			_, _ = w.Write(body[i:min(i+16, len(body))])
+			w.(http.Flusher).Flush()
+			time.Sleep(150 * time.Millisecond)
+		}
+	}))
+	defer srv.Close()
+	defer close(stall)
+	db, _ := openTestStore(t)
+	c, err := NewClient(backup.WebDAVConfig{URL: srv.URL, Timeout: 600 * time.Millisecond}, srv.URL, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, dir := context.Background(), t.TempDir()
+	start := time.Now()
+	if _, err := c.DownloadAndImport(ctx, db, &Book{Filename: "slow.txt", Path: srv.URL + "/slow.txt"}, dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took < 610*time.Millisecond {
+		t.Fatalf("the slow download took only %v", took)
+	}
+	if _, err := c.DownloadAndImport(ctx, db, &Book{Filename: "stall.txt", Path: srv.URL + "/stall.txt"}, dir, nil); !errors.Is(err, backup.ErrWebDAVTimeout) {
+		t.Fatalf("stalled download: %v", err)
+	}
+	if _, err := c.DownloadAndImport(ctx, db, &Book{Filename: "bad.epub", Path: srv.URL + "/bad.epub"}, dir, nil); err == nil {
+		t.Fatal("a web page was imported as an EPUB")
+	}
+	good := filepath.Join(t.TempDir(), "good.epub")
+	if err := os.WriteFile(good, []byte("the good copy"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.replaceBookFile(ctx, srv.URL+"/bad.epub", good, nil); err == nil {
+		t.Fatal("a web page replaced a book")
+	}
+	if got, _ := os.ReadFile(good); string(got) != "the good copy" {
+		t.Fatalf("book is now %q", got)
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, "books", "*"))
+	if len(left) != 1 {
+		t.Fatalf("failed downloads left folders behind: %v", left)
+	}
+}

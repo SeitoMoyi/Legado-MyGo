@@ -452,7 +452,6 @@ func (r *remoteUI) downloadBatch(list []*remote.Book) {
 func (r *remoteUI) cancelDownload() {
 	r.mu.Lock()
 	cancel := r.jobCancel
-	r.jobRun++
 	r.mu.Unlock()
 	if cancel != nil {
 		cancel()
@@ -825,6 +824,10 @@ func (r *remoteUI) saveServerForm() {
 			}
 			if listErr == nil {
 				r.serversList.Set(list)
+			}
+			if srv.ID == r.serverID.Peek() {
+				r.dirs.Set(nil)
+				r.reload()
 			}
 			r.editOpen.Set(false)
 			if r.editFromServers.Peek() {

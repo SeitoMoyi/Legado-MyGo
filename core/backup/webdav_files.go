@@ -429,12 +429,20 @@ func displayOrBaseName(displayName, cleanPath string) string {
 	return path.Base(cleanPath)
 }
 
+// stallContext ends ctx when touch is not called for d. A large book on a slow
+// line may take many minutes, so the whole transfer has no limit.
+func stallContext(ctx context.Context, d time.Duration) (_ context.Context, touch func(), stop func()) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	t := time.AfterFunc(d, func() { cancel(ErrWebDAVTimeout) })
+	return ctx, func() { t.Reset(d) }, func() { t.Stop(); cancel(nil) }
+}
+
 // DownloadFile streams fileURL to destPath atomically through a temporary file
 // in the same directory. On error, size overflow or cancellation, no partial
 // destination is left behind. Progress may be nil.
 func (c *WebDAVClient) DownloadFile(ctx context.Context, fileURL, destPath string, maxBytes int64, progress func(done, total int64)) error {
-	ctx, cancel := c.withTimeout(ctx, true)
-	defer cancel()
+	ctx, touch, stop := stallContext(ctx, c.timeout)
+	defer stop()
 
 	req, err := c.newRequest(ctx, http.MethodGet, fileURL, nil)
 	if err != nil {
@@ -443,7 +451,7 @@ func (c *WebDAVClient) DownloadFile(ctx context.Context, fileURL, destPath strin
 	resp, err := c.do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return context.Cause(ctx)
 		}
 		return err
 	}
@@ -475,11 +483,12 @@ func (c *WebDAVClient) DownloadFile(ctx context.Context, fileURL, destPath strin
 	buf := make([]byte, 32*1024)
 	var written int64
 	for {
-		if err := ctx.Err(); err != nil {
-			return err
+		if ctx.Err() != nil {
+			return context.Cause(ctx)
 		}
 		nr, rerr := resp.Body.Read(buf)
 		if nr > 0 {
+			touch()
 			written += int64(nr)
 			if maxBytes > 0 && written > maxBytes {
 				return ErrFileTooLarge
@@ -496,7 +505,7 @@ func (c *WebDAVClient) DownloadFile(ctx context.Context, fileURL, destPath strin
 		}
 		if rerr != nil {
 			if ctx.Err() != nil {
-				return ctx.Err()
+				return context.Cause(ctx)
 			}
 			return friendlyWebDAVError(rerr)
 		}
@@ -521,9 +530,7 @@ func (pr *progressReader) Read(p []byte) (int, error) {
 	n, err := pr.r.Read(p)
 	if n > 0 {
 		pr.done += int64(n)
-		if pr.fn != nil {
-			pr.fn(pr.done, pr.total)
-		}
+		pr.fn(pr.done, pr.total)
 	}
 	return n, err
 }
@@ -541,8 +548,14 @@ func (c *WebDAVClient) UploadFile(ctx context.Context, fileURL, localPath string
 	if maxBytes > 0 && st.Size() > maxBytes {
 		return ErrFileTooLarge
 	}
-	ctx, cancel := c.withTimeout(ctx, true)
-	defer cancel()
+	ctx, touch, stop := stallContext(ctx, c.timeout)
+	defer stop()
+	report := func(done, total int64) {
+		touch()
+		if progress != nil {
+			progress(done, total)
+		}
+	}
 
 	u, err := url.Parse(fileURL)
 	if err != nil || u.Scheme == "" || u.Host == "" {
@@ -553,7 +566,7 @@ func (c *WebDAVClient) UploadFile(ctx context.Context, fileURL, localPath string
 	u.Fragment = ""
 	target := u.String()
 
-	code, err := c.putFileOnce(ctx, target, localPath, st.Size(), progress)
+	code, err := c.putFileOnce(ctx, target, localPath, st.Size(), report)
 	if err != nil {
 		return err
 	}
@@ -565,7 +578,7 @@ func (c *WebDAVClient) UploadFile(ctx context.Context, fileURL, localPath string
 		if err := c.EnsureDir(ctx, dirURL); err != nil {
 			return err
 		}
-		code, err = c.putFileOnce(ctx, target, localPath, st.Size(), progress)
+		code, err = c.putFileOnce(ctx, target, localPath, st.Size(), report)
 		if err != nil {
 			return err
 		}
@@ -585,10 +598,7 @@ func (c *WebDAVClient) putFileOnce(ctx context.Context, target, localPath string
 		return 0, err
 	}
 	defer f.Close()
-	var body io.Reader = f
-	if progress != nil {
-		body = &progressReader{r: f, total: size, fn: progress}
-	}
+	body := &progressReader{r: f, total: size, fn: progress}
 	req, err := c.newRequest(ctx, http.MethodPut, target, body)
 	if err != nil {
 		return 0, err
@@ -601,7 +611,7 @@ func (c *WebDAVClient) putFileOnce(ctx context.Context, target, localPath string
 	resp, err := c.do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return 0, ctx.Err()
+			return 0, context.Cause(ctx)
 		}
 		return 0, err
 	}

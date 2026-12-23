@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -281,6 +282,31 @@ func (c *Client) Download(ctx context.Context, b *Book, destDir string, progress
 	return dest, nil
 }
 
+// replaceBookFile downloads fileURL and puts it at target only when it can be
+// read as a book: a broken upload must not replace a good copy.
+func (c *Client) replaceBookFile(ctx context.Context, fileURL, target string, progress func(done, total int64)) error {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmpDir, err := os.MkdirTemp(dir, ".remote-*")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = os.RemoveAll(tmpDir)
+		_ = os.Remove(dir) // does nothing unless it is empty
+	}()
+	tmp := filepath.Join(tmpDir, filepath.Base(target))
+	if err := c.dav.DownloadFile(ctx, fileURL, tmp, c.maxBytes(), progress); err != nil {
+		return err
+	}
+	if _, _, err := local.Import(tmp); err != nil {
+		return err
+	}
+	return os.Rename(tmp, target)
+}
+
 // DownloadAndImport downloads a remote book and imports it into db as a local
 // book with Android's webDav:: origin. Existing books matching the remote
 // origin or file name are updated in place (keeping reading progress and
@@ -324,7 +350,7 @@ func (c *Client) DownloadAndImport(ctx context.Context, db *store.Store, rb *Boo
 		sum := sha256.Sum256([]byte(rb.Path))
 		targetPath = filepath.Join(root, "books", hex.EncodeToString(sum[:6]), rb.Filename)
 	}
-	if err := c.dav.DownloadFile(ctx, rb.Path, targetPath, c.maxBytes(), progress); err != nil {
+	if err := c.replaceBookFile(ctx, rb.Path, targetPath, progress); err != nil {
 		return nil, err
 	}
 
@@ -432,7 +458,7 @@ func (c *Client) UpdateFromRemote(ctx context.Context, db *store.Store, b *model
 	if err != nil {
 		return false, err
 	}
-	if err := c.dav.DownloadFile(ctx, st.Remote.Path, abs, c.maxBytes(), progress); err != nil {
+	if err := c.replaceBookFile(ctx, st.Remote.Path, abs, progress); err != nil {
 		return false, err
 	}
 	updated, _, err := local.ImportToStore(db, abs)
