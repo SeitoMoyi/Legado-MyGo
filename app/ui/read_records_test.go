@@ -156,7 +156,9 @@ func TestReadRecordsDeleteAndClearConfirm(t *testing.T) {
 	click(t, tt, "删除阅读记录:B书")
 	click(t, tt, "确认删除阅读记录")
 	waitUntil(t, tt, 3*time.Second, "deleted row", func() bool {
-		return !app.readRecords.busy.Peek() && len(app.readRecords.records.Peek()) == 1 && !tt.HasText("B书")
+		// Not HasText("B书"): the message about the deletion has the name too.
+		_, row := tt.Find("删除阅读记录:B书")
+		return !app.readRecords.busy.Peek() && len(app.readRecords.records.Peek()) == 1 && !row
 	})
 	if total := recordedTime(t, db, "B书"); total != 0 {
 		t.Fatalf("B书 remains after confirmed delete: %d", total)
