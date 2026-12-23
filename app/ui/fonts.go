@@ -279,7 +279,8 @@ func scanAndImportFonts(dir string, paths []string, removeID string) fontScanRes
 			res.invalid = append(res.invalid, storedFontDisplayName(name))
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		path := filepath.Join(dir, name)
+		data, err := os.ReadFile(path)
 		if err != nil || len(data) > maxImportedFontBytes {
 			res.invalid = append(res.invalid, storedFontDisplayName(name))
 			continue
@@ -290,7 +291,7 @@ func scanAndImportFonts(dir string, paths []string, removeID string) fontScanRes
 			continue
 		}
 		alias := importedFontFamily(data)
-		if err := myui.RegisterFont(data, alias); err != nil {
+		if err := platfonts.RegisterFile(path, data, alias); err != nil {
 			res.invalid = append(res.invalid, storedFontDisplayName(name))
 			continue
 		}

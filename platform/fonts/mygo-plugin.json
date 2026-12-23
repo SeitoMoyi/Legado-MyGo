@@ -1,0 +1,9 @@
+{
+  "mobile": {
+    "id": "fonts",
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "FontsPlugin"
+    }
+  }
+}
