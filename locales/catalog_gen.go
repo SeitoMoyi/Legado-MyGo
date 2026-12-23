@@ -20146,6 +20146,78 @@ func (msgs Messages) StepLabelPassword() string {
 	return Catalog.Format(msgs.locale, "stepLabelPassword", nil)
 }
 
+// ArchiveZipPickFilesTitle says "选择本地 TXT、EPUB 或 ZIP 书籍"
+// in the language the app shows.
+func ArchiveZipPickFilesTitle() string {
+	return Catalog.Say("archiveZipPickFilesTitle", nil)
+}
+
+// ArchiveZipPickFilesTitle says "选择本地 TXT、EPUB 或 ZIP 书籍"
+// in the language of msgs.
+func (msgs Messages) ArchiveZipPickFilesTitle() string {
+	return Catalog.Format(msgs.locale, "archiveZipPickFilesTitle", nil)
+}
+
+// ArchiveZipChooseTitle says "选择压缩包内书籍"
+// in the language the app shows.
+func ArchiveZipChooseTitle() string {
+	return Catalog.Say("archiveZipChooseTitle", nil)
+}
+
+// ArchiveZipChooseTitle says "选择压缩包内书籍"
+// in the language of msgs.
+func (msgs Messages) ArchiveZipChooseTitle() string {
+	return Catalog.Format(msgs.locale, "archiveZipChooseTitle", nil)
+}
+
+// ArchiveZipChooseBody says "从 {name} 中选择要导入的书籍文件："
+// in the language the app shows.
+func ArchiveZipChooseBody(name string) string {
+	return Catalog.Say("archiveZipChooseBody", map[string]any{"name": name})
+}
+
+// ArchiveZipChooseBody says "从 {name} 中选择要导入的书籍文件："
+// in the language of msgs.
+func (msgs Messages) ArchiveZipChooseBody(name string) string {
+	return Catalog.Format(msgs.locale, "archiveZipChooseBody", map[string]any{"name": name})
+}
+
+// ArchiveZipEntryA11y says "导入压缩包内文件:{name}"
+// in the language the app shows.
+func ArchiveZipEntryA11y(name string) string {
+	return Catalog.Say("archiveZipEntryA11y", map[string]any{"name": name})
+}
+
+// ArchiveZipEntryA11y says "导入压缩包内文件:{name}"
+// in the language of msgs.
+func (msgs Messages) ArchiveZipEntryA11y(name string) string {
+	return Catalog.Format(msgs.locale, "archiveZipEntryA11y", map[string]any{"name": name})
+}
+
+// ArchiveZipLoading says "正在读取压缩包目录..."
+// in the language the app shows.
+func ArchiveZipLoading() string {
+	return Catalog.Say("archiveZipLoading", nil)
+}
+
+// ArchiveZipLoading says "正在读取压缩包目录..."
+// in the language of msgs.
+func (msgs Messages) ArchiveZipLoading() string {
+	return Catalog.Format(msgs.locale, "archiveZipLoading", nil)
+}
+
+// ArchiveZipNoBooks says "压缩包内没有可导入的 TXT 或 EPUB 文件"
+// in the language the app shows.
+func ArchiveZipNoBooks() string {
+	return Catalog.Say("archiveZipNoBooks", nil)
+}
+
+// ArchiveZipNoBooks says "压缩包内没有可导入的 TXT 或 EPUB 文件"
+// in the language of msgs.
+func (msgs Messages) ArchiveZipNoBooks() string {
+	return Catalog.Format(msgs.locale, "archiveZipNoBooks", nil)
+}
+
 // SourceEditTabBase says "基本"
 // in the language the app shows.
 func SourceEditTabBase() string {
