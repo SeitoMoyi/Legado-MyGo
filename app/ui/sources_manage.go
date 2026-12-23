@@ -134,6 +134,8 @@ func sourceQuickLabel(value string) string {
 		return locales.SourceFilterExploreEnabled()
 	case "disabled_explore":
 		return locales.SourceFilterExploreDisabled()
+	case "failed":
+		return locales.SourceCheckFilterFailed()
 	}
 	if group, ok := strings.CutPrefix(value, "group:"); ok {
 		return locales.SourceFilterGroupPrefix() + group
@@ -164,6 +166,8 @@ func sourceMatchesQuick(src *model.BookSource, quick string) bool {
 		return src.EnabledExplore
 	case "disabled_explore":
 		return !src.EnabledExplore
+	case "failed":
+		return src.HasInvalidGroup()
 	}
 	if group, ok := strings.CutPrefix(quick, "group:"); ok {
 		return src.HasSourceGroup(group)
@@ -640,7 +644,7 @@ func (a *App) moveSourceInView(url string, delta int, top, bottom bool) {
 }
 
 func (a *App) sourceQuickOptions() []string {
-	out := []string{"all", "enabled", "disabled", "login", "no_group", "enabled_explore", "disabled_explore"}
+	out := []string{"all", "enabled", "disabled", "login", "no_group", "enabled_explore", "disabled_explore", "failed"}
 	for _, group := range sortedSourceGroups(a.sources.Get()) {
 		out = append(out, "group:"+group)
 	}

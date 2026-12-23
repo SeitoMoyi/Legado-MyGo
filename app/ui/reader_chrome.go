@@ -181,6 +181,12 @@ func (a *App) readerOverflowMenu() myui.Element {
 				closeMenu()
 				a.openReaderChapterSourceSwitch()
 			})
+			a.readerOverflowItem(locales.SourceEditMenu(), func() {
+				origin := b.Origin
+				rs.noteReaderInput()
+				closeMenu()
+				a.openSourceEditByURL(origin)
+			})
 		}
 		a.readerOverflowItem(locales.BookmarkAdd(), func() {
 			rs.noteReaderInput()
