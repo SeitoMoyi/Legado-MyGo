@@ -2123,6 +2123,7 @@
   "coverRuleRuleLabel": "Cover URL Rule",
   "coverRuleRulePlaceholder": ".cover@src",
   "coverRuleHint": "Searches a page by book name and extracts the cover image URL with the rule. Runs alongside source searches in Change Cover on the book details screen.",
+  "coverRuleSettingsDesc": "One more site to search in Change Cover",
   "coverRuleSave": "Save Cover Rule",
   "coverRuleResetText": "Reset to Default",
   "coverRuleResetA11y": "Reset Default Cover Search Rule",

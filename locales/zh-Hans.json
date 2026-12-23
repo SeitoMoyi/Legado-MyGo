@@ -5277,6 +5277,7 @@
   "coverRuleRuleLabel": "封面网址规则",
   "coverRuleRulePlaceholder": ".cover@src",
   "coverRuleHint": "按书名搜索页面，用规则取出封面图片地址。开启后可在书籍详情“换封面”中并行搜索封面。",
+  "coverRuleSettingsDesc": "换封面时多搜索一个网站",
   "coverRuleSave": "保存封面规则",
   "coverRuleResetText": "恢复默认",
   "coverRuleResetA11y": "重置默认封面搜索规则",

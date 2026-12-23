@@ -227,7 +227,7 @@ func (a *App) settingsHomeView() {
 					kit.ListRowLabeled(
 						kit.Wand2(),
 						locales.CoverRuleSettingsTitle(),
-						locales.CoverRuleHint(),
+						locales.CoverRuleSettingsDesc(),
 						func() string {
 							if a.coverRuleEdit == nil {
 								return ""

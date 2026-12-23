@@ -23902,6 +23902,18 @@ func (msgs Messages) CoverRuleHint() string {
 	return Catalog.Format(msgs.locale, "coverRuleHint", nil)
 }
 
+// CoverRuleSettingsDesc says "换封面时多搜索一个网站"
+// in the language the app shows.
+func CoverRuleSettingsDesc() string {
+	return Catalog.Say("coverRuleSettingsDesc", nil)
+}
+
+// CoverRuleSettingsDesc says "换封面时多搜索一个网站"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSettingsDesc() string {
+	return Catalog.Format(msgs.locale, "coverRuleSettingsDesc", nil)
+}
+
 // CoverRuleSave says "保存封面规则"
 // in the language the app shows.
 func CoverRuleSave() string {
