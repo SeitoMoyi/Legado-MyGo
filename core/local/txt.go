@@ -340,9 +340,11 @@ func parseTXTWithRules(path string, rules []*model.TxtTocRule) (*model.Book, []*
 	return book, chs, nil
 }
 
-// parseTXTForBook parses a TXT re-import with the book's current charset,
-// contents rule (TocURL, empty for size splitting) and long-chapter setting.
-func parseTXTForBook(path string, existing *model.Book) (*model.Book, []*model.Chapter, error) {
+// parseTXTForBook parses a TXT re-import. Charset is always detected from the
+// new file. A non-empty kept TocURL is kept when it yields chapters; an invalid
+// or non-matching rule falls back to detection from enabled rules. An explicitly
+// empty TocURL keeps size splitting.
+func parseTXTForBook(path string, existing *model.Book, rules []*model.TxtTocRule) (*model.Book, []*model.Chapter, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
@@ -350,15 +352,25 @@ func parseTXTForBook(path string, existing *model.Book) (*model.Book, []*model.C
 	if len(data) == 0 {
 		return nil, nil, errors.New("TXT 文件为空")
 	}
-	doc, err := newTXTDocument(data, existing.Charset)
+	doc, err := newTXTDocument(data, detectTXTCharset(data))
 	if err != nil {
 		return nil, nil, err
 	}
-	chs, wordCount, err := txtChapters(doc, existing, existing.TocURL, existing.SplitLongChapter())
+	splitLong := existing.SplitLongChapter()
+	tocRule := existing.TocURL
+	chs, wordCount, err := txtChapters(doc, existing, tocRule, splitLong)
+	if tocRule != "" && (err != nil || len(chs) == 0) {
+		tocRule = ""
+		if rule := pickTXTOCRule(doc.sampleText(), rules); rule != nil {
+			tocRule = rule.Rule
+		}
+		chs, wordCount, err = txtChapters(doc, existing, tocRule, splitLong)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
 	book := newTXTBook(path)
+	book.TocURL = tocRule
 	book.Charset = doc.charsetName
 	book.WordCount = model.FormatWordCount(fmt.Sprintf("%d", wordCount))
 	return book, chs, nil

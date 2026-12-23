@@ -196,20 +196,31 @@ func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter,
 			return nil, nil, fmt.Errorf("查询已有本地书籍失败：%w", err)
 		}
 	}
-	var parseTXT func(string) (*model.Book, []*model.Chapter, error)
-	switch {
-	case existing != nil:
-		parseTXT = func(p string) (*model.Book, []*model.Chapter, error) {
-			return parseTXTForBook(p, existing)
-		}
-	case db != nil:
+	var rules []*model.TxtTocRule
+	if db != nil {
 		if err := EnsureDefaultTxtTocRules(db); err != nil {
 			return nil, nil, fmt.Errorf("初始化TXT目录规则失败：%w", err)
 		}
-		rules, err := db.EnabledTxtTocRules()
+		rules, err = db.EnabledTxtTocRules()
 		if err != nil {
 			return nil, nil, fmt.Errorf("读取TXT目录规则失败：%w", err)
 		}
+	}
+	var (
+		parseTXT    func(string) (*model.Book, []*model.Chapter, error)
+		parsedToc   string
+		parsedIsTXT bool
+	)
+	switch {
+	case existing != nil:
+		parseTXT = func(p string) (*model.Book, []*model.Chapter, error) {
+			b, chs, err := parseTXTForBook(p, existing, rules)
+			if err == nil {
+				parsedToc, parsedIsTXT = b.TocURL, true
+			}
+			return b, chs, err
+		}
+	case db != nil:
 		parseTXT = func(p string) (*model.Book, []*model.Chapter, error) {
 			return parseTXTWithRules(p, rules)
 		}
@@ -229,9 +240,13 @@ func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter,
 		if book.Charset != "" {
 			existing.Charset = book.Charset
 		}
+		if parsedIsTXT {
+			existing.TocURL = parsedToc
+		}
 		if existing.DurChapterIndex >= len(chs) && len(chs) > 0 {
 			existing.DurChapterIndex = len(chs) - 1
 			existing.DurChapterPos = 0
+			existing.DurChapterTitle = chs[existing.DurChapterIndex].Title
 		}
 		book = existing
 	}

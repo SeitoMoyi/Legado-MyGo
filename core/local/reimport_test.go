@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/text/encoding/simplifiedchinese"
+
 	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 	"legado-mygo/core/store"
@@ -371,5 +373,162 @@ func TestCopyFileFailureKeepsOldCopyAndCleansTemp(t *testing.T) {
 	got, _ = os.ReadFile(dst)
 	if string(got) != "新副本内容" {
 		t.Fatalf("dst content = %q", got)
+	}
+}
+
+func TestReimportDetectsChangedCharsetUTF8ToGBK(t *testing.T) {
+	db, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "encoding.txt")
+	text := "第1章 江南夜雨\n雨落在青石板上，声音清脆。\n第2章 孤舟独影\n灯火映在水面上，缓缓摇曳。\n"
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	first, chs1, err := ImportToStore(db, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Charset != "UTF-8" || len(chs1) != 2 {
+		t.Fatalf("initial import: charset=%q chs=%d", first.Charset, len(chs1))
+	}
+
+	gbk, err := simplifiedchinese.GBK.NewEncoder().Bytes([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, gbk, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	after, chs2, err := ImportToStore(db, path)
+	if err != nil {
+		t.Fatalf("re-import GBK file failed: %v", err)
+	}
+	if after.Charset != "GB18030" {
+		t.Fatalf("charset after replacing UTF-8 with GBK = %q, want GB18030", after.Charset)
+	}
+	if len(chs2) != 2 || chs2[0].Title != chs1[0].Title || chs2[1].Title != chs1[1].Title {
+		t.Fatalf("chapter titles = %+v, want %q / %q", chs2, chs1[0].Title, chs1[1].Title)
+	}
+	body, err := Content(after, chs2[1])
+	if err != nil || !strings.Contains(body, "灯火映在水面上") {
+		t.Fatalf("Content of re-imported GBK chapter = %q, err=%v", body, err)
+	}
+}
+
+func TestReimportFallsBackWhenKeptRuleFails(t *testing.T) {
+	t.Run("kept auto rule no longer matches", func(t *testing.T) {
+		db, err := store.Open(":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		if err := EnsureDefaultTxtTocRules(db); err != nil {
+			t.Fatal(err)
+		}
+		custom := &model.TxtTocRule{ID: 1001, Name: "方括号标题", Rule: `^【.+】$`, SerialNumber: -100, Enable: true}
+		if err := db.SaveTxtTocRule(custom); err != nil {
+			t.Fatal(err)
+		}
+		dir := t.TempDir()
+		path := filepath.Join(dir, "change-rule.txt")
+		if err := os.WriteFile(path, []byte("第1章 旧一\n雨落下来了。\n第2章 旧二\n风吹过来了。\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		first, _, err := ImportToStore(db, path)
+		if err != nil || first.TocURL == "" {
+			t.Fatalf("initial auto rule should be non-empty: rule=%q err=%v", first.TocURL, err)
+		}
+		// Kept TocURL is the auto-detected rule from the old file; new file only
+		// has 【...】 headings, which the kept rule does not match at all.
+		if err := os.WriteFile(path, []byte("【第一回】\n雨落下来了。\n【第二回】\n风吹过来了。\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		after, chs, err := ImportToStore(db, path)
+		if err != nil {
+			t.Fatalf("re-import with non-matching kept rule failed: %v", err)
+		}
+		if after.TocURL != custom.Rule || len(chs) != 2 || chs[0].Title != "【第一回】" || chs[1].Title != "【第二回】" {
+			t.Fatalf("fallback rule=%q chapters=%+v, want rule %q and 2 【】 chapters", after.TocURL, chs, custom.Rule)
+		}
+		stored, _ := db.Book(after.URL)
+		if stored == nil || stored.TocURL != custom.Rule {
+			t.Fatalf("fallback rule not stored: %+v", stored)
+		}
+	})
+
+	t.Run("invalid kept rule", func(t *testing.T) {
+		db, err := store.Open(":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		dir := t.TempDir()
+		path := filepath.Join(dir, "bad-rule.txt")
+		if err := os.WriteFile(path, []byte("第1章 起\n甲\n第2章 落\n乙\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		first, _, err := ImportToStore(db, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		first.TocURL = `([invalid`
+		if err := db.SaveBook(first); err != nil {
+			t.Fatal(err)
+		}
+		after, chs, err := ImportToStore(db, path)
+		if err != nil {
+			t.Fatalf("re-import with invalid stored rule must fall back, got error: %v", err)
+		}
+		if len(chs) < 2 || chs[len(chs)-1].Title != "第2章 落" || after.TocURL == `([invalid` {
+			t.Fatalf("fallback after invalid rule: rule=%q chs=%+v", after.TocURL, chs)
+		}
+		stored, _ := db.Book(after.URL)
+		if stored == nil || stored.TocURL != after.TocURL {
+			t.Fatalf("stored rule mismatch: %+v vs %q", stored, after.TocURL)
+		}
+	})
+}
+
+func TestReimportClampUpdatesDurChapterTitle(t *testing.T) {
+	db, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "title.txt")
+	if err := os.WriteFile(path, []byte("\n第1章 一\n雨落下来了。\n第2章 二\n风吹过来了。\n第3章 三\n云飘过去了。\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b, chs, err := ImportToStore(db, path)
+	if err != nil || len(chs) != 3 {
+		t.Fatalf("initial import: chs=%d err=%v", len(chs), err)
+	}
+	b.DurChapterIndex = 2
+	b.DurChapterPos = 19
+	b.DurChapterTitle = "第3章 三"
+	if err := db.SaveBook(b); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, []byte("\n第1章 唯一留下\n雨停下来了。\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	after, chs2, err := ImportToStore(db, path)
+	if err != nil || len(chs2) != 1 {
+		t.Fatalf("re-import: chs=%d err=%v", len(chs2), err)
+	}
+	if after.DurChapterIndex != 0 || after.DurChapterPos != 0 || after.DurChapterTitle != "第1章 唯一留下" {
+		t.Fatalf("clamped progress title = idx=%d pos=%d title=%q, want 0/0/第1章 唯一留下",
+			after.DurChapterIndex, after.DurChapterPos, after.DurChapterTitle)
+	}
+	stored, _ := db.Book(after.URL)
+	if stored == nil || stored.DurChapterTitle != "第1章 唯一留下" {
+		t.Fatalf("stored DurChapterTitle = %+v", stored)
 	}
 }
