@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -66,13 +69,13 @@ func TestUnifiedSettingsHomeAndSubpages(t *testing.T) {
 	// About subpage: button returns home and keeps the home scroll position.
 	clickSettingsLabel(t, tt, "打开关于与数据安全")
 	waitUntil(t, tt, 2*time.Second, "about page", func() bool {
-		return app.settingsPage.Peek() == settingsAbout && tt.HasText("版本 0.1.0")
+		return app.settingsPage.Peek() == settingsAbout && tt.HasText("版本 "+appVersion)
 	})
 	aboutScroll := app.settingsScroll.Y()
 	if aboutScroll <= 1 {
 		t.Fatalf("settings home did not scroll before entering about: y=%v", aboutScroll)
 	}
-	for _, text := range []string{"数据与安全", "HTTPS 坏证书", "Legado MyGo 阅读器", "版本 0.1.0", "返回设置"} {
+	for _, text := range []string{"数据与安全", "HTTPS 坏证书", "Legado MyGo 阅读器", "版本 " + appVersion, "返回设置"} {
 		if !tt.HasText(text) {
 			t.Errorf("about page missing %q: %q", text, tt.Texts())
 		}
@@ -80,7 +83,7 @@ func TestUnifiedSettingsHomeAndSubpages(t *testing.T) {
 	if !hasTextContaining(tt, "数据库位置：") {
 		t.Errorf("about page missing database location: %q", tt.Texts())
 	}
-	assertFitsWidth(t, tt, 360, "返回设置", "Legado MyGo 阅读器", "版本 0.1.0")
+	assertFitsWidth(t, tt, 360, "返回设置", "Legado MyGo 阅读器", "版本 "+appVersion)
 	click(t, tt, "返回设置")
 	waitUntil(t, tt, 2*time.Second, "about return home", func() bool {
 		return app.settingsPage.Peek() == settingsHome && settingsHomeReady(tt)
@@ -262,4 +265,18 @@ func TestSettingsSteppersLabelsLeftCapsulesRightAt360AndDesktop(t *testing.T) {
 		checkAll(width)
 	}
 	assertCleanTester(t, tt)
+}
+
+func TestAppVersionIsThatOfThePackages(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "mygo.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct{ Version string }
+	if err := json.Unmarshal(data, &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.Version != appVersion {
+		t.Errorf("the app says %s, mygo.json %s", appVersion, config.Version)
+	}
 }

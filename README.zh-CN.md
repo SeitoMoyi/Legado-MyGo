@@ -21,7 +21,7 @@
 
 用 Go 和 [MyGo](https://github.com/egoist/mygo) 界面框架写的小说阅读器，是安卓应用 [Legado（阅读）](https://github.com/CCSSNE/legado) 的重写版，书源规则和备份文件与安卓版通用。界面支持简体中文和 English。
 
-**状态：** 版本 0.1.0。一期 21 项功能和界面与交互重设计已完成，并在 Linux 桌面、Android 16 模拟器和一台真实安卓（arm64）手机上验证过。Windows 和 macOS 的安装包由 CI 构建，作者尚未实际运行。CI 还会实验性地构建一个未签名的 iOS `.ipa`，没有测试过，网页相关功能多半不能用。二期暂停，目前重点是真实书源测试和修复。已完成、未测试和推迟的内容见 [docs/progress.md](docs/progress.md)。
+**状态：** 版本 0.1.1。一期 21 项功能和界面与交互重设计已完成，并在 Linux 桌面、Android 16 模拟器和一台真实安卓（arm64）手机上验证过。Windows 和 macOS 的安装包由 CI 构建，作者尚未实际运行。CI 还会实验性地构建一个未签名的 iOS `.ipa`，没有测试过，网页相关功能多半不能用。二期暂停，目前重点是真实书源测试和修复。已完成、未测试和推迟的内容见 [docs/progress.md](docs/progress.md)。
 
 ## 下载
 
@@ -32,7 +32,7 @@
 - **书源：** 运行 Legado 规则（CSS、XPath、JSONPath、正则、带 `java.*` 方法的 JavaScript），支持登录、人机验证、分组、批量操作和调试页
 - **找书：** 多书源搜索、发现页、整书与单章换源
 - **阅读：** 翻页或滚动、字体与间距、日夜主题、点击区域、替换净化、简繁转换、书签、字典
-- **本地书：** TXT（自定义目录规则、长章分割）和 EPUB（含插图，点击可放大）
+- **本地书：** TXT（自定义目录规则、长章分割）和 EPUB（含日文注音与插图，点击插图可放大）
 - **离线：** 下载章节，无网络也能读
 - **语言：** 简体中文、English，或跟随系统，可在设置里实时切换
 - **同步：** 通过 WebDAV 或文件备份与恢复，并与安卓版同步阅读进度
@@ -57,7 +57,7 @@ mygo build -platform android/amd64 -o dist .   # 模拟器
 
 ## 自动构建
 
-`.github/workflows/build.yml` 在每次推送到 `main` 时先测试，再构建 Linux、Windows、macOS（universal）和 Android arm64；推送 `v*` 标签时，会把安装包发布到 GitHub Release。macOS 应用未签名。安卓发布包用项目固定的密钥签名（保存在仓库密钥 `ANDROID_KEYSTORE_BASE64` 中），新版本可以直接覆盖安装。0.1.0 用的是临时密钥，需要先在应用内备份、卸载一次，安装新版本后再恢复。没有该密钥的 fork 会使用临时密钥。iOS 的 `.ipa` 未签名，需要用侧载工具重新签名，而且没有测试过：网页抓取插件还没有 iOS 实现，网页登录和部分书源多半会失败。
+`.github/workflows/build.yml` 在每次推送到 `main` 时先测试，再构建 Linux、Windows、macOS（universal）和 Android arm64；推送 `v*` 标签时，会把安装包发布到 GitHub Release；标签必须与 `mygo.json` 的版本一致，发布说明取自 `docs/releases/<标签>.md`。macOS 应用未签名。安卓发布包用项目固定的密钥签名（保存在仓库密钥 `ANDROID_KEYSTORE_BASE64` 中），新版本可以直接覆盖安装。0.1.0 用的是临时密钥，需要先在应用内备份、卸载一次，安装新版本后再恢复。没有该密钥的 fork 会使用临时密钥。iOS 的 `.ipa` 未签名，需要用侧载工具重新签名，而且没有测试过：网页抓取插件还没有 iOS 实现，网页登录和部分书源多半会失败。
 
 ## 运行与测试
 

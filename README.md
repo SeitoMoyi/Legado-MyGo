@@ -21,7 +21,7 @@
 
 A novel reader written in Go with the [MyGo](https://github.com/egoist/mygo) UI framework. It is a rewrite of the Android app [Legado](https://github.com/CCSSNE/legado) and uses the same book-source rules and backup files. The interface is in Simplified Chinese or English.
 
-**Status:** version 0.1.0. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
+**Status:** version 0.1.1. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. Milestone 2 is paused while real book sources are tested. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
 
 ## Download
 
@@ -32,7 +32,7 @@ Packages for Android, Linux, Windows and macOS are on the [Releases](https://git
 - **Book sources:** runs Legado rules (CSS, XPath, JSONPath, regex, JavaScript with `java.*` methods), with login, human verification, grouping, batch actions and a debug page
 - **Finding books:** search across sources, explore pages, and switching a book to another source
 - **Reading:** page turning or continuous scrolling, fonts, spacing, day and night themes, tap zones, replacement rules, Simplified/Traditional conversion, bookmarks, dictionary
-- **Local books:** TXT (with custom TOC rules and long-chapter splitting) and EPUB (including embedded illustrations with tap-to-preview)
+- **Local books:** TXT (with custom TOC rules and long-chapter splitting) and EPUB (with furigana, and embedded illustrations with tap-to-preview)
 - **Offline:** download chapters for reading without a network
 - **Languages:** Simplified Chinese, English, or follow the system; switch live in Settings
 - **Sync:** back up and restore through WebDAV or a file, and sync reading progress with the Android app
@@ -57,7 +57,7 @@ mygo build -platform android/amd64 -o dist .   # emulator
 
 ## Automatic builds
 
-`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The macOS app is unsigned. Android releases are signed with the project's key, kept in the repository secret `ANDROID_KEYSTORE_BASE64`, so a new version installs over an older one. Version 0.1.0 was signed with a temporary key: back up in the app, uninstall it once, install the new version and restore. In a fork without the secret, the APK gets a temporary key. The iOS `.ipa` is unsigned, so it must be re-signed by a sideloading tool, and it is untested: the web-page plugin has no iOS version, so web login and some sources probably fail.
+`.github/workflows/build.yml` tests, then builds Linux, Windows, macOS (universal) and Android arm64 on every push to `main`, and attaches the packages to a GitHub release when a `v*` tag is pushed. The tag must match the version in `mygo.json`; the release text is `docs/releases/<tag>.md`. The macOS app is unsigned. Android releases are signed with the project's key, kept in the repository secret `ANDROID_KEYSTORE_BASE64`, so a new version installs over an older one. Version 0.1.0 was signed with a temporary key: back up in the app, uninstall it once, install the new version and restore. In a fork without the secret, the APK gets a temporary key. The iOS `.ipa` is unsigned, so it must be re-signed by a sideloading tool, and it is untested: the web-page plugin has no iOS version, so web login and some sources probably fail.
 
 ## Run and test
 
