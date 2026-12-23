@@ -744,7 +744,7 @@ func (a *App) View() {
 
 	// Root container filling the window with responsive safe area support.
 	root := myui.Box()
-	commitTextOnTap(c, root)
+	leaveTextOnTap(c, root)
 	root.Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),

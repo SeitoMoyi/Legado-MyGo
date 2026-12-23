@@ -666,7 +666,7 @@ func (a *App) verifyDialog() {
 	})
 	c := myui.Current()
 	myui.DialogFor(a.verify.prompt, func(p *verifyPrompt, panel myui.Element) {
-		commitTextOnTap(c, panel)
+		leaveTextOnTap(c, panel)
 		switch p.req.kind {
 		case verifyCode:
 			a.verifyCodePanel(p, panel)

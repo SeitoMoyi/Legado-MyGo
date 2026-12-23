@@ -55,6 +55,17 @@ func TestTappedButtonKeepsUnfinishedWord(t *testing.T) {
 	if got := app.searchQuery.Peek(); got != "title" {
 		t.Fatalf("search looked for %q", got)
 	}
+
+	// With no word open, a tap elsewhere puts the keyboard away as well,
+	// without the system's text menu.
+	tap("搜索关键词")
+	if !c.FocusTakesText() {
+		t.Fatal("the text box did not take the focus")
+	}
+	tap("搜索")
+	if menu, _ := tt.EditMenu(); c.FocusTakesText() || len(menu) != 0 {
+		t.Fatalf("keyboard still up %v, text menu %q", c.FocusTakesText(), menu)
+	}
 }
 
 // The Search key of a phone keyboard comes with the word still open. The Tester
