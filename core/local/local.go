@@ -23,6 +23,7 @@ type Format string
 const (
 	FormatTXT  Format = "txt"
 	FormatEPUB Format = "epub"
+	FormatMOBI Format = "mobi"
 )
 
 // IsLocal reports whether b is a local book stored on disk.
@@ -44,19 +45,22 @@ func IsLocalTXT(b *model.Book) bool {
 		}
 	}
 	for _, name := range []string{b.URL, b.OriginName} {
-		if strings.EqualFold(filepath.Ext(name), ".epub") {
+		switch strings.ToLower(filepath.Ext(name)) {
+		case ".epub", ".mobi", ".azw", ".azw3":
 			return false
 		}
 	}
 	return true
 }
 
-// DetectFormat determines whether path is a TXT or EPUB file.
+// DetectFormat determines whether path is a TXT, EPUB or MOBI file.
 func DetectFormat(path string) (Format, error) {
 	ext := strings.ToLower(filepath.Ext(path))
 	switch ext {
 	case ".epub":
 		return FormatEPUB, nil
+	case ".mobi", ".azw", ".azw3":
+		return FormatMOBI, nil
 	case ".txt", ".text":
 		return FormatTXT, nil
 	}
@@ -105,6 +109,8 @@ func importPath(path string, parseTXT func(string) (*model.Book, []*model.Chapte
 	switch fmtKind {
 	case FormatEPUB:
 		book, chs, err = ParseEPUB(abs)
+	case FormatMOBI:
+		book, chs, err = ParseMOBI(abs)
 	case FormatTXT:
 		if parseTXT != nil {
 			book, chs, err = parseTXT(abs)
@@ -144,6 +150,9 @@ func Chapters(book *model.Book) ([]*model.Chapter, error) {
 	case FormatEPUB:
 		_, chs, err := ParseEPUB(book.URL)
 		return chs, err
+	case FormatMOBI:
+		_, chs, err := ParseMOBI(book.URL)
+		return chs, err
 	default:
 		data, err := os.ReadFile(book.URL)
 		if err != nil {
@@ -176,6 +185,8 @@ func Content(book *model.Book, ch *model.Chapter) (string, error) {
 	switch fmtKind {
 	case FormatEPUB:
 		return ReadEPUBChapter(book, ch)
+	case FormatMOBI:
+		return ReadMOBIChapter(book, ch)
 	default:
 		return ReadTXTChapter(book, ch)
 	}

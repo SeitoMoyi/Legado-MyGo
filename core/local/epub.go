@@ -615,6 +615,10 @@ func ReadEPUBChapter(book *model.Book, ch *model.Chapter) (string, error) {
 // into newline-separated paragraphs. Local archive images become <img src="epub://...">
 // marker lines; missing or external images fall back to "[插图]" placeholders.
 func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(rawSrc string) (string, bool)) (string, error) {
+	return extractHTMLText(raw, startFrag, endFrag, "epub", false, resolveImage)
+}
+
+func extractHTMLText(raw []byte, startFrag, endFrag, scheme string, mobiMode bool, resolveImage func(rawSrc string) (string, bool)) (string, error) {
 	doc, err := parseXHTML(raw)
 	if err != nil {
 		return "", err
@@ -645,6 +649,9 @@ func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(r
 			return
 		}
 		if n.Type == html.ElementNode {
+			if mobiMode && strings.Contains(strings.ToLower(strings.ReplaceAll(getAttr(n, "style"), " ", "")), "display:none") {
+				return
+			}
 			id := getAttr(n, "id")
 			if !started && id != "" && id == startFrag {
 				started = true
@@ -680,10 +687,15 @@ func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(r
 							rawSrc = getAttr(n, "src")
 						}
 					}
+					if mobiMode && rawSrc == "" {
+						if rec := strings.TrimSpace(getAttr(n, "recindex")); rec != "" {
+							rawSrc = "recindex:" + rec
+						}
+					}
 					alt := collapseSpaces(getAttr(n, "alt"))
 					if resolveImage != nil {
 						if zipPath, ok := resolveImage(rawSrc); ok {
-							paragraphs = append(paragraphs, imageMarkerLine(zipPath, alt))
+							paragraphs = append(paragraphs, imageMarkerLineScheme(scheme, zipPath, alt))
 							return
 						}
 					}
@@ -969,8 +981,14 @@ func escapeImageAttr(s string) string {
 }
 
 func imageMarkerLine(zipPath, alt string) string {
+	return imageMarkerLineScheme("epub", zipPath, alt)
+}
+
+func imageMarkerLineScheme(scheme, zipPath, alt string) string {
 	var b strings.Builder
-	b.WriteString(`<img src="epub://`)
+	b.WriteString(`<img src="`)
+	b.WriteString(scheme)
+	b.WriteString(`://`)
 	b.WriteString(escapeImageAttr(zipPath))
 	b.WriteString(`"`)
 	if alt != "" {

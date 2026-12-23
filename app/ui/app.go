@@ -1220,6 +1220,14 @@ func formatError(err error) string {
 		return locales.ErrEPUBNoOPF()
 	case errors.Is(err, local.ErrEPUBNoChapters):
 		return locales.ErrEPUBNoChapters()
+	case errors.Is(err, local.ErrMOBIDRM):
+		return locales.ErrMobiDRM()
+	case errors.Is(err, local.ErrMOBICharset):
+		return locales.ErrMobiCharset()
+	case errors.Is(err, local.ErrMOBICompression):
+		return locales.ErrMobiCompression()
+	case errors.Is(err, local.ErrMOBINoChapters):
+		return locales.ErrMobiNoChapters()
 	}
 	var unsupFormat *local.UnsupportedFormatError
 	if errors.As(err, &unsupFormat) {
@@ -1250,6 +1258,19 @@ func formatError(err error) string {
 	var epubEntry *local.EPUBEntryError
 	if errors.As(err, &epubEntry) {
 		return locales.ErrEPUBEntry(epubEntry.Path)
+	}
+	var mobiErr *local.MOBIError
+	if errors.As(err, &mobiErr) {
+		switch mobiErr.Op {
+		case "open":
+			return locales.ErrMobiOpen(formatError(mobiErr.Err))
+		case "chapter":
+			return locales.ErrMobiChapter(formatError(mobiErr.Err))
+		case "image":
+			return locales.ErrMobiImage(formatError(mobiErr.Err))
+		default:
+			return locales.ErrMobiCover(formatError(mobiErr.Err))
+		}
 	}
 	var tocRule *local.TOCRuleError
 	if errors.As(err, &tocRule) {

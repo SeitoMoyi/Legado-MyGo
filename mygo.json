@@ -16,6 +16,11 @@
       "role": "Viewer"
     },
     {
+      "ext": ["mobi", "azw3", "azw"],
+      "name": "Kindle Ebook",
+      "role": "Viewer"
+    },
+    {
       "ext": ["json"],
       "name": "Legado Book Source",
       "role": "Viewer"

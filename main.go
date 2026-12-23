@@ -202,7 +202,8 @@ func main() {
 			switch {
 			case strings.HasSuffix(lower, ".json"):
 				app.OpenSourceJSONFile(path)
-			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
+			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"),
+				strings.HasSuffix(lower, ".mobi"), strings.HasSuffix(lower, ".azw"), strings.HasSuffix(lower, ".azw3"):
 				importLocalBatch([]string{path})
 			}
 		})
@@ -235,7 +236,8 @@ func main() {
 		var initBooks []string
 		for _, arg := range os.Args[1:] {
 			lower := strings.ToLower(arg)
-			if strings.HasSuffix(lower, ".txt") || strings.HasSuffix(lower, ".epub") {
+			if strings.HasSuffix(lower, ".txt") || strings.HasSuffix(lower, ".epub") ||
+				strings.HasSuffix(lower, ".mobi") || strings.HasSuffix(lower, ".azw") || strings.HasSuffix(lower, ".azw3") {
 				initBooks = append(initBooks, arg)
 			}
 		}

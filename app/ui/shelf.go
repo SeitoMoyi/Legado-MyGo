@@ -198,7 +198,7 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 
 func (a *App) pickLocalBookFiles() {
 	go func() {
-		paths, err := a.cfg.PickFiles(locales.ShelfPickFilesTitle(), []string{"txt", "epub"})
+		paths, err := a.cfg.PickFiles(locales.ShelfPickFilesTitle(), []string{"txt", "epub", "mobi", "azw3", "azw"})
 		if err != nil {
 			if !isPickerCancel(err) {
 				a.Toast(locales.ShelfPickFilesFailed(formatError(err)), true)

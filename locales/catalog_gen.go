@@ -1450,13 +1450,13 @@ func (msgs Messages) ShelfImportFileError(file string, error string) string {
 	return Catalog.Format(msgs.locale, "shelfImportFileError", map[string]any{"file": file, "error": error})
 }
 
-// ShelfPickFilesTitle says "选择本地 TXT 或 EPUB 书籍"
+// ShelfPickFilesTitle says "选择本地 TXT、EPUB 或 MOBI 书籍"
 // in the language the app shows.
 func ShelfPickFilesTitle() string {
 	return Catalog.Say("shelfPickFilesTitle", nil)
 }
 
-// ShelfPickFilesTitle says "选择本地 TXT 或 EPUB 书籍"
+// ShelfPickFilesTitle says "选择本地 TXT、EPUB 或 MOBI 书籍"
 // in the language of msgs.
 func (msgs Messages) ShelfPickFilesTitle() string {
 	return Catalog.Format(msgs.locale, "shelfPickFilesTitle", nil)
@@ -1762,13 +1762,13 @@ func (msgs Messages) ShelfEmptyTitle() string {
 	return Catalog.Format(msgs.locale, "shelfEmptyTitle", nil)
 }
 
-// ShelfEmptyDesc says "可以导入本地 TXT / EPUB 书籍，或导入书源后搜索网络小说。"
+// ShelfEmptyDesc says "可以导入本地 TXT / EPUB / MOBI / AZW3 书籍，或导入书源后搜索网络小说。"
 // in the language the app shows.
 func ShelfEmptyDesc() string {
 	return Catalog.Say("shelfEmptyDesc", nil)
 }
 
-// ShelfEmptyDesc says "可以导入本地 TXT / EPUB 书籍，或导入书源后搜索网络小说。"
+// ShelfEmptyDesc says "可以导入本地 TXT / EPUB / MOBI / AZW3 书籍，或导入书源后搜索网络小说。"
 // in the language of msgs.
 func (msgs Messages) ShelfEmptyDesc() string {
 	return Catalog.Format(msgs.locale, "shelfEmptyDesc", nil)
@@ -19342,13 +19342,13 @@ func (msgs Messages) ErrLocalEmptyTXT() string {
 	return Catalog.Format(msgs.locale, "errLocalEmptyTXT", nil)
 }
 
-// ErrLocalImportDir says "不能导入目录，请选择 TXT 或 EPUB 文件"
+// ErrLocalImportDir says "不能导入目录，请选择 TXT、EPUB、MOBI、AZW3 或 AZW 文件"
 // in the language the app shows.
 func ErrLocalImportDir() string {
 	return Catalog.Say("errLocalImportDir", nil)
 }
 
-// ErrLocalImportDir says "不能导入目录，请选择 TXT 或 EPUB 文件"
+// ErrLocalImportDir says "不能导入目录，请选择 TXT、EPUB、MOBI、AZW3 或 AZW 文件"
 // in the language of msgs.
 func (msgs Messages) ErrLocalImportDir() string {
 	return Catalog.Format(msgs.locale, "errLocalImportDir", nil)
@@ -19378,13 +19378,13 @@ func (msgs Messages) ErrEPUBNoChapters() string {
 	return Catalog.Format(msgs.locale, "errEPUBNoChapters", nil)
 }
 
-// ErrUnsupportedFormat says "暂不支持该本地格式：{ext}"
+// ErrUnsupportedFormat says "暂不支持该本地格式：{ext}（支持 TXT、EPUB、MOBI、AZW3、AZW）"
 // in the language the app shows.
 func ErrUnsupportedFormat(ext string) string {
 	return Catalog.Say("errUnsupportedFormat", map[string]any{"ext": ext})
 }
 
-// ErrUnsupportedFormat says "暂不支持该本地格式：{ext}"
+// ErrUnsupportedFormat says "暂不支持该本地格式：{ext}（支持 TXT、EPUB、MOBI、AZW3、AZW）"
 // in the language of msgs.
 func (msgs Messages) ErrUnsupportedFormat(ext string) string {
 	return Catalog.Format(msgs.locale, "errUnsupportedFormat", map[string]any{"ext": ext})
@@ -20144,4 +20144,100 @@ func StepLabelPassword() string {
 // in the language of msgs.
 func (msgs Messages) StepLabelPassword() string {
 	return Catalog.Format(msgs.locale, "stepLabelPassword", nil)
+}
+
+// ErrMobiDRM says "这本书受 DRM 保护，当前版本不支持阅读"
+// in the language the app shows.
+func ErrMobiDRM() string {
+	return Catalog.Say("errMobiDRM", nil)
+}
+
+// ErrMobiDRM says "这本书受 DRM 保护，当前版本不支持阅读"
+// in the language of msgs.
+func (msgs Messages) ErrMobiDRM() string {
+	return Catalog.Format(msgs.locale, "errMobiDRM", nil)
+}
+
+// ErrMobiCharset says "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）"
+// in the language the app shows.
+func ErrMobiCharset() string {
+	return Catalog.Say("errMobiCharset", nil)
+}
+
+// ErrMobiCharset says "MOBI 文件编码不受支持（仅支持 UTF-8 和 CP1252）"
+// in the language of msgs.
+func (msgs Messages) ErrMobiCharset() string {
+	return Catalog.Format(msgs.locale, "errMobiCharset", nil)
+}
+
+// ErrMobiCompression says "MOBI 压缩格式不受支持"
+// in the language the app shows.
+func ErrMobiCompression() string {
+	return Catalog.Say("errMobiCompression", nil)
+}
+
+// ErrMobiCompression says "MOBI 压缩格式不受支持"
+// in the language of msgs.
+func (msgs Messages) ErrMobiCompression() string {
+	return Catalog.Format(msgs.locale, "errMobiCompression", nil)
+}
+
+// ErrMobiNoChapters says "MOBI 中没有可阅读的章节"
+// in the language the app shows.
+func ErrMobiNoChapters() string {
+	return Catalog.Say("errMobiNoChapters", nil)
+}
+
+// ErrMobiNoChapters says "MOBI 中没有可阅读的章节"
+// in the language of msgs.
+func (msgs Messages) ErrMobiNoChapters() string {
+	return Catalog.Format(msgs.locale, "errMobiNoChapters", nil)
+}
+
+// ErrMobiOpen says "打开 MOBI 文件失败：{detail}"
+// in the language the app shows.
+func ErrMobiOpen(detail string) string {
+	return Catalog.Say("errMobiOpen", map[string]any{"detail": detail})
+}
+
+// ErrMobiOpen says "打开 MOBI 文件失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiOpen(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiOpen", map[string]any{"detail": detail})
+}
+
+// ErrMobiChapter says "读取 MOBI 章节失败：{detail}"
+// in the language the app shows.
+func ErrMobiChapter(detail string) string {
+	return Catalog.Say("errMobiChapter", map[string]any{"detail": detail})
+}
+
+// ErrMobiChapter says "读取 MOBI 章节失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiChapter(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiChapter", map[string]any{"detail": detail})
+}
+
+// ErrMobiImage says "读取 MOBI 图片失败：{detail}"
+// in the language the app shows.
+func ErrMobiImage(detail string) string {
+	return Catalog.Say("errMobiImage", map[string]any{"detail": detail})
+}
+
+// ErrMobiImage says "读取 MOBI 图片失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiImage(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiImage", map[string]any{"detail": detail})
+}
+
+// ErrMobiCover says "读取 MOBI 封面失败：{detail}"
+// in the language the app shows.
+func ErrMobiCover(detail string) string {
+	return Catalog.Say("errMobiCover", map[string]any{"detail": detail})
+}
+
+// ErrMobiCover says "读取 MOBI 封面失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrMobiCover(detail string) string {
+	return Catalog.Format(msgs.locale, "errMobiCover", map[string]any{"detail": detail})
 }
