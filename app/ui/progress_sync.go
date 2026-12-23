@@ -33,6 +33,7 @@ type progressSyncState struct {
 	confirmRun    uint64
 
 	sessionRun uint64
+	sessionCtx context.Context
 	cancelFn   context.CancelFunc
 	lastUpIdx  int
 	lastUpPos  int
@@ -103,6 +104,7 @@ func (ps *progressSyncState) cancelSession() {
 		ps.cancelFn()
 		ps.cancelFn = nil
 	}
+	ps.sessionCtx = nil
 	if ps.offAct != nil {
 		ps.offAct()
 		ps.offAct = nil
@@ -124,7 +126,13 @@ func (ps *progressSyncState) recordUploaded(idx, pos int) {
 // uploadSessionProgress uploads localP silently, saves the sync time, and posts
 // recordUploaded for the live session. Errors are swallowed.
 func (ps *progressSyncState) uploadSessionProgress(ctx context.Context, client *backup.WebDAVClient, bookURL string, localP backup.BookProgress, run uint64) {
+	if ctx.Err() != nil {
+		return
+	}
 	if err := client.UploadProgress(ctx, localP); err != nil {
+		return
+	}
+	if ctx.Err() != nil {
 		return
 	}
 	_ = ps.app.cfg.Store.SetBookSyncTime(bookURL, time.Now().UnixMilli())
@@ -201,6 +209,9 @@ func (ps *progressSyncState) runTwoWayCheck(parent context.Context, client *back
 	if err != nil {
 		return
 	}
+	if ctx.Err() != nil {
+		return
+	}
 	action := backup.DecideProgressSync(localP, remote, total, plus, false)
 	if action == backup.SyncUpload {
 		ps.uploadSessionProgress(ctx, client, bookURL, localP, run)
@@ -215,7 +226,8 @@ func (ps *progressSyncState) runTwoWayCheck(parent context.Context, client *back
 }
 
 func (ps *progressSyncState) checkSyncBidirectional(run uint64) {
-	if !ps.enabled() {
+	ctx := ps.sessionCtx
+	if ctx == nil || ctx.Err() != nil || !ps.enabled() {
 		return
 	}
 	localP, b, total, ok := ps.currentLocalProgress()
@@ -226,7 +238,7 @@ func (ps *progressSyncState) checkSyncBidirectional(run uint64) {
 	if err != nil {
 		return
 	}
-	go ps.runTwoWayCheck(context.Background(), client, b.URL, localP, total, true, run)
+	go ps.runTwoWayCheck(ctx, client, b.URL, localP, total, true, run)
 }
 
 func (ps *progressSyncState) syncOnOpen() {
@@ -247,6 +259,7 @@ func (ps *progressSyncState) syncOnOpen() {
 	}
 	run := ps.sessionRun
 	ctx, cancel := context.WithCancel(context.Background())
+	ps.sessionCtx = ctx
 	ps.cancelFn = cancel
 	ps.recordUploaded(localP.DurChapterIndex, localP.DurChapterPos)
 	plus := ps.plusEnabled()

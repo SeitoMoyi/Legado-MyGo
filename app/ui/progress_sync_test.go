@@ -2,7 +2,11 @@ package ui
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -95,11 +99,13 @@ func TestSyncOnOpenJumpsToNewerRemote(t *testing.T) {
 
 func TestCheckSyncBidirectionalUploadAndStaleRun(t *testing.T) {
 	app, tt, dav, cloud := openProgressSyncTestReader(t)
+	if err := app.cfg.Store.SetSetting("syncBookProgressPlus", "true"); err != nil {
+		t.Fatal(err)
+	}
 	app.reader.loadChapter(1, 7, false)
 	setRemoteProgress(t, dav, app, 0, 0)
 
-	run := app.progressSync.sessionRun
-	app.progressSync.checkSyncBidirectional(run)
+	app.progressSync.syncOnOpen()
 	waitUntil(t, tt, 3*time.Second, "bidirectional upload", func() bool { return cloud() == 1 })
 	waitUntil(t, tt, 2*time.Second, "bidirectional recordUploaded", func() bool {
 		tt.Frame()
@@ -126,6 +132,83 @@ func TestCheckSyncBidirectionalUploadAndStaleRun(t *testing.T) {
 	tt.Frame()
 	if app.progressSync.confirmOpen.Peek() {
 		t.Fatal("stale run opened confirm dialog")
+	}
+}
+
+func TestCheckSyncBidirectionalDoesNotOverwriteClosePush(t *testing.T) {
+	app, tt, dav, _ := openProgressSyncTestReader(t)
+	book := app.reader.book.Peek()
+	progPath := "/dav/legado/bookProgress/" + backup.ProgressFileName(book.Name, book.Author)
+	readCloud := func() backup.BookProgress {
+		raw, _ := dav.File(progPath)
+		var p backup.BookProgress
+		_ = json.Unmarshal(raw, &p)
+		return p
+	}
+
+	var holdGet atomic.Bool
+	getArrived := make(chan struct{})
+	releaseGet := make(chan struct{})
+	gate := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, ".json") && holdGet.CompareAndSwap(true, false) {
+			rec := httptest.NewRecorder()
+			dav.ServeHTTP(rec, r)
+			close(getArrived)
+			select {
+			case <-releaseGet:
+			case <-time.After(5 * time.Second):
+			}
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(rec.Code)
+			_, _ = w.Write(rec.Body.Bytes())
+			return
+		}
+		dav.ServeHTTP(w, r)
+	}))
+	t.Cleanup(gate.Close)
+	if err := app.cfg.Store.SetSetting("web_dav_url", gate.URL+"/dav/"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := app.cfg.Store.SetSetting("syncBookProgressPlus", "true"); err != nil {
+		t.Fatal(err)
+	}
+	setRemoteProgress(t, dav, app, 0, 0)
+	app.reader.loadChapter(1, 5, false)
+	app.progressSync.syncOnOpen()
+	waitUntil(t, tt, 3*time.Second, "initial open sync upload", func() bool { return readCloud().DurChapterPos == 5 })
+
+	// A plus-mode check starts from an older remote file and would upload its local snapshot.
+	setRemoteProgress(t, dav, app, 0, 0)
+	holdGet.Store(true)
+	app.progressSync.checkSyncBidirectional(app.progressSync.sessionRun)
+	select {
+	case <-getArrived:
+	case <-time.After(2 * time.Second):
+		t.Fatal("bidirectional check did not reach server")
+	}
+
+	// The user moves further and closes the book before the check's GET responds.
+	app.reader.loadChapter(1, 30, false)
+	app.reader.closeReader()
+	app.uploads.Wait()
+	if got := readCloud(); got.DurChapterIndex != 1 || got.DurChapterPos != 30 {
+		t.Fatalf("close push did not upload newer position: %+v", got)
+	}
+	afterClose, _ := app.cfg.Store.Book(book.URL)
+	putsAfterClose := progressPuts(dav)
+
+	close(releaseGet)
+	deadline := time.Now().Add(500 * time.Millisecond)
+	for time.Now().Before(deadline) {
+		tt.Frame()
+		if got := readCloud(); got.DurChapterPos != 30 || progressPuts(dav) != putsAfterClose {
+			t.Fatalf("stale check overwrote close progress with chapter=%d pos=%d", got.DurChapterIndex, got.DurChapterPos)
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	if after, _ := app.cfg.Store.Book(book.URL); after.SyncTime != afterClose.SyncTime {
+		t.Fatalf("stale check changed sync time after close: got %d want %d", after.SyncTime, afterClose.SyncTime)
 	}
 }
 
