@@ -89,7 +89,9 @@ func (s *BookSource) RemoveInvalidGroups() {
 
 // AddErrorComment prepends a "// Error: ..." block above existing comments.
 func (s *BookSource) AddErrorComment(msg string) {
-	entry := "// Error: " + msg
+	// An empty line ends the entry, so one inside msg would leave its rest
+	// among the user's own words at the next check.
+	entry := "// Error: " + strings.ReplaceAll(msg, "\n\n", "\n")
 	if strings.TrimSpace(s.Comment) == "" {
 		s.Comment = entry
 	} else {

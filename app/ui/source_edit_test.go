@@ -251,7 +251,7 @@ func TestSourceEditCopyPasteSaveDebugAndLargeJSLibAt360(t *testing.T) {
 	tt.Frame()
 	click(t, tt, "粘贴书源")
 	waitUntil(t, tt, 3*time.Second, "manual paste dialog", func() bool { return app.sourceEdit.pasteOpen.Peek() })
-	manual := `{"bookSourceName":"手动粘贴源","bookSourceUrl":"https://manual-paste.example"}`
+	manual := `{"bookSourceName":"手动粘贴源","bookSourceUrl":" https://manual-paste.example ","myField":7,"ruleReview":{"reviewUrl":"r"}}`
 	replaceText(t, tt, "书源 JSON 内容", manual)
 	click(t, tt, "载入表单")
 	tt.Frame()
@@ -269,6 +269,10 @@ func TestSourceEditCopyPasteSaveDebugAndLargeJSLibAt360(t *testing.T) {
 	})
 	if app.sourceDebug.presetCancel != nil {
 		app.sourceDebug.presetCancel()
+	}
+	pasted := mustSource(t, app, "https://manual-paste.example")
+	if v, ok := pasted.Extra.Get("myField"); !ok || v == nil || pasted.Review == nil {
+		t.Fatalf("pasting lost fields the form does not show: %s", pasted.JSON())
 	}
 	assertCleanTester(t, tt)
 }
@@ -291,6 +295,8 @@ func TestSourceEditURLChangeKeepsBooksOrderSecretsCookiesAndDetailEntry(t *testi
 	eng.Net.Cookies.Set(a.URL, "sid=abc123")
 
 	app.reloadSources()
+	app.reloadShelf()
+	app.reader.book.Set(app.books.Peek()[0].Clone()) // open in the reader too
 	tt := myui.NewTester(app.View, 1000, 700)
 	t.Cleanup(tt.Close)
 	click(t, tt, "导航:书源")
@@ -313,6 +319,13 @@ func TestSourceEditURLChangeKeepsBooksOrderSecretsCookiesAndDetailEntry(t *testi
 	bookOrigin := bk.Origin
 	if bookOrigin != "https://b-rename-new.example" {
 		t.Fatalf("book origin not migrated: %q", bookOrigin)
+	}
+	// The books in memory must follow, or they do not load until a restart.
+	if o := app.books.Peek()[0].Origin; o != "https://b-rename-new.example" {
+		t.Fatalf("the shelf still has the old source: %q", o)
+	}
+	if o := app.reader.book.Peek().Origin; o != "https://b-rename-new.example" {
+		t.Fatalf("the open book still has the old source: %q", o)
 	}
 	if _, ok := app.cfg.Engine.Host.Secrets.Secret("userInfo_" + a.URL); ok {
 		t.Fatal("old login secret still present")

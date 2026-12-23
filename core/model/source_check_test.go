@@ -75,3 +75,12 @@ func stringsHasPrefixCount(text, prefix string, want int) bool {
 	}
 	return n == want
 }
+
+func TestErrorCommentOfSeveralParagraphsGoesAway(t *testing.T) {
+	s := &BookSource{Comment: "我的备注"}
+	s.AddErrorComment("第一段\n\n第二段")
+	s.RemoveErrorComment()
+	if s.Comment != "我的备注" {
+		t.Fatalf("comment = %q", s.Comment)
+	}
+}

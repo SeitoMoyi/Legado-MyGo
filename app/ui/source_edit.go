@@ -12,6 +12,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 
 	"legado-mygo/app/ui/kit"
+	"legado-mygo/core/jre"
 	"legado-mygo/core/model"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
@@ -36,7 +37,8 @@ type sourceEditState struct {
 
 	oldURL       string
 	returnScreen Screen
-	original     *model.BookSource
+	original     *model.BookSource // as last saved, to tell changes
+	base         *model.BookSource // has the fields the form does not show
 
 	err         *myui.Signal[string]
 	busy        *myui.Signal[bool]
@@ -69,6 +71,7 @@ func newSourceEditState() *sourceEditState {
 		pasteOpen:      myui.NewSignal(false),
 		pasteText:      myui.NewSignal(""),
 		original:       defaultNewSource(),
+		base:           defaultNewSource(),
 		readClipboard:  safeReadClipboard,
 	}
 	for _, spec := range allSourceEditFields() {
@@ -311,9 +314,9 @@ func (d *sourceEditState) applyValues(src *model.BookSource) {
 }
 
 func (d *sourceEditState) buildSource() *model.BookSource {
-	src := d.original.Clone()
+	src := d.base.Clone()
 	get := func(key string) string { return cleanRuleValue(d.str[key].Peek()) }
-	src.URL = get("url")
+	src.URL = strings.TrimSpace(get("url"))
 	src.Name = get("name")
 	src.Group = get("group")
 	src.Comment = get("comment")
@@ -420,6 +423,7 @@ func (d *sourceEditState) isDirty() bool {
 		cur.LoginCheckJS != orig.LoginCheckJS || cur.CoverDecodeJS != orig.CoverDecodeJS ||
 		cur.Comment != orig.Comment || cur.VariableComment != orig.VariableComment ||
 		cur.ExploreURL != orig.ExploreURL || cur.SearchURL != orig.SearchURL ||
+		hiddenSourceJSON(cur) != hiddenSourceJSON(orig) ||
 		model.RuleJSON(cur.Search) != model.RuleJSON(orig.SearchRule()) ||
 		model.RuleJSON(cur.Explore) != model.RuleJSON(orig.ExploreRule()) ||
 		model.RuleJSON(cur.Info) != model.RuleJSON(orig.InfoRule()) ||
@@ -427,11 +431,23 @@ func (d *sourceEditState) isDirty() bool {
 		model.RuleJSON(cur.Content) != model.RuleJSON(orig.ContentRule())
 }
 
+// hiddenSourceJSON is what the source has besides the fields of the form.
+func hiddenSourceJSON(src *model.BookSource) string {
+	out := ""
+	if src.Review != nil {
+		out = jre.JSON(src.Review.Value)
+	}
+	if src.Extra != nil {
+		out += "\n" + jre.JSON(src.Extra)
+	}
+	return out
+}
+
 func (a *App) openNewSourceEdit() {
 	d := a.sourceEdit
 	base := defaultNewSource()
 	d.oldURL = ""
-	d.original = base.Clone()
+	d.original, d.base = base.Clone(), base.Clone()
 	d.applyValues(base)
 	d.tab.Set(0)
 	d.err.Set("")
@@ -451,7 +467,7 @@ func (a *App) openExistingSourceEdit(src *model.BookSource) {
 	}
 	d := a.sourceEdit
 	d.oldURL = src.URL
-	d.original = src.Clone()
+	d.original, d.base = src.Clone(), src.Clone()
 	d.applyValues(src)
 	d.tab.Set(0)
 	d.err.Set("")
@@ -557,7 +573,7 @@ func (a *App) saveSourceEdit(after func(*model.BookSource)) {
 		return
 	}
 	for _, other := range a.sources.Peek() {
-		if other.URL == d.str["url"].Peek() && other.URL != d.oldURL {
+		if other.URL == rawURL && other.URL != d.oldURL {
 			msg := locales.SourceEditDuplicateURL()
 			d.err.Set(msg)
 			a.Toast(msg, true)
@@ -601,17 +617,34 @@ func (a *App) saveSourceEdit(after func(*model.BookSource)) {
 			}
 			a.sources.Set(list)
 			d.oldURL = src.URL
-			d.original = src.Clone()
+			d.original, d.base = src.Clone(), src.Clone()
 			d.err.Set("")
 			if ds := a.detailSource.Peek(); ds != nil && ds.URL == oldURL {
 				a.detailSource.Set(src)
 			}
+			a.moveOpenBooksToSource(oldURL, src)
 			a.Toast(locales.SourceEditSaved(src.Name), false)
 			if after != nil && a.screen.Peek() == ScreenSourceEdit {
 				after(src)
 			}
 		})
 	}()
+}
+
+// moveOpenBooksToSource follows a changed source address in the books the
+// shelf, the detail page and the reader hold: the database has moved already.
+func (a *App) moveOpenBooksToSource(oldURL string, src *model.BookSource) {
+	if oldURL == "" || oldURL == src.URL {
+		return
+	}
+	a.reloadShelf()
+	for _, open := range []*myui.Signal[*model.Book]{a.detailBook, a.reader.book} {
+		if b := open.Peek(); b != nil && b.Origin == oldURL {
+			moved := b.Clone()
+			moved.Origin, moved.OriginName = src.URL, src.Name
+			open.Set(moved)
+		}
+	}
 }
 
 func (d *sourceEditState) pasteJSON(raw string) (int, error) {
@@ -626,6 +659,7 @@ func (d *sourceEditState) pasteJSON(raw string) (int, error) {
 		}
 		return 0, fmt.Errorf("%s", locales.SourceEditPasteBadFormat(formatError(err)))
 	}
+	d.base = list[0].Clone()
 	d.applyValues(list[0])
 	d.err.Set("")
 	return len(list), nil

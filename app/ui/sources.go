@@ -424,9 +424,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 					kit.WithMenu(more, func(menu *myui.Menu) {
 						disabled := m.busy.Peek()
 						menu.Item(locales.ActionEdit()).OnClick(func() { a.openExistingSourceEdit(item) })
-						hasItem := true
 						if unsup == "" {
-							hasItem = true
 							if item.EnabledExplore {
 								menu.Item(locales.SourceDisableExplore()).Disabled(disabled).OnClick(func() {
 									a.setSourceExploreEnabled(item, false)
@@ -467,9 +465,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 							})
 						}
 						if m.sortBy.Peek() == "manual" {
-							if hasItem {
-								menu.Separator()
-							}
+							menu.Separator()
 							hasItem = true
 							pos := row.Index()
 							count := len(a.filteredSources())
