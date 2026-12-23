@@ -47,6 +47,27 @@ func resolveDirs() (dataDir, cacheDir string) {
 	return dataDir, cacheDir
 }
 
+// registerLinks makes this app the user's handler of legado:// and yuedu://
+// links, which unpackaged programs on Linux and Windows need. It does so once
+// for each place the program runs from, so that a handler the user picks later
+// stays, and never for runs with test data.
+func registerLinks(db *store.Store) {
+	exe, err := os.Executable()
+	if err != nil || os.Getenv("LEGADO_DATA_DIR") != "" {
+		return
+	}
+	const key = "url_schemes_registered_for"
+	if last, _, err := db.Setting(key); err != nil || last == exe {
+		return
+	}
+	for _, scheme := range []string{"legado", "yuedu"} {
+		if err := mygo.App.RegisterURLScheme(scheme); err != nil {
+			return
+		}
+	}
+	_ = db.SetSetting(key, exe)
+}
+
 func main() {
 	mygo.App.SetName("Legado")
 	mygo.App.SetOpenFileExtensions("txt", "epub", "json")
@@ -266,10 +287,7 @@ func main() {
 			Content:   myui.View(app.View),
 		})
 
-		// Runtime registration also covers unpackaged runs and makes this app
-		// the per-user default handler (Linux/Windows; macOS uses Info.plist).
-		_ = mygo.App.RegisterURLScheme("legado")
-		_ = mygo.App.RegisterURLScheme("yuedu")
+		registerLinks(db)
 		mygo.App.OnSecondInstance(func(_ []string, _ string) {
 			win.Show()
 			win.Focus()

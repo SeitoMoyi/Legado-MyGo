@@ -442,11 +442,11 @@ func matchBookURLSources(st *store.Store, bookURL string) []*model.BookSource {
 		if src == nil || !src.Enabled || strings.TrimSpace(src.BookURLPattern) == "" {
 			continue
 		}
-		re, rerr := regexp.Compile("^(?:" + src.BookURLPattern + ")$")
+		re, rerr := jre.CompileRegex(src.BookURLPattern)
 		if rerr != nil {
 			continue
 		}
-		if re.MatchString(bookURL) {
+		if re.Matches(bookURL) {
 			add(src)
 		}
 	}
