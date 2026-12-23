@@ -445,30 +445,36 @@ func (a *App) selectionDragLayer() {
 	)
 }
 
-// selectionMenuPos places the floating menu near the selection but inside
-// the window.
-func (rs *readerState) selectionMenuPos(winW, winH float32, prefs ReaderPrefs) (x, y float32) {
+const (
+	selMenuMaxWidth = 312 // the room the menu may take; it is narrower itself
+	selMenuHeight   = 48
+)
+
+// selectionMenuPos places the room for the floating menu, w wide, near the
+// selection but inside the window. align puts the menu at the end of the room
+// nearest the selection.
+func (rs *readerState) selectionMenuPos(winW, winH float32, prefs ReaderPrefs) (x, y, w float32, align s.Alignment) {
+	w = min(selMenuMaxWidth, max(winW-16, 120))
 	rects := rs.selectionViewRects(prefs, winH)
 	if len(rects) == 0 {
-		return 8, 8
+		return 8, 8, w, s.Start
 	}
 	first, last := rects[0], rects[len(rects)-1]
-	menuW := min(float32(300), max(winW-16, 120))
-	menuH := float32(40)
-	if winW < 420 {
-		menuH = 84
+	x, align = (first.X+last.X+last.W)/2-w/2, s.Center
+	if right := winW - w - 8; x > right {
+		x, align = right, s.End
 	}
-	cx := (first.X + last.X + last.W) / 2
-	x = cx - menuW/2
-	x = min(max(x, 8), max(float32(8), winW-menuW-8))
-	y = first.Y - menuH - 14
+	if x < 8 {
+		x, align = 8, s.Start
+	}
+	y = first.Y - selMenuHeight - 14
 	if y < 8 {
-		y = last.Y + last.H + 14
+		y = last.Y + last.H + 28 // below the handles
 	}
-	if y+menuH > winH-8 {
-		y = max(float32(8), winH-menuH-8)
+	if y+selMenuHeight > winH-8 {
+		y = max(float32(8), winH-selMenuHeight-8)
 	}
-	return x, y
+	return x, y, w, align
 }
 
 func (a *App) readerSelectionOverlay() {
@@ -520,87 +526,90 @@ func (a *App) readerSelectionOverlay() {
 	})
 }
 
+// readerSelectionMenuView is one row with the most used actions; the others are
+// behind "⋯".
 func (a *App) readerSelectionMenuView() {
 	c := myui.Current()
 	rs := a.reader
-	compact := s.Of(s.FontSize(12), s.Padding(6, 8))
-	myui.Row().Label(locales.ReaderSelectionActions()).Style(
+	myui.Row().PassThrough(true).Style(
 		s.Position(s.Absolute),
 		s.ZIndex(7),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Radius(kit.Radius2XL),
-		s.Padding(5),
-		s.Gap(4),
-		s.Wrap(true),
-		s.MaxWidth(320),
 		s.Dynamic(func() s.Attr {
 			sz := c.Size().Get()
-			x, y := rs.selectionMenuPos(sz.Width, sz.Height, a.prefs.Peek())
-			return s.Of(s.Left(x), s.Top(y))
+			x, y, w, align := rs.selectionMenuPos(sz.Width, sz.Height, a.prefs.Peek())
+			return s.Of(s.Left(x), s.Top(y), s.Width(w), s.Justify(align))
 		}),
 	).Children(func() {
-		kit.PlainButton(locales.ReaderCopy()).Label(locales.ReaderCopySelectionLabel()).Style(compact).OnClick(func() {
-			text := rs.selectionText()
-			if text == "" {
-				return
-			}
-			a.cfg.Clipboard(text)
-			rs.clearSelection()
-			a.Toast(locales.ReaderCopiedSelection(), false)
-		})
-		kit.PlainButton(locales.ReaderSelectionBookmark()).Label(locales.ReaderAddBookmarkForSelectionLabel()).Style(compact).OnClick(func() {
-			text := rs.selectionText()
-			pos := rs.sel.start.Peek()
-			rs.clearSelection()
-			a.openBookmarkEditorAt(pos, text)
-		})
-		kit.PlainButton(locales.ReaderDictionary()).Label(locales.ReaderLookupDictionaryLabel()).Style(compact).OnClick(func() {
-			word := rs.selectionText()
-			rs.clearSelection()
-			a.openDictDialog(word)
-		})
-		kit.PlainButton(locales.ReaderReplaceButton()).Label(locales.ReaderNewReplaceRuleLabel()).Style(compact).OnClick(func() {
-			text := rs.selectionText()
-			book := rs.book.Peek()
-			rs.clearSelection()
-			if text == "" || book == nil {
-				return
-			}
-			rule := model.NewReplaceRule()
-			rule.Pattern = text
-			rule.IsRegex = false
-			rule.Scope = book.Name
-			rule.ScopeContent = true
-			rule.ScopeTitle = false
-			a.openReplaceEditor(rule, true)
-		})
-		kit.PlainButton(locales.ReaderSearch()).Label(locales.ReaderSearchSelectionLabel()).Style(compact).OnClick(func() {
-			text := rs.selectionText()
-			rs.clearSelection()
-			if strings.TrimSpace(text) == "" {
-				return
-			}
-			rs.closeReader()
-			a.tab.Set(TabSearch)
-			a.applySearchScope("", false)
-			a.searchQuery.Set(text)
-			a.StartSearch(text)
-		})
-		kit.PlainButton(locales.ReaderBrowserSearch()).Label(locales.ReaderBrowserSearchLabel()).Style(compact).OnClick(func() {
-			text := rs.selectionText()
-			rs.clearSelection()
-			if strings.TrimSpace(text) == "" {
-				return
-			}
-			if a.cfg.OpenURL == nil {
-				a.Toast(locales.ReaderBrowserUnavailable(), true)
-				return
-			}
-			if err := a.cfg.OpenURL("https://www.baidu.com/s?wd=" + url.QueryEscape(text)); err != nil {
-				a.Toast(locales.ReaderOpenBrowserFailed(formatError(err)), true)
-			}
+		myui.Row().Label(locales.ReaderSelectionActions()).Style(
+			s.Background(s.Palette.Surface),
+			s.Radius(kit.Radius2XL),
+			s.Padding(4),
+			s.Align(s.Center),
+			s.Shadow(s.BoxShadow{Y: 4, Blur: 16, Color: s.RGBA(0, 0, 0, 0.2)}),
+		).Children(func() {
+			kit.Button(locales.ReaderCopy(), kit.Ghost, kit.MD, func() {
+				text := rs.selectionText()
+				if text == "" {
+					return
+				}
+				a.cfg.Clipboard(text)
+				rs.clearSelection()
+				a.Toast(locales.ReaderCopiedSelection(), false)
+			}).Label(locales.ReaderCopySelectionLabel())
+			kit.Button(locales.ReaderSelectionBookmark(), kit.Ghost, kit.MD, func() {
+				text := rs.selectionText()
+				pos := rs.sel.start.Peek()
+				rs.clearSelection()
+				a.openBookmarkEditorAt(pos, text)
+			}).Label(locales.ReaderAddBookmarkForSelectionLabel())
+			kit.Button(locales.ReaderDictionary(), kit.Ghost, kit.MD, func() {
+				word := rs.selectionText()
+				rs.clearSelection()
+				a.openDictDialog(word)
+			}).Label(locales.ReaderLookupDictionaryLabel())
+			overflowMenu(locales.KitMore(), func(m *myui.Menu) {
+				m.Item(locales.ReaderReplaceButton()).OnClick(func() {
+					text := rs.selectionText()
+					book := rs.book.Peek()
+					rs.clearSelection()
+					if text == "" || book == nil {
+						return
+					}
+					rule := model.NewReplaceRule()
+					rule.Pattern = text
+					rule.IsRegex = false
+					rule.Scope = book.Name
+					rule.ScopeContent = true
+					rule.ScopeTitle = false
+					a.openReplaceEditor(rule, true)
+				})
+				m.Item(locales.ReaderSearch()).OnClick(func() {
+					text := rs.selectionText()
+					rs.clearSelection()
+					if strings.TrimSpace(text) == "" {
+						return
+					}
+					rs.closeReader()
+					a.tab.Set(TabSearch)
+					a.applySearchScope("", false)
+					a.searchQuery.Set(text)
+					a.StartSearch(text)
+				})
+				m.Item(locales.ReaderBrowserSearch()).OnClick(func() {
+					text := rs.selectionText()
+					rs.clearSelection()
+					if strings.TrimSpace(text) == "" {
+						return
+					}
+					if a.cfg.OpenURL == nil {
+						a.Toast(locales.ReaderBrowserUnavailable(), true)
+						return
+					}
+					if err := a.cfg.OpenURL("https://www.baidu.com/s?wd=" + url.QueryEscape(text)); err != nil {
+						a.Toast(locales.ReaderOpenBrowserFailed(formatError(err)), true)
+					}
+				})
+			})
 		})
 	})
 }

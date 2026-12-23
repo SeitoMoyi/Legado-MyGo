@@ -114,7 +114,7 @@ func TestSelectionLongPressShowsWordAndMenuInPagedReader(t *testing.T) {
 			if rs.pageIdx.Peek() != beforePage {
 				t.Fatalf("long press turned page from %d to %d", beforePage, rs.pageIdx.Peek())
 			}
-			for _, label := range []string{"复制选中文字", "为选中文字添加书签", "查字典", "用选中文字新建替换规则", "搜索选中文字", "用浏览器搜索选中文字"} {
+			for _, label := range []string{"复制选中文字", "为选中文字添加书签", "查字典", "更多"} {
 				if !tt.HasText(label) {
 					t.Errorf("selection menu missing %q; texts=%q", label, tt.Texts())
 				}
@@ -233,7 +233,7 @@ func TestSelectionMenuActions(t *testing.T) {
 		p, _ := charPoint(t, app, 0, 4, false)
 		longPressAt(tt, p, false)
 		want := app.reader.selectionText()
-		click(t, tt, "用选中文字新建替换规则")
+		clickMenu(t, tt, "更多", "替换")
 		settle(tt)
 		if !app.replace.formOpen.Peek() || app.replace.form == nil {
 			t.Fatal("replace editor did not open")
@@ -253,7 +253,7 @@ func TestSelectionMenuActions(t *testing.T) {
 		p, _ := charPoint(t, app, 0, 4, false)
 		longPressAt(tt, p, false)
 		want := app.reader.selectionText()
-		click(t, tt, "搜索选中文字")
+		clickMenu(t, tt, "更多", "搜索")
 		settle(tt)
 		if app.screen.Peek() != ScreenMain || app.tab.Peek() != TabSearch || app.searchQuery.Peek() != want {
 			t.Fatalf("search state: screen=%v tab=%v query=%q want %q", app.screen.Peek(), app.tab.Peek(), app.searchQuery.Peek(), want)
@@ -267,7 +267,7 @@ func TestSelectionMenuActions(t *testing.T) {
 		p, _ := charPoint(t, app, 0, 4, false)
 		longPressAt(tt, p, false)
 		want := app.reader.selectionText()
-		click(t, tt, "用浏览器搜索选中文字")
+		clickMenu(t, tt, "更多", "浏览器搜索")
 		settle(tt)
 		if !strings.Contains(opened, url.QueryEscape(want)) {
 			t.Fatalf("browser URL = %q, want query %q", opened, want)
@@ -378,7 +378,7 @@ func TestSelectionMenuStaysInPhoneWindow(t *testing.T) {
 	if !app.reader.sel.active.Peek() {
 		t.Fatal("no selection near the bottom of the phone page")
 	}
-	for _, label := range []string{"复制选中文字", "搜索选中文字"} {
+	for _, label := range []string{"复制选中文字", "更多"} {
 		r, ok := tt.Find(label)
 		if !ok || r.X < 0 || r.Y < 0 || r.X+r.W > 361 || r.Y+r.H > 741 {
 			t.Fatalf("menu item %q outside phone window: %+v %v", label, r, ok)
@@ -404,6 +404,88 @@ func TestLongPressSelectsTheCharacterUnderTheFinger(t *testing.T) {
 		}
 		tt.Key(0, myui.KeyEscape)
 		settle(tt)
+	}
+	assertCleanTester(t, tt)
+}
+
+// The menu is one row of flat buttons inside the window, near the selection, in
+// both languages and wherever the selection is. The rest opens from "⋯".
+func TestSelectionMenuIsOneFlatRow(t *testing.T) {
+	for _, lang := range []struct{ code, copy, more, last, bar string }{
+		{"zh-Hans", "复制选中文字", "更多", "浏览器搜索", "选区操作"},
+		{"en", "Copy selected text", "More", "Browser search", "Selection actions"},
+	} {
+		for _, width := range []float32{360, 320} {
+			app, tt := openDesktopReader(t)
+			tt.SetLocale(lang.code)
+			tt.Resize(width, 740)
+			settle(tt)
+			line := app.reader.currentLayout().Pages[0].Lines
+			body := 0
+			for _, l := range line {
+				if !l.IsTitle {
+					body++
+				}
+			}
+			for _, at := range [][2]int{{0, 3}, {1, 0}, {1, 12}, {body - 1, 2}} {
+				p, _ := charPoint(t, app, at[0], at[1], false)
+				longPressAt(tt, p, true)
+				bar, ok := tt.Find(lang.bar)
+				if !ok || !app.reader.sel.active.Peek() {
+					t.Fatalf("%s %v %v: no menu", lang.code, width, at)
+				}
+				if bar.X < 8 || bar.X+bar.W > width-8 || bar.Y < 0 || bar.Y+bar.H > 740 || bar.H != selMenuHeight {
+					t.Errorf("%s %v %v: menu at %+v", lang.code, width, at, bar)
+				}
+				if p.X < bar.X-24 || p.X > bar.X+bar.W+24 {
+					t.Errorf("%s %v %v: menu at %+v is away from the word at %v", lang.code, width, at, bar, p.X)
+				}
+				first, _ := tt.Find(lang.copy)
+				more, ok := tt.Find(lang.more)
+				if !ok || first.Y != more.Y || first.X < bar.X || more.X+more.W > bar.X+bar.W {
+					t.Errorf("%s %v %v: %+v and %+v are not one row in %+v", lang.code, width, at, first, more, bar)
+				}
+				if tt.HasText(lang.last) {
+					t.Errorf("%s: %q shows before the menu opens", lang.code, lang.last)
+				}
+				click(t, tt, lang.more)
+				settle(tt)
+				last, ok := tt.Find(lang.last)
+				if !ok || last.X < 0 || last.X+last.W > width || last.Y < 0 || last.Y+last.H > 740 {
+					t.Errorf("%s %v %v: %q at %+v %v", lang.code, width, at, lang.last, last, ok)
+				}
+				tt.Key(0, myui.KeyEscape)
+				settle(tt)
+				if tt.HasText(lang.last) || !app.reader.sel.active.Peek() {
+					t.Errorf("%s: Escape should close the menu and keep the selection", lang.code)
+				}
+				tt.Key(0, myui.KeyEscape)
+				settle(tt)
+			}
+			assertCleanTester(t, tt)
+		}
+	}
+}
+
+// Near the top of the screen the menu goes below the selection, clear of the
+// two handles.
+func TestSelectionMenuBelowKeepsClearOfHandles(t *testing.T) {
+	app, tt := openDesktopReader(t)
+	rs := app.reader
+	app.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.ScrollMode = true; return p })
+	settle(tt)
+	rs.scrollState.ScrollTo(0, 200)
+	settle(tt)
+	p, _ := visibleScrollPoint(t, app, 10)
+	longPressAt(tt, p, false)
+	_, end, ok := rs.selectionHandlePoints(app.prefs.Peek(), 740)
+	bar, shown := tt.Find("选区操作")
+	if !ok || !shown {
+		t.Fatalf("no selection menu; texts=%q", tt.Texts())
+	}
+	surface := float32(rs.sel.originY)
+	if bar.Y < surface+end.Y+12 {
+		t.Errorf("menu at %+v covers the handle at %v", bar, surface+end.Y)
 	}
 	assertCleanTester(t, tt)
 }
