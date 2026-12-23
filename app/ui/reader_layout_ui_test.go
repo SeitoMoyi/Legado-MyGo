@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/color"
 	"math"
 	"os"
 	"path/filepath"
@@ -296,8 +297,8 @@ func TestDoublePageReaderUI(t *testing.T) {
 		t.Fatalf("wide landscape with DoublePage=2 should lay spreads: double=%v page=%d", rs.isDoubleLaid(), rs.pageIdx.Peek())
 	}
 	lay := rs.currentLayout()
-	if lay.Config.Width >= rs.viewportW/2 {
-		t.Fatalf("half-page text width %v not narrower than half viewport %v", lay.Config.Width, rs.viewportW/2)
+	if lay.Config.Width >= 500 {
+		t.Fatalf("half-page text width %v not narrower than half viewport %v", lay.Config.Width, 500)
 	}
 
 	// Switch DoublePage off from the settings panel using its label.
@@ -588,4 +589,45 @@ func TestAutoReadSweepShowsBothPages(t *testing.T) {
 	if !same(got, cur, line+3, foot) {
 		t.Error("below the line is not this page")
 	}
+}
+
+func TestReaderBackgroundReachesTheEdges(t *testing.T) {
+	app, tt := openLayoutReader(t, nil, 412, 820, nil)
+	rs := app.reader
+	src := filepath.Join(t.TempDir(), "bg.png")
+	writeSolidPNG(t, src, 400, 800) // G 100, B 150 everywhere
+	name, err := importReaderBg(src, app.managedBgDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tt.SetInsets(40, 20, 24, 30)
+	for _, scroll := range []bool{false, true} {
+		app.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+			p.ScrollMode, p.BgImagePaper, p.BgAlphaPaper = scroll, name, 100
+			return p
+		})
+		// Under the status bar, beside the text on both sides, inside the page
+		// and behind the gesture bar.
+		at := []image.Point{{206, 5}, {5, 410}, {408, 410}, {206, 60}, {206, 815}}
+		var got []color.RGBA
+		waitUntil(t, tt, 3*time.Second, "picture on every edge", func() bool {
+			settle(tt)
+			img := tt.Image()
+			got = got[:0]
+			ok := true
+			for _, p := range at {
+				c := img.RGBAAt(p.X, p.Y)
+				got = append(got, c)
+				ok = ok && c.G > 90 && c.G < 110 && c.B > 140 && c.B < 160
+			}
+			if !ok {
+				t.Logf("scroll %v: %v", scroll, got)
+			}
+			return ok
+		})
+	}
+	if rs.currentLayout() == nil {
+		t.Fatal("no text")
+	}
+	assertCleanTester(t, tt)
 }

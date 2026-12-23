@@ -2,5 +2,7 @@
     <!-- Laid over the Activity's theme by FocusHighlight. -->
     <style name="LegadoNoFocusHighlight">
         <item name="android:defaultFocusHighlightEnabled">false</item>
+        <!-- Otherwise a 90% white film covers the page behind the gesture bar. -->
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>

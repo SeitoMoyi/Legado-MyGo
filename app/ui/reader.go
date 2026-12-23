@@ -54,7 +54,6 @@ type readerState struct {
 	layout      *typeset.ChapterLayout
 	layoutVer   *myui.Signal[int]
 	scrollState *myui.ScrollState
-	viewportW   float32
 	viewportH   float32
 	laidDouble  bool
 	colStep     float32
@@ -529,7 +528,6 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 	if dbl {
 		rs.colStep = viewW / 2
 	}
-	rs.viewportW = viewW
 	rs.viewportH = viewH
 	rs.layoutMu.Unlock()
 
@@ -930,6 +928,7 @@ func (a *App) readerView() {
 			return s.Of(s.Background(rt.BG), s.TextColor(rt.FG))
 		}),
 	).Children(func() {
+		a.readerBackground()
 		// Reading body stays mounted behind the TOC overlay.
 		myui.Show(func() bool { return rs.errMsg.Get() != "" }, func() {
 			a.readerErrorView()
@@ -1093,7 +1092,6 @@ func (a *App) readerPagedSurface() {
 		a.systemDark.Get()
 		a.fontVersion.Get()
 		rs.images.ver.Get()
-		rs.bg.ver.Get()
 		if rs.auto != nil {
 			rs.auto.running.Get()
 			rs.auto.progress.Get()
@@ -1163,9 +1161,6 @@ func (a *App) readerPagedSurface() {
 	}).Draw(func(p *myui.Painter, r myui.Rect) {
 		prefs := a.prefs.Peek()
 		rt := prefs.EffectiveReaderTheme(a.systemDark.Peek())
-		p.Fill(r, rt.BG, 0)
-		rs.drawBgImage(p, r, rt)
-
 		lay := rs.currentLayout()
 		if lay == nil || len(lay.Pages) == 0 {
 			return
@@ -1223,7 +1218,6 @@ func (a *App) readerScrollSurface() {
 		a.fontVersion.Get()
 		rs.scrollState.Y()
 		rs.images.ver.Get()
-		rs.bg.ver.Get()
 		scrollCanvas.Repaint()
 	})
 
@@ -1333,20 +1327,6 @@ func (a *App) readerScrollSurface() {
 					}
 					visTop := scrollY - 200
 					visBot := scrollY + viewH + 200
-					bgH := rs.viewportH
-					if bgH <= 0 {
-						bgH = viewH
-					}
-					bgW := rs.viewportW
-					if bgW < r.W+2*prefs.MarginX {
-						bgW = r.W + 2*prefs.MarginX
-					}
-					rs.drawBgImage(p, myui.Rect{
-						X: r.X - prefs.MarginX,
-						Y: r.Y + scrollY - scrollTextTop(prefs),
-						W: bgW, H: bgH,
-					}, rt)
-
 					first := 0
 					for first < len(lay.ScrollLines) && lay.ScrollLines[first].Y+lay.ScrollLines[first].Height < visTop {
 						first++

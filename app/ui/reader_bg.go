@@ -299,6 +299,29 @@ func renderBgBitmap(path string, key bgBitmapKey) *myui.Bitmap {
 	return myui.NewBitmap(out)
 }
 
+// readerBackground draws the page's picture behind the text and the bars, out to
+// the edges of the window: under the status bar and beside a camera too.
+func (a *App) readerBackground() {
+	c := myui.Current()
+	rs := a.reader
+	var canvas myui.Element
+	myui.Effect(func() {
+		a.prefs.Get()
+		a.systemDark.Get()
+		rs.bg.ver.Get()
+		canvas.Repaint()
+	})
+	myui.Box().Ref(&canvas).Style(
+		s.Position(s.Absolute),
+		s.Dynamic(func() s.Attr {
+			in := c.SafeArea().Get()
+			return s.Of(s.Top(-in.Top), s.Bottom(-in.Bottom), s.Left(-in.Left), s.Right(-in.Right))
+		}),
+	).Draw(func(p *myui.Painter, r myui.Rect) {
+		rs.drawBgImage(p, r, a.prefs.Peek().EffectiveReaderTheme(a.systemDark.Peek()))
+	})
+}
+
 func (rs *readerState) drawBgImage(p *myui.Painter, r myui.Rect, rt ReaderTheme) {
 	if rs == nil || rs.bg == nil {
 		return
