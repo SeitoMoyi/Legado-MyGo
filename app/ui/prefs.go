@@ -139,54 +139,14 @@ func DefaultPrefs() ReaderPrefs {
 }
 
 func (p ReaderPrefs) clamped() ReaderPrefs {
-	if p.FontSize < 14 {
-		p.FontSize = 14
-	}
-	if p.FontSize > 32 {
-		p.FontSize = 32
-	}
-	if p.LineHeight < 1.3 {
-		p.LineHeight = 1.3
-	}
-	if p.LineHeight > 2.4 {
-		p.LineHeight = 2.4
-	}
-	if p.MarginX < 12 {
-		p.MarginX = 12
-	}
-	if p.MarginX > 64 {
-		p.MarginX = 64
-	}
-	if p.MarginY < 12 {
-		p.MarginY = 12
-	}
-	if p.MarginY > 48 {
-		p.MarginY = 48
-	}
-	if p.ParaGap < 4 {
-		p.ParaGap = 4
-	}
-	if p.ParaGap > 24 {
-		p.ParaGap = 24
-	}
-	if p.ThreadCount < 1 {
-		p.ThreadCount = 1
-	}
-	if p.ThreadCount > 16 {
-		p.ThreadCount = 16
-	}
-	if p.PreDownloadNum < 0 {
-		p.PreDownloadNum = 0
-	}
-	if p.PreDownloadNum > 20 {
-		p.PreDownloadNum = 20
-	}
-	if p.LetterSpacing < -1 {
-		p.LetterSpacing = -1
-	}
-	if p.LetterSpacing > 4 {
-		p.LetterSpacing = 4
-	}
+	p.FontSize = min(max(p.FontSize, 14), 32)
+	p.LineHeight = min(max(p.LineHeight, 1.3), 2.4)
+	p.MarginX = min(max(p.MarginX, 12), 64)
+	p.MarginY = min(max(p.MarginY, 12), 48)
+	p.ParaGap = min(max(p.ParaGap, 4), 24)
+	p.ThreadCount = model.Clamp(p.ThreadCount, model.MinThreads, model.MaxThreads)
+	p.PreDownloadNum = model.Clamp(p.PreDownloadNum, model.MinPreDownloadNum, model.MaxPreDownloadNum)
+	p.LetterSpacing = min(max(p.LetterSpacing, -1), 4)
 	if p.ThemeID == "" {
 		p.ThemeID = ThemeModeSystem
 	}
@@ -211,18 +171,8 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	if p.ChineseConverter < 0 || p.ChineseConverter > 2 {
 		p.ChineseConverter = 0
 	}
-	if p.BookshelfLayout < model.BookshelfLayoutList {
-		p.BookshelfLayout = model.BookshelfLayoutList
-	}
-	if p.BookshelfLayout > model.BookshelfLayout6 {
-		p.BookshelfLayout = model.BookshelfLayout6
-	}
-	if p.BookshelfSort < model.BookshelfSortReadTime {
-		p.BookshelfSort = model.BookshelfSortReadTime
-	}
-	if p.BookshelfSort > model.BookshelfSortAuthor {
-		p.BookshelfSort = model.BookshelfSortAuthor
-	}
+	p.BookshelfLayout = model.Clamp(p.BookshelfLayout, model.MinBookshelfLayout, model.MaxBookshelfLayout)
+	p.BookshelfSort = model.Clamp(p.BookshelfSort, model.MinBookshelfSort, model.MaxBookshelfSort)
 	if p.ActiveBookGroup == 0 {
 		p.ActiveBookGroup = model.BookGroupAll
 	}

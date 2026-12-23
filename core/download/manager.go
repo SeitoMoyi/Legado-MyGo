@@ -205,7 +205,7 @@ func New(db *store.Store, eng *source.Engine, opts Options) *Manager {
 		engine:       eng,
 		ctx:          ctx,
 		cancel:       cancel,
-		threads:      clampThreads(opts.Threads),
+		threads:      model.Clamp(opts.Threads, model.MinThreads, model.MaxThreads),
 		perSource:    opts.PerSource,
 		retryDelay:   opts.RetryDelay,
 		onChange:     opts.OnChange,
@@ -220,23 +220,13 @@ func New(db *store.Store, eng *source.Engine, opts Options) *Manager {
 	return m
 }
 
-func clampThreads(n int) int {
-	if n < 1 {
-		return 1
-	}
-	if n > 16 {
-		return 16
-	}
-	return n
-}
-
 // SetThreads changes the overall concurrency immediately.
 func (m *Manager) SetThreads(n int) {
 	if m == nil {
 		return
 	}
 	m.mu.Lock()
-	m.threads = clampThreads(n)
+	m.threads = model.Clamp(n, model.MinThreads, model.MaxThreads)
 	m.mu.Unlock()
 	m.wakeUp()
 }

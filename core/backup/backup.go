@@ -799,59 +799,33 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 	if !opts.Ignore.ThreadCount {
 		if tc, ok := incoming.getInt("threadCount"); ok {
 			// Preserve raw value when out of local range [1,16].
-			if tc < 1 || tc > 16 {
+			if tc < model.MinThreads || tc > model.MaxThreads {
 				_ = tx.SetSetting(settingRawThreadCount, strconv.Itoa(tc))
 			} else {
 				_ = tx.SetSetting(settingRawThreadCount, "")
 			}
-			clamped := tc
-			if clamped < 1 {
-				clamped = 1
-			}
-			if clamped > 16 {
-				clamped = 16
-			}
-			prefsRaw["threadCount"] = clamped
+			prefsRaw["threadCount"] = model.Clamp(tc, model.MinThreads, model.MaxThreads)
 			prefsChanged = true
 		}
 	}
 	if pd, ok := incoming.getInt("preDownloadNum"); ok {
 		// Preserve raw value when out of local range [0,20].
-		if pd < 0 || pd > 20 {
+		if pd < model.MinPreDownloadNum || pd > model.MaxPreDownloadNum {
 			_ = tx.SetSetting(settingRawPreDownloadNum, strconv.Itoa(pd))
 		} else {
 			_ = tx.SetSetting(settingRawPreDownloadNum, "")
 		}
-		clamped := pd
-		if clamped < 0 {
-			clamped = 0
-		}
-		if clamped > 20 {
-			clamped = 20
-		}
-		prefsRaw["preDownloadNum"] = clamped
+		prefsRaw["preDownloadNum"] = model.Clamp(pd, model.MinPreDownloadNum, model.MaxPreDownloadNum)
 		prefsChanged = true
 	}
 
 	if !opts.Ignore.BookshelfLayout {
 		if layout, ok := incoming.getInt("bookshelfLayout"); ok {
-			if layout < 0 {
-				layout = 0
-			}
-			if layout > 4 {
-				layout = 4
-			}
-			prefsRaw["bookshelfLayout"] = layout
+			prefsRaw["bookshelfLayout"] = model.Clamp(layout, model.MinBookshelfLayout, model.MaxBookshelfLayout)
 			prefsChanged = true
 		}
 		if sortMode, ok := incoming.getInt("bookshelfSort"); ok {
-			if sortMode < 0 {
-				sortMode = 0
-			}
-			if sortMode > 5 {
-				sortMode = 5
-			}
-			prefsRaw["bookshelfSort"] = sortMode
+			prefsRaw["bookshelfSort"] = model.Clamp(sortMode, model.MinBookshelfSort, model.MaxBookshelfSort)
 			prefsChanged = true
 		}
 	}
@@ -1186,14 +1160,7 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 				// If user never modified an out-of-range backup value locally, write back raw value.
 				if rawTC := strings.TrimSpace(settings[settingRawThreadCount]); rawTC != "" {
 					if n, err := strconv.Atoi(rawTC); err == nil {
-						clamped := n
-						if clamped < 1 {
-							clamped = 1
-						}
-						if clamped > 16 {
-							clamped = 16
-						}
-						if outTC == clamped {
+						if outTC == model.Clamp(n, model.MinThreads, model.MaxThreads) {
 							outTC = n
 						}
 					}
@@ -1201,37 +1168,16 @@ func writeConfigFromSettings(cm *configMap, settings map[string]string) {
 				cm.setInt("threadCount", outTC)
 			}
 			if v, ok := prefs["bookshelfLayout"].(float64); ok {
-				layout := int(v)
-				if layout < 0 {
-					layout = 0
-				}
-				if layout > 4 {
-					layout = 4
-				}
-				cm.setInt("bookshelfLayout", layout)
+				cm.setInt("bookshelfLayout", model.Clamp(int(v), model.MinBookshelfLayout, model.MaxBookshelfLayout))
 			}
 			if v, ok := prefs["bookshelfSort"].(float64); ok {
-				sortMode := int(v)
-				if sortMode < 0 {
-					sortMode = 0
-				}
-				if sortMode > 5 {
-					sortMode = 5
-				}
-				cm.setInt("bookshelfSort", sortMode)
+				cm.setInt("bookshelfSort", model.Clamp(int(v), model.MinBookshelfSort, model.MaxBookshelfSort))
 			}
 			if v, ok := prefs["preDownloadNum"].(float64); ok {
 				outPD := int(v)
 				if rawPD := strings.TrimSpace(settings[settingRawPreDownloadNum]); rawPD != "" {
 					if n, err := strconv.Atoi(rawPD); err == nil {
-						clamped := n
-						if clamped < 0 {
-							clamped = 0
-						}
-						if clamped > 20 {
-							clamped = 20
-						}
-						if outPD == clamped {
+						if outPD == model.Clamp(n, model.MinPreDownloadNum, model.MaxPreDownloadNum) {
 							outPD = n
 						}
 					}

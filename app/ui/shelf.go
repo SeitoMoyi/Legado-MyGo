@@ -248,13 +248,7 @@ func (a *App) refreshShelfTOC() {
 		a.Toast(msg, false)
 		return
 	}
-	threads := a.prefs.Peek().ThreadCount
-	if threads < 1 {
-		threads = 1
-	}
-	if threads > 16 {
-		threads = 16
-	}
+	threads := model.Clamp(a.prefs.Peek().ThreadCount, model.MinThreads, model.MaxThreads)
 	a.shelfBusy.Set(true)
 	a.shelfRefreshBusy.Set(true)
 	a.shelfStatus.Set(locales.ShelfUpdatingCount(len(online)))
