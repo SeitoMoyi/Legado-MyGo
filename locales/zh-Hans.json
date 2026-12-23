@@ -4811,5 +4811,48 @@
     }
   },
   "sourceCheckTimeoutGroup": "校验超时",
-  "sourceCheckOK": "确定"
+  "sourceCheckOK": "确定",
+  "coverBytesLimit": "封面超过 {mb} MB 大小限制",
+  "changeCoverTitle": "换封面",
+  "changeCoverCoverA11y": "书籍封面：点击换封面",
+  "changeCoverDefaultTile": "默认封面",
+  "changeCoverRuleSource": "封面规则",
+  "changeCoverChoose": "选择封面：{name}",
+  "changeCoverStop": "停止",
+  "changeCoverRefresh": "刷新",
+  "changeCoverPickImage": "从本机选择图片",
+  "changeCoverUseDefault": "恢复默认封面",
+  "changeCoverClose": "关闭换封面",
+  "changeCoverSearching": "正在搜索封面…",
+  "changeCoverCount": "候选封面：{count} 个",
+  "changeCoverApplied": "封面已更换",
+  "changeCoverResetDone": "已恢复默认封面",
+  "changeCoverImportFailed": "无法使用该图片：{error}",
+  "changeCoverSaveFailed": "保存封面设置失败：{error}",
+  "changeCoverNoDataDir": "无法访问数据目录，不能保存本机图片",
+  "coverRuleSettingsTitle": "封面搜索规则",
+  "coverRuleOpenA11y": "打开封面搜索规则设置",
+  "coverRuleEnabled": "启用封面搜索规则",
+  "coverRuleSearchURL": "搜索地址",
+  "coverRuleSearchPlaceholder": "https://…?q=关键词",
+  "coverRuleRuleLabel": "封面网址规则",
+  "coverRuleRulePlaceholder": ".cover@src",
+  "coverRuleHint": "按书名搜索页面，用规则取出封面图片地址。开启后可在书籍详情“换封面”中并行搜索封面。",
+  "coverRuleSave": "保存封面规则",
+  "coverRuleResetText": "恢复默认",
+  "coverRuleResetA11y": "重置默认封面搜索规则",
+  "coverRuleStatusOn": "已启用",
+  "coverRuleStatusOff": "未启用",
+  "coverRuleEmptyFields": "搜索url和cover规则不能为空",
+  "coverRuleSaved": "封面搜索规则已保存",
+  "coverRuleResetDone": "已恢复默认封面搜索规则",
+  "coverRuleSaveFailed": "保存封面搜索规则失败：{error}",
+  "backupAutoFailed": "自动备份失败：{err}",
+  "@backupAutoFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  }
 }

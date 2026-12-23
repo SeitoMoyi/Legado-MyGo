@@ -21609,3 +21609,435 @@ func SourceCheckOK() string {
 func (msgs Messages) SourceCheckOK() string {
 	return Catalog.Format(msgs.locale, "sourceCheckOK", nil)
 }
+
+// CoverBytesLimit says "封面超过 {mb} MB 大小限制"
+// in the language the app shows.
+func CoverBytesLimit(mb string) string {
+	return Catalog.Say("coverBytesLimit", map[string]any{"mb": mb})
+}
+
+// CoverBytesLimit says "封面超过 {mb} MB 大小限制"
+// in the language of msgs.
+func (msgs Messages) CoverBytesLimit(mb string) string {
+	return Catalog.Format(msgs.locale, "coverBytesLimit", map[string]any{"mb": mb})
+}
+
+// ChangeCoverTitle says "换封面"
+// in the language the app shows.
+func ChangeCoverTitle() string {
+	return Catalog.Say("changeCoverTitle", nil)
+}
+
+// ChangeCoverTitle says "换封面"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverTitle() string {
+	return Catalog.Format(msgs.locale, "changeCoverTitle", nil)
+}
+
+// ChangeCoverCoverA11y says "书籍封面：点击换封面"
+// in the language the app shows.
+func ChangeCoverCoverA11y() string {
+	return Catalog.Say("changeCoverCoverA11y", nil)
+}
+
+// ChangeCoverCoverA11y says "书籍封面：点击换封面"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverCoverA11y() string {
+	return Catalog.Format(msgs.locale, "changeCoverCoverA11y", nil)
+}
+
+// ChangeCoverDefaultTile says "默认封面"
+// in the language the app shows.
+func ChangeCoverDefaultTile() string {
+	return Catalog.Say("changeCoverDefaultTile", nil)
+}
+
+// ChangeCoverDefaultTile says "默认封面"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverDefaultTile() string {
+	return Catalog.Format(msgs.locale, "changeCoverDefaultTile", nil)
+}
+
+// ChangeCoverRuleSource says "封面规则"
+// in the language the app shows.
+func ChangeCoverRuleSource() string {
+	return Catalog.Say("changeCoverRuleSource", nil)
+}
+
+// ChangeCoverRuleSource says "封面规则"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverRuleSource() string {
+	return Catalog.Format(msgs.locale, "changeCoverRuleSource", nil)
+}
+
+// ChangeCoverChoose says "选择封面：{name}"
+// in the language the app shows.
+func ChangeCoverChoose(name string) string {
+	return Catalog.Say("changeCoverChoose", map[string]any{"name": name})
+}
+
+// ChangeCoverChoose says "选择封面：{name}"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverChoose(name string) string {
+	return Catalog.Format(msgs.locale, "changeCoverChoose", map[string]any{"name": name})
+}
+
+// ChangeCoverStop says "停止"
+// in the language the app shows.
+func ChangeCoverStop() string {
+	return Catalog.Say("changeCoverStop", nil)
+}
+
+// ChangeCoverStop says "停止"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverStop() string {
+	return Catalog.Format(msgs.locale, "changeCoverStop", nil)
+}
+
+// ChangeCoverRefresh says "刷新"
+// in the language the app shows.
+func ChangeCoverRefresh() string {
+	return Catalog.Say("changeCoverRefresh", nil)
+}
+
+// ChangeCoverRefresh says "刷新"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverRefresh() string {
+	return Catalog.Format(msgs.locale, "changeCoverRefresh", nil)
+}
+
+// ChangeCoverPickImage says "从本机选择图片"
+// in the language the app shows.
+func ChangeCoverPickImage() string {
+	return Catalog.Say("changeCoverPickImage", nil)
+}
+
+// ChangeCoverPickImage says "从本机选择图片"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverPickImage() string {
+	return Catalog.Format(msgs.locale, "changeCoverPickImage", nil)
+}
+
+// ChangeCoverUseDefault says "恢复默认封面"
+// in the language the app shows.
+func ChangeCoverUseDefault() string {
+	return Catalog.Say("changeCoverUseDefault", nil)
+}
+
+// ChangeCoverUseDefault says "恢复默认封面"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverUseDefault() string {
+	return Catalog.Format(msgs.locale, "changeCoverUseDefault", nil)
+}
+
+// ChangeCoverClose says "关闭换封面"
+// in the language the app shows.
+func ChangeCoverClose() string {
+	return Catalog.Say("changeCoverClose", nil)
+}
+
+// ChangeCoverClose says "关闭换封面"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverClose() string {
+	return Catalog.Format(msgs.locale, "changeCoverClose", nil)
+}
+
+// ChangeCoverSearching says "正在搜索封面…"
+// in the language the app shows.
+func ChangeCoverSearching() string {
+	return Catalog.Say("changeCoverSearching", nil)
+}
+
+// ChangeCoverSearching says "正在搜索封面…"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverSearching() string {
+	return Catalog.Format(msgs.locale, "changeCoverSearching", nil)
+}
+
+// ChangeCoverCount says "候选封面：{count} 个"
+// in the language the app shows.
+func ChangeCoverCount(count string) string {
+	return Catalog.Say("changeCoverCount", map[string]any{"count": count})
+}
+
+// ChangeCoverCount says "候选封面：{count} 个"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverCount(count string) string {
+	return Catalog.Format(msgs.locale, "changeCoverCount", map[string]any{"count": count})
+}
+
+// ChangeCoverApplied says "封面已更换"
+// in the language the app shows.
+func ChangeCoverApplied() string {
+	return Catalog.Say("changeCoverApplied", nil)
+}
+
+// ChangeCoverApplied says "封面已更换"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverApplied() string {
+	return Catalog.Format(msgs.locale, "changeCoverApplied", nil)
+}
+
+// ChangeCoverResetDone says "已恢复默认封面"
+// in the language the app shows.
+func ChangeCoverResetDone() string {
+	return Catalog.Say("changeCoverResetDone", nil)
+}
+
+// ChangeCoverResetDone says "已恢复默认封面"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverResetDone() string {
+	return Catalog.Format(msgs.locale, "changeCoverResetDone", nil)
+}
+
+// ChangeCoverImportFailed says "无法使用该图片：{error}"
+// in the language the app shows.
+func ChangeCoverImportFailed(error string) string {
+	return Catalog.Say("changeCoverImportFailed", map[string]any{"error": error})
+}
+
+// ChangeCoverImportFailed says "无法使用该图片：{error}"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverImportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "changeCoverImportFailed", map[string]any{"error": error})
+}
+
+// ChangeCoverSaveFailed says "保存封面设置失败：{error}"
+// in the language the app shows.
+func ChangeCoverSaveFailed(error string) string {
+	return Catalog.Say("changeCoverSaveFailed", map[string]any{"error": error})
+}
+
+// ChangeCoverSaveFailed says "保存封面设置失败：{error}"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "changeCoverSaveFailed", map[string]any{"error": error})
+}
+
+// ChangeCoverNoDataDir says "无法访问数据目录，不能保存本机图片"
+// in the language the app shows.
+func ChangeCoverNoDataDir() string {
+	return Catalog.Say("changeCoverNoDataDir", nil)
+}
+
+// ChangeCoverNoDataDir says "无法访问数据目录，不能保存本机图片"
+// in the language of msgs.
+func (msgs Messages) ChangeCoverNoDataDir() string {
+	return Catalog.Format(msgs.locale, "changeCoverNoDataDir", nil)
+}
+
+// CoverRuleSettingsTitle says "封面搜索规则"
+// in the language the app shows.
+func CoverRuleSettingsTitle() string {
+	return Catalog.Say("coverRuleSettingsTitle", nil)
+}
+
+// CoverRuleSettingsTitle says "封面搜索规则"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSettingsTitle() string {
+	return Catalog.Format(msgs.locale, "coverRuleSettingsTitle", nil)
+}
+
+// CoverRuleOpenA11y says "打开封面搜索规则设置"
+// in the language the app shows.
+func CoverRuleOpenA11y() string {
+	return Catalog.Say("coverRuleOpenA11y", nil)
+}
+
+// CoverRuleOpenA11y says "打开封面搜索规则设置"
+// in the language of msgs.
+func (msgs Messages) CoverRuleOpenA11y() string {
+	return Catalog.Format(msgs.locale, "coverRuleOpenA11y", nil)
+}
+
+// CoverRuleEnabled says "启用封面搜索规则"
+// in the language the app shows.
+func CoverRuleEnabled() string {
+	return Catalog.Say("coverRuleEnabled", nil)
+}
+
+// CoverRuleEnabled says "启用封面搜索规则"
+// in the language of msgs.
+func (msgs Messages) CoverRuleEnabled() string {
+	return Catalog.Format(msgs.locale, "coverRuleEnabled", nil)
+}
+
+// CoverRuleSearchURL says "搜索地址"
+// in the language the app shows.
+func CoverRuleSearchURL() string {
+	return Catalog.Say("coverRuleSearchURL", nil)
+}
+
+// CoverRuleSearchURL says "搜索地址"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSearchURL() string {
+	return Catalog.Format(msgs.locale, "coverRuleSearchURL", nil)
+}
+
+// CoverRuleSearchPlaceholder says "https://…?q=关键词"
+// in the language the app shows.
+func CoverRuleSearchPlaceholder() string {
+	return Catalog.Say("coverRuleSearchPlaceholder", nil)
+}
+
+// CoverRuleSearchPlaceholder says "https://…?q=关键词"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "coverRuleSearchPlaceholder", nil)
+}
+
+// CoverRuleRuleLabel says "封面网址规则"
+// in the language the app shows.
+func CoverRuleRuleLabel() string {
+	return Catalog.Say("coverRuleRuleLabel", nil)
+}
+
+// CoverRuleRuleLabel says "封面网址规则"
+// in the language of msgs.
+func (msgs Messages) CoverRuleRuleLabel() string {
+	return Catalog.Format(msgs.locale, "coverRuleRuleLabel", nil)
+}
+
+// CoverRuleRulePlaceholder says ".cover@src"
+// in the language the app shows.
+func CoverRuleRulePlaceholder() string {
+	return Catalog.Say("coverRuleRulePlaceholder", nil)
+}
+
+// CoverRuleRulePlaceholder says ".cover@src"
+// in the language of msgs.
+func (msgs Messages) CoverRuleRulePlaceholder() string {
+	return Catalog.Format(msgs.locale, "coverRuleRulePlaceholder", nil)
+}
+
+// CoverRuleHint says "…"
+// in the language the app shows.
+func CoverRuleHint() string {
+	return Catalog.Say("coverRuleHint", nil)
+}
+
+// CoverRuleHint says "…"
+// in the language of msgs.
+func (msgs Messages) CoverRuleHint() string {
+	return Catalog.Format(msgs.locale, "coverRuleHint", nil)
+}
+
+// CoverRuleSave says "保存封面规则"
+// in the language the app shows.
+func CoverRuleSave() string {
+	return Catalog.Say("coverRuleSave", nil)
+}
+
+// CoverRuleSave says "保存封面规则"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSave() string {
+	return Catalog.Format(msgs.locale, "coverRuleSave", nil)
+}
+
+// CoverRuleResetText says "恢复默认"
+// in the language the app shows.
+func CoverRuleResetText() string {
+	return Catalog.Say("coverRuleResetText", nil)
+}
+
+// CoverRuleResetText says "恢复默认"
+// in the language of msgs.
+func (msgs Messages) CoverRuleResetText() string {
+	return Catalog.Format(msgs.locale, "coverRuleResetText", nil)
+}
+
+// CoverRuleResetA11y says "重置默认封面搜索规则"
+// in the language the app shows.
+func CoverRuleResetA11y() string {
+	return Catalog.Say("coverRuleResetA11y", nil)
+}
+
+// CoverRuleResetA11y says "重置默认封面搜索规则"
+// in the language of msgs.
+func (msgs Messages) CoverRuleResetA11y() string {
+	return Catalog.Format(msgs.locale, "coverRuleResetA11y", nil)
+}
+
+// CoverRuleStatusOn says "已启用"
+// in the language the app shows.
+func CoverRuleStatusOn() string {
+	return Catalog.Say("coverRuleStatusOn", nil)
+}
+
+// CoverRuleStatusOn says "已启用"
+// in the language of msgs.
+func (msgs Messages) CoverRuleStatusOn() string {
+	return Catalog.Format(msgs.locale, "coverRuleStatusOn", nil)
+}
+
+// CoverRuleStatusOff says "未启用"
+// in the language the app shows.
+func CoverRuleStatusOff() string {
+	return Catalog.Say("coverRuleStatusOff", nil)
+}
+
+// CoverRuleStatusOff says "未启用"
+// in the language of msgs.
+func (msgs Messages) CoverRuleStatusOff() string {
+	return Catalog.Format(msgs.locale, "coverRuleStatusOff", nil)
+}
+
+// CoverRuleEmptyFields says "搜索url和cover规则不能为空"
+// in the language the app shows.
+func CoverRuleEmptyFields() string {
+	return Catalog.Say("coverRuleEmptyFields", nil)
+}
+
+// CoverRuleEmptyFields says "搜索url和cover规则不能为空"
+// in the language of msgs.
+func (msgs Messages) CoverRuleEmptyFields() string {
+	return Catalog.Format(msgs.locale, "coverRuleEmptyFields", nil)
+}
+
+// CoverRuleSaved says "封面搜索规则已保存"
+// in the language the app shows.
+func CoverRuleSaved() string {
+	return Catalog.Say("coverRuleSaved", nil)
+}
+
+// CoverRuleSaved says "封面搜索规则已保存"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSaved() string {
+	return Catalog.Format(msgs.locale, "coverRuleSaved", nil)
+}
+
+// CoverRuleResetDone says "已恢复默认封面搜索规则"
+// in the language the app shows.
+func CoverRuleResetDone() string {
+	return Catalog.Say("coverRuleResetDone", nil)
+}
+
+// CoverRuleResetDone says "已恢复默认封面搜索规则"
+// in the language of msgs.
+func (msgs Messages) CoverRuleResetDone() string {
+	return Catalog.Format(msgs.locale, "coverRuleResetDone", nil)
+}
+
+// CoverRuleSaveFailed says "保存封面搜索规则失败：{error}"
+// in the language the app shows.
+func CoverRuleSaveFailed(error string) string {
+	return Catalog.Say("coverRuleSaveFailed", map[string]any{"error": error})
+}
+
+// CoverRuleSaveFailed says "保存封面搜索规则失败：{error}"
+// in the language of msgs.
+func (msgs Messages) CoverRuleSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "coverRuleSaveFailed", map[string]any{"error": error})
+}
+
+// BackupAutoFailed says "自动备份失败：{err}"
+// in the language the app shows.
+func BackupAutoFailed(err string) string {
+	return Catalog.Say("backupAutoFailed", map[string]any{"err": err})
+}
+
+// BackupAutoFailed says "自动备份失败：{err}"
+// in the language of msgs.
+func (msgs Messages) BackupAutoFailed(err string) string {
+	return Catalog.Format(msgs.locale, "backupAutoFailed", map[string]any{"err": err})
+}

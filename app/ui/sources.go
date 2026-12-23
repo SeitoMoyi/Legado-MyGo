@@ -466,7 +466,6 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 						}
 						if m.sortBy.Peek() == "manual" {
 							menu.Separator()
-							hasItem = true
 							pos := row.Index()
 							count := len(a.filteredSources())
 							menu.Item(locales.ActionMoveUp()).Disabled(disabled || pos == 0).OnClick(func() {
@@ -482,9 +481,7 @@ func (a *App) sourceRow(src *model.BookSource, row myui.ListRow) {
 								a.moveSourceInView(item.URL, 0, false, true)
 							})
 						}
-						if hasItem {
-							menu.Separator()
-						}
+						menu.Separator()
 						menu.Item(locales.SourceExportJSON()).OnClick(func() { a.exportSingleSource(item) })
 						menu.Item(locales.SourceDeleteTitle()).Danger().Disabled(disabled).OnClick(func() {
 							a.requestDeleteSource(item)
