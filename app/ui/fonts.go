@@ -572,17 +572,20 @@ func (a *App) readerFontDialogView() {
 			font := f
 			myui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(4, 0)).Children(func() {
 				myui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-					kit.PlainButton(func() string {
-						if a.prefs.Get().FontChoice == font.Key() {
-							return locales.FontInUseSuffix(font.Family)
-						}
-						return font.Family
+					// The text of myui.Button(label) never shrinks, so a long name
+					// needs its own text to end in "…".
+					kit.PlainButton("").Children(func() {
+						myui.Text(func() string {
+							if a.prefs.Get().FontChoice == font.Key() {
+								return locales.FontInUseSuffix(font.Family)
+							}
+							return font.Family
+						}).Style(s.SingleLine(true))
 					}).Label(locales.FontSelectLabel(font.Key())).OnClick(func() {
 						a.chooseReaderFont(font.Key())
 					}).Style(
 						s.Width(s.Fill),
 						s.Font(font.Registered),
-						s.SingleLine(true),
 						s.Justify(s.Start),
 						s.Dynamic(func() s.Attr {
 							if a.prefs.Get().FontChoice == font.Key() {

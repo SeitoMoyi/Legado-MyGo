@@ -13,6 +13,7 @@ import (
 
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/store"
+	"legado-mygo/locales"
 	platfonts "legado-mygo/platform/fonts"
 )
 
@@ -327,4 +328,57 @@ func TestSameNamedFontsGetDistinctRegistrations(t *testing.T) {
 	if res.fonts[0].Registered == res.fonts[1].Registered {
 		t.Fatalf("same-family fonts shared registration %q", res.fonts[0].Registered)
 	}
+}
+
+// A long family name is shortened inside its button on a phone, in the font
+// dialog, and stays inside its chip in the appearance panel.
+func TestLongFontNameStaysInButton(t *testing.T) {
+	app, _, tt, _ := openFontTestReader(t, nil)
+	openFontDialogUI(t, app, tt)
+	waitUntil(t, tt, 5*time.Second, "fonts read", func() bool { return !app.fonts.busy.Peek() })
+	font := readerFont{
+		ID:         "0123456789abcdef-FantasqueSansMNerdFontMono-Regular.ttf",
+		Family:     "FantasqueSansM Nerd Font Mono Extra Condensed",
+		Registered: "monospace",
+	}
+	app.fonts.list.Set([]readerFont{font})
+	app.context().CloseToast("") // of the book import, over the dialog
+	tt.Resize(360, 800)
+	settle(tt)
+
+	inside := func(where, text string) (button, label myui.Rect) {
+		t.Helper()
+		button, ok := tt.Find("选择字体:" + font.Key())
+		if !ok {
+			t.Fatalf("%s: no button for the font", where)
+		}
+		label, ok = tt.Find(text)
+		if !ok {
+			t.Fatalf("%s: no name %q", where, text)
+		}
+		if label.W <= 0 || label.X < button.X+14 || label.X+label.W > button.X+button.W-14 {
+			t.Errorf("%s: name %v goes out of its button %v", where, label, button)
+		}
+		return button, label
+	}
+	button, label := inside("dialog", font.Family)
+	del, ok := tt.Find("删除字体:" + font.ID)
+	if !ok || button.X+button.W > del.X || del.X+del.W > 360 {
+		t.Errorf("font button %v and delete button %v", button, del)
+	}
+	if label.H > button.H {
+		t.Errorf("the name takes more than one line: %v in %v", label, button)
+	}
+
+	// The font in use has a longer text, and the button still works.
+	click(t, tt, "选择字体:"+font.Key())
+	settle(tt)
+	if got := app.prefs.Peek().FontChoice; got != font.Key() {
+		t.Fatalf("chosen font = %q", got)
+	}
+	inside("chip in use", font.Family+" ·")
+	app.fonts.openDialog()
+	settle(tt)
+	inside("dialog in use", locales.FontInUseSuffix(font.Family))
+	assertCleanTester(t, tt)
 }
