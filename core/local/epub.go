@@ -320,7 +320,7 @@ func (a *epubArchive) parseNav(navPath string) []epubNavItem {
 	if err != nil {
 		return nil
 	}
-	doc, err := html.Parse(bytes.NewReader(raw))
+	doc, err := parseXHTML(raw)
 	if err != nil {
 		return nil
 	}
@@ -424,7 +424,7 @@ func (a *epubArchive) extractDocTitle(zipPath string) string {
 	if err != nil {
 		return ""
 	}
-	doc, err := html.Parse(bytes.NewReader(raw))
+	doc, err := parseXHTML(raw)
 	if err != nil {
 		return ""
 	}
@@ -614,7 +614,7 @@ func ReadEPUBChapter(book *model.Book, ch *model.Chapter) (string, error) {
 // into newline-separated paragraphs. Local archive images become <img src="epub://...">
 // marker lines; missing or external images fall back to "[插图]" placeholders.
 func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(rawSrc string) (string, bool)) (string, error) {
-	doc, err := html.Parse(bytes.NewReader(raw))
+	doc, err := parseXHTML(raw)
 	if err != nil {
 		return "", err
 	}
@@ -724,6 +724,48 @@ func collapseSpaces(s string) string {
 	s = strings.ReplaceAll(s, "\u00a0", " ")
 	fields := strings.Fields(s)
 	return strings.Join(fields, " ")
+}
+
+// parseXHTML parses a page of an EPUB. The pages are XML, where <x/> closes any
+// element. An HTML parser takes it for an open tag: after a <script/> in the
+// head, the whole page would be read as script text.
+func parseXHTML(raw []byte) (*html.Node, error) {
+	var b bytes.Buffer
+	b.Grow(len(raw) + len(raw)/16)
+	z := html.NewTokenizer(bytes.NewReader(raw))
+	for {
+		kind := z.Next()
+		text := z.Raw()
+		if kind == html.ErrorToken {
+			b.Write(text)
+			if err := z.Err(); err != io.EOF {
+				return nil, err
+			}
+			return html.Parse(&b)
+		}
+		if kind != html.SelfClosingTagToken {
+			b.Write(text)
+			continue
+		}
+		open := bytes.TrimSuffix(text, []byte("/>"))
+		name, _ := z.TagName()
+		if htmlVoid[string(name)] {
+			b.Write(text)
+			continue
+		}
+		b.Write(open)
+		b.WriteString("></")
+		b.Write(name)
+		b.WriteByte('>')
+		z.NextIsNotRawText()
+	}
+}
+
+// htmlVoid are the elements HTML itself reads as having no content. "image" is
+// SVG's picture, or an old name of img.
+var htmlVoid = map[string]bool{
+	"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true, "image": true, "img": true,
+	"input": true, "link": true, "meta": true, "param": true, "source": true, "track": true, "wbr": true,
 }
 
 func findElement(n *html.Node, tag string) *html.Node {
