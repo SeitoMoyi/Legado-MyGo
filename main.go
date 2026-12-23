@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -47,12 +49,47 @@ func resolveDirs() (dataDir, cacheDir string) {
 
 func main() {
 	mygo.App.SetName("Legado")
+	mygo.App.SetOpenFileExtensions("txt", "epub", "json")
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
 
 	var (
-		db  *store.Store
-		app *appui.App
-		win *mygo.Window
+		db     *store.Store
+		app    *appui.App
+		win    *mygo.Window
+		appPtr atomic.Pointer[appui.App]
 	)
+
+	// Deep links, shares and files can arrive before the app is constructed.
+	// Queue them until WhenReady runs, then deliver on the main thread.
+	var pendingMu sync.Mutex
+	var pendingFns []func(*appui.App)
+	dispatchToApp := func(fn func(*appui.App)) {
+		pendingMu.Lock()
+		defer pendingMu.Unlock()
+		if a := appPtr.Load(); a != nil {
+			fn(a)
+			return
+		}
+		pendingFns = append(pendingFns, fn)
+	}
+
+	// Register URL and share handlers before Run: MyGo delivers cold-start
+	// events after WhenReady for URLs/files, and at launch for shares.
+	mygo.App.OnOpenURL(func(u string) {
+		dispatchToApp(func(a *appui.App) { a.HandleExternalURL(u) })
+	})
+	mygo.App.OnOpenShare(func(share mygo.IncomingShare) {
+		text := strings.TrimSpace(share.Text)
+		if text == "" {
+			text = strings.TrimSpace(share.URL)
+		}
+		if text == "" {
+			return
+		}
+		dispatchToApp(func(a *appui.App) { a.HandleSharedText(text) })
+	})
 
 	mygo.App.WhenReady(func() {
 		dataDir, cacheDir := resolveDirs()
@@ -166,9 +203,11 @@ func main() {
 		// De-duplicate by canonical path while an import is active, then forget
 		// paths after completion so the same file can be opened again later.
 		seenFiles := make(map[string]struct{})
+		var seenMu sync.Mutex
 		importLocalBatch := func(paths []string) {
 			var unique []string
 			var keys []string
+			seenMu.Lock()
 			for _, path := range paths {
 				if strings.TrimSpace(path) == "" {
 					continue
@@ -184,24 +223,35 @@ func main() {
 				unique = append(unique, abs)
 				keys = append(keys, abs)
 			}
+			seenMu.Unlock()
 			if len(unique) == 0 {
 				return
 			}
-			app.ImportLocalFilesDone(unique, func() {
+			target := appPtr.Load()
+			if target == nil {
+				return
+			}
+			target.ImportLocalFilesDone(unique, func() {
+				seenMu.Lock()
 				for _, key := range keys {
 					delete(seenFiles, key)
 				}
+				seenMu.Unlock()
 			})
 		}
 
 		fonts.InitAsync(app.NotifyFontReady)
 
-		// Handle files opened via OS file associations / Android share.
+		// Handle files opened via OS file associations / Android share and CLI
+		// launch arguments (SetOpenFileExtensions + MyGo's launchArgs deliver
+		// them here). JSON files always open an import preview first.
 		mygo.App.OnOpenFile(func(path string) {
 			lower := strings.ToLower(path)
 			switch {
 			case strings.HasSuffix(lower, ".json"):
-				app.OpenSourceJSONFile(path)
+				if a := appPtr.Load(); a != nil {
+					a.OpenSourceJSONFile(path)
+				}
 			case strings.HasSuffix(lower, ".txt"), strings.HasSuffix(lower, ".epub"):
 				importLocalBatch([]string{path})
 			}
@@ -215,6 +265,25 @@ func main() {
 			MinHeight: 540,
 			Content:   myui.View(app.View),
 		})
+
+		// Runtime registration also covers unpackaged runs and makes this app
+		// the per-user default handler (Linux/Windows; macOS uses Info.plist).
+		_ = mygo.App.RegisterURLScheme("legado")
+		_ = mygo.App.RegisterURLScheme("yuedu")
+		mygo.App.OnSecondInstance(func(_ []string, _ string) {
+			win.Show()
+			win.Focus()
+		})
+
+		// Flush links/shares received before the app object existed.
+		appPtr.Store(app)
+		pendingMu.Lock()
+		queued := pendingFns
+		pendingFns = nil
+		pendingMu.Unlock()
+		for _, fn := range queued {
+			fn(app)
+		}
 		mygo.App.OnLocaleChanged(func(lang string) {
 			app.NotifyLocaleChanged(lang)
 			win.SetTitle(locales.AppName())
@@ -231,17 +300,8 @@ func main() {
 		mygo.Power.OnSuspend(func() { app.SetSuspended(true) })
 		mygo.Power.OnResume(func() { app.SetSuspended(false) })
 
-		// Optional initial files from CLI args for convenience.
-		var initBooks []string
-		for _, arg := range os.Args[1:] {
-			lower := strings.ToLower(arg)
-			if strings.HasSuffix(lower, ".txt") || strings.HasSuffix(lower, ".epub") {
-				initBooks = append(initBooks, arg)
-			}
-		}
-		if len(initBooks) > 0 {
-			importLocalBatch(initBooks)
-		}
+		// CLI initial files and links arrive through MyGo's launchArgs into
+		// OnOpenFile and OnOpenURL above, with de-duplication in place.
 
 		// Optional automated desktop screenshot hook for verification scripts.
 		if shotPath := strings.TrimSpace(os.Getenv("LEGADO_SCREENSHOT")); shotPath != "" {

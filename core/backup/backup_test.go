@@ -202,7 +202,7 @@ func sampleAndroidBackupFiles() map[string][]byte {
 		]`),
 		"rssSources.json": []byte(`[{"sourceName":"RSS源","sourceUrl":"http://127.0.0.1/rss"}]`),
 		"rssStar.json":    []byte(`[{"title":"收藏文章","link":"http://127.0.0.1/rss/1"}]`),
-		"sourceSub.json":  []byte(`[{"name":"规则订阅","url":"http://127.0.0.1/sub"}]`),
+		"sourceSub.json":  []byte(`[{"id":12345,"name":"规则订阅","url":"http://127.0.0.1/sub","type":0,"customOrder":1,"autoUpdate":true,"update":1700000000000,"futureKey":"keep-sub"},{"id":12346,"name":"RSS订阅","url":"http://127.0.0.1/rss","type":1,"customOrder":2,"autoUpdate":false,"update":0}])`),
 		"txtTocRule.json": []byte(`[{
 			"id": 1,
 			"name": "自定义TXT",
@@ -355,7 +355,7 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 	outEntries := readZipEntries(t, outData)
 
 	passthroughNames := []string{
-		"rssSources.json", "rssStar.json", "sourceSub.json",
+		"rssSources.json", "rssStar.json",
 		"httpTTS.json", "keyboardAssists.json", "servers.json", "directLinkUploadRule.json",
 		"readConfig.json", "shareReadConfig.json", "themeConfig.json", "coverRule.json",
 		"videoConfig.xml", "unknownFutureFile.json",
@@ -379,6 +379,16 @@ func TestAndroidSampleRestoreRoundTripAndPassthrough(t *testing.T) {
 			}
 		}
 		t.Errorf("%s lost extra field %q=%v: %s", fileName, key, want, outEntries[fileName])
+	}
+	assertExtraField("sourceSub.json", "futureKey", "keep-sub")
+	{
+		var subs []map[string]any
+		if err := json.Unmarshal(outEntries["sourceSub.json"], &subs); err != nil {
+			t.Fatalf("unmarshal sourceSub.json: %v", err)
+		}
+		if len(subs) != 2 || subs[1]["type"] != float64(1) || subs[1]["name"] != "RSS订阅" {
+			t.Fatalf("sourceSub.json entries = %v", subs)
+		}
 	}
 	assertExtraField("bookshelf.json", "androidFutureField", "keep-book-extra")
 	assertExtraField("bookshelf.json", "chapterInVolumeIndex", float64(3))

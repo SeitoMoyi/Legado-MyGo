@@ -335,8 +335,9 @@ func parseSourceURLsWrapper(text string) ([]string, bool, error) {
 	return urls, true, nil
 }
 
-// OpenSourceJSONFile imports a book source .json opened via file association.
-// Reading and saving run off the UI goroutine; errors and counts are reported.
+// OpenSourceJSONFile opens a .json file from a file association or external
+// intent. It never saves directly: after sniffing the JSON type it opens the
+// matching import preview (or a clear unsupported/error notice).
 func (a *App) OpenSourceJSONFile(path string) {
 	go func() {
 		raw, rerr := os.ReadFile(path)
@@ -344,25 +345,25 @@ func (a *App) OpenSourceJSONFile(path string) {
 			msg := locales.SourceImportReadFileFailedPrefix() + formatError(rerr)
 			a.post(func() {
 				a.sourcesStatus.Set(msg)
-				a.Toast(msg, true)
+				a.showExtNotice(locales.ExtLinkNoticeTitle(), msg)
 			})
 			return
 		}
-		imported, unsupported, err := a.importSourcesToStore(string(raw))
+		kind, kerr := detectImportJSONKind(string(raw))
 		a.post(func() {
-			if err != nil {
-				msg := locales.SourceImportFailedPrefix() + formatError(err)
+			if kerr != nil {
+				msg := locales.SourceImportFailedPrefix() + formatError(kerr)
 				a.sourcesStatus.Set(msg)
-				a.Toast(msg, true)
+				a.showExtNotice(locales.ExtLinkNoticeTitle(), msg)
 				return
 			}
-			a.reloadSources()
-			msg := locales.SourceImportDoneTitle(imported)
-			if unsupported > 0 {
-				msg += locales.SourceImportDoneUnsupported(unsupported)
+			if !a.openImportPreviewForKind(kind, string(raw)) {
+				msg := locales.ExtLinkUnsupportedBody(unsupportedKindLabel(kind))
+				a.sourcesStatus.Set(msg)
+				a.showExtNotice(locales.ExtLinkNoticeTitle(), msg)
+				return
 			}
-			a.sourcesStatus.Set(msg)
-			a.Toast(msg, false)
+			a.sourcesStatus.Set("")
 		})
 	}()
 }

@@ -228,6 +228,10 @@ type App struct {
 	dictRules *dictState
 	// TXT table-of-contents rules for local books.
 	txtTocRules *txtTocRuleState
+	// Rule subscriptions (book sources and replace rules).
+	ruleSubs *ruleSubState
+	bookList *bookListState
+	extLinks *extLinkState
 	// Backup/restore and WebDAV reading progress sync.
 	backup       *backupState
 	progressSync *progressSyncState
@@ -368,6 +372,9 @@ func New(cfg Config) *App {
 	}
 	a.reloadBookGroups()
 	a.initTxtTocRules()
+	a.initRuleSubs()
+	a.initBookList()
+	a.initExtLinks()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -442,6 +449,12 @@ func (a *App) FinishUploads() {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.bookList != nil {
+		a.SaveOnCloseBookList()
+	}
+	if a.extLinks != nil {
+		a.cancelExtLinkBusy()
+	}
 	if a.readTime != nil {
 		a.readTime.close()
 	}
@@ -738,6 +751,10 @@ func (a *App) View() {
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
+	a.ruleSubDialogs()
+	a.bookListDialogs()
+	a.extLinkDialogs()
+	a.sourceImportDialog()
 	if a.backup != nil {
 		a.backup.dialogs()
 	}
@@ -1342,6 +1359,8 @@ func restoreStepLabel(e *backup.RestoreStepError) string {
 		return locales.StepLabelDictRules()
 	case backup.RestoreStepTxtTocRules:
 		return locales.StepLabelTxtTocRules()
+	case backup.RestoreStepRuleSubs:
+		return locales.StepLabelRuleSubs()
 	case backup.RestoreStepGroups:
 		return locales.StepLabelGroups()
 	case backup.RestoreStepPassthrough:
