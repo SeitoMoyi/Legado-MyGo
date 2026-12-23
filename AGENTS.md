@@ -15,8 +15,8 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 
 ## Code map
 
-- `core/model` data types; `core/store` SQLite; `core/source` search, details, contents and text flow; `core/rule` CSS, XPath, JSONPath, regex; `core/script` JavaScript (goja) and the `java.*` bridge; `core/jre` Java-compatible regex, JSON and URL; `core/net` requests, cookies, rate limits; `core/host` interfaces to the platform; `core/content` replacement rules and Simplified/Traditional; `core/local` TXT, EPUB and MOBI; `core/download` offline cache; `core/backup` backup files, WebDAV, progress sync.
-- `app/ui` has one `*App` holding signals. `app.go` is the shell and tabs; `reader.go` is the reader; `prefs.go` holds reader settings, saved as JSON under `reader_prefs_v1`; `source_switch.go` is a good example of a dialog with cancellable work.
+- `core/model` data types; `core/store` SQLite; `core/source` search, details, contents and text flow; `core/rule` CSS, XPath, JSONPath, regex; `core/script` JavaScript (goja) and the `java.*` bridge; `core/jre` Java-compatible regex, JSON and URL; `core/net` requests, cookies, rate limits; `core/host` interfaces to the platform; `core/content` replacement rules and Simplified/Traditional; `core/local` TXT, EPUB, MOBI/AZW3 and picking books out of a ZIP; `core/archive` safe unpacking; `core/ttf` font parsing for `queryTTF`; `core/export` TXT and EPUB export; `core/remote` books on WebDAV; `core/download` offline cache; `core/backup` backup files, WebDAV, progress sync.
+- `app/ui` has one `*App` holding signals. `app.go` is the shell and tabs; `reader.go` is the reader; `prefs.go` holds reader settings, saved as JSON under `reader_prefs_v1`; `source_switch.go` is a good example of a dialog with cancellable work. The reader is split further: `reader_autoread.go`, `reader_double.go`, `reader_bg.go`, `reader_pay.go`.
 - `main.go` connects platform parts to `appui.Config`.
 
 ## Rules for the code
@@ -28,7 +28,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 5. Keep unknown JSON fields (the `extra` columns) and write them back.
 6. Show errors to the user in the app language (Chinese source text, English via the catalog). No dead buttons and no placeholder features.
 7. Layout must work at 360 px wide and on a wide window (720 or more). Touch comes first. Give controls a `Label`.
-8. Dialogs with text fields use `keyboardDialog`, so the phone keyboard does not cover them.
+8. Dialogs with text fields use `keyboardDialog`, so the phone keyboard does not cover them. Wrap form fields in `myui.Field(label, ...)`: a placeholder alone disappears once the field is filled.
 9. App text is written in Simplified Chinese and wrapped for i18n; add the English entry in `locales/en.json` and regenerate `locales/catalog_gen.go` (`mygo i18n check -generated` must pass). Code, comments and commit messages are short plain English.
 
 ## Known traps

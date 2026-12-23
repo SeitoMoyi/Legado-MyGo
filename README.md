@@ -21,7 +21,7 @@
 
 A novel reader written in Go with the [MyGo](https://github.com/egoist/mygo) UI framework. It is a rewrite of the Android app [Legado](https://github.com/CCSSNE/legado) and uses the same book-source rules and backup files. The interface is in Simplified Chinese or English.
 
-**Status:** version 0.1.3. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. Milestone 2 is next. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
+**Status:** version 0.1.3. Milestone 1 (all 21 items) and the UI/UX redesign are complete and verified on a Linux desktop, an Android 16 emulator, and a real Android (arm64) phone. Milestone 2 (19 items) is on `main` but not released yet; it was checked on an Android 16 emulator, not on a real phone. Windows and macOS packages are built by CI but have not been run by the author. An unsigned iOS `.ipa` is built by CI as an experiment; it is untested and the web-page features probably do not work on it. See [docs/progress.md](docs/progress.md) for what is done, untested, and deferred.
 
 ## Download
 
@@ -29,11 +29,11 @@ Packages for Android, Linux, Windows and macOS are on the [Releases](https://git
 
 ## What it does
 
-- **Book sources:** runs Legado rules (CSS, XPath, JSONPath, regex, JavaScript with `java.*` methods), with login, human verification, grouping, batch actions and a debug page
-- **Finding books:** search across sources, explore pages, and switching a book to another source
-- **Reading:** page turning or continuous scrolling, fonts, spacing, day and night themes, tap zones, replacement rules, Simplified/Traditional conversion, bookmarks, dictionary
-- **Local books:** TXT (with custom TOC rules and long-chapter splitting) and EPUB (with furigana, and embedded illustrations with tap-to-preview)
-- **Offline:** download chapters for reading without a network
+- **Book sources:** runs Legado rules (CSS, XPath, JSONPath, regex, JavaScript with `java.*` methods), with login, human verification, grouping, batch actions, an editor, a source check, rule subscriptions and a debug page
+- **Finding books:** search across sources, explore pages, switching a book to another source, changing covers, and importing book lists
+- **Reading:** page turning or continuous scrolling, fonts, spacing, day and night themes, tap zones, replacement rules, Simplified/Traditional conversion, bookmarks, dictionary, search in the book, chapter editing, auto reading, two pages, background pictures
+- **Local books:** TXT (with custom TOC rules and long-chapter splitting), EPUB (with furigana, and embedded illustrations with tap-to-preview), and MOBI/AZW3 without DRM; also from a ZIP or a WebDAV folder
+- **Offline:** download chapters for reading without a network; export books as TXT or EPUB
 - **Languages:** Simplified Chinese, English, or follow the system; switch live in Settings
 - **Sync:** back up and restore through WebDAV or a file, and sync reading progress with the Android app
 
