@@ -194,7 +194,7 @@ func TestSnapshotRestorePutsEverythingBack(t *testing.T) {
 
 func TestFailedDailyBackupIsShownUntilOneSucceeds(t *testing.T) {
 	app, dav, _ := openSyncedReader(t)
-	tt := myui.NewTester(app.View, 1040, 740)
+	tt := myui.NewTester(app.View, 1040, 1600) // tall: every settings row in view
 	t.Cleanup(tt.Close)
 	app.backup.loadFromStore() // the account was set behind the page's back
 	settle(tt)
