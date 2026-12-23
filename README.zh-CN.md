@@ -21,7 +21,7 @@
 
 用 Go 和 [MyGo](https://github.com/egoist/mygo) 界面框架写的小说阅读器，是安卓应用 [Legado（阅读）](https://github.com/CCSSNE/legado) 的重写版，书源规则和备份文件与安卓版通用。界面支持简体中文和 English。
 
-**状态：** 版本 0.1.3。一期 21 项功能和界面与交互重设计已完成，并在 Linux 桌面、Android 16 模拟器和一台真实安卓（arm64）手机上验证过。Windows 和 macOS 的安装包由 CI 构建，作者尚未实际运行。CI 还会实验性地构建一个未签名的 iOS `.ipa`，没有测试过，网页相关功能多半不能用。二期 19 项已合入 `main`，尚未发布；在 Android 16 模拟器上看过，还没有在真机上用过。已完成、未测试和推迟的内容见 [docs/progress.md](docs/progress.md)。
+**状态：** 版本 0.2.0。一期 21 项功能和界面与交互重设计已完成，并在 Linux 桌面、Android 16 模拟器和一台真实安卓（arm64）手机上验证过。Windows 和 macOS 的安装包由 CI 构建，作者尚未实际运行。CI 还会实验性地构建一个未签名的 iOS `.ipa`，没有测试过，网页相关功能多半不能用。二期 19 项已在 Android 16 模拟器和一台安卓 15 真机上用测试网站检查过，还没有在真实网站上用过。已完成、未测试和推迟的内容见 [docs/progress.md](docs/progress.md)。
 
 ## 下载
 
