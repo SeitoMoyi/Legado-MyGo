@@ -183,10 +183,26 @@ func Content(book *model.Book, ch *model.Chapter) (string, error) {
 
 // ImportToStore parses a local file and saves it (with chapters) into db.
 // If the same file path is already in the store, its chapters are refreshed
-// while keeping the existing reading progress.
+// from the file while keeping the existing book's settings and reading progress.
 func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter, error) {
-	var parseTXT func(string) (*model.Book, []*model.Chapter, error)
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("解析本地路径失败：%w", err)
+	}
+	var existing *model.Book
 	if db != nil {
+		existing, err = db.Book(abs)
+		if err != nil {
+			return nil, nil, fmt.Errorf("查询已有本地书籍失败：%w", err)
+		}
+	}
+	var parseTXT func(string) (*model.Book, []*model.Chapter, error)
+	switch {
+	case existing != nil:
+		parseTXT = func(p string) (*model.Book, []*model.Chapter, error) {
+			return parseTXTForBook(p, existing)
+		}
+	case db != nil:
 		if err := EnsureDefaultTxtTocRules(db); err != nil {
 			return nil, nil, fmt.Errorf("初始化TXT目录规则失败：%w", err)
 		}
@@ -198,18 +214,26 @@ func ImportToStore(db *store.Store, path string) (*model.Book, []*model.Chapter,
 			return parseTXTWithRules(p, rules)
 		}
 	}
-	book, chs, err := importPath(path, parseTXT)
+	book, chs, err := importPath(abs, parseTXT)
 	if err != nil {
 		return nil, nil, err
 	}
-	if existing, err := db.Book(book.URL); err == nil && existing != nil {
-		book.DurChapterIndex = existing.DurChapterIndex
-		book.DurChapterPos = existing.DurChapterPos
-		book.DurChapterTitle = existing.DurChapterTitle
-		if book.DurChapterIndex >= len(chs) && len(chs) > 0 {
-			book.DurChapterIndex = len(chs) - 1
-			book.DurChapterPos = 0
+	if existing != nil {
+		existing.TotalChapterNum = book.TotalChapterNum
+		existing.LatestChapterTitle = book.LatestChapterTitle
+		existing.LatestChapterTime = book.LatestChapterTime
+		existing.LastCheckTime = book.LastCheckTime
+		if book.WordCount != "" {
+			existing.WordCount = book.WordCount
 		}
+		if book.Charset != "" {
+			existing.Charset = book.Charset
+		}
+		if existing.DurChapterIndex >= len(chs) && len(chs) > 0 {
+			existing.DurChapterIndex = len(chs) - 1
+			existing.DurChapterPos = 0
+		}
+		book = existing
 	}
 	if err := db.SaveBook(book); err != nil {
 		return nil, nil, err
@@ -257,28 +281,37 @@ func ImportToStorePersistent(db *store.Store, path, userDataDir string) (*model.
 		return nil, nil, fmt.Errorf("创建本地书籍目录失败：%w", err)
 	}
 	durable := filepath.Join(itemDir, filepath.Base(abs))
-	if err := copyFile(abs, durable, info.Mode().Perm()); err != nil {
+	if err := copyFile(abs, durable); err != nil {
 		return nil, nil, err
 	}
 	return ImportToStore(db, durable)
 }
 
-func copyFile(src, dst string, mode os.FileMode) error {
+func copyFile(src, dst string) (err error) {
 	in, err := os.Open(src)
 	if err != nil {
 		return fmt.Errorf("读取本地书籍失败：%w", err)
 	}
 	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+	out, err := os.CreateTemp(filepath.Dir(dst), ".copy-*")
 	if err != nil {
 		return fmt.Errorf("保存本地书籍失败：%w", err)
 	}
-	if _, err = io.Copy(out, in); err != nil {
+	tmp := out.Name()
+	defer func() {
 		_ = out.Close()
+		if err != nil {
+			_ = os.Remove(tmp)
+		}
+	}()
+	if _, err = io.Copy(out, in); err != nil {
 		return fmt.Errorf("复制本地书籍失败：%w", err)
 	}
 	if err = out.Close(); err != nil {
 		return fmt.Errorf("关闭本地书籍失败：%w", err)
+	}
+	if err = os.Rename(tmp, dst); err != nil {
+		return fmt.Errorf("保存本地书籍失败：%w", err)
 	}
 	return nil
 }

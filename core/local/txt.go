@@ -149,13 +149,17 @@ type txtDoc struct {
 	utf16BE     bool
 }
 
+func detectTXTCharset(data []byte) string {
+	sample := data
+	if len(sample) > txtDetectLimit {
+		sample = sample[:txtDetectLimit]
+	}
+	return DetectTXTCharset(sample)
+}
+
 func newTXTDocument(data []byte, charsetName string) (*txtDoc, error) {
 	if charsetName == "" {
-		sample := data
-		if len(sample) > txtDetectLimit {
-			sample = sample[:txtDetectLimit]
-		}
-		charsetName = DetectTXTCharset(sample)
+		charsetName = detectTXTCharset(data)
 	}
 	cs, err := text.LookupCharset(charsetName)
 	if err != nil {
@@ -319,11 +323,7 @@ func parseTXTWithRules(path string, rules []*model.TxtTocRule) (*model.Book, []*
 		return nil, nil, errors.New("TXT 文件为空")
 	}
 	book := newTXTBook(path)
-	sample := data
-	if len(sample) > txtDetectLimit {
-		sample = sample[:txtDetectLimit]
-	}
-	book.Charset = DetectTXTCharset(sample)
+	book.Charset = detectTXTCharset(data)
 	doc, err := newTXTDocument(data, book.Charset)
 	if err != nil {
 		return nil, nil, err
@@ -336,6 +336,30 @@ func parseTXTWithRules(path string, rules []*model.TxtTocRule) (*model.Book, []*
 	if err != nil {
 		return nil, nil, err
 	}
+	book.WordCount = model.FormatWordCount(fmt.Sprintf("%d", wordCount))
+	return book, chs, nil
+}
+
+// parseTXTForBook parses a TXT re-import with the book's current charset,
+// contents rule (TocURL, empty for size splitting) and long-chapter setting.
+func parseTXTForBook(path string, existing *model.Book) (*model.Book, []*model.Chapter, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("读取 TXT 文件失败：%w", err)
+	}
+	if len(data) == 0 {
+		return nil, nil, errors.New("TXT 文件为空")
+	}
+	doc, err := newTXTDocument(data, existing.Charset)
+	if err != nil {
+		return nil, nil, err
+	}
+	chs, wordCount, err := txtChapters(doc, existing, existing.TocURL, existing.SplitLongChapter())
+	if err != nil {
+		return nil, nil, err
+	}
+	book := newTXTBook(path)
+	book.Charset = doc.charsetName
 	book.WordCount = model.FormatWordCount(fmt.Sprintf("%d", wordCount))
 	return book, chs, nil
 }
@@ -583,11 +607,7 @@ func ReparseTXTChapters(db *store.Store, book *model.Book) ([]*model.Chapter, er
 		return nil, errors.New("TXT 文件为空")
 	}
 	if book.Charset == "" {
-		sample := data
-		if len(sample) > txtDetectLimit {
-			sample = sample[:txtDetectLimit]
-		}
-		book.Charset = DetectTXTCharset(sample)
+		book.Charset = detectTXTCharset(data)
 	}
 	doc, err := newTXTDocument(data, book.Charset)
 	if err != nil {
