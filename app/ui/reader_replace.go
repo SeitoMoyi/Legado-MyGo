@@ -15,6 +15,7 @@ import (
 	"legado-mygo/app/typeset"
 	"legado-mygo/core/content"
 	"legado-mygo/core/model"
+	"legado-mygo/core/text"
 	"legado-mygo/locales"
 )
 
@@ -22,6 +23,7 @@ type readerContentState struct {
 	app *App
 
 	rawBody       string
+	ruby          []text.Ruby // readings of the shown chapterBody
 	processRun    uint64
 	processCancel context.CancelFunc
 	titleRun      uint64
@@ -214,6 +216,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 		}
 		pos = max(0, min(pos, typeset.UTF16Len(res.Text)))
 		rs.charPos.Set(pos)
+		rs.content.ruby = res.Ruby
 		rs.chapterBody.Set(res.Text)
 		rs.content.currentTitle.Set(res.Title)
 		rs.content.effective.Set(res.Applied)

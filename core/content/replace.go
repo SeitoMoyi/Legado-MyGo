@@ -44,6 +44,7 @@ type Options struct {
 type Result struct {
 	Title            string
 	Text             string
+	Ruby             []text.Ruby // readings to print above Text
 	Applied          []*model.ReplaceRule
 	SameTitleRemoved bool
 	// Converted reports whether the Chinese conversion applies to this
@@ -55,6 +56,7 @@ type Result struct {
 // are cancellation errors; failures of one rule are reported and skipped.
 func Process(ctx context.Context, raw string, book *model.Book, chapter *model.Chapter, rules RuleSet, opts Options) (Result, error) {
 	p := newProcessor(ctx, opts)
+	raw, ruby := text.SplitRuby(raw)
 	result := Result{Text: raw}
 	if chapter != nil {
 		result.Title = chapter.Title
@@ -89,11 +91,11 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 
 	if raw != "null" {
 		if book != nil && chapter != nil && !opts.KeepSameTitle {
-			text, removed := removeRepeatedTitle(result.Text, book.Name, chapter.Title, false)
+			body, removed := removeRepeatedTitle(result.Text, book.Name, chapter.Title, false)
 			if !removed && opts.UseReplaceRule && titleNoConvert != chapter.Title {
-				text, removed = removeRepeatedTitle(text, book.Name, titleNoConvert, true)
+				body, removed = removeRepeatedTitle(body, book.Name, titleNoConvert, true)
 			}
-			result.Text = text
+			result.Text = body
 			result.SameTitleRemoved = removed
 		}
 		result.Text = conv.convert(result.Text, opts.ChineseConverter)
@@ -108,6 +110,7 @@ func Process(ctx context.Context, raw string, book *model.Book, chapter *model.C
 			titleApplied = append(titleApplied, contentApplied...)
 		}
 	}
+	result.Ruby = moveRuby(raw, result.Text, ruby, func(s string) string { return convertChinese(s, opts.ChineseConverter) })
 	result.Applied = uniqueRules(titleApplied)
 	return result, nil
 }

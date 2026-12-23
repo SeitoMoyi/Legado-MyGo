@@ -23,6 +23,7 @@ import (
 	"golang.org/x/net/html"
 
 	"legado-mygo/core/model"
+	"legado-mygo/core/text"
 )
 
 const (
@@ -654,6 +655,13 @@ func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(r
 			switch n.Data {
 			case "script", "style", "head", "title", "noscript":
 				return
+			case "ruby":
+				if started && simpleRuby(n, endFrag) {
+					writeRuby(&cur, n)
+					return
+				}
+			case "rt", "rp", "rtc":
+				return
 			case "br":
 				if started {
 					flush()
@@ -709,6 +717,71 @@ func extractXHTMLText(raw []byte, startFrag, endFrag string, resolveImage func(r
 	walk(body)
 	flush()
 	return strings.Join(paragraphs, "\n"), nil
+}
+
+// simpleRuby reports whether a ruby element holds only characters and their
+// readings: no picture, line break or place where the chapter ends.
+func simpleRuby(n *html.Node, endFrag string) bool {
+	return findElement(n, "img") == nil && findElement(n, "image") == nil && findElement(n, "br") == nil &&
+		(endFrag == "" || findElementByID(n, endFrag) == nil)
+}
+
+// writeRuby writes the characters of a ruby element with their readings marked
+// (text.MarkRuby). Characters come before their readings, one by one or a
+// group of each: <ruby>柳<rt>やなぎ</rt>野<rt>の</rt></ruby>, or
+// <ruby><rb>柳</rb><rb>野</rb><rt>やなぎ</rt><rt>の</rt></ruby>.
+func writeRuby(w *strings.Builder, n *html.Node) {
+	var bases, readings []string
+	loose := false // the last base is not an <rb>, more text joins it
+	write := func() {
+		if len(bases) != len(readings) {
+			bases, readings = []string{strings.Join(bases, "")}, []string{strings.Join(readings, "")}
+		}
+		for i, base := range bases {
+			w.WriteString(text.MarkRuby(base, readings[i]))
+		}
+		bases, readings, loose = nil, nil, false
+	}
+	var read func(*html.Node)
+	read = func(n *html.Node) {
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			tag := ""
+			if c.Type == html.ElementNode {
+				tag = c.Data
+			}
+			switch tag {
+			case "rp":
+				continue
+			case "rt":
+				readings = append(readings, collapseSpaces(nodeText(c)))
+				continue
+			case "rbc":
+				read(c)
+				continue
+			case "rtc":
+				// A second line of readings, or the only one.
+				if len(readings) == 0 {
+					read(c)
+				}
+				continue
+			}
+			base := collapseSpaces(nodeText(c))
+			if base == "" {
+				continue
+			}
+			if len(readings) > 0 {
+				write()
+			}
+			if tag != "rb" && loose {
+				bases[len(bases)-1] += base
+			} else {
+				bases = append(bases, base)
+			}
+			loose = tag != "rb"
+		}
+	}
+	read(n)
+	write()
 }
 
 func isBlockTag(tag string) bool {
@@ -801,6 +874,7 @@ func getAttr(n *html.Node, key string) string {
 	return ""
 }
 
+// nodeText returns the text in n, without the readings of its characters.
 func nodeText(n *html.Node) string {
 	var b strings.Builder
 	var walk func(*html.Node)
@@ -809,6 +883,9 @@ func nodeText(n *html.Node) string {
 			b.WriteString(cur.Data)
 		}
 		for c := cur.FirstChild; c != nil; c = c.NextSibling {
+			if c.Type == html.ElementNode && (c.Data == "rt" || c.Data == "rp") {
+				continue
+			}
 			walk(c)
 		}
 	}

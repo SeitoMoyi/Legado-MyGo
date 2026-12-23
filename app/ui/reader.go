@@ -485,6 +485,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		Bold:          prefs.FontBold,
 		LetterSpacing: prefs.LetterSpacing,
 		SplitDash:     rs.app.cfg.SplitDash,
+		Ruby:          rs.content.ruby,
 	}
 	if b := rs.book.Peek(); b != nil && local.IsLocal(b) && !local.IsLocalTXT(b) {
 		bookURL := b.URL
@@ -1117,6 +1118,7 @@ func (a *App) readerPagedSurface() {
 			p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
 				p.Text(l.Layout, leftX, y-ln.Y, rt.FG)
 			})
+			drawReadings(p, l, leftX, y, rt)
 		}
 
 		// Bottom footer (page progress & chapter progress)
@@ -1126,6 +1128,14 @@ func (a *App) readerPagedSurface() {
 		foot := p.ShapeText(footerText, s.FontSize(11), 0)
 		p.Text(foot, r.X+r.W-prefs.MarginX-foot.Width, r.Y+r.H-20, rt.Muted)
 	})
+}
+
+// drawReadings draws the readings above a line of text, whose top left corner
+// is at (x, y). They reach into the space of the line before.
+func drawReadings(p *myui.Painter, l typeset.Line, x, y float32, rt ReaderTheme) {
+	for _, m := range l.Ruby {
+		p.Text(m.Layout, x+m.X, y+m.Y, rt.FG)
+	}
 }
 
 func (a *App) readerScrollSurface() {
@@ -1272,6 +1282,7 @@ func (a *App) readerScrollSurface() {
 						p.Clip(myui.Rect{X: r.X, Y: y, W: r.W, H: ln.Height + 1}, 0, func() {
 							p.Text(l.Layout, r.X, y-ln.Y, rt.FG)
 						})
+						drawReadings(p, l, r.X, y, rt)
 					}
 				})
 

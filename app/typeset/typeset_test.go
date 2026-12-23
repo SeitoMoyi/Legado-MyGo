@@ -121,7 +121,7 @@ func TestUTF16SurrogatePairsAndDashSplit(t *testing.T) {
 		SplitDash:   true,
 	}
 
-	spans := BuildSpans("渡口见——别带旁人。", true, 0)
+	spans := BuildSpans("渡口见——别带旁人。", true, 0, nil)
 	if len(spans) < 3 {
 		t.Fatalf("expected em-dash split into >=3 spans, got %+v", spans)
 	}
@@ -242,7 +242,7 @@ func TestBodyWeightLetterSpacingAndChosenFontKeepCoverage(t *testing.T) {
 	if strings.Join(strings.Fields(got), "") != strings.Join(strings.Fields(want), "") {
 		t.Fatal("chosen font layout lost or reordered text")
 	}
-	spans := BuildSpans("渡口见——别带旁人。", true, 0)
+	spans := BuildSpans("渡口见——别带旁人。", true, 0, nil)
 	var joined strings.Builder
 	for _, span := range spans {
 		joined.WriteString(span.Text)
@@ -267,7 +267,7 @@ func TestBuildSpansKeepsFusedCharactersApart(t *testing.T) {
 		"":           "",
 	} {
 		var got []string
-		for _, sp := range BuildSpans(para, true, 1.5) {
+		for _, sp := range BuildSpans(para, true, 1.5, nil) {
 			mark := ""
 			if !reflect.ValueOf(sp.Style).IsZero() {
 				mark = "*"
@@ -277,7 +277,7 @@ func TestBuildSpansKeepsFusedCharactersApart(t *testing.T) {
 		if g := strings.Join(got, "|"); g != want {
 			t.Errorf("BuildSpans(%q) = %q, want %q", para, g, want)
 		}
-		if sp := BuildSpans(para, false, 1.5); len(sp) != 1 || sp[0].Text != para {
+		if sp := BuildSpans(para, false, 1.5, nil); len(sp) != 1 || sp[0].Text != para {
 			t.Errorf("BuildSpans(%q) split without being asked: %+v", para, sp)
 		}
 	}

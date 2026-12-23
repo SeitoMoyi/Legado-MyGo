@@ -11,6 +11,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"legado-mygo/core/text"
 )
 
 // Config controls how a chapter is shaped and laid out.
@@ -25,6 +27,8 @@ type Config struct {
 	Bold          bool    // use a bold body font instead of regular
 	LetterSpacing float32 // extra spacing between characters in DIPs
 	SplitDash     bool    // keep characters the font fuses, such as "——", in separate spans (Android workaround)
+	// Ruby are the readings to print above the body's characters.
+	Ruby []text.Ruby
 	// ImageSize reports the natural pixel size of an image source. When it is
 	// nil or returns false, the layout uses a default placeholder box.
 	ImageSize func(src string) (w, h int, ok bool)
@@ -60,6 +64,9 @@ type Line struct {
 	ParaRuneStart int
 	ParaRuneEnd   int
 	LeadRunes     int
+
+	// Ruby are the readings above the line's characters.
+	Ruby []RubyMark
 }
 
 // Page is one screenful of lines in paginated mode.
@@ -116,31 +123,47 @@ func fuses(a, b rune) bool {
 // BuildSpans prepares spans for one paragraph. When splitDash is true, no span
 // holds two characters the font fuses (see fuses): MyGo on Android measures
 // them together but draws them one by one, which puts the second on top of the
-// character after it. Rune and UTF-16 offsets remain identical.
+// character after it. widen, when not nil, holds for each rune the room to add
+// after it for the readings above (see rubyShaper.room). Rune and UTF-16 offsets
+// remain identical.
 //
 // MyGo joins neighbouring spans of the same style again, so every other
-// character of such a run gets a letter spacing a hair above the text's own.
-func BuildSpans(para string, splitDash bool, letterSpacing float32) []ui.Span {
-	if !splitDash {
+// character of a fused run gets a letter spacing a hair above the text's own.
+func BuildSpans(para string, splitDash bool, letterSpacing float32, widen []float32) []ui.Span {
+	if !splitDash && widen == nil {
 		return []ui.Span{{Text: para}}
 	}
 	var out []ui.Span
-	start, apart := 0, false
+	start, apart, room := 0, false, float32(0)
 	flush := func(end int) {
+		if end == start && para != "" {
+			return
+		}
 		sp := ui.Span{Text: para[start:end]}
+		spacing := letterSpacing + room
 		if apart {
-			sp.Style = s.LetterSpacing(letterSpacing + 0.001)
+			spacing += 0.001
+		}
+		if spacing != letterSpacing {
+			sp.Style = s.LetterSpacing(spacing)
 		}
 		out = append(out, sp)
 		start = end
 	}
 	var last rune
+	n := 0
 	for i, r := range para {
-		if next := fuses(last, r) && !apart; next != apart {
+		nextApart := splitDash && fuses(last, r) && !apart
+		nextRoom := float32(0)
+		if widen != nil {
+			nextRoom = widen[n]
+		}
+		if nextApart != apart || nextRoom != room {
 			flush(i)
-			apart = next
+			apart, room = nextApart, nextRoom
 		}
 		last = r
+		n++
 	}
 	flush(len(para))
 	return out
@@ -239,6 +262,10 @@ func Layout(title, body string, c Config) *ChapterLayout {
 	if c.ParaGap < 0 {
 		c.ParaGap = 0
 	}
+	if len(c.Ruby) > 0 {
+		c.LineHeight = max(c.LineHeight, rubyLineHeight)
+	}
+	readings := newRubyShaper(c)
 
 	body = strings.ReplaceAll(body, "\r\n", "\n")
 	body = strings.ReplaceAll(body, "\r", "\n")
@@ -290,7 +317,7 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			s.Font(c.Font),
 			s.LetterSpacing(c.LetterSpacing),
 		)
-		tl := ui.ShapeRichTextWith(BuildSpans(out.Title, c.SplitDash, c.LetterSpacing), titleAttrs, ui.TextShape{
+		tl := ui.ShapeRichTextWith(BuildSpans(out.Title, c.SplitDash, c.LetterSpacing, nil), titleAttrs, ui.TextShape{
 			Width: c.Width,
 		})
 		for i := range tl.Lines {
@@ -384,7 +411,8 @@ func Layout(title, body string, c Config) *ChapterLayout {
 			// offsets into the unchanged body.
 			trimmed := strings.TrimLeftFunc(p, unicode.IsSpace)
 			lead := len(pRunes) - utf8.RuneCountInString(trimmed)
-			spans := BuildSpans(trimmed, c.SplitDash, c.LetterSpacing)
+			ruby := paraRuby(&c.Ruby, runeOff+lead, runeOff+len(pRunes))
+			spans := BuildSpans(trimmed, c.SplitDash, c.LetterSpacing, readings.room(pRunes[lead:], ruby))
 			layout := ui.ShapeRichTextWith(spans, bodyAttrs, ui.TextShape{
 				Width:   c.Width,
 				Justify: true,
@@ -410,6 +438,7 @@ func Layout(title, body string, c Config) *ChapterLayout {
 					ParaRuneStart: runeOff,
 					ParaRuneEnd:   runeOff + len(pRunes),
 					LeadRunes:     lead,
+					Ruby:          readings.above(layout, i, ruby),
 				})
 			}
 			if pIdx < len(paras)-1 {
