@@ -90,13 +90,6 @@ func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryN
 	if err != nil {
 		return nil, err
 	}
-	b, err := backend.ReadEntry(ctx, f, st.Size(), clean, archive.DefaultLimits())
-	if err != nil {
-		return nil, err
-	}
-	if b == nil {
-		return nil, fmt.Errorf("压缩包内未找到文件：%s", clean)
-	}
 	tmpBase := ""
 	if strings.TrimSpace(userDataDir) != "" {
 		tmpBase = filepath.Join(userDataDir, "tmp")
@@ -114,14 +107,17 @@ func ImportZipEntryToStore(ctx context.Context, db *store.Store, zipPath, entryN
 			_ = os.Remove(tmpBase)
 		}
 	}()
-	baseName := path.Base(clean)
-	tmpPath := filepath.Join(tmpDir, baseName)
-	if rel, err := filepath.Rel(tmpDir, tmpPath); err != nil || rel != baseName {
-		return nil, fmt.Errorf("非法的压缩包内文件名：%s", entryName)
-	}
-	if err := os.WriteFile(tmpPath, b, 0o600); err != nil {
+	// Straight to disk: an illustrated EPUB can be hundreds of megabytes.
+	limits := archive.DefaultLimits()
+	limits.MaxEntryBytes = limits.MaxTotalBytes
+	files, err := backend.Extract(ctx, f, st.Size(), tmpDir, func(name string) bool { return name == clean }, limits)
+	if err != nil {
 		return nil, err
 	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("压缩包内未找到文件：%s", clean)
+	}
+	tmpPath := files[0]
 	book, _, err := ImportToStorePersistent(db, tmpPath, userDataDir)
 	if err != nil {
 		return nil, err

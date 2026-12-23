@@ -84,6 +84,9 @@ func unArchiveFileJS(c *script.Call) any {
 	return archive.TempFolderName + "/" + sub
 }
 
+// maxFolderText is how much getTxtInFolder reads into memory at once.
+const maxFolderText = 64 << 20
+
 func getTxtInFolderJS(c *script.Call) any {
 	t := env(c)
 	p := c.Str(0)
@@ -99,12 +102,18 @@ func getTxtInFolderJS(c *script.Call) any {
 		return ""
 	}
 	var parts []string
+	room := int64(maxFolderText)
 	for _, entry := range entries {
 		if err := t.ctx.Err(); err != nil {
 			c.Check(err)
 		}
 		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {
 			continue
+		}
+		if info, err := entry.Info(); err != nil {
+			continue
+		} else if room -= info.Size(); room < 0 {
+			c.Failf("文件夹内的文本超过 %d MB：%s", maxFolderText>>20, p)
 		}
 		b, err := os.ReadFile(filepath.Join(folder, entry.Name()))
 		if err != nil {

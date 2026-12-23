@@ -143,3 +143,40 @@ func TestListZipBookEntriesRejectsTraversal(t *testing.T) {
 		t.Fatal("expected traversal entry to be rejected")
 	}
 }
+
+// Illustrated EPUBs are larger than what fits in memory comfortably.
+func TestImportLargeEPUBFromZip(t *testing.T) {
+	dir := t.TempDir()
+	var epub bytes.Buffer
+	ew := zip.NewWriter(&epub)
+	add := func(name string, body []byte) {
+		w, err := ew.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write(body)
+	}
+	add("mimetype", []byte("application/epub+zip"))
+	add("META-INF/container.xml", []byte(`<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>`))
+	add("c.opf", []byte(`<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>大书</dc:title></metadata><manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>`))
+	add("c1.xhtml", []byte(`<html><body><h1>第一章</h1><p>正文。</p></body></html>`))
+	add("big.jpg", make([]byte, 70<<20))
+	if err := ew.Close(); err != nil {
+		t.Fatal(err)
+	}
+	zipPath := filepath.Join(dir, "big.zip")
+	makeZipWithEntries(t, zipPath, []struct {
+		rawName []byte
+		nonUTF8 bool
+		body    []byte
+	}{{rawName: []byte("大书.epub"), body: epub.Bytes()}})
+	db, err := store.Open(filepath.Join(dir, "big.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	book, err := ImportZipEntryToStore(context.Background(), db, zipPath, "大书.epub", filepath.Join(dir, "data"))
+	if err != nil || book.Name != "大书" {
+		t.Fatalf("book %+v, %v", book, err)
+	}
+}
