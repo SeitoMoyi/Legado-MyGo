@@ -2878,6 +2878,18 @@ func (msgs Messages) DetailFetchInfoFailed(error string) string {
 	return Catalog.Format(msgs.locale, "detailFetchInfoFailed", map[string]any{"error": error})
 }
 
+// DetailSaveFailed says "保存书籍信息失败：{error}"
+// in the language the app shows.
+func DetailSaveFailed(error string) string {
+	return Catalog.Say("detailSaveFailed", map[string]any{"error": error})
+}
+
+// DetailSaveFailed says "保存书籍信息失败：{error}"
+// in the language of msgs.
+func (msgs Messages) DetailSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "detailSaveFailed", map[string]any{"error": error})
+}
+
 // DetailNoChaptersMatched says "没有匹配到章节，请调整目录规则"
 // in the language the app shows.
 func DetailNoChaptersMatched() string {

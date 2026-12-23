@@ -89,6 +89,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 	}
 
 	run := a.detailRun
+	inShelf := a.detailInShelf.Peek()
 	post := func(fn func()) {
 		a.post(func() {
 			if run == a.detailRun { // else another book shows by now
@@ -97,28 +98,35 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		})
 	}
 	bookSnap := cloneBook(b)
+	oldURL := bookSnap.URL
 	go func() {
 		defer cancel()
 
 		if local.IsLocal(bookSnap) {
 			chs, err := local.Chapters(bookSnap)
+			var saveErr error
+			if err == nil {
+				bookSnap.TotalChapterNum = len(chs)
+				if len(chs) > 0 {
+					bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
+				}
+				if inShelf && a.cfg.Store != nil {
+					_, saveErr = a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
+				}
+			}
 			post(func() {
 				a.detailBusy.Set(false)
 				if err != nil {
 					a.detailErr.Set(locales.DetailReadLocalTocFailed(formatError(err)))
 					return
 				}
-				bookSnap.TotalChapterNum = len(chs)
-				if len(chs) > 0 {
-					bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
-				}
 				a.detailBook.Set(bookSnap)
 				a.detailChapters.Set(chs)
 				a.refreshDetailTitles()
-				if a.detailInShelf.Peek() && a.cfg.Store != nil {
-					a.keepProgress(bookSnap)
-					_ = a.cfg.Store.SaveBook(bookSnap)
-					_ = a.cfg.Store.ReplaceChapters(bookSnap.URL, chs)
+				if saveErr != nil {
+					a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
+				}
+				if inShelf {
 					a.reloadShelf()
 				}
 			})
@@ -146,13 +154,24 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		var chs []*model.Chapter
 		var tocErr error
 		if infoErr == nil {
-			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, false)
+			// Android runs preUpdateJs here for a book on the shelf; it may change bookSnap.URL.
+			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, inShelf)
 		}
 		if err := infoErr; err == nil {
 			err = tocErr
 			if err != nil {
 				infoErr = err
 			}
+		}
+
+		var saveErr error
+		savedInShelf := false
+		if infoErr == nil && inShelf {
+			bookSnap.TotalChapterNum = len(chs)
+			if len(chs) > 0 {
+				bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
+			}
+			savedInShelf, saveErr = a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
 		}
 
 		post(func() {
@@ -173,15 +192,16 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			if len(chs) > 0 {
 				bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
 			}
-			if a.detailInShelf.Peek() {
-				a.keepProgress(bookSnap)
+			if inShelf && !savedInShelf && saveErr == nil {
+				a.detailInShelf.Set(false)
 			}
 			a.detailBook.Set(bookSnap)
 			a.detailChapters.Set(chs)
 			a.refreshDetailTitles()
-			if a.detailInShelf.Peek() {
-				_ = a.cfg.Store.SaveBook(bookSnap)
-				_ = a.cfg.Store.ReplaceChapters(bookSnap.URL, chs)
+			if saveErr != nil {
+				a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
+			}
+			if inShelf {
 				a.reloadShelf()
 			}
 		})

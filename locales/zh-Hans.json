@@ -691,6 +691,14 @@
       }
     }
   },
+  "detailSaveFailed": "保存书籍信息失败：{error}",
+  "@detailSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "detailNoChaptersMatched": "没有匹配到章节，请调整目录规则",
   "detailCertSaveFailed": "保存证书设置失败：{error}",
   "@detailCertSaveFailed": {

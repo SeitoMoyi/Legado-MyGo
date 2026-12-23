@@ -237,6 +237,7 @@
   "detailSourceNotFound": "Book source not found; cannot fetch details and chapters online",
   "detailOfflineCacheShown": "Offline or update failed (showing cached chapters): {error}",
   "detailFetchInfoFailed": "Failed to load book info: {error}",
+  "detailSaveFailed": "Failed to save book details: {error}",
   "detailNoChaptersMatched": "No chapters matched. Adjust the chapter rules.",
   "detailCertSaveFailed": "Failed to save certificate setting: {error}",
   "detailCertAllowedRetry": "Allowed untrusted certificate for this source. Retrying...",

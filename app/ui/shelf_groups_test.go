@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -490,10 +491,17 @@ func TestShelfGroupsManageAssignFilterHideDelete(t *testing.T) {
 }
 
 func TestShelfRefreshRespectsGroupAndMarksFailures(t *testing.T) {
-	var hits map[string]int
-	hits = map[string]int{}
+	var mu sync.Mutex
+	hits := map[string]int{}
+	hitCount := func(path string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return hits[path]
+	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
 		hits[r.URL.Path]++
+		mu.Unlock()
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/ok"):
 			fmt.Fprint(w, `<ul><li><a href="/c/1">第一章</a></li><li><a href="/c/2">第二章</a></li></ul>`)
@@ -547,8 +555,8 @@ func TestShelfRefreshRespectsGroupAndMarksFailures(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "disabled refresh message", func() bool {
 		return tt.HasText("当前分组「安静分组」已关闭目录刷新")
 	})
-	if hits["/ok/book"] != 0 {
-		t.Fatalf("disabled group refreshed %d times", hits["/ok/book"])
+	if hitCount("/ok/book") != 0 {
+		t.Fatalf("disabled group refreshed %d times", hitCount("/ok/book"))
 	}
 
 	// All group refreshes both books: success clears error and updates chapters, failure sets the bit.
@@ -558,7 +566,7 @@ func TestShelfRefreshRespectsGroupAndMarksFailures(t *testing.T) {
 	waitUntil(t, tt, 5*time.Second, "refresh done", func() bool {
 		return !app.shelfBusy.Peek() && strings.Contains(app.shelfStatus.Peek(), "目录更新完成")
 	})
-	if hits["/ok/book"] == 0 || hits["/fail/book"] == 0 {
+	if hitCount("/ok/book") == 0 || hitCount("/fail/book") == 0 {
 		t.Fatalf("refresh hits = %v, want both books", hits)
 	}
 	gotOK, _ := db.Book(okBook.URL)

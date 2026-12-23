@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -213,6 +214,9 @@ func (a *App) pickLocalBookFiles() {
 	}()
 }
 
+// shelfRefreshTimeout bounds one book's chapter refresh, not the whole run.
+var shelfRefreshTimeout = 45 * time.Second
+
 func (a *App) refreshShelfTOC() {
 	if a.covers != nil {
 		a.covers.retryAll()
@@ -244,28 +248,31 @@ func (a *App) refreshShelfTOC() {
 		a.Toast(msg, false)
 		return
 	}
+	threads := a.prefs.Peek().ThreadCount
+	if threads < 1 {
+		threads = 1
+	}
+	if threads > 16 {
+		threads = 16
+	}
 	a.shelfBusy.Set(true)
 	a.shelfRefreshBusy.Set(true)
 	a.shelfStatus.Set(locales.ShelfUpdatingCount(len(online)))
 	go func() {
-		updated, failed := 0, 0
-		ctx, cancel := host.WithTimeout(context.Background(), 45*time.Second)
-		ctx = host.WithSilent(ctx)
-		defer cancel()
-		for _, b := range online {
+		refreshOne := func(b *model.Book) bool {
+			oldURL := b.URL
+			ctx, cancel := host.WithTimeout(context.Background(), shelfRefreshTimeout)
+			ctx = host.WithSilent(ctx)
+			defer cancel()
 			src, err := a.cfg.Store.Source(b.Origin)
 			if err != nil || src == nil {
-				b.Type |= model.BookUpdateError
-				_ = a.cfg.Store.SaveBook(b)
-				failed++
-				continue
+				_ = a.cfg.Store.MarkBookUpdateError(oldURL)
+				return false
 			}
 			chs, err := a.cfg.Engine.Toc(ctx, src, b, true)
 			if err != nil || len(chs) == 0 {
-				b.Type |= model.BookUpdateError
-				_ = a.cfg.Store.SaveBook(b)
-				failed++
-				continue
+				_ = a.cfg.Store.MarkBookUpdateError(oldURL)
+				return false
 			}
 			oldTotal := b.TotalChapterNum
 			b.Type &^= model.BookUpdateError
@@ -275,10 +282,40 @@ func (a *App) refreshShelfTOC() {
 			b.TotalChapterNum = len(chs)
 			b.LatestChapterTitle = chs[len(chs)-1].Title
 			b.LastCheckTime = time.Now().UnixMilli()
-			_ = a.cfg.Store.SaveBook(b)
-			_ = a.cfg.Store.ReplaceChapters(b.URL, chs)
-			updated++
+			saved, err := a.cfg.Store.SaveRefreshedBook(oldURL, b, chs)
+			if err != nil {
+				_ = a.cfg.Store.MarkBookUpdateError(oldURL)
+				return false
+			}
+			return saved
 		}
+
+		jobs := make(chan *model.Book)
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		updated, failed := 0, 0
+		for i := 0; i < threads; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for b := range jobs {
+					ok := refreshOne(b)
+					mu.Lock()
+					if ok {
+						updated++
+					} else {
+						failed++
+					}
+					mu.Unlock()
+				}
+			}()
+		}
+		for _, b := range online {
+			jobs <- b
+		}
+		close(jobs)
+		wg.Wait()
+
 		list, _ := a.cfg.Store.Books()
 		a.post(func() {
 			a.shelfBusy.Set(false)

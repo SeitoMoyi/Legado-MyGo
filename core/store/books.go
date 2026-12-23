@@ -115,6 +115,75 @@ func saveBook(tx *sql.Tx, b *model.Book) error {
 	return nil
 }
 
+// SaveRefreshedBook saves a book and its chapters after network work in one
+// transaction. It rereads the row at oldURL and keeps the fields owned by the
+// user or reader, copying them into b. It returns false without writing when
+// the row was deleted or switched to another source meanwhile. When preUpdateJs
+// changed b.URL, the row key moves in place so cached text follows it.
+func (s *Store) SaveRefreshedBook(oldURL string, b *model.Book, chapters []*model.Chapter) (bool, error) {
+	saved := false
+	err := s.tx(func(tx *sql.Tx) error {
+		cols := names(bookColumns(&model.Book{}, &bookRow{}), "")
+		cur, err := first(query(tx, "SELECT "+cols+" FROM books WHERE url = ?", scanBook, oldURL))
+		if err != nil {
+			return err
+		}
+		if cur == nil || cur.Origin != b.Origin {
+			return nil
+		}
+		b.CustomTag = cur.CustomTag
+		b.CustomCoverURL = cur.CustomCoverURL
+		b.CustomIntro = cur.CustomIntro
+		b.Charset = cur.Charset
+		b.Type = (b.Type &^ model.BookUpdateError) | (cur.Type & model.BookNotShelf)
+		b.Group = cur.Group
+		b.DurChapterTitle = cur.DurChapterTitle
+		b.DurChapterIndex = cur.DurChapterIndex
+		b.DurChapterPos = cur.DurChapterPos
+		b.DurChapterTime = cur.DurChapterTime
+		b.CanUpdate = cur.CanUpdate
+		b.Order = cur.Order
+		b.OriginOrder = cur.OriginOrder
+		b.ReadConfig = cur.ReadConfig
+		b.SyncTime = cur.SyncTime
+		if b.URL == "" {
+			b.URL = oldURL
+		}
+		if b.URL != oldURL {
+			var n int
+			if err := tx.QueryRow("SELECT count(*) FROM books WHERE url = ?", b.URL).Scan(&n); err != nil {
+				return err
+			}
+			if n > 0 {
+				return ErrDuplicateBook
+			}
+			if _, err := tx.Exec("UPDATE books SET url = ? WHERE url = ?", b.URL, oldURL); err != nil {
+				return err
+			}
+			for _, u := range []string{oldURL, b.URL} {
+				if err := bumpCacheVersion(tx, u); err != nil {
+					return err
+				}
+			}
+		}
+		if err := saveBook(tx, b); err != nil {
+			return err
+		}
+		if err := replaceChapters(tx, b.URL, chapters); err != nil {
+			return err
+		}
+		saved = true
+		return nil
+	})
+	return saved, err
+}
+
+// MarkBookUpdateError sets only the update-error flag on the book at url.
+func (s *Store) MarkBookUpdateError(url string) error {
+	_, err := s.db.Exec("UPDATE books SET type = type | ? WHERE url = ?", model.BookUpdateError, url)
+	return err
+}
+
 // SwitchBook puts b with its chapters in the place of the book at oldURL, all
 // or nothing. The text kept of the old book goes with it.
 func (s *Store) SwitchBook(oldURL string, b *model.Book, chapters []*model.Chapter) error {
