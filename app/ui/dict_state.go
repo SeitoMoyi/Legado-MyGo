@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	dictSeededKey     = "dictRulesSeeded"
+	dictSeededKey     = model.SettingDictRulesSeeded
 	dictSearchTimeout = 30 * time.Second
 )
 

@@ -293,7 +293,8 @@ func TestLocalTXTTocRuleSelectorSplitLongAndProgress(t *testing.T) {
 	if err := tt.Click("导入本地"); err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, tt, 4*time.Second, "local txt imported", func() bool { return tt.HasText("方括弧长卷") })
+	// Rule detection takes over a second with the race detector on.
+	waitUntil(t, tt, 20*time.Second, "local txt imported", func() bool { return tt.HasText("方括弧长卷") })
 	books, _ := db.Books()
 	if len(books) != 1 {
 		t.Fatalf("books = %+v", books)

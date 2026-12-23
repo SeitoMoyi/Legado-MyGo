@@ -40,6 +40,9 @@ func TestCloneCopiesEveryFieldIndependently(t *testing.T) {
 				if !f.CanInterface() {
 					continue
 				}
+				if f.IsZero() {
+					t.Fatalf("field %s was not filled by the test", ov.Type().Field(i).Name)
+				}
 				if sigValue(f) != sigValue(cf) {
 					t.Fatalf("field %s not copied: %s != %s", ov.Type().Field(i).Name, sigValue(f), sigValue(cf))
 				}
@@ -62,7 +65,7 @@ func TestCloneCopiesEveryFieldIndependently(t *testing.T) {
 
 func fillReflect(v reflect.Value) {
 	if v.CanAddr() {
-		if rd, ok := v.Addr().Interface().(RuleData); ok {
+		if rd, ok := v.Addr().Interface().(*Variables); ok {
 			val := "var1"
 			rd.PutVariable("k", &val)
 			return
@@ -117,7 +120,7 @@ func mutateReflect(v reflect.Value) {
 		}
 		mutateReflect(v.Elem())
 	case reflect.Struct:
-		if rd, ok := v.Addr().Interface().(RuleData); ok {
+		if rd, ok := v.Addr().Interface().(*Variables); ok {
 			val := "var2"
 			rd.PutVariable("k", &val)
 			return
@@ -142,7 +145,7 @@ func mutateReflect(v reflect.Value) {
 
 func sigValue(v reflect.Value) string {
 	if v.CanAddr() {
-		if vj, ok := v.Addr().Interface().(interface{ VariableJSON() string }); ok {
+		if vj, ok := v.Addr().Interface().(*Variables); ok {
 			return "vars:" + vj.VariableJSON()
 		}
 	}

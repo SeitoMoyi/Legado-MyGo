@@ -25,7 +25,6 @@
   "mainSecretsMemoryOnly": "System credential service unavailable; login credentials are kept in memory for this session only.",
   "mainSecretsKeyring": "Encrypted by system credential service (not stored in database)",
   "mainSecretsFallbackToast": "No system credential service detected; login credentials are kept in memory only.",
-  "mainImportedSourceFile": "Book source file imported",
   "kitButton": "Button",
   "kitMore": "More",
   "kitOpen": "Open",

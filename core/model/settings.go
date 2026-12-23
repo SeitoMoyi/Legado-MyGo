@@ -7,7 +7,7 @@ const (
 	SettingRawThemeMode         = "backup_raw_themeMode"
 	SettingRawThreadCount       = "backup_raw_threadCount"
 	SettingRawPreDownloadNum    = "backup_raw_preDownloadNum"
-	SettingDictRulesSeededV1    = "dict_rules_seeded_v1"
+	SettingDictRulesSeeded      = "dictRulesSeeded"
 	SettingLastBackup           = "lastBackup"
 	SettingDeviceID             = "deviceId"
 	SettingWebDAVURL            = "web_dav_url"

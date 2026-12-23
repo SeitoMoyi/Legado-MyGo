@@ -56,7 +56,6 @@
   "mainSecretsMemoryOnly": "系统未提供凭据服务，登录信息仅在本次运行期间保留在内存中",
   "mainSecretsKeyring": "由系统凭据服务加密保管（不写入数据库）",
   "mainSecretsFallbackToast": "未检测到系统凭据服务，登录凭据仅在本次运行中临时保留",
-  "mainImportedSourceFile": "已导入书源文件",
   "kitButton": "按钮",
   "kitMore": "更多",
   "kitOpen": "打开",

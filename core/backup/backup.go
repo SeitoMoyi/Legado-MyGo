@@ -513,7 +513,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 			}
 		}
 		if len(b.DictRules) > 0 {
-			if err := tx.SetSetting(model.SettingDictRulesSeededV1, "1"); err != nil {
+			if err := tx.SetSetting(model.SettingDictRulesSeeded, "1"); err != nil {
 				return err
 			}
 		}

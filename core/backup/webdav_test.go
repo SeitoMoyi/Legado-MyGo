@@ -3,6 +3,7 @@ package backup_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -298,5 +299,16 @@ func TestListBackupsPercentFileNameSingleUnescape(t *testing.T) {
 		if !ok || f.Name != tc[1] {
 			t.Fatalf("RemoteFile = %+v, found=%v, want Path=%q Name=%q (all: %+v)", f, ok, tc[0], tc[1], list)
 		}
+	}
+}
+
+func TestWebDAVRedirectLoopHasItsOwnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(srv.Close)
+	c := newTestDAVClient(t, srv.URL+"/dav/", "u", "p", "legado", 5*time.Second)
+	if _, err := c.ListBackups(context.Background()); !errors.Is(err, backup.ErrTooManyRedirects) {
+		t.Fatalf("redirect loop error = %v, want ErrTooManyRedirects", err)
 	}
 }

@@ -334,18 +334,6 @@ func (msgs Messages) MainSecretsFallbackToast() string {
 	return Catalog.Format(msgs.locale, "mainSecretsFallbackToast", nil)
 }
 
-// MainImportedSourceFile says "已导入书源文件"
-// in the language the app shows.
-func MainImportedSourceFile() string {
-	return Catalog.Say("mainImportedSourceFile", nil)
-}
-
-// MainImportedSourceFile says "已导入书源文件"
-// in the language of msgs.
-func (msgs Messages) MainImportedSourceFile() string {
-	return Catalog.Format(msgs.locale, "mainImportedSourceFile", nil)
-}
-
 // KitButton says "按钮"
 // in the language the app shows.
 func KitButton() string {
