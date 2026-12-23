@@ -3,7 +3,6 @@
 package net
 
 import (
-	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -49,11 +48,11 @@ func parseAddress(s string) (*address, error) {
 	s = strings.Trim(s, "\t\n\f\r ")
 	i := strings.IndexByte(s, ':')
 	if i < 0 {
-		return nil, fmt.Errorf("网址缺少 http:// 或 https://：%s", brief(s))
+		return nil, &SchemeError{URL: brief(s), Missing: true}
 	}
 	a := &address{scheme: strings.ToLower(s[:i])}
 	if a.scheme != "http" && a.scheme != "https" {
-		return nil, fmt.Errorf("网址必须以 http:// 或 https:// 开头：%s", brief(s))
+		return nil, &SchemeError{URL: brief(s)}
 	}
 	s = strings.TrimLeft(s[i+1:], `/\`)
 	end := strings.IndexAny(s, `/\?#`)
@@ -85,7 +84,7 @@ func (a *address) setHost(h string) error {
 		h, port = h[:i], h[i+1:]
 	}
 	if h == "" {
-		return errors.New("网址缺少主机名")
+		return ErrMissingHost
 	}
 	if !strings.HasPrefix(h, "[") {
 		if u, err := url.PathUnescape(h); err == nil {
@@ -95,7 +94,7 @@ func (a *address) setHost(h string) error {
 		if err != nil {
 			// Names with "_" are not valid but are in use.
 			if ascii, err = idna.Punycode.ToASCII(strings.ToLower(h)); err != nil || strings.ContainsAny(h, " <>\"{}|^`") {
-				return fmt.Errorf("主机名无效：%s", h)
+				return &InvalidHostError{Host: h}
 			}
 		}
 		h = ascii
@@ -104,7 +103,7 @@ func (a *address) setHost(h string) error {
 	if port != "" {
 		n, err := strconv.Atoi(port)
 		if err != nil || n < 1 || n > 65535 {
-			return fmt.Errorf("端口无效：%s", port)
+			return &InvalidPortError{Port: port}
 		}
 		if !(a.scheme == "http" && n == 80 || a.scheme == "https" && n == 443) {
 			a.host = net.JoinHostPort(strings.Trim(h, "[]"), strconv.Itoa(n))

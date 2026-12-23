@@ -4423,5 +4423,165 @@
       }
     }
   },
-  "errLoginCheck": "登录检查出错"
+  "errLoginCheck": "登录检查出错",
+  "errGroupNil": "分组为空",
+  "errGroupNameEmpty": "分组名称不能为空",
+  "errGroupLimitReached": "分组已达上限(63个)",
+  "errDeleteSystemGroup": "不能删除系统分组",
+  "errOldGroupNameEmpty": "原分组名称不能为空",
+  "errNewGroupNameInvalid": "新分组名称不能为空或包含分隔符",
+  "errReplaceRuleNotFound": "替换规则不存在",
+  "errTxtTocRuleNotFound": "TXT目录规则不存在",
+  "errPromptSilent": "后台任务不能弹出人机验证",
+  "errPromptCanceled": "验证已取消",
+  "errPromptTimeout": "等待用户验证超时",
+  "errHostUnavailable": "当前环境不支持",
+  "errInvalidLoginAddress": "书源的登录地址无效：{url}",
+  "@errInvalidLoginAddress": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "errLoginDomainMismatch": "登录地址与书源主域名不同，无法自动确认登录状态",
+  "errLoginHumanVerification": "网站启用了人机验证，无法自动确认登录状态",
+  "errNoCookiesKept": "网页没有留下 Cookie，未保存",
+  "errSaveLoginData": "保存登录信息失败：{detail}",
+  "@errSaveLoginData": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errSourceEmpty": "书源为空",
+  "errExploreScript": "发现规则脚本出错：{detail}",
+  "@errExploreScript": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errExploreNotArray": "发现规则应是 JSON 数组",
+  "errBookNotFoundSearch": "未搜索到 {name}({author}) 书籍",
+  "@errBookNotFoundSearch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "errSchemeMissing": "网址缺少 http:// 或 https://：{url}",
+  "@errSchemeMissing": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "errSchemeInvalid": "网址必须以 http:// 或 https:// 开头：{url}",
+  "@errSchemeInvalid": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "errMissingHost": "网址缺少主机名",
+  "errInvalidHost": "主机名无效：{host}",
+  "@errInvalidHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidPort": "端口无效：{port}",
+  "@errInvalidPort": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "errTooManyRedirects": "重定向次数过多：{url}",
+  "@errTooManyRedirects": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "errWebDAVTooManyRedirects": "重定向次数过多",
+  "errWebDAVListParse": "解析 WebDAV 目录列表失败：{detail}",
+  "@errWebDAVListParse": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errDatabaseNotOpen": "数据库未打开",
+  "errEntryParse": "{entry} 解析失败：{detail}",
+  "@errEntryParse": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errEntryItemParse": "{entry} 第 {index} 条解析失败：{detail}",
+  "@errEntryItemParse": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      },
+      "index": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errRestoreStep": "{step}：{detail}",
+  "@errRestoreStep": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "stepLabelSnapshot": "创建恢复前本机快照失败",
+  "stepLabelRevertSnapshot": "还原快照失败",
+  "stepLabelBooks": "恢复书架失败",
+  "stepLabelSources": "恢复书源失败",
+  "stepLabelReplaceRules": "恢复替换规则失败",
+  "stepLabelBookmarks": "恢复书签失败",
+  "stepLabelRecords": "恢复阅读记录失败",
+  "stepLabelHistory": "恢复搜索历史失败",
+  "stepLabelDictRules": "恢复字典规则失败",
+  "stepLabelTxtTocRules": "恢复TXT目录规则失败",
+  "stepLabelGroups": "恢复书籍分组失败",
+  "stepLabelPassthrough": "保存透传文件 {name} 失败",
+  "@stepLabelPassthrough": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepLabelConfig": "恢复配置失败",
+  "stepLabelPassword": "保存 WebDAV 密码到凭据库失败"
 }

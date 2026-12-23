@@ -163,7 +163,7 @@ func (a *App) ImportLocalFilesDone(paths []string, done func()) {
 			}
 			b, _, err := local.ImportToStorePersistent(a.cfg.Store, p, a.cfg.UserDataDir)
 			if err != nil {
-				errs = append(errs, locales.ShelfImportFileError(filepath.Base(p), err.Error()))
+				errs = append(errs, locales.ShelfImportFileError(filepath.Base(p), formatError(err)))
 				continue
 			}
 			imported++
@@ -201,7 +201,7 @@ func (a *App) pickLocalBookFiles() {
 		paths, err := a.cfg.PickFiles(locales.ShelfPickFilesTitle(), []string{"txt", "epub"})
 		if err != nil {
 			if !isPickerCancel(err) {
-				a.Toast(locales.ShelfPickFilesFailed(err.Error()), true)
+				a.Toast(locales.ShelfPickFilesFailed(formatError(err)), true)
 			}
 			return
 		}
@@ -354,7 +354,7 @@ func (a *App) deleteBookFromShelf(b *model.Book, fromDetail bool) {
 		return
 	}
 	if err := a.cfg.Store.DeleteBook(b.URL); err != nil {
-		a.Toast(locales.ShelfRemoveFailed(err.Error()), true)
+		a.Toast(locales.ShelfRemoveFailed(formatError(err)), true)
 		return
 	}
 	if fromDetail {
@@ -410,7 +410,7 @@ func (a *App) moveShelfBook(b *model.Book, action string) {
 		return
 	}
 	if err := a.cfg.Store.ReorderBooks(urls); err != nil {
-		a.Toast(locales.ShelfReorderFailed(err.Error()), true)
+		a.Toast(locales.ShelfReorderFailed(formatError(err)), true)
 		return
 	}
 	a.reloadShelf()

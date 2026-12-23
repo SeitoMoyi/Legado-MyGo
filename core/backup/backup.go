@@ -270,7 +270,7 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 		for _, o := range objs {
 			bk, err := model.ParseBook(jre.JSON(o))
 			if err != nil {
-				return fmt.Errorf("bookshelf.json 解析失败：%w", err)
+				return &EntryParseError{Entry: "bookshelf.json", Err: err}
 			}
 			if bk.URL == "" {
 				continue
@@ -281,13 +281,13 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 	case "bookSource.json":
 		srcs, err := model.ParseSources(string(content))
 		if err != nil {
-			return fmt.Errorf("bookSource.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "bookSource.json", Err: err}
 		}
 		b.Sources = srcs
 	case "replaceRule.json":
 		rules, _, err := model.ParseReplaceRules(string(content))
 		if err != nil {
-			return fmt.Errorf("replaceRule.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "replaceRule.json", Err: err}
 		}
 		b.ReplaceRules = rules
 	case "bookmark.json":
@@ -303,42 +303,42 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 	case "readRecord.json":
 		var rows []store.ReadRecordRow
 		if err := json.Unmarshal(content, &rows); err != nil {
-			return fmt.Errorf("readRecord.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "readRecord.json", Err: err}
 		}
 		b.ReadRecords = rows
 	case "searchHistory.json":
 		var kws []store.SearchKeyword
 		if err := json.Unmarshal(content, &kws); err != nil {
-			return fmt.Errorf("searchHistory.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "searchHistory.json", Err: err}
 		}
 		b.Keywords = kws
 	case "dictRule.json":
 		rules, _, err := model.ParseDictRules(string(content))
 		if err != nil {
-			return fmt.Errorf("dictRule.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "dictRule.json", Err: err}
 		}
 		b.DictRules = rules
 	case "txtTocRule.json":
 		rules, _, err := model.ParseTxtTocRules(content)
 		if err != nil {
-			return fmt.Errorf("txtTocRule.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "txtTocRule.json", Err: err}
 		}
 		b.TxtTocRules = rules
 	case "bookGroup.json":
 		var rawList []json.RawMessage
 		if err := json.Unmarshal(content, &rawList); err != nil {
-			return fmt.Errorf("bookGroup.json 解析失败：%w", err)
+			return &EntryParseError{Entry: "bookGroup.json", Err: err}
 		}
 		for i, raw := range rawList {
 			var g model.BookGroup
 			if err := json.Unmarshal(raw, &g); err != nil {
-				return fmt.Errorf("bookGroup.json 第 %d 条解析失败：%w", i+1, err)
+				return &EntryParseError{Entry: "bookGroup.json", Index: i + 1, Err: err}
 			}
 			dec := json.NewDecoder(bytes.NewReader(raw))
 			dec.UseNumber()
 			var m map[string]any
 			if err := dec.Decode(&m); err != nil {
-				return fmt.Errorf("bookGroup.json 第 %d 条解析失败：%w", i+1, err)
+				return &EntryParseError{Entry: "bookGroup.json", Index: i + 1, Err: err}
 			}
 			b.BookGroups = append(b.BookGroups, BookGroupRecord{BookGroup: g, Raw: m})
 		}
@@ -356,7 +356,7 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 func parseJSONObjectArray(content []byte, name string) ([]*jre.Object, error) {
 	v, err := jre.ParseJSON(strings.TrimPrefix(string(content), "\ufeff"))
 	if err != nil {
-		return nil, fmt.Errorf("%s 解析失败：%w", name, err)
+		return nil, &EntryParseError{Entry: name, Err: err}
 	}
 	arr, ok := v.([]any)
 	if !ok {
@@ -453,7 +453,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 		var err error
 		snapPath, err = CreateSnapshot(s, opts.SnapshotDir, opts.DeviceID, maxSnaps)
 		if err != nil {
-			return "", fmt.Errorf("创建恢复前本机快照失败：%w", err)
+			return "", &RestoreStepError{Step: RestoreStepSnapshot, Err: err}
 		}
 	}
 
@@ -467,7 +467,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	err := s.ApplyBackup(func(tx *store.BackupTx) error {
 		if opts.Exact {
 			if err := clearForExact(tx, b); err != nil {
-				return fmt.Errorf("还原快照失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepRevertSnapshot, Err: err}
 			}
 		}
 		// Books
@@ -476,43 +476,43 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 				continue
 			}
 			if err := tx.UpsertBook(bk); err != nil {
-				return fmt.Errorf("恢复书架失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepBooks, Err: err}
 			}
 		}
 		// Sources
 		for _, src := range b.Sources {
 			if err := tx.UpsertSource(src); err != nil {
-				return fmt.Errorf("恢复书源失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepSources, Err: err}
 			}
 		}
 		// Replace rules
 		for _, rr := range b.ReplaceRules {
 			if err := tx.UpsertReplaceRule(rr); err != nil {
-				return fmt.Errorf("恢复替换规则失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepReplaceRules, Err: err}
 			}
 		}
 		// Bookmarks
 		for _, bm := range b.Bookmarks {
 			if err := tx.UpsertBookmark(bm); err != nil {
-				return fmt.Errorf("恢复书签失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepBookmarks, Err: err}
 			}
 		}
 		// Read records
 		for _, rec := range b.ReadRecords {
 			if err := tx.UpsertReadRecord(rec, localDeviceID); err != nil {
-				return fmt.Errorf("恢复阅读记录失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepRecords, Err: err}
 			}
 		}
 		// Search history
 		for _, kw := range b.Keywords {
 			if err := tx.UpsertSearchKeyword(kw); err != nil {
-				return fmt.Errorf("恢复搜索历史失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepHistory, Err: err}
 			}
 		}
 		// Dict rules
 		for _, dr := range b.DictRules {
 			if err := tx.UpsertDictRule(dr); err != nil {
-				return fmt.Errorf("恢复字典规则失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepDictRules, Err: err}
 			}
 		}
 		if len(b.DictRules) > 0 {
@@ -523,7 +523,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 		// TXT TOC rules
 		for _, tr := range b.TxtTocRules {
 			if err := tx.UpsertTxtTocRule(tr); err != nil {
-				return fmt.Errorf("恢复TXT目录规则失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepTxtTocRules, Err: err}
 			}
 		}
 		if err := tx.DeletePassthrough("txtTocRule.json"); err != nil {
@@ -532,7 +532,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 		// Book groups
 		for _, bg := range b.BookGroups {
 			if err := tx.UpsertBookGroup(&bg.BookGroup); err != nil {
-				return fmt.Errorf("恢复书籍分组失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepGroups, Err: err}
 			}
 		}
 		// Passthrough files
@@ -547,7 +547,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 				continue
 			}
 			if err := tx.SetPassthrough(name, data); err != nil {
-				return fmt.Errorf("保存透传文件 %s 失败：%w", name, err)
+				return &RestoreStepError{Step: RestoreStepPassthrough, Name: name, Err: err}
 			}
 		}
 		// config.xml
@@ -555,7 +555,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 			var err error
 			importedWebDAVPass, err = applyConfigXML(tx, b.Config, opts)
 			if err != nil {
-				return fmt.Errorf("恢复配置失败：%w", err)
+				return &RestoreStepError{Step: RestoreStepConfig, Err: err}
 			}
 		}
 		if err := tx.SetSetting("lastBackup", strconv.FormatInt(time.Now().UnixMilli(), 10)); err != nil {
@@ -576,7 +576,7 @@ func Restore(s *store.Store, b *Backup, opts RestoreOptions) (string, error) {
 	if importedWebDAVPass != "" && opts.Secrets != nil {
 		if existing, ok := opts.Secrets.Secret(WebDAVPasswordSecretKey); !ok || existing == "" {
 			if err := opts.Secrets.SetSecret(WebDAVPasswordSecretKey, importedWebDAVPass); err != nil {
-				return snapPath, fmt.Errorf("保存 WebDAV 密码到凭据库失败：%w", err)
+				return snapPath, &RestoreStepError{Step: RestoreStepPassword, Err: err}
 			}
 		}
 	}
@@ -904,7 +904,7 @@ func isCoverConfigKey(k string) bool {
 // Build serializes the store into a Legado-compatible backup ZIP.
 func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
 	if s == nil {
-		return nil, errors.New("数据库未打开")
+		return nil, ErrDatabaseNotOpen
 	}
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)

@@ -157,7 +157,7 @@ func (c *Client) call(ctx context.Context, q *Request, timeout time.Duration) (*
 			return res, nil
 		}
 		if hop >= maxRedirects {
-			return nil, fmt.Errorf("重定向次数过多：%s", at)
+			return nil, &TooManyRedirectsError{URL: at.String()}
 		}
 		if method != http.MethodGet && method != http.MethodHead && res.Status != 307 && res.Status != 308 {
 			method, body = http.MethodGet, nil

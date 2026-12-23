@@ -19581,3 +19581,567 @@ func ErrLoginCheck() string {
 func (msgs Messages) ErrLoginCheck() string {
 	return Catalog.Format(msgs.locale, "errLoginCheck", nil)
 }
+
+// ErrGroupNil says "分组为空"
+// in the language the app shows.
+func ErrGroupNil() string {
+	return Catalog.Say("errGroupNil", nil)
+}
+
+// ErrGroupNil says "分组为空"
+// in the language of msgs.
+func (msgs Messages) ErrGroupNil() string {
+	return Catalog.Format(msgs.locale, "errGroupNil", nil)
+}
+
+// ErrGroupNameEmpty says "分组名称不能为空"
+// in the language the app shows.
+func ErrGroupNameEmpty() string {
+	return Catalog.Say("errGroupNameEmpty", nil)
+}
+
+// ErrGroupNameEmpty says "分组名称不能为空"
+// in the language of msgs.
+func (msgs Messages) ErrGroupNameEmpty() string {
+	return Catalog.Format(msgs.locale, "errGroupNameEmpty", nil)
+}
+
+// ErrGroupLimitReached says "分组已达上限(63个)"
+// in the language the app shows.
+func ErrGroupLimitReached() string {
+	return Catalog.Say("errGroupLimitReached", nil)
+}
+
+// ErrGroupLimitReached says "分组已达上限(63个)"
+// in the language of msgs.
+func (msgs Messages) ErrGroupLimitReached() string {
+	return Catalog.Format(msgs.locale, "errGroupLimitReached", nil)
+}
+
+// ErrDeleteSystemGroup says "不能删除系统分组"
+// in the language the app shows.
+func ErrDeleteSystemGroup() string {
+	return Catalog.Say("errDeleteSystemGroup", nil)
+}
+
+// ErrDeleteSystemGroup says "不能删除系统分组"
+// in the language of msgs.
+func (msgs Messages) ErrDeleteSystemGroup() string {
+	return Catalog.Format(msgs.locale, "errDeleteSystemGroup", nil)
+}
+
+// ErrOldGroupNameEmpty says "原分组名称不能为空"
+// in the language the app shows.
+func ErrOldGroupNameEmpty() string {
+	return Catalog.Say("errOldGroupNameEmpty", nil)
+}
+
+// ErrOldGroupNameEmpty says "原分组名称不能为空"
+// in the language of msgs.
+func (msgs Messages) ErrOldGroupNameEmpty() string {
+	return Catalog.Format(msgs.locale, "errOldGroupNameEmpty", nil)
+}
+
+// ErrNewGroupNameInvalid says "新分组名称不能为空或包含分隔符"
+// in the language the app shows.
+func ErrNewGroupNameInvalid() string {
+	return Catalog.Say("errNewGroupNameInvalid", nil)
+}
+
+// ErrNewGroupNameInvalid says "新分组名称不能为空或包含分隔符"
+// in the language of msgs.
+func (msgs Messages) ErrNewGroupNameInvalid() string {
+	return Catalog.Format(msgs.locale, "errNewGroupNameInvalid", nil)
+}
+
+// ErrReplaceRuleNotFound says "替换规则不存在"
+// in the language the app shows.
+func ErrReplaceRuleNotFound() string {
+	return Catalog.Say("errReplaceRuleNotFound", nil)
+}
+
+// ErrReplaceRuleNotFound says "替换规则不存在"
+// in the language of msgs.
+func (msgs Messages) ErrReplaceRuleNotFound() string {
+	return Catalog.Format(msgs.locale, "errReplaceRuleNotFound", nil)
+}
+
+// ErrTxtTocRuleNotFound says "TXT目录规则不存在"
+// in the language the app shows.
+func ErrTxtTocRuleNotFound() string {
+	return Catalog.Say("errTxtTocRuleNotFound", nil)
+}
+
+// ErrTxtTocRuleNotFound says "TXT目录规则不存在"
+// in the language of msgs.
+func (msgs Messages) ErrTxtTocRuleNotFound() string {
+	return Catalog.Format(msgs.locale, "errTxtTocRuleNotFound", nil)
+}
+
+// ErrPromptSilent says "后台任务不能弹出人机验证"
+// in the language the app shows.
+func ErrPromptSilent() string {
+	return Catalog.Say("errPromptSilent", nil)
+}
+
+// ErrPromptSilent says "后台任务不能弹出人机验证"
+// in the language of msgs.
+func (msgs Messages) ErrPromptSilent() string {
+	return Catalog.Format(msgs.locale, "errPromptSilent", nil)
+}
+
+// ErrPromptCanceled says "验证已取消"
+// in the language the app shows.
+func ErrPromptCanceled() string {
+	return Catalog.Say("errPromptCanceled", nil)
+}
+
+// ErrPromptCanceled says "验证已取消"
+// in the language of msgs.
+func (msgs Messages) ErrPromptCanceled() string {
+	return Catalog.Format(msgs.locale, "errPromptCanceled", nil)
+}
+
+// ErrPromptTimeout says "等待用户验证超时"
+// in the language the app shows.
+func ErrPromptTimeout() string {
+	return Catalog.Say("errPromptTimeout", nil)
+}
+
+// ErrPromptTimeout says "等待用户验证超时"
+// in the language of msgs.
+func (msgs Messages) ErrPromptTimeout() string {
+	return Catalog.Format(msgs.locale, "errPromptTimeout", nil)
+}
+
+// ErrHostUnavailable says "当前环境不支持"
+// in the language the app shows.
+func ErrHostUnavailable() string {
+	return Catalog.Say("errHostUnavailable", nil)
+}
+
+// ErrHostUnavailable says "当前环境不支持"
+// in the language of msgs.
+func (msgs Messages) ErrHostUnavailable() string {
+	return Catalog.Format(msgs.locale, "errHostUnavailable", nil)
+}
+
+// ErrInvalidLoginAddress says "书源的登录地址无效：{url}"
+// in the language the app shows.
+func ErrInvalidLoginAddress(url string) string {
+	return Catalog.Say("errInvalidLoginAddress", map[string]any{"url": url})
+}
+
+// ErrInvalidLoginAddress says "书源的登录地址无效：{url}"
+// in the language of msgs.
+func (msgs Messages) ErrInvalidLoginAddress(url string) string {
+	return Catalog.Format(msgs.locale, "errInvalidLoginAddress", map[string]any{"url": url})
+}
+
+// ErrLoginDomainMismatch says "登录地址与书源主域名不同，无法自动确认登录状态"
+// in the language the app shows.
+func ErrLoginDomainMismatch() string {
+	return Catalog.Say("errLoginDomainMismatch", nil)
+}
+
+// ErrLoginDomainMismatch says "登录地址与书源主域名不同，无法自动确认登录状态"
+// in the language of msgs.
+func (msgs Messages) ErrLoginDomainMismatch() string {
+	return Catalog.Format(msgs.locale, "errLoginDomainMismatch", nil)
+}
+
+// ErrLoginHumanVerification says "网站启用了人机验证，无法自动确认登录状态"
+// in the language the app shows.
+func ErrLoginHumanVerification() string {
+	return Catalog.Say("errLoginHumanVerification", nil)
+}
+
+// ErrLoginHumanVerification says "网站启用了人机验证，无法自动确认登录状态"
+// in the language of msgs.
+func (msgs Messages) ErrLoginHumanVerification() string {
+	return Catalog.Format(msgs.locale, "errLoginHumanVerification", nil)
+}
+
+// ErrNoCookiesKept says "网页没有留下 Cookie，未保存"
+// in the language the app shows.
+func ErrNoCookiesKept() string {
+	return Catalog.Say("errNoCookiesKept", nil)
+}
+
+// ErrNoCookiesKept says "网页没有留下 Cookie，未保存"
+// in the language of msgs.
+func (msgs Messages) ErrNoCookiesKept() string {
+	return Catalog.Format(msgs.locale, "errNoCookiesKept", nil)
+}
+
+// ErrSaveLoginData says "保存登录信息失败：{detail}"
+// in the language the app shows.
+func ErrSaveLoginData(detail string) string {
+	return Catalog.Say("errSaveLoginData", map[string]any{"detail": detail})
+}
+
+// ErrSaveLoginData says "保存登录信息失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrSaveLoginData(detail string) string {
+	return Catalog.Format(msgs.locale, "errSaveLoginData", map[string]any{"detail": detail})
+}
+
+// ErrSourceEmpty says "书源为空"
+// in the language the app shows.
+func ErrSourceEmpty() string {
+	return Catalog.Say("errSourceEmpty", nil)
+}
+
+// ErrSourceEmpty says "书源为空"
+// in the language of msgs.
+func (msgs Messages) ErrSourceEmpty() string {
+	return Catalog.Format(msgs.locale, "errSourceEmpty", nil)
+}
+
+// ErrExploreScript says "发现规则脚本出错：{detail}"
+// in the language the app shows.
+func ErrExploreScript(detail string) string {
+	return Catalog.Say("errExploreScript", map[string]any{"detail": detail})
+}
+
+// ErrExploreScript says "发现规则脚本出错：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrExploreScript(detail string) string {
+	return Catalog.Format(msgs.locale, "errExploreScript", map[string]any{"detail": detail})
+}
+
+// ErrExploreNotArray says "发现规则应是 JSON 数组"
+// in the language the app shows.
+func ErrExploreNotArray() string {
+	return Catalog.Say("errExploreNotArray", nil)
+}
+
+// ErrExploreNotArray says "发现规则应是 JSON 数组"
+// in the language of msgs.
+func (msgs Messages) ErrExploreNotArray() string {
+	return Catalog.Format(msgs.locale, "errExploreNotArray", nil)
+}
+
+// ErrBookNotFoundSearch says "未搜索到 {name}({author}) 书籍"
+// in the language the app shows.
+func ErrBookNotFoundSearch(name string, author string) string {
+	return Catalog.Say("errBookNotFoundSearch", map[string]any{"name": name, "author": author})
+}
+
+// ErrBookNotFoundSearch says "未搜索到 {name}({author}) 书籍"
+// in the language of msgs.
+func (msgs Messages) ErrBookNotFoundSearch(name string, author string) string {
+	return Catalog.Format(msgs.locale, "errBookNotFoundSearch", map[string]any{"name": name, "author": author})
+}
+
+// ErrSchemeMissing says "网址缺少 http:// 或 https://：{url}"
+// in the language the app shows.
+func ErrSchemeMissing(url string) string {
+	return Catalog.Say("errSchemeMissing", map[string]any{"url": url})
+}
+
+// ErrSchemeMissing says "网址缺少 http:// 或 https://：{url}"
+// in the language of msgs.
+func (msgs Messages) ErrSchemeMissing(url string) string {
+	return Catalog.Format(msgs.locale, "errSchemeMissing", map[string]any{"url": url})
+}
+
+// ErrSchemeInvalid says "网址必须以 http:// 或 https:// 开头：{url}"
+// in the language the app shows.
+func ErrSchemeInvalid(url string) string {
+	return Catalog.Say("errSchemeInvalid", map[string]any{"url": url})
+}
+
+// ErrSchemeInvalid says "网址必须以 http:// 或 https:// 开头：{url}"
+// in the language of msgs.
+func (msgs Messages) ErrSchemeInvalid(url string) string {
+	return Catalog.Format(msgs.locale, "errSchemeInvalid", map[string]any{"url": url})
+}
+
+// ErrMissingHost says "网址缺少主机名"
+// in the language the app shows.
+func ErrMissingHost() string {
+	return Catalog.Say("errMissingHost", nil)
+}
+
+// ErrMissingHost says "网址缺少主机名"
+// in the language of msgs.
+func (msgs Messages) ErrMissingHost() string {
+	return Catalog.Format(msgs.locale, "errMissingHost", nil)
+}
+
+// ErrInvalidHost says "主机名无效：{host}"
+// in the language the app shows.
+func ErrInvalidHost(host string) string {
+	return Catalog.Say("errInvalidHost", map[string]any{"host": host})
+}
+
+// ErrInvalidHost says "主机名无效：{host}"
+// in the language of msgs.
+func (msgs Messages) ErrInvalidHost(host string) string {
+	return Catalog.Format(msgs.locale, "errInvalidHost", map[string]any{"host": host})
+}
+
+// ErrInvalidPort says "端口无效：{port}"
+// in the language the app shows.
+func ErrInvalidPort(port string) string {
+	return Catalog.Say("errInvalidPort", map[string]any{"port": port})
+}
+
+// ErrInvalidPort says "端口无效：{port}"
+// in the language of msgs.
+func (msgs Messages) ErrInvalidPort(port string) string {
+	return Catalog.Format(msgs.locale, "errInvalidPort", map[string]any{"port": port})
+}
+
+// ErrTooManyRedirects says "重定向次数过多：{url}"
+// in the language the app shows.
+func ErrTooManyRedirects(url string) string {
+	return Catalog.Say("errTooManyRedirects", map[string]any{"url": url})
+}
+
+// ErrTooManyRedirects says "重定向次数过多：{url}"
+// in the language of msgs.
+func (msgs Messages) ErrTooManyRedirects(url string) string {
+	return Catalog.Format(msgs.locale, "errTooManyRedirects", map[string]any{"url": url})
+}
+
+// ErrWebDAVTooManyRedirects says "重定向次数过多"
+// in the language the app shows.
+func ErrWebDAVTooManyRedirects() string {
+	return Catalog.Say("errWebDAVTooManyRedirects", nil)
+}
+
+// ErrWebDAVTooManyRedirects says "重定向次数过多"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVTooManyRedirects() string {
+	return Catalog.Format(msgs.locale, "errWebDAVTooManyRedirects", nil)
+}
+
+// ErrWebDAVListParse says "解析 WebDAV 目录列表失败：{detail}"
+// in the language the app shows.
+func ErrWebDAVListParse(detail string) string {
+	return Catalog.Say("errWebDAVListParse", map[string]any{"detail": detail})
+}
+
+// ErrWebDAVListParse says "解析 WebDAV 目录列表失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrWebDAVListParse(detail string) string {
+	return Catalog.Format(msgs.locale, "errWebDAVListParse", map[string]any{"detail": detail})
+}
+
+// ErrDatabaseNotOpen says "数据库未打开"
+// in the language the app shows.
+func ErrDatabaseNotOpen() string {
+	return Catalog.Say("errDatabaseNotOpen", nil)
+}
+
+// ErrDatabaseNotOpen says "数据库未打开"
+// in the language of msgs.
+func (msgs Messages) ErrDatabaseNotOpen() string {
+	return Catalog.Format(msgs.locale, "errDatabaseNotOpen", nil)
+}
+
+// ErrEntryParse says "{entry} 解析失败：{detail}"
+// in the language the app shows.
+func ErrEntryParse(entry string, detail string) string {
+	return Catalog.Say("errEntryParse", map[string]any{"entry": entry, "detail": detail})
+}
+
+// ErrEntryParse says "{entry} 解析失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrEntryParse(entry string, detail string) string {
+	return Catalog.Format(msgs.locale, "errEntryParse", map[string]any{"entry": entry, "detail": detail})
+}
+
+// ErrEntryItemParse says "{entry} 第 {index} 条解析失败：{detail}"
+// in the language the app shows.
+func ErrEntryItemParse(entry string, index string, detail string) string {
+	return Catalog.Say("errEntryItemParse", map[string]any{"entry": entry, "index": index, "detail": detail})
+}
+
+// ErrEntryItemParse says "{entry} 第 {index} 条解析失败：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrEntryItemParse(entry string, index string, detail string) string {
+	return Catalog.Format(msgs.locale, "errEntryItemParse", map[string]any{"entry": entry, "index": index, "detail": detail})
+}
+
+// ErrRestoreStep says "{step}：{detail}"
+// in the language the app shows.
+func ErrRestoreStep(step string, detail string) string {
+	return Catalog.Say("errRestoreStep", map[string]any{"step": step, "detail": detail})
+}
+
+// ErrRestoreStep says "{step}：{detail}"
+// in the language of msgs.
+func (msgs Messages) ErrRestoreStep(step string, detail string) string {
+	return Catalog.Format(msgs.locale, "errRestoreStep", map[string]any{"step": step, "detail": detail})
+}
+
+// StepLabelSnapshot says "创建恢复前本机快照失败"
+// in the language the app shows.
+func StepLabelSnapshot() string {
+	return Catalog.Say("stepLabelSnapshot", nil)
+}
+
+// StepLabelSnapshot says "创建恢复前本机快照失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelSnapshot() string {
+	return Catalog.Format(msgs.locale, "stepLabelSnapshot", nil)
+}
+
+// StepLabelRevertSnapshot says "还原快照失败"
+// in the language the app shows.
+func StepLabelRevertSnapshot() string {
+	return Catalog.Say("stepLabelRevertSnapshot", nil)
+}
+
+// StepLabelRevertSnapshot says "还原快照失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelRevertSnapshot() string {
+	return Catalog.Format(msgs.locale, "stepLabelRevertSnapshot", nil)
+}
+
+// StepLabelBooks says "恢复书架失败"
+// in the language the app shows.
+func StepLabelBooks() string {
+	return Catalog.Say("stepLabelBooks", nil)
+}
+
+// StepLabelBooks says "恢复书架失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelBooks() string {
+	return Catalog.Format(msgs.locale, "stepLabelBooks", nil)
+}
+
+// StepLabelSources says "恢复书源失败"
+// in the language the app shows.
+func StepLabelSources() string {
+	return Catalog.Say("stepLabelSources", nil)
+}
+
+// StepLabelSources says "恢复书源失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelSources() string {
+	return Catalog.Format(msgs.locale, "stepLabelSources", nil)
+}
+
+// StepLabelReplaceRules says "恢复替换规则失败"
+// in the language the app shows.
+func StepLabelReplaceRules() string {
+	return Catalog.Say("stepLabelReplaceRules", nil)
+}
+
+// StepLabelReplaceRules says "恢复替换规则失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelReplaceRules() string {
+	return Catalog.Format(msgs.locale, "stepLabelReplaceRules", nil)
+}
+
+// StepLabelBookmarks says "恢复书签失败"
+// in the language the app shows.
+func StepLabelBookmarks() string {
+	return Catalog.Say("stepLabelBookmarks", nil)
+}
+
+// StepLabelBookmarks says "恢复书签失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelBookmarks() string {
+	return Catalog.Format(msgs.locale, "stepLabelBookmarks", nil)
+}
+
+// StepLabelRecords says "恢复阅读记录失败"
+// in the language the app shows.
+func StepLabelRecords() string {
+	return Catalog.Say("stepLabelRecords", nil)
+}
+
+// StepLabelRecords says "恢复阅读记录失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelRecords() string {
+	return Catalog.Format(msgs.locale, "stepLabelRecords", nil)
+}
+
+// StepLabelHistory says "恢复搜索历史失败"
+// in the language the app shows.
+func StepLabelHistory() string {
+	return Catalog.Say("stepLabelHistory", nil)
+}
+
+// StepLabelHistory says "恢复搜索历史失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelHistory() string {
+	return Catalog.Format(msgs.locale, "stepLabelHistory", nil)
+}
+
+// StepLabelDictRules says "恢复字典规则失败"
+// in the language the app shows.
+func StepLabelDictRules() string {
+	return Catalog.Say("stepLabelDictRules", nil)
+}
+
+// StepLabelDictRules says "恢复字典规则失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelDictRules() string {
+	return Catalog.Format(msgs.locale, "stepLabelDictRules", nil)
+}
+
+// StepLabelTxtTocRules says "恢复TXT目录规则失败"
+// in the language the app shows.
+func StepLabelTxtTocRules() string {
+	return Catalog.Say("stepLabelTxtTocRules", nil)
+}
+
+// StepLabelTxtTocRules says "恢复TXT目录规则失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelTxtTocRules() string {
+	return Catalog.Format(msgs.locale, "stepLabelTxtTocRules", nil)
+}
+
+// StepLabelGroups says "恢复书籍分组失败"
+// in the language the app shows.
+func StepLabelGroups() string {
+	return Catalog.Say("stepLabelGroups", nil)
+}
+
+// StepLabelGroups says "恢复书籍分组失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelGroups() string {
+	return Catalog.Format(msgs.locale, "stepLabelGroups", nil)
+}
+
+// StepLabelPassthrough says "保存透传文件 {name} 失败"
+// in the language the app shows.
+func StepLabelPassthrough(name string) string {
+	return Catalog.Say("stepLabelPassthrough", map[string]any{"name": name})
+}
+
+// StepLabelPassthrough says "保存透传文件 {name} 失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelPassthrough(name string) string {
+	return Catalog.Format(msgs.locale, "stepLabelPassthrough", map[string]any{"name": name})
+}
+
+// StepLabelConfig says "恢复配置失败"
+// in the language the app shows.
+func StepLabelConfig() string {
+	return Catalog.Say("stepLabelConfig", nil)
+}
+
+// StepLabelConfig says "恢复配置失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelConfig() string {
+	return Catalog.Format(msgs.locale, "stepLabelConfig", nil)
+}
+
+// StepLabelPassword says "保存 WebDAV 密码到凭据库失败"
+// in the language the app shows.
+func StepLabelPassword() string {
+	return Catalog.Say("stepLabelPassword", nil)
+}
+
+// StepLabelPassword says "保存 WebDAV 密码到凭据库失败"
+// in the language of msgs.
+func (msgs Messages) StepLabelPassword() string {
+	return Catalog.Format(msgs.locale, "stepLabelPassword", nil)
+}

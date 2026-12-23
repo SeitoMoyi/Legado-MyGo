@@ -68,7 +68,7 @@ func (t *task) find(name, author string) (*model.SearchBook, error) {
 		return nil, err
 	}
 	if len(l) == 0 {
-		return nil, fmt.Errorf("未搜索到 %s(%s) 书籍", name, author)
+		return nil, &BookNotFoundError{Name: name, Author: author}
 	}
 	return l[0], nil
 }

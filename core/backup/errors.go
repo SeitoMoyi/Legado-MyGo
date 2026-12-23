@@ -57,3 +57,97 @@ func (e *WebDAVStatusError) Error() string {
 		return fmt.Sprintf("WebDAV 请求失败（HTTP %d）", code)
 	}
 }
+
+var (
+	// ErrTooManyRedirects is returned when a WebDAV request is redirected too often.
+	ErrTooManyRedirects = errors.New("重定向次数过多")
+	// ErrDatabaseNotOpen means a backup operation had no open store.
+	ErrDatabaseNotOpen = errors.New("数据库未打开")
+)
+
+// WebDAVListError wraps a failure to parse a WebDAV folder listing.
+type WebDAVListError struct{ Err error }
+
+func (e *WebDAVListError) Error() string {
+	return "解析 WebDAV 目录列表失败：" + e.Err.Error()
+}
+func (e *WebDAVListError) Unwrap() error { return e.Err }
+
+// EntryParseError means one file (or one item of it) in a backup could not be parsed.
+type EntryParseError struct {
+	Entry string
+	Index int // 1-based item index; 0 for the entry as a whole
+	Err   error
+}
+
+func (e *EntryParseError) Error() string {
+	if e.Index > 0 {
+		return fmt.Sprintf("%s 第 %d 条解析失败：%s", e.Entry, e.Index, e.Err.Error())
+	}
+	return fmt.Sprintf("%s 解析失败：%s", e.Entry, e.Err.Error())
+}
+func (e *EntryParseError) Unwrap() error { return e.Err }
+
+// Restore step keys for RestoreStepError.
+const (
+	RestoreStepSnapshot       = "snapshot"
+	RestoreStepRevertSnapshot = "revert_snapshot"
+	RestoreStepBooks          = "books"
+	RestoreStepSources        = "sources"
+	RestoreStepReplaceRules   = "replace_rules"
+	RestoreStepBookmarks      = "bookmarks"
+	RestoreStepRecords        = "records"
+	RestoreStepHistory        = "history"
+	RestoreStepDictRules      = "dict_rules"
+	RestoreStepTxtTocRules    = "txt_toc_rules"
+	RestoreStepGroups         = "groups"
+	RestoreStepPassthrough    = "passthrough"
+	RestoreStepConfig         = "config"
+	RestoreStepPassword       = "password"
+)
+
+// RestoreStepError wraps a failure at one named step of a restore. Name is the
+// file name for RestoreStepPassthrough.
+type RestoreStepError struct {
+	Step string
+	Name string
+	Err  error
+}
+
+func (e *RestoreStepError) labelCN() string {
+	switch e.Step {
+	case RestoreStepSnapshot:
+		return "创建恢复前本机快照失败"
+	case RestoreStepRevertSnapshot:
+		return "还原快照失败"
+	case RestoreStepBooks:
+		return "恢复书架失败"
+	case RestoreStepSources:
+		return "恢复书源失败"
+	case RestoreStepReplaceRules:
+		return "恢复替换规则失败"
+	case RestoreStepBookmarks:
+		return "恢复书签失败"
+	case RestoreStepRecords:
+		return "恢复阅读记录失败"
+	case RestoreStepHistory:
+		return "恢复搜索历史失败"
+	case RestoreStepDictRules:
+		return "恢复字典规则失败"
+	case RestoreStepTxtTocRules:
+		return "恢复TXT目录规则失败"
+	case RestoreStepGroups:
+		return "恢复书籍分组失败"
+	case RestoreStepPassthrough:
+		return "保存透传文件 " + e.Name + " 失败"
+	case RestoreStepConfig:
+		return "恢复配置失败"
+	case RestoreStepPassword:
+		return "保存 WebDAV 密码到凭据库失败"
+	default:
+		return e.Step + "失败"
+	}
+}
+
+func (e *RestoreStepError) Error() string { return e.labelCN() + "：" + e.Err.Error() }
+func (e *RestoreStepError) Unwrap() error { return e.Err }

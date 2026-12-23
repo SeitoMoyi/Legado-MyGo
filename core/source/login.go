@@ -141,7 +141,7 @@ func (e *Engine) Login(ctx context.Context, src *model.BookSource, data *model.S
 	}
 	before := e.snapshot(s.infoKey(), s.headerKey())
 	if err := e.Host.Secrets.SetSecret(s.infoKey(), data.JSON()); err != nil {
-		return fmt.Errorf("保存登录信息失败：%w", err)
+		return &SaveLoginDataError{Err: err}
 	}
 	err := s.login()
 	// java.post throws on these, with words for programmers; other ways of
@@ -188,7 +188,7 @@ type WebLogin struct {
 func (e *Engine) WebLogin(ctx context.Context, src *model.BookSource) (*WebLogin, error) {
 	u := text.AbsURL(src.URL, src.LoginURL)
 	if !text.IsAbsURL(u) {
-		return nil, fmt.Errorf("书源的登录地址无效：%s", src.LoginURL)
+		return nil, &InvalidLoginAddressError{URL: src.LoginURL}
 	}
 	ua, _ := sourceOf(e.task(ctx, src)).headers(false).Find("User-Agent")
 	return &WebLogin{SourceURL: src.URL, SourceName: src.Name, URL: u, UserAgent: ua, AllowBadCert: src.AllowBadCert}, nil
@@ -207,7 +207,7 @@ var webLoginCheckTimeout = 10 * time.Second
 // false if the site could not be asked.
 func (e *Engine) SaveWebLogin(ctx context.Context, src *model.BookSource, cookies string, force bool) (checked bool, err error) {
 	if net.ParseCookies(cookies).Len() == 0 {
-		return false, errors.New("网页没有留下 Cookie，未保存")
+		return false, ErrNoCookiesKept
 	}
 	old := e.Net.Cookies.Get(src.URL)
 	e.Net.Cookies.Assign(src.URL, cookies)
@@ -237,7 +237,7 @@ func (e *Engine) webLoggedIn(ctx context.Context, src *model.BookSource) (bool, 
 		return false, err
 	}
 	if !strings.EqualFold(text.SubDomain(w.URL), text.SubDomain(src.URL)) {
-		return false, errors.New("登录地址与书源主域名不同，无法自动确认登录状态")
+		return false, ErrLoginDomainMismatch
 	}
 	a, err := e.task(ctx, src).address(w.URL)
 	if err != nil {
@@ -250,7 +250,7 @@ func (e *Engine) webLoggedIn(ctx context.Context, src *model.BookSource) (bool, 
 	}
 	if r.res != nil && (r.res.Status == 401 || r.res.Status == 403) {
 		if r.res.Status == 403 && isAntiBotChallenge(r) {
-			return false, errors.New("网站启用了人机验证，无法自动确认登录状态")
+			return false, ErrLoginHumanVerification
 		}
 		return false, nil
 	}

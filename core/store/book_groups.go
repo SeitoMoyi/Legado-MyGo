@@ -2,7 +2,6 @@ package store
 
 import (
 	"database/sql"
-	"errors"
 	"strings"
 
 	"legado-mygo/core/model"
@@ -36,7 +35,7 @@ func (s *Store) BookGroups() ([]*model.BookGroup, error) {
 // SaveBookGroup writes a group by ID.
 func (s *Store) SaveBookGroup(g *model.BookGroup) error {
 	if g == nil {
-		return errors.New("分组为空")
+		return ErrNilGroup
 	}
 	cols := []column{
 		{"id", &g.GroupID}, {"name", &g.GroupName}, {"cover", &g.Cover},
@@ -51,7 +50,7 @@ func (s *Store) SaveBookGroup(g *model.BookGroup) error {
 func (s *Store) AddCustomBookGroup(name string, bookSort int, enableRefresh bool) (*model.BookGroup, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return nil, errors.New("分组名称不能为空")
+		return nil, ErrGroupNameEmpty
 	}
 	var out *model.BookGroup
 	err := s.tx(func(tx *sql.Tx) error {
@@ -72,7 +71,7 @@ func (s *Store) AddCustomBookGroup(name string, bookSort int, enableRefresh bool
 			bit <<= 1
 		}
 		if bit <= 0 || bit > 1<<62 {
-			return errors.New("分组已达上限(63个)")
+			return ErrGroupLimitReached
 		}
 		var maxOrder int
 		if err := tx.QueryRow("SELECT COALESCE(MAX(sort), 0) FROM book_groups WHERE id >= 0").Scan(&maxOrder); err != nil {
@@ -104,7 +103,7 @@ func (s *Store) AddCustomBookGroup(name string, bookSort int, enableRefresh bool
 // DeleteBookGroup removes a custom group and clears its bit from every book.
 func (s *Store) DeleteBookGroup(groupID int64) error {
 	if groupID <= 0 {
-		return errors.New("不能删除系统分组")
+		return ErrDeleteSystemGroup
 	}
 	return s.tx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec("DELETE FROM book_groups WHERE id = ?", groupID); err != nil {

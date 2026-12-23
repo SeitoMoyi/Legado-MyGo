@@ -110,7 +110,7 @@ func parseConfigXML(data []byte) (*configMap, error) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("config.xml 解析失败：%w", err)
+			return nil, &EntryParseError{Entry: "config.xml", Err: err}
 		}
 		se, ok := tok.(xml.StartElement)
 		if !ok {

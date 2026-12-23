@@ -2,7 +2,6 @@ package store
 
 import (
 	"database/sql"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -259,11 +258,11 @@ func (s *Store) RemoveSourceGroups(urls, groups []string) error {
 func (s *Store) RenameSourceGroup(oldName, newName string) error {
 	oldName, newName = strings.TrimSpace(oldName), strings.TrimSpace(newName)
 	if oldName == "" {
-		return errors.New("原分组名称不能为空")
+		return ErrOldGroupNameEmpty
 	}
 	parts := model.SplitSourceGroups(newName)
 	if len(parts) != 1 || parts[0] != newName {
-		return errors.New("新分组名称不能为空或包含分隔符")
+		return ErrNewGroupNameInvalid
 	}
 	if oldName == newName {
 		return nil

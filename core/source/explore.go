@@ -35,7 +35,7 @@ func (e *Engine) ExploreKinds(ctx context.Context, src *model.BookSource, refres
 		return nil, err
 	}
 	if src == nil {
-		return nil, errors.New("书源为空")
+		return nil, ErrSourceEmpty
 	}
 	if err := e.usable(src); err != nil {
 		return nil, err
@@ -62,7 +62,7 @@ func (e *Engine) ExploreKinds(ctx context.Context, src *model.BookSource, refres
 	if code, ok := scriptIn(rule); ok {
 		v, err := sourceOf(e.task(ctx, src)).evalJS(code, nil)
 		if err != nil {
-			return nil, fmt.Errorf("发现规则脚本出错：%w", err)
+			return nil, &ExploreScriptError{Err: err}
 		}
 		if v == nil {
 			return nil, errors.New("发现规则脚本没有返回内容")
@@ -110,7 +110,7 @@ func parseExploreKinds(ctx context.Context, s string) (out []ExploreKind, err er
 		}
 		items, ok := v.([]any)
 		if !ok {
-			return nil, errors.New("发现规则应是 JSON 数组")
+			return nil, ErrExploreNotArray
 		}
 		out = make([]ExploreKind, 0, len(items))
 		for i, x := range items {

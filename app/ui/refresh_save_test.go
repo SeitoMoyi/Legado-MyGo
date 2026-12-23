@@ -523,11 +523,11 @@ func TestDetailSaveFailureShownInAppLanguage(t *testing.T) {
 	tt.Frame()
 
 	app.openDetail(b, true)
-	wantErr := locales.In("en").DetailSaveFailed(store.ErrDuplicateBook.Error())
+	wantErr := locales.In("en").DetailSaveFailed(locales.In("en").ErrDuplicateBook())
 	waitUntil(t, tt, 5*time.Second, "localized detail save error", func() bool {
 		return !app.detailBusy.Peek() && app.detailErr.Peek() == wantErr
 	})
-	if wantErr != locales.In("zh-Hans").DetailSaveFailed(store.ErrDuplicateBook.Error()) {
+	if wantErr != locales.In("zh-Hans").DetailSaveFailed(locales.In("zh-Hans").ErrDuplicateBook()) {
 		tt.Frame()
 		if !tt.HasText(wantErr) {
 			t.Fatalf("English save error banner not on screen: %q", tt.Texts())

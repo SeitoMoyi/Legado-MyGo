@@ -15,6 +15,7 @@ import (
 
 	"legado-mygo/core/backup"
 	"legado-mygo/core/download"
+	"legado-mygo/core/host"
 	"legado-mygo/core/local"
 	corenet "legado-mygo/core/net"
 	"legado-mygo/core/script"
@@ -122,6 +123,52 @@ func TestFormatErrorInChineseAndEnglish(t *testing.T) {
 		{name: "net unreachable syscall", err: fmt.Errorf("dial: %w", syscall.ENETUNREACH), zh: "无法连接到服务器（请检查网络或确认本地测试服务已启动）"},
 		{name: "dns error", err: &net.OpError{Op: "dial", Err: &net.DNSError{Err: "no such host", Name: "x.invalid"}}, zh: "无法连接到服务器（请检查网络或确认本地测试服务已启动）"},
 		{name: "net timeout", err: fakeTimeoutErr{}, zh: "网络连接超时，请检查网络状态后重试"},
+
+		same("store nil group", store.ErrNilGroup),
+		same("store group name empty", store.ErrGroupNameEmpty),
+		same("store group limit", store.ErrGroupLimitReached),
+		same("store delete system group", store.ErrDeleteSystemGroup),
+		same("store old group name empty", store.ErrOldGroupNameEmpty),
+		same("store new group name invalid", store.ErrNewGroupNameInvalid),
+		same("store replace rule not found", store.ErrReplaceRuleNotFound),
+		same("store txt toc rule not found", store.ErrTxtTocRuleNotFound),
+
+		same("host prompt silent", host.ErrPromptSilent),
+		same("host prompt canceled", host.ErrPromptCanceled),
+		same("host prompt timeout", host.ErrPromptTimeout),
+		same("host unavailable", host.ErrUnavailable),
+
+		same("invalid login address", &source.InvalidLoginAddressError{URL: "://bad"}),
+		same("login domain mismatch", source.ErrLoginDomainMismatch),
+		same("login human verification", source.ErrLoginHumanVerification),
+		same("no cookies kept", source.ErrNoCookiesKept),
+		same("save login data failed", &source.SaveLoginDataError{Err: errors.New("keyring locked")}),
+		same("explore source empty", source.ErrSourceEmpty),
+		same("explore script failed", &source.ExploreScriptError{Err: errors.New("bad script")}),
+		same("explore not array", source.ErrExploreNotArray),
+		same("book not found search", &source.BookNotFoundError{Name: "Title", Author: "Author"}),
+
+		same("scheme missing", &corenet.SchemeError{URL: "a.test/x", Missing: true}),
+		same("scheme wrong", &corenet.SchemeError{URL: "ftp://a.test/x"}),
+		same("missing host", corenet.ErrMissingHost),
+		same("invalid host", &corenet.InvalidHostError{Host: "bad host"}),
+		same("invalid port", &corenet.InvalidPortError{Port: "99999"}),
+		same("too many redirects net", &corenet.TooManyRedirectsError{URL: "https://a.test/x"}),
+
+		same("webdav too many redirects", backup.ErrTooManyRedirects),
+		same("webdav list parse failed", &backup.WebDAVListError{Err: errors.New("xml bad")}),
+		same("database not open", backup.ErrDatabaseNotOpen),
+		same("entry parse", &backup.EntryParseError{Entry: "bookshelf.json", Err: errors.New("json bad")}),
+		same("entry item parse", &backup.EntryParseError{Entry: "bookGroup.json", Index: 12, Err: errors.New("json bad")}),
+	}
+	for _, step := range []string{
+		backup.RestoreStepSnapshot, backup.RestoreStepRevertSnapshot, backup.RestoreStepBooks,
+		backup.RestoreStepSources, backup.RestoreStepReplaceRules, backup.RestoreStepBookmarks,
+		backup.RestoreStepRecords, backup.RestoreStepHistory, backup.RestoreStepDictRules,
+		backup.RestoreStepTxtTocRules, backup.RestoreStepGroups, backup.RestoreStepPassthrough,
+		backup.RestoreStepConfig, backup.RestoreStepPassword,
+	} {
+		rows = append(rows, same("restore step "+step, &backup.RestoreStepError{Step: step, Name: "extra.json", Err: errors.New("disk full")}))
 	}
 
 	han := hasHan

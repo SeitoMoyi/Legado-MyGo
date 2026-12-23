@@ -152,7 +152,7 @@ func NewWebDAVClient(cfg WebDAVConfig) (*WebDAVClient, error) {
 		// Strip Authorization on cross-host redirects.
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
-				return errors.New("重定向次数过多")
+				return ErrTooManyRedirects
 			}
 			if len(via) > 0 && !sameOriginHost(via[0].URL, req.URL) {
 				req.Header.Del("Authorization")
@@ -229,6 +229,9 @@ func friendlyWebDAVError(err error) error {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return ErrWebDAVTimeout
+	}
+	if errors.Is(err, ErrTooManyRedirects) {
+		return ErrTooManyRedirects
 	}
 	var certErr x509.UnknownAuthorityError
 	var hostErr x509.HostnameError
@@ -381,7 +384,7 @@ func parsePropfindXML(data []byte, requestURL string) ([]RemoteFile, error) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("解析 WebDAV 目录列表失败：%w", err)
+			return nil, &WebDAVListError{Err: err}
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:

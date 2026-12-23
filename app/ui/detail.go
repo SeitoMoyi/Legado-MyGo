@@ -308,7 +308,7 @@ func (a *App) trustDetailCertAndRetry() {
 		return
 	}
 	if err := a.cfg.Store.SetAllowBadCert(b.Origin, true); err != nil {
-		a.Toast(locales.DetailCertSaveFailed(err.Error()), true)
+		a.Toast(locales.DetailCertSaveFailed(formatError(err)), true)
 		return
 	}
 	a.reloadSources()
@@ -336,7 +336,7 @@ func (a *App) toggleDetailShelf() {
 	}
 	b.DurChapterTime = time.Now().UnixMilli()
 	if err := a.cfg.Store.SaveBook(b); err != nil {
-		a.Toast(locales.DetailAddShelfFailed(err.Error()), true)
+		a.Toast(locales.DetailAddShelfFailed(formatError(err)), true)
 		return
 	}
 	if len(chs) > 0 {

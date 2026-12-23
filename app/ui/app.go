@@ -1005,6 +1005,21 @@ func formatError(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return locales.ErrTimeout()
 	}
+	var restoreStep *backup.RestoreStepError
+	if errors.As(err, &restoreStep) {
+		return locales.ErrRestoreStep(restoreStepLabel(restoreStep), formatError(restoreStep.Err))
+	}
+	var entryParse *backup.EntryParseError
+	if errors.As(err, &entryParse) {
+		if entryParse.Index > 0 {
+			return locales.ErrEntryItemParse(entryParse.Entry, strconv.Itoa(entryParse.Index), formatError(entryParse.Err))
+		}
+		return locales.ErrEntryParse(entryParse.Entry, formatError(entryParse.Err))
+	}
+	var webdavList *backup.WebDAVListError
+	if errors.As(err, &webdavList) {
+		return locales.ErrWebDAVListParse(formatError(webdavList.Err))
+	}
 
 	var webdavStatus *backup.WebDAVStatusError
 	if errors.As(err, &webdavStatus) {
@@ -1062,8 +1077,35 @@ func formatError(err error) string {
 		return locales.ErrBackupCiphertextLength()
 	case errors.Is(err, backup.ErrWebDAVFileTooLarge):
 		return locales.ErrBackupWebDAVFileTooLarge()
+	case errors.Is(err, backup.ErrTooManyRedirects):
+		return locales.ErrWebDAVTooManyRedirects()
+	case errors.Is(err, backup.ErrDatabaseNotOpen):
+		return locales.ErrDatabaseNotOpen()
 	}
 
+	var schemeErr *corenet.SchemeError
+	if errors.As(err, &schemeErr) {
+		if schemeErr.Missing {
+			return locales.ErrSchemeMissing(schemeErr.URL)
+		}
+		return locales.ErrSchemeInvalid(schemeErr.URL)
+	}
+	var badHost *corenet.InvalidHostError
+	if errors.As(err, &badHost) {
+		return locales.ErrInvalidHost(badHost.Host)
+	}
+	var badPort *corenet.InvalidPortError
+	if errors.As(err, &badPort) {
+		return locales.ErrInvalidPort(badPort.Port)
+	}
+	var tooManyRedirects *corenet.TooManyRedirectsError
+	if errors.As(err, &tooManyRedirects) {
+		return locales.ErrTooManyRedirects(tooManyRedirects.URL)
+	}
+	switch {
+	case errors.Is(err, corenet.ErrMissingHost):
+		return locales.ErrMissingHost()
+	}
 	var bodyTooLarge *corenet.BodyTooLargeError
 	if errors.As(err, &bodyTooLarge) {
 		if bodyTooLarge.Page {
@@ -1086,6 +1128,22 @@ func formatError(err error) string {
 	var loginRejected *source.LoginRejectedError
 	if errors.As(err, &loginRejected) {
 		return locales.ErrLoginRejectedCode(loginRejected.Code)
+	}
+	var saveLogin *source.SaveLoginDataError
+	if errors.As(err, &saveLogin) {
+		return locales.ErrSaveLoginData(formatError(saveLogin.Err))
+	}
+	var exploreScript *source.ExploreScriptError
+	if errors.As(err, &exploreScript) {
+		return locales.ErrExploreScript(formatError(exploreScript.Err))
+	}
+	var badLoginAddr *source.InvalidLoginAddressError
+	if errors.As(err, &badLoginAddr) {
+		return locales.ErrInvalidLoginAddress(badLoginAddr.URL)
+	}
+	var bookNotFound *source.BookNotFoundError
+	if errors.As(err, &bookNotFound) {
+		return locales.ErrBookNotFoundSearch(bookNotFound.Name, bookNotFound.Author)
 	}
 	var loginCheck *source.LoginCheckError
 	if errors.As(err, &loginCheck) {
@@ -1117,6 +1175,16 @@ func formatError(err error) string {
 		return locales.ErrNoChapters()
 	case errors.Is(err, source.ErrNoContent):
 		return locales.ErrNoContent()
+	case errors.Is(err, source.ErrLoginDomainMismatch):
+		return locales.ErrLoginDomainMismatch()
+	case errors.Is(err, source.ErrLoginHumanVerification):
+		return locales.ErrLoginHumanVerification()
+	case errors.Is(err, source.ErrNoCookiesKept):
+		return locales.ErrNoCookiesKept()
+	case errors.Is(err, source.ErrSourceEmpty):
+		return locales.ErrSourceEmpty()
+	case errors.Is(err, source.ErrExploreNotArray):
+		return locales.ErrExploreNotArray()
 	}
 
 	switch {
@@ -1169,6 +1237,30 @@ func formatError(err error) string {
 	switch {
 	case errors.Is(err, store.ErrDuplicateBook):
 		return locales.ErrDuplicateBook()
+	case errors.Is(err, store.ErrNilGroup):
+		return locales.ErrGroupNil()
+	case errors.Is(err, store.ErrGroupNameEmpty):
+		return locales.ErrGroupNameEmpty()
+	case errors.Is(err, store.ErrGroupLimitReached):
+		return locales.ErrGroupLimitReached()
+	case errors.Is(err, store.ErrDeleteSystemGroup):
+		return locales.ErrDeleteSystemGroup()
+	case errors.Is(err, store.ErrOldGroupNameEmpty):
+		return locales.ErrOldGroupNameEmpty()
+	case errors.Is(err, store.ErrNewGroupNameInvalid):
+		return locales.ErrNewGroupNameInvalid()
+	case errors.Is(err, store.ErrReplaceRuleNotFound):
+		return locales.ErrReplaceRuleNotFound()
+	case errors.Is(err, store.ErrTxtTocRuleNotFound):
+		return locales.ErrTxtTocRuleNotFound()
+	case errors.Is(err, host.ErrPromptSilent):
+		return locales.ErrPromptSilent()
+	case errors.Is(err, host.ErrPromptCanceled):
+		return locales.ErrPromptCanceled()
+	case errors.Is(err, host.ErrPromptTimeout):
+		return locales.ErrPromptTimeout()
+	case errors.Is(err, host.ErrUnavailable):
+		return locales.ErrHostUnavailable()
 	case errors.Is(err, download.ErrStaleCache):
 		return locales.ErrStaleCache()
 	case errors.Is(err, download.ErrNoEngine):
@@ -1204,6 +1296,41 @@ func formatError(err error) string {
 		return locales.ErrNetFailed()
 	}
 	return err.Error()
+}
+
+func restoreStepLabel(e *backup.RestoreStepError) string {
+	switch e.Step {
+	case backup.RestoreStepSnapshot:
+		return locales.StepLabelSnapshot()
+	case backup.RestoreStepRevertSnapshot:
+		return locales.StepLabelRevertSnapshot()
+	case backup.RestoreStepBooks:
+		return locales.StepLabelBooks()
+	case backup.RestoreStepSources:
+		return locales.StepLabelSources()
+	case backup.RestoreStepReplaceRules:
+		return locales.StepLabelReplaceRules()
+	case backup.RestoreStepBookmarks:
+		return locales.StepLabelBookmarks()
+	case backup.RestoreStepRecords:
+		return locales.StepLabelRecords()
+	case backup.RestoreStepHistory:
+		return locales.StepLabelHistory()
+	case backup.RestoreStepDictRules:
+		return locales.StepLabelDictRules()
+	case backup.RestoreStepTxtTocRules:
+		return locales.StepLabelTxtTocRules()
+	case backup.RestoreStepGroups:
+		return locales.StepLabelGroups()
+	case backup.RestoreStepPassthrough:
+		return locales.StepLabelPassthrough(e.Name)
+	case backup.RestoreStepConfig:
+		return locales.StepLabelConfig()
+	case backup.RestoreStepPassword:
+		return locales.StepLabelPassword()
+	default:
+		return e.Step
+	}
 }
 
 func defaultPickFiles(title string, exts []string) ([]string, error) {

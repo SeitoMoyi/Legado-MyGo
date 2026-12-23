@@ -1315,14 +1315,17 @@ func authFailure(err error) bool {
 
 func authStatus(code int) bool { return code == 401 || code == 403 || code == 422 }
 
-// scriptAuthFailureText matches only phrases a source's own script throws as a
-// plain string (such as throw '需要登录'), which carry no Go error chain.
+// scriptAuthFailureText matches only text left when a script throws a plain
+// string and loses the Go chain: source messages ("需要登录", "登录失效") and
+// host.ErrPromptSilent's text, kept when a script rethrows our prompt error as
+// String(e) or e.message.
 func scriptAuthFailureText(err error) bool {
 	if err == nil {
 		return false
 	}
 	msg := err.Error()
-	return strings.Contains(msg, "需要登录") || strings.Contains(msg, "登录失效")
+	return strings.Contains(msg, "需要登录") || strings.Contains(msg, "登录失效") ||
+		strings.Contains(msg, host.ErrPromptSilent.Error())
 }
 
 // CompactError means the cache was cleared but compacting the database failed.
