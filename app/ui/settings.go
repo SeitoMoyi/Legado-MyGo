@@ -18,6 +18,7 @@ const (
 	settingsAppearance
 	settingsTypography
 	settingsAbout
+	settingsCoverRule
 )
 
 // appVersion is the version in mygo.json; a test keeps them the same.
@@ -110,6 +111,8 @@ func (a *App) settingsView() {
 		a.settingsTypographyView()
 	case settingsAbout:
 		a.settingsAboutView()
+	case settingsCoverRule:
+		a.settingsCoverRuleView()
 	default:
 		a.settingsHomeView()
 	}
@@ -203,6 +206,19 @@ func (a *App) settingsHomeView() {
 						nil,
 						locales.SettingsOpenTxtToc(),
 						func() { a.openTxtTocManage() },
+					)
+					kit.ListRowLabeled(
+						kit.Wand2(),
+						locales.CoverRuleSettingsTitle(),
+						locales.CoverRuleHint(),
+						func() string {
+							if a.coverRuleEdit == nil {
+								return ""
+							}
+							return a.coverRuleEdit.summary.Get()
+						},
+						locales.CoverRuleOpenA11y(),
+						func() { a.openCoverRuleEdit() },
 					)
 				})
 
