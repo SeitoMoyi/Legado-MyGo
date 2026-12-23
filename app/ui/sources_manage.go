@@ -410,9 +410,16 @@ func exportSourcesJSON(list []*model.BookSource) string {
 }
 
 func (a *App) copySelectedSources() {
-	list := a.selectedVisibleSources()
+	a.copySources(a.selectedVisibleSources(), locales.SourceSelectInListFirst())
+}
+
+func (a *App) saveSelectedSources() {
+	a.saveSources(a.selectedVisibleSources(), locales.SourceSelectInListFirst())
+}
+
+func (a *App) copySources(list []*model.BookSource, emptyMsg string) {
 	if len(list) == 0 {
-		a.Toast(locales.SourceSelectInListFirst(), false)
+		a.Toast(emptyMsg, false)
 		return
 	}
 	raw := exportSourcesJSON(list)
@@ -424,10 +431,9 @@ func (a *App) copySelectedSources() {
 	a.Toast(msg, false)
 }
 
-func (a *App) saveSelectedSources() {
-	list := a.selectedVisibleSources()
+func (a *App) saveSources(list []*model.BookSource, emptyMsg string) {
 	if len(list) == 0 {
-		a.Toast(locales.SourceSelectInListFirst(), false)
+		a.Toast(emptyMsg, false)
 		return
 	}
 	raw := exportSourcesJSON(list)
@@ -716,48 +722,6 @@ func (a *App) allSourcesSnapshot() []*model.BookSource {
 	return out
 }
 
-func (a *App) copyAllSources() {
-	list := a.allSourcesSnapshot()
-	if len(list) == 0 {
-		a.Toast(locales.SourceNothingToExport(), false)
-		return
-	}
-	raw := exportSourcesJSON(list)
-	if a.cfg.Clipboard != nil {
-		a.cfg.Clipboard(raw)
-	}
-	msg := locales.SourceCopiedJSON(len(list))
-	a.sourcesStatus.Set(msg)
-	a.Toast(msg, false)
-}
-
-func (a *App) saveAllSources() {
-	list := a.allSourcesSnapshot()
-	if len(list) == 0 {
-		a.Toast(locales.SourceNothingToExport(), false)
-		return
-	}
-	raw := exportSourcesJSON(list)
-	go func() {
-		path, err := a.cfg.SaveFile("bookSource.json", []byte(raw))
-		if err == nil && path == "" {
-			a.post(func() { a.sourcesStatus.Set(locales.SourceExportCanceled()) })
-			return
-		}
-		a.post(func() {
-			if err != nil {
-				msg := locales.SourceExportFailedPrefix() + err.Error()
-				a.sourcesStatus.Set(msg)
-				a.Toast(msg, true)
-				return
-			}
-			msg := locales.SourceExportedCount(len(list))
-			a.sourcesStatus.Set(msg)
-			a.Toast(msg, false)
-		})
-	}()
-}
-
 func (a *App) requestDeleteSource(src *model.BookSource) {
 	if src == nil || a.cfg.Store == nil {
 		return
@@ -931,11 +895,11 @@ func (a *App) sourceManageDialogs() {
 			kit.Button(locales.KitCancel(), kit.Outline, kit.SM, func() { m.exportAllOpen.Set(false) })
 			kit.Button(locales.SourceExportClipboard(), kit.Outline, kit.SM, func() {
 				m.exportAllOpen.Set(false)
-				a.copyAllSources()
+				a.copySources(a.allSourcesSnapshot(), locales.SourceNothingToExport())
 			})
 			kit.Button(locales.SourceExportFile(), kit.Primary, kit.SM, func() {
 				m.exportAllOpen.Set(false)
-				a.saveAllSources()
+				a.saveSources(a.allSourcesSnapshot(), locales.SourceNothingToExport())
 			})
 		})
 	})

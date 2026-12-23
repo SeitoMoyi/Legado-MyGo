@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"context"
-	"fmt"
 	"strings"
 
 	myui "github.com/egoist/mygo/ui"
@@ -38,34 +36,22 @@ type txtTocRuleState struct {
 	deleteName *myui.Signal[string]
 	deleteBusy *myui.Signal[bool]
 
-	importOpen    *myui.Signal[bool]
-	importText    *myui.Signal[string]
-	importErr     *myui.Signal[string]
-	importBusy    *myui.Signal[bool]
-	importItems   *myui.Signal[[]*txtTocImportItem]
-	importSummary *myui.Signal[string]
-	importRun     uint64
-	importCancel  context.CancelFunc
-	importSkipped int
+	ruleImportState[model.TxtTocRule]
 }
 
 func newTxtTocRuleState() *txtTocRuleState {
+	status := myui.NewSignal("")
 	return &txtTocRuleState{
-		rules:         myui.NewSignalFunc([]*model.TxtTocRule(nil), nil),
-		status:        myui.NewSignal(""),
-		manageOpen:    myui.NewSignal(false),
-		reveal:        myui.NewSignal(int64(0)),
-		formOpen:      myui.NewSignal(false),
-		deleteOpen:    myui.NewSignal(false),
-		deleteID:      myui.NewSignal(int64(0)),
-		deleteName:    myui.NewSignal(""),
-		deleteBusy:    myui.NewSignal(false),
-		importOpen:    myui.NewSignal(false),
-		importText:    myui.NewSignal(""),
-		importErr:     myui.NewSignal(""),
-		importBusy:    myui.NewSignal(false),
-		importItems:   myui.NewSignalFunc([]*txtTocImportItem(nil), nil),
-		importSummary: myui.NewSignal(""),
+		rules:           myui.NewSignalFunc([]*model.TxtTocRule(nil), nil),
+		status:          status,
+		manageOpen:      myui.NewSignal(false),
+		reveal:          myui.NewSignal(int64(0)),
+		formOpen:        myui.NewSignal(false),
+		deleteOpen:      myui.NewSignal(false),
+		deleteID:        myui.NewSignal(int64(0)),
+		deleteName:      myui.NewSignal(""),
+		deleteBusy:      myui.NewSignal(false),
+		ruleImportState: newRuleImportState[model.TxtTocRule](status),
 	}
 }
 
@@ -82,36 +68,14 @@ func (a *App) initTxtTocRules() {
 }
 
 func (a *App) reloadTxtTocRules() {
-	if a.txtTocRules == nil || a.cfg.Store == nil {
+	if a.txtTocRules == nil {
 		return
 	}
-	list, err := a.cfg.Store.TxtTocRules()
-	if err != nil {
-		msg := locales.TxtTocLoadError(err.Error())
-		a.txtTocRules.status.Set(msg)
-		a.Toast(msg, true)
-		return
-	}
-	a.txtTocRules.rules.Set(list)
+	reloadRuleList(a, a.txtTocRules.rules, a.txtTocRules.status, (*store.Store).TxtTocRules, locales.TxtTocLoadError)
 }
 
 func (a *App) mutateTxtTocRules(op func(*store.Store) error, after func(error)) {
-	st := a.cfg.Store
-	if st == nil || a.txtTocRules == nil {
-		if after != nil {
-			after(fmt.Errorf("%s", locales.TxtTocErrNoDB()))
-		}
-		return
-	}
-	go func() {
-		err := op(st)
-		a.post(func() {
-			a.reloadTxtTocRules()
-			if after != nil {
-				after(err)
-			}
-		})
-	}()
+	a.mutateRuleStore(a.txtTocRules != nil, locales.TxtTocErrNoDB(), a.reloadTxtTocRules, op, after)
 }
 
 func (a *App) openTxtTocManage() {

@@ -43,15 +43,7 @@ type dictState struct {
 	deleteName *myui.Signal[string]
 	deleteBusy *myui.Signal[bool]
 
-	importOpen    *myui.Signal[bool]
-	importText    *myui.Signal[string]
-	importErr     *myui.Signal[string]
-	importBusy    *myui.Signal[bool]
-	importItems   *myui.Signal[[]*dictImportItem]
-	importSummary *myui.Signal[string]
-	importRun     uint64
-	importCancel  context.CancelFunc
-	importSkipped int
+	ruleImportState[model.DictRule]
 
 	dialogOpen    *myui.Signal[bool]
 	word          *myui.Signal[string]
@@ -66,28 +58,24 @@ type dictState struct {
 }
 
 func newDictState() *dictState {
+	status := myui.NewSignal("")
 	return &dictState{
-		rules:         myui.NewSignalFunc([]*model.DictRule(nil), nil),
-		status:        myui.NewSignal(""),
-		manageOpen:    myui.NewSignal(false),
-		formOpen:      myui.NewSignal(false),
-		deleteOpen:    myui.NewSignal(false),
-		deleteName:    myui.NewSignal(""),
-		deleteBusy:    myui.NewSignal(false),
-		importOpen:    myui.NewSignal(false),
-		importText:    myui.NewSignal(""),
-		importErr:     myui.NewSignal(""),
-		importBusy:    myui.NewSignal(false),
-		importItems:   myui.NewSignalFunc([]*dictImportItem(nil), nil),
-		importSummary: myui.NewSignal(""),
-		dialogOpen:    myui.NewSignal(false),
-		word:          myui.NewSignal(""),
-		dialogRules:   myui.NewSignalFunc([]*model.DictRule(nil), nil),
-		dialogTab:     myui.NewSignal(0),
-		dialogLoading: myui.NewSignal(false),
-		dialogBusy:    myui.NewSignal(false),
-		dialogErr:     myui.NewSignal(""),
-		dialogResult:  myui.NewSignal(""),
+		rules:           myui.NewSignalFunc([]*model.DictRule(nil), nil),
+		status:          status,
+		manageOpen:      myui.NewSignal(false),
+		formOpen:        myui.NewSignal(false),
+		deleteOpen:      myui.NewSignal(false),
+		deleteName:      myui.NewSignal(""),
+		deleteBusy:      myui.NewSignal(false),
+		ruleImportState: newRuleImportState[model.DictRule](status),
+		dialogOpen:      myui.NewSignal(false),
+		word:            myui.NewSignal(""),
+		dialogRules:     myui.NewSignalFunc([]*model.DictRule(nil), nil),
+		dialogTab:       myui.NewSignal(0),
+		dialogLoading:   myui.NewSignal(false),
+		dialogBusy:      myui.NewSignal(false),
+		dialogErr:       myui.NewSignal(""),
+		dialogResult:    myui.NewSignal(""),
 	}
 }
 
@@ -110,37 +98,15 @@ func (a *App) seedDictRulesOnce() {
 }
 
 func (a *App) reloadDictRules() {
-	if a.dictRules == nil || a.cfg.Store == nil {
+	if a.dictRules == nil {
 		return
 	}
-	list, err := a.cfg.Store.DictRules()
-	if err != nil {
-		msg := locales.DictLoadError(err.Error())
-		a.dictRules.status.Set(msg)
-		a.Toast(msg, true)
-		return
-	}
-	a.dictRules.rules.Set(list)
+	reloadRuleList(a, a.dictRules.rules, a.dictRules.status, (*store.Store).DictRules, locales.DictLoadError)
 }
 
 // mutateDictRules writes off the UI goroutine and publishes the reloaded list.
 func (a *App) mutateDictRules(op func(*store.Store) error, after func(error)) {
-	st := a.cfg.Store
-	if st == nil || a.dictRules == nil {
-		if after != nil {
-			after(fmt.Errorf("%s", locales.DictErrNoDB()))
-		}
-		return
-	}
-	go func() {
-		err := op(st)
-		a.post(func() {
-			a.reloadDictRules()
-			if after != nil {
-				after(err)
-			}
-		})
-	}()
+	a.mutateRuleStore(a.dictRules != nil, locales.DictErrNoDB(), a.reloadDictRules, op, after)
 }
 
 func (a *App) openDictManage() {

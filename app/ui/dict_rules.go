@@ -118,34 +118,14 @@ func (a *App) dictDialogs() {
 				myui.Text(locales.DictHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			})
 		})
-		myui.Show(func() bool { return f.err.Get() != "" }, func() {
-			myui.Text(f.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
-		})
-		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			kit.PlainButton(locales.KitCancel()).OnClick(func() {
-				if !f.saving.Peek() {
-					st.formOpen.Set(false)
-					st.form = nil
-				}
-			})
-			kit.PlainPrimaryButton(locales.DictSave()).Disabled(f.saving).OnClick(func() { a.saveDictForm() })
+		ruleFormFooter(f.err, f.saving, locales.DictSave(), locales.DictSave(), func() { a.saveDictForm() }, func() {
+			st.formOpen.Set(false)
+			st.form = nil
 		})
 	})
 
-	keyboardDialog(st.deleteOpen, func(panel myui.Element) {
-		panel.Label(locales.DictDeleteTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text(locales.DictDeleteTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text(func() string {
-			return locales.DictDeleteConfirm(st.deleteName.Get())
-		}).Style(s.FontSize(13))
-		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton(locales.KitCancel()).OnClick(func() {
-				st.deleteOpen.Set(false)
-				st.deleteName.Set("")
-			})
-			kit.PlainPrimaryButton(locales.ActionDelete()).Label(locales.DictDeleteConfirmLabel()).Disabled(st.deleteBusy).OnClick(func() { a.confirmDeleteDictRule() })
-		})
-	})
+	ruleDeleteDialog(st.deleteOpen, st.deleteBusy, st.deleteName, locales.DictDeleteTitle(), locales.DictDeleteConfirmLabel(), locales.DictDeleteConfirm,
+		func() { a.confirmDeleteDictRule() }, func() { st.deleteName.Set("") })
 
 	a.dictImportDialog()
 	a.dictDialogView()

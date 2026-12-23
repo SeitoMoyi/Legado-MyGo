@@ -339,7 +339,7 @@ func (a *App) pickSourceFiles() {
 	go func() {
 		paths, err := a.cfg.PickFiles(locales.SourceImportPickTitle(), []string{"json", "txt"})
 		if err != nil {
-			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
+			if !isPickerCancel(err) {
 				a.Toast(locales.SourceImportPickFailedPrefix()+err.Error(), true)
 			}
 			return

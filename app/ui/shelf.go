@@ -199,7 +199,7 @@ func (a *App) pickLocalBookFiles() {
 	go func() {
 		paths, err := a.cfg.PickFiles(locales.ShelfPickFilesTitle(), []string{"txt", "epub"})
 		if err != nil {
-			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
+			if !isPickerCancel(err) {
 				a.Toast(locales.ShelfPickFilesFailed(err.Error()), true)
 			}
 			return

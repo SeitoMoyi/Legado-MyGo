@@ -110,7 +110,7 @@ func (fs *fontState) pickAndImport() {
 		paths, err := fs.app.cfg.PickFiles(locales.FontPickTitle(), []string{"ttf", "otf", "ttc"})
 		fs.app.post(func() {
 			switch {
-			case err != nil && !strings.Contains(strings.ToLower(err.Error()), "cancel"):
+			case err != nil && !isPickerCancel(err):
 				fs.setError(locales.FontPickFailed(err.Error()))
 			case len(paths) > 0:
 				fs.status.Set("")

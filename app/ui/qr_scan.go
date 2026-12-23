@@ -165,7 +165,7 @@ func (a *App) pickSourceQRImage(fromScanner bool) {
 	go func() {
 		paths, err := a.cfg.PickFiles(locales.QrPickImageTitle(), []string{"png", "jpg", "jpeg", "webp", "gif"})
 		if err != nil {
-			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
+			if !isPickerCancel(err) {
 				a.Toast(locales.QrPickFailedPrefix()+err.Error(), true)
 			}
 			return

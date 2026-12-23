@@ -143,35 +143,17 @@ func (a *App) txtTocDialogs() {
 				myui.Text(locales.TxtTocHint()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			})
 		})
-		myui.Show(func() bool { return f.err.Get() != "" }, func() {
-			myui.Text(f.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
-		})
-		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8), s.Wrap(true)).Children(func() {
-			kit.PlainButton(locales.KitCancel()).OnClick(func() {
-				if !f.saving.Peek() {
-					st.formOpen.Set(false)
-					st.form = nil
-				}
-			})
-			kit.PlainPrimaryButton(locales.TxtTocSave()).Label(locales.TxtTocSaveLabel()).Disabled(f.saving).OnClick(func() { a.saveTxtTocForm() })
+		ruleFormFooter(f.err, f.saving, locales.TxtTocSave(), locales.TxtTocSaveLabel(), func() { a.saveTxtTocForm() }, func() {
+			st.formOpen.Set(false)
+			st.form = nil
 		})
 	})
 
-	keyboardDialog(st.deleteOpen, func(panel myui.Element) {
-		panel.Label(locales.TxtTocDeleteTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text(locales.TxtTocDeleteTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
-		myui.Text(func() string {
-			return locales.TxtTocDeleteConfirm(st.deleteName.Get())
-		}).Style(s.FontSize(13))
-		myui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-			kit.PlainButton(locales.KitCancel()).OnClick(func() {
-				st.deleteOpen.Set(false)
-				st.deleteID.Set(0)
-				st.deleteName.Set("")
-			})
-			kit.PlainPrimaryButton(locales.ActionDelete()).Label(locales.TxtTocDeleteConfirmLabel()).Disabled(st.deleteBusy).OnClick(func() { a.confirmDeleteTxtTocRule() })
+	ruleDeleteDialog(st.deleteOpen, st.deleteBusy, st.deleteName, locales.TxtTocDeleteTitle(), locales.TxtTocDeleteConfirmLabel(), locales.TxtTocDeleteConfirm,
+		func() { a.confirmDeleteTxtTocRule() }, func() {
+			st.deleteID.Set(0)
+			st.deleteName.Set("")
 		})
-	})
 
 	a.txtTocImportDialog()
 }

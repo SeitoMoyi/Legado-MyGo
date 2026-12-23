@@ -37,7 +37,7 @@ func (a *App) pickReplaceImportFile() {
 	go func() {
 		paths, err := a.cfg.PickFiles(locales.ReplacePickFileTitle(), []string{"json", "txt"})
 		if err != nil {
-			if !strings.Contains(strings.ToLower(err.Error()), "cancel") {
+			if !isPickerCancel(err) {
 				a.Toast(locales.ReplacePickFileError(err.Error()), true)
 			}
 			return
