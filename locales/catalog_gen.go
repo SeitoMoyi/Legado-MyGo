@@ -20145,3 +20145,519 @@ func StepLabelPassword() string {
 func (msgs Messages) StepLabelPassword() string {
 	return Catalog.Format(msgs.locale, "stepLabelPassword", nil)
 }
+
+// ChapterEditTitle says "编辑内容"
+// in the language the app shows.
+func ChapterEditTitle() string {
+	return Catalog.Say("chapterEditTitle", nil)
+}
+
+// ChapterEditTitle says "编辑内容"
+// in the language of msgs.
+func (msgs Messages) ChapterEditTitle() string {
+	return Catalog.Format(msgs.locale, "chapterEditTitle", nil)
+}
+
+// ChapterEditFieldLabel says "章节正文编辑框"
+// in the language the app shows.
+func ChapterEditFieldLabel() string {
+	return Catalog.Say("chapterEditFieldLabel", nil)
+}
+
+// ChapterEditFieldLabel says "章节正文编辑框"
+// in the language of msgs.
+func (msgs Messages) ChapterEditFieldLabel() string {
+	return Catalog.Format(msgs.locale, "chapterEditFieldLabel", nil)
+}
+
+// ChapterEditLoading says "正在载入章节内容…"
+// in the language the app shows.
+func ChapterEditLoading() string {
+	return Catalog.Say("chapterEditLoading", nil)
+}
+
+// ChapterEditLoading says "正在载入章节内容…"
+// in the language of msgs.
+func (msgs Messages) ChapterEditLoading() string {
+	return Catalog.Format(msgs.locale, "chapterEditLoading", nil)
+}
+
+// ChapterEditLoadFailed says "载入章节失败：{err}"
+// in the language the app shows.
+func ChapterEditLoadFailed(err string) string {
+	return Catalog.Say("chapterEditLoadFailed", map[string]any{"err": err})
+}
+
+// ChapterEditLoadFailed says "载入章节失败：{err}"
+// in the language of msgs.
+func (msgs Messages) ChapterEditLoadFailed(err string) string {
+	return Catalog.Format(msgs.locale, "chapterEditLoadFailed", map[string]any{"err": err})
+}
+
+// ChapterEditSave says "保存"
+// in the language the app shows.
+func ChapterEditSave() string {
+	return Catalog.Say("chapterEditSave", nil)
+}
+
+// ChapterEditSave says "保存"
+// in the language of msgs.
+func (msgs Messages) ChapterEditSave() string {
+	return Catalog.Format(msgs.locale, "chapterEditSave", nil)
+}
+
+// ChapterEditReset says "恢复原文"
+// in the language the app shows.
+func ChapterEditReset() string {
+	return Catalog.Say("chapterEditReset", nil)
+}
+
+// ChapterEditReset says "恢复原文"
+// in the language of msgs.
+func (msgs Messages) ChapterEditReset() string {
+	return Catalog.Format(msgs.locale, "chapterEditReset", nil)
+}
+
+// ChapterEditCopyAll says "全部复制"
+// in the language the app shows.
+func ChapterEditCopyAll() string {
+	return Catalog.Say("chapterEditCopyAll", nil)
+}
+
+// ChapterEditCopyAll says "全部复制"
+// in the language of msgs.
+func (msgs Messages) ChapterEditCopyAll() string {
+	return Catalog.Format(msgs.locale, "chapterEditCopyAll", nil)
+}
+
+// ChapterEditCancel says "取消"
+// in the language the app shows.
+func ChapterEditCancel() string {
+	return Catalog.Say("chapterEditCancel", nil)
+}
+
+// ChapterEditCancel says "取消"
+// in the language of msgs.
+func (msgs Messages) ChapterEditCancel() string {
+	return Catalog.Format(msgs.locale, "chapterEditCancel", nil)
+}
+
+// ChapterEditSaveFailed says "保存章节失败：{err}"
+// in the language the app shows.
+func ChapterEditSaveFailed(err string) string {
+	return Catalog.Say("chapterEditSaveFailed", map[string]any{"err": err})
+}
+
+// ChapterEditSaveFailed says "保存章节失败：{err}"
+// in the language of msgs.
+func (msgs Messages) ChapterEditSaveFailed(err string) string {
+	return Catalog.Format(msgs.locale, "chapterEditSaveFailed", map[string]any{"err": err})
+}
+
+// ChapterEditResetFailed says "恢复原文失败，已保留当前修改：{err}"
+// in the language the app shows.
+func ChapterEditResetFailed(err string) string {
+	return Catalog.Say("chapterEditResetFailed", map[string]any{"err": err})
+}
+
+// ChapterEditResetFailed says "恢复原文失败，已保留当前修改：{err}"
+// in the language of msgs.
+func (msgs Messages) ChapterEditResetFailed(err string) string {
+	return Catalog.Format(msgs.locale, "chapterEditResetFailed", map[string]any{"err": err})
+}
+
+// ChapterEditResetDone says "已恢复原文"
+// in the language the app shows.
+func ChapterEditResetDone() string {
+	return Catalog.Say("chapterEditResetDone", nil)
+}
+
+// ChapterEditResetDone says "已恢复原文"
+// in the language of msgs.
+func (msgs Messages) ChapterEditResetDone() string {
+	return Catalog.Format(msgs.locale, "chapterEditResetDone", nil)
+}
+
+// ChapterEditEmptyToast says "正文为空，未保存"
+// in the language the app shows.
+func ChapterEditEmptyToast() string {
+	return Catalog.Say("chapterEditEmptyToast", nil)
+}
+
+// ChapterEditEmptyToast says "正文为空，未保存"
+// in the language of msgs.
+func (msgs Messages) ChapterEditEmptyToast() string {
+	return Catalog.Format(msgs.locale, "chapterEditEmptyToast", nil)
+}
+
+// ChapterEditEmptyOriginal says "获取到的原文为空，已保留当前修改"
+// in the language the app shows.
+func ChapterEditEmptyOriginal() string {
+	return Catalog.Say("chapterEditEmptyOriginal", nil)
+}
+
+// ChapterEditEmptyOriginal says "获取到的原文为空，已保留当前修改"
+// in the language of msgs.
+func (msgs Messages) ChapterEditEmptyOriginal() string {
+	return Catalog.Format(msgs.locale, "chapterEditEmptyOriginal", nil)
+}
+
+// ChapterEditCopied says "已复制正文"
+// in the language the app shows.
+func ChapterEditCopied() string {
+	return Catalog.Say("chapterEditCopied", nil)
+}
+
+// ChapterEditCopied says "已复制正文"
+// in the language of msgs.
+func (msgs Messages) ChapterEditCopied() string {
+	return Catalog.Format(msgs.locale, "chapterEditCopied", nil)
+}
+
+// ChapterEditDiscardTitle says "放弃未保存的修改？"
+// in the language the app shows.
+func ChapterEditDiscardTitle() string {
+	return Catalog.Say("chapterEditDiscardTitle", nil)
+}
+
+// ChapterEditDiscardTitle says "放弃未保存的修改？"
+// in the language of msgs.
+func (msgs Messages) ChapterEditDiscardTitle() string {
+	return Catalog.Format(msgs.locale, "chapterEditDiscardTitle", nil)
+}
+
+// ChapterEditDiscardMessage says "本章有尚未保存的修改，放弃后才会关闭。"
+// in the language the app shows.
+func ChapterEditDiscardMessage() string {
+	return Catalog.Say("chapterEditDiscardMessage", nil)
+}
+
+// ChapterEditDiscardMessage says "本章有尚未保存的修改，放弃后才会关闭。"
+// in the language of msgs.
+func (msgs Messages) ChapterEditDiscardMessage() string {
+	return Catalog.Format(msgs.locale, "chapterEditDiscardMessage", nil)
+}
+
+// ChapterEditDiscardConfirm says "放弃修改"
+// in the language the app shows.
+func ChapterEditDiscardConfirm() string {
+	return Catalog.Say("chapterEditDiscardConfirm", nil)
+}
+
+// ChapterEditDiscardConfirm says "放弃修改"
+// in the language of msgs.
+func (msgs Messages) ChapterEditDiscardConfirm() string {
+	return Catalog.Format(msgs.locale, "chapterEditDiscardConfirm", nil)
+}
+
+// ChapterEditKeepEditing says "继续编辑"
+// in the language the app shows.
+func ChapterEditKeepEditing() string {
+	return Catalog.Say("chapterEditKeepEditing", nil)
+}
+
+// ChapterEditKeepEditing says "继续编辑"
+// in the language of msgs.
+func (msgs Messages) ChapterEditKeepEditing() string {
+	return Catalog.Format(msgs.locale, "chapterEditKeepEditing", nil)
+}
+
+// ContentSearchTitle says "全文搜索"
+// in the language the app shows.
+func ContentSearchTitle() string {
+	return Catalog.Say("contentSearchTitle", nil)
+}
+
+// ContentSearchTitle says "全文搜索"
+// in the language of msgs.
+func (msgs Messages) ContentSearchTitle() string {
+	return Catalog.Format(msgs.locale, "contentSearchTitle", nil)
+}
+
+// ContentSearchPlaceholder says "输入要搜索的正文"
+// in the language the app shows.
+func ContentSearchPlaceholder() string {
+	return Catalog.Say("contentSearchPlaceholder", nil)
+}
+
+// ContentSearchPlaceholder says "输入要搜索的正文"
+// in the language of msgs.
+func (msgs Messages) ContentSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "contentSearchPlaceholder", nil)
+}
+
+// ContentSearchInputLabel says "全书搜索内容"
+// in the language the app shows.
+func ContentSearchInputLabel() string {
+	return Catalog.Say("contentSearchInputLabel", nil)
+}
+
+// ContentSearchInputLabel says "全书搜索内容"
+// in the language of msgs.
+func (msgs Messages) ContentSearchInputLabel() string {
+	return Catalog.Format(msgs.locale, "contentSearchInputLabel", nil)
+}
+
+// ContentSearchSubmit says "搜索"
+// in the language the app shows.
+func ContentSearchSubmit() string {
+	return Catalog.Say("contentSearchSubmit", nil)
+}
+
+// ContentSearchSubmit says "搜索"
+// in the language of msgs.
+func (msgs Messages) ContentSearchSubmit() string {
+	return Catalog.Format(msgs.locale, "contentSearchSubmit", nil)
+}
+
+// ContentSearchUseReplace says "使用替换净化"
+// in the language the app shows.
+func ContentSearchUseReplace() string {
+	return Catalog.Say("contentSearchUseReplace", nil)
+}
+
+// ContentSearchUseReplace says "使用替换净化"
+// in the language of msgs.
+func (msgs Messages) ContentSearchUseReplace() string {
+	return Catalog.Format(msgs.locale, "contentSearchUseReplace", nil)
+}
+
+// ContentSearchStop says "停止"
+// in the language the app shows.
+func ContentSearchStop() string {
+	return Catalog.Say("contentSearchStop", nil)
+}
+
+// ContentSearchStop says "停止"
+// in the language of msgs.
+func (msgs Messages) ContentSearchStop() string {
+	return Catalog.Format(msgs.locale, "contentSearchStop", nil)
+}
+
+// ContentSearchResultCount says "搜索结果: {count}"
+// in the language the app shows.
+func ContentSearchResultCount(count int) string {
+	return Catalog.Say("contentSearchResultCount", map[string]any{"count": count})
+}
+
+// ContentSearchResultCount says "搜索结果: {count}"
+// in the language of msgs.
+func (msgs Messages) ContentSearchResultCount(count int) string {
+	return Catalog.Format(msgs.locale, "contentSearchResultCount", map[string]any{"count": count})
+}
+
+// ContentSearchProgress says "已搜索 {searched}/{total} 章"
+// in the language the app shows.
+func ContentSearchProgress(searched int, total int) string {
+	return Catalog.Say("contentSearchProgress", map[string]any{"searched": searched, "total": total})
+}
+
+// ContentSearchProgress says "已搜索 {searched}/{total} 章"
+// in the language of msgs.
+func (msgs Messages) ContentSearchProgress(searched int, total int) string {
+	return Catalog.Format(msgs.locale, "contentSearchProgress", map[string]any{"searched": searched, "total": total})
+}
+
+// ContentSearchRunningTag says "搜索中"
+// in the language the app shows.
+func ContentSearchRunningTag() string {
+	return Catalog.Say("contentSearchRunningTag", nil)
+}
+
+// ContentSearchRunningTag says "搜索中"
+// in the language of msgs.
+func (msgs Messages) ContentSearchRunningTag() string {
+	return Catalog.Format(msgs.locale, "contentSearchRunningTag", nil)
+}
+
+// ContentSearchStoppedTag says "已停止"
+// in the language the app shows.
+func ContentSearchStoppedTag() string {
+	return Catalog.Say("contentSearchStoppedTag", nil)
+}
+
+// ContentSearchStoppedTag says "已停止"
+// in the language of msgs.
+func (msgs Messages) ContentSearchStoppedTag() string {
+	return Catalog.Format(msgs.locale, "contentSearchStoppedTag", nil)
+}
+
+// ContentSearchSkippedCount says "{count} 章未缓存，未搜索"
+// in the language the app shows.
+func ContentSearchSkippedCount(count int) string {
+	return Catalog.Say("contentSearchSkippedCount", map[string]any{"count": count})
+}
+
+// ContentSearchSkippedCount says "{count} 章未缓存，未搜索"
+// in the language of msgs.
+func (msgs Messages) ContentSearchSkippedCount(count int) string {
+	return Catalog.Format(msgs.locale, "contentSearchSkippedCount", map[string]any{"count": count})
+}
+
+// ContentSearchTruncated says "部分结果因数量过多未列出（上限 {max} 条）"
+// in the language the app shows.
+func ContentSearchTruncated(max int) string {
+	return Catalog.Say("contentSearchTruncated", map[string]any{"max": max})
+}
+
+// ContentSearchTruncated says "部分结果因数量过多未列出（上限 {max} 条）"
+// in the language of msgs.
+func (msgs Messages) ContentSearchTruncated(max int) string {
+	return Catalog.Format(msgs.locale, "contentSearchTruncated", map[string]any{"max": max})
+}
+
+// ContentSearchEmpty says "搜索内容为空，请检查净化或简繁设置"
+// in the language the app shows.
+func ContentSearchEmpty() string {
+	return Catalog.Say("contentSearchEmpty", nil)
+}
+
+// ContentSearchEmpty says "搜索内容为空，请检查净化或简繁设置"
+// in the language of msgs.
+func (msgs Messages) ContentSearchEmpty() string {
+	return Catalog.Format(msgs.locale, "contentSearchEmpty", nil)
+}
+
+// ContentSearchPrev says "上一个"
+// in the language the app shows.
+func ContentSearchPrev() string {
+	return Catalog.Say("contentSearchPrev", nil)
+}
+
+// ContentSearchPrev says "上一个"
+// in the language of msgs.
+func (msgs Messages) ContentSearchPrev() string {
+	return Catalog.Format(msgs.locale, "contentSearchPrev", nil)
+}
+
+// ContentSearchNext says "下一个"
+// in the language the app shows.
+func ContentSearchNext() string {
+	return Catalog.Say("contentSearchNext", nil)
+}
+
+// ContentSearchNext says "下一个"
+// in the language of msgs.
+func (msgs Messages) ContentSearchNext() string {
+	return Catalog.Format(msgs.locale, "contentSearchNext", nil)
+}
+
+// ContentSearchResults says "结果列表"
+// in the language the app shows.
+func ContentSearchResults() string {
+	return Catalog.Say("contentSearchResults", nil)
+}
+
+// ContentSearchResults says "结果列表"
+// in the language of msgs.
+func (msgs Messages) ContentSearchResults() string {
+	return Catalog.Format(msgs.locale, "contentSearchResults", nil)
+}
+
+// ContentSearchMenu says "菜单"
+// in the language the app shows.
+func ContentSearchMenu() string {
+	return Catalog.Say("contentSearchMenu", nil)
+}
+
+// ContentSearchMenu says "菜单"
+// in the language of msgs.
+func (msgs Messages) ContentSearchMenu() string {
+	return Catalog.Format(msgs.locale, "contentSearchMenu", nil)
+}
+
+// ContentSearchExit says "退出"
+// in the language the app shows.
+func ContentSearchExit() string {
+	return Catalog.Say("contentSearchExit", nil)
+}
+
+// ContentSearchExit says "退出"
+// in the language of msgs.
+func (msgs Messages) ContentSearchExit() string {
+	return Catalog.Format(msgs.locale, "contentSearchExit", nil)
+}
+
+// ContentSearchBarLabel says "全书搜索结果导航"
+// in the language the app shows.
+func ContentSearchBarLabel() string {
+	return Catalog.Say("contentSearchBarLabel", nil)
+}
+
+// ContentSearchBarLabel says "全书搜索结果导航"
+// in the language of msgs.
+func (msgs Messages) ContentSearchBarLabel() string {
+	return Catalog.Format(msgs.locale, "contentSearchBarLabel", nil)
+}
+
+// ContentSearchNavInfo says "第 {cur}/{total} 条 · 当前: {title}"
+// in the language the app shows.
+func ContentSearchNavInfo(cur int, total int, title string) string {
+	return Catalog.Say("contentSearchNavInfo", map[string]any{"cur": cur, "total": total, "title": title})
+}
+
+// ContentSearchNavInfo says "第 {cur}/{total} 条 · 当前: {title}"
+// in the language of msgs.
+func (msgs Messages) ContentSearchNavInfo(cur int, total int, title string) string {
+	return Catalog.Format(msgs.locale, "contentSearchNavInfo", map[string]any{"cur": cur, "total": total, "title": title})
+}
+
+// ContentSearchRestoreTitle says "恢复阅读位置"
+// in the language the app shows.
+func ContentSearchRestoreTitle() string {
+	return Catalog.Say("contentSearchRestoreTitle", nil)
+}
+
+// ContentSearchRestoreTitle says "恢复阅读位置"
+// in the language of msgs.
+func (msgs Messages) ContentSearchRestoreTitle() string {
+	return Catalog.Format(msgs.locale, "contentSearchRestoreTitle", nil)
+}
+
+// ContentSearchRestoreMessage says "是否恢复到跳转前的阅读进度？"
+// in the language the app shows.
+func ContentSearchRestoreMessage() string {
+	return Catalog.Say("contentSearchRestoreMessage", nil)
+}
+
+// ContentSearchRestoreMessage says "是否恢复到跳转前的阅读进度？"
+// in the language of msgs.
+func (msgs Messages) ContentSearchRestoreMessage() string {
+	return Catalog.Format(msgs.locale, "contentSearchRestoreMessage", nil)
+}
+
+// ContentSearchRestoreYes says "恢复"
+// in the language the app shows.
+func ContentSearchRestoreYes() string {
+	return Catalog.Say("contentSearchRestoreYes", nil)
+}
+
+// ContentSearchRestoreYes says "恢复"
+// in the language of msgs.
+func (msgs Messages) ContentSearchRestoreYes() string {
+	return Catalog.Format(msgs.locale, "contentSearchRestoreYes", nil)
+}
+
+// ContentSearchRestoreNo says "保持当前"
+// in the language the app shows.
+func ContentSearchRestoreNo() string {
+	return Catalog.Say("contentSearchRestoreNo", nil)
+}
+
+// ContentSearchRestoreNo says "保持当前"
+// in the language of msgs.
+func (msgs Messages) ContentSearchRestoreNo() string {
+	return Catalog.Format(msgs.locale, "contentSearchRestoreNo", nil)
+}
+
+// ContentSearchResultsListLabel says "全书搜索结果列表"
+// in the language the app shows.
+func ContentSearchResultsListLabel() string {
+	return Catalog.Say("contentSearchResultsListLabel", nil)
+}
+
+// ContentSearchResultsListLabel says "全书搜索结果列表"
+// in the language of msgs.
+func (msgs Messages) ContentSearchResultsListLabel() string {
+	return Catalog.Format(msgs.locale, "contentSearchResultsListLabel", nil)
+}

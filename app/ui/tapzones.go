@@ -16,8 +16,10 @@ const (
 	clickActionNextChapter = 3
 	clickActionPrevChapter = 4
 	clickActionBookmark    = 7 // Android ReadView.kt: add bookmark
+	clickActionEditContent = 8
 	clickActionReplace     = 9
 	clickActionChapterList = 10
+	clickActionSearchText  = 11
 	clickActionRefresh     = 100 // not Android's, whose numbers go on from 13
 	clickZoneCount         = 9
 	clickZoneCenter        = 4
@@ -36,8 +38,10 @@ var clickActionDefs = [...]clickActionDef{
 	{clickActionNextChapter, "nextChapter"},
 	{clickActionPrevChapter, "prevChapter"},
 	{clickActionBookmark, "bookmark"},
+	{clickActionEditContent, "editContent"},
 	{clickActionChapterList, "chapterList"},
 	{clickActionReplace, "replace"},
+	{clickActionSearchText, "contentSearch"},
 	{clickActionRefresh, "refresh"},
 }
 
@@ -90,6 +94,10 @@ func clickActionLabel(action int) string {
 		return locales.BookmarkAdd()
 	case clickActionChapterList:
 		return locales.ReaderToc()
+	case clickActionEditContent:
+		return locales.ChapterEditTitle()
+	case clickActionSearchText:
+		return locales.ContentSearchTitle()
 	case clickActionReplace:
 		return locales.TapzoneActionReplace()
 	case clickActionRefresh:
@@ -291,6 +299,10 @@ func (rs *readerState) runClickAction(action int, scrollViewH float32) {
 	case clickActionChapterList:
 		rs.showMenu.Set(false)
 		rs.showTOC.Set(true)
+	case clickActionEditContent:
+		rs.app.openChapterEdit()
+	case clickActionSearchText:
+		rs.app.openContentSearch("", false)
 	case clickActionReplace:
 		rs.app.toggleReaderUseReplace()
 	case clickActionRefresh:

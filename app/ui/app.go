@@ -222,6 +222,9 @@ type App struct {
 	fonts    *fontState
 	// Replacement rules and their management screen.
 	replace *replaceState
+	// In-book full-text search and chapter content editing.
+	chapterEdit   *chapterEditState
+	contentSearch *contentSearchState
 	// Bookmarks and their dialogs/screens.
 	bookmarks *bookmarkState
 	// Dictionary rules and the dictionary dialog.
@@ -349,6 +352,8 @@ func New(cfg Config) *App {
 	}
 	a.fonts.startOnLaunch()
 	a.replace = newReplaceState(a)
+	a.chapterEdit = newChapterEditState(a)
+	a.contentSearch = newContentSearchState(a)
 	a.download = download.New(cfg.Store, cfg.Engine, download.Options{
 		Threads: a.prefs.Peek().ThreadCount,
 		OnChange: func(state download.BookState) {
@@ -735,6 +740,8 @@ func (a *App) View() {
 	a.viewReaderFontDialogs()
 	a.replaceDialogs()
 	a.bookmarkDialogView()
+	a.chapterEditDialogs()
+	a.contentSearchDialogs()
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
