@@ -246,6 +246,7 @@ func (a *App) exploreSourceRow(src *model.BookSource) {
 					})
 				})
 				menu := kit.WithMenu(kit.IconButton(kit.MoreHorizontal(), locales.ExploreSourceMenuA11y(item.Name), kit.Ghost, nil), func(m *myui.Menu) {
+					m.Item(locales.SourceEditMenu()).OnClick(func() { a.openSourceEditByURL(item.URL) })
 					m.Item(locales.ExploreMenuRefreshKinds()).OnClick(func() { a.refreshExploreKinds(item) })
 					m.Item(locales.ExploreMenuMoveTop()).OnClick(func() { a.moveExploreSourceToTop(item) })
 					if canLogin(item) {
