@@ -302,13 +302,17 @@ func ParseTXT(path string) (*model.Book, []*model.Chapter, error) {
 	return parseTXTWithRules(path, enabledDefaultRules())
 }
 
+// DefaultTXTAuthor is stored as the author of every imported TXT book. Books are
+// matched by name and author, so it must not change or be translated.
+const DefaultTXTAuthor = "本地书籍"
+
 func newTXTBook(path string) *model.Book {
 	return &model.Book{
 		URL:        path,
 		Origin:     model.LocalOrigin,
 		OriginName: filepath.Base(path),
 		Name:       cleanBookName(path),
-		Author:     "本地书籍",
+		Author:     DefaultTXTAuthor,
 		Type:       model.BookText | model.BookLocal,
 		CanUpdate:  false,
 	}

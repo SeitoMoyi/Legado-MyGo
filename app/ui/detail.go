@@ -404,7 +404,7 @@ func detailMetaLine(b *model.Book) string {
 		return ""
 	}
 	var parts []string
-	author := strings.TrimSpace(b.Author)
+	author := strings.TrimSpace(bookAuthorLabel(b))
 	if author == "" {
 		author = locales.DetailUnknownAuthor()
 	}
