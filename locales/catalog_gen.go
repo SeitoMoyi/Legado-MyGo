@@ -23350,13 +23350,13 @@ func (msgs Messages) CoverRuleSearchURL() string {
 	return Catalog.Format(msgs.locale, "coverRuleSearchURL", nil)
 }
 
-// CoverRuleSearchPlaceholder says "https://…?q=关键词"
+// CoverRuleSearchPlaceholder says "https://…?q='{{key}}'"
 // in the language the app shows.
 func CoverRuleSearchPlaceholder() string {
 	return Catalog.Say("coverRuleSearchPlaceholder", nil)
 }
 
-// CoverRuleSearchPlaceholder says "https://…?q=关键词"
+// CoverRuleSearchPlaceholder says "https://…?q='{{key}}'"
 // in the language of msgs.
 func (msgs Messages) CoverRuleSearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "coverRuleSearchPlaceholder", nil)
@@ -23386,13 +23386,13 @@ func (msgs Messages) CoverRuleRulePlaceholder() string {
 	return Catalog.Format(msgs.locale, "coverRuleRulePlaceholder", nil)
 }
 
-// CoverRuleHint says "…"
+// CoverRuleHint says "按书名搜索页面，用规则取出封面图片地址；网址里的 '{{key}}' …"
 // in the language the app shows.
 func CoverRuleHint() string {
 	return Catalog.Say("coverRuleHint", nil)
 }
 
-// CoverRuleHint says "…"
+// CoverRuleHint says "按书名搜索页面，用规则取出封面图片地址；网址里的 '{{key}}' …"
 // in the language of msgs.
 func (msgs Messages) CoverRuleHint() string {
 	return Catalog.Format(msgs.locale, "coverRuleHint", nil)

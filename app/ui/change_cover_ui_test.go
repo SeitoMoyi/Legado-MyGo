@@ -312,8 +312,8 @@ func TestCoverRuleSettingsPageSaveAndReset(t *testing.T) {
 		t.Fatal("blank save must not write or delete passthrough")
 	}
 
-	setReplaceField(t, tt, locales.CoverRuleSearchURL(), "https://cr.example/find?q={{key}}")
-	setReplaceField(t, tt, locales.CoverRuleRuleLabel(), ".cov@src")
+	replaceLabeled(t, tt, locales.CoverRuleSearchURL(), "https://cr.example/find?q={{key}}")
+	replaceLabeled(t, tt, locales.CoverRuleRuleLabel(), ".cov@src")
 	click(t, tt, locales.CoverRuleEnabled())
 	click(t, tt, locales.CoverRuleSave())
 	waitUntil(t, tt, 5*time.Second, "rule saved to DB", func() bool {

@@ -190,10 +190,13 @@ func (a *App) settingsCoverRuleView() {
 	a.settingsSubpage(locales.CoverRuleSettingsTitle(), func() {
 		a.settingsCard("", 12, func() {
 			myui.Checkbox(st.enable, locales.CoverRuleEnabled())
-			myui.TextInput(st.searchURL).Placeholder(locales.CoverRuleSearchPlaceholder()).
-				Label(locales.CoverRuleSearchURL()).Style(s.Width(s.Fill))
-			myui.TextArea(st.rule).Placeholder(locales.CoverRuleRulePlaceholder()).
-				Lines(3, 6).Label(locales.CoverRuleRuleLabel()).Style(s.Width(s.Fill))
+			myui.Field(locales.CoverRuleSearchURL(), func() {
+				myui.TextInput(st.searchURL).Placeholder(locales.CoverRuleSearchPlaceholder()).Style(s.Width(s.Fill), s.MinWidth(0))
+			}).Style(s.Width(s.Fill), s.MinWidth(0))
+			myui.Field(locales.CoverRuleRuleLabel(), func() {
+				myui.TextArea(st.rule).Placeholder(locales.CoverRuleRulePlaceholder()).
+					Lines(3, 6).Style(s.Width(s.Fill), s.MinWidth(0))
+			}).Style(s.Width(s.Fill), s.MinWidth(0))
 			myui.Text(locales.CoverRuleHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			myui.Show(func() bool { return st.err.Get() != "" }, func() {
 				myui.Text(st.err).Style(s.FontSize(12), s.TextColor(s.Palette.Danger))
