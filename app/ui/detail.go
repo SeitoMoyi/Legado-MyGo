@@ -540,6 +540,9 @@ func (a *App) detailHeader() {
 					a.loginDetailSource()
 				})
 			}
+			if a.remote != nil {
+				a.remote.detailRemoteMenuItems(m)
+			}
 			if inShelf {
 				m.Separator()
 				m.Item(locales.DetailMenuRemoveShelf()).Danger().OnClick(func() {

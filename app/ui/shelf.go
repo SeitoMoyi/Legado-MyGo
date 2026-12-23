@@ -546,6 +546,7 @@ func (a *App) shelfView() {
 				m.Item(locales.ShelfMenuManageGroups()).OnClick(func() { a.shelf.manageOpen.Set(true) })
 				m.Separator()
 				m.Item(locales.ShelfMenuOfflineCache()).OnClick(func() { a.cache.openScreen() })
+				m.Item(locales.RemoteMenuOpen()).OnClick(func() { a.remote.openScreen() })
 				if w := c.Size().Peek().Width; w > 0 && w < wideBreakpoint {
 					m.Separator()
 					m.Item(locales.ShelfMenuToggleTheme()).OnClick(func() { a.toggleDayNight() })

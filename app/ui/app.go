@@ -56,6 +56,7 @@ const (
 	ScreenSourceDebug
 	ScreenCache
 	ScreenBackup
+	ScreenRemoteBooks
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -213,6 +214,7 @@ type App struct {
 
 	download *download.Manager
 	cache    *cacheUI
+	remote   *remoteUI
 	covers   *coverLoader
 	// Reading records
 	readRecords *readRecordState
@@ -358,6 +360,7 @@ func New(cfg Config) *App {
 		},
 	})
 	a.cache = newCacheUI(a)
+	a.remote = newRemoteUI(a)
 	a.covers = newCoverLoader(a)
 	a.bookmarks = newBookmarkState()
 	a.dictRules = newDictState()
@@ -710,6 +713,8 @@ func (a *App) View() {
 				a.qrScanView()
 			case ScreenCache:
 				a.cache.screenView()
+			case ScreenRemoteBooks:
+				a.remote.screenView()
 			case ScreenReadRecords:
 				a.readRecordsView()
 			case ScreenSourceDebug:
@@ -729,6 +734,9 @@ func (a *App) View() {
 	a.searchClearHistoryDialog()
 	if a.cache != nil {
 		a.cache.dialogs()
+	}
+	if a.remote != nil {
+		a.remote.dialogs()
 	}
 	a.verifyDialog()
 	a.viewTapZoneDialog()
