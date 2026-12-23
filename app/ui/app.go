@@ -56,6 +56,7 @@ const (
 	ScreenSourceDebug
 	ScreenCache
 	ScreenBackup
+	ScreenSourceEdit
 )
 
 // Config wires engine, storage, and platform callbacks into the UI.
@@ -145,6 +146,8 @@ type App struct {
 	sourceDebug   *sourceDebugState
 	sourceImport  *sourceImportState
 	qrScan        *qrScanState
+	sourceEdit    *sourceEditState
+	sourceCheck   *sourceCheckState
 
 	// Search
 	searchQuery       *myui.Signal[string]
@@ -292,6 +295,8 @@ func New(cfg Config) *App {
 		sourceDebug:        newSourceDebugState(),
 		sourceImport:       newSourceImportState(),
 		qrScan:             newQRScanState(),
+		sourceEdit:         newSourceEditState(),
+		sourceCheck:        newSourceCheckState(cfg.Store),
 		searchQuery:        myui.NewSignal(""),
 		searchResults:      myui.NewSignalFunc([]*model.SearchBook(nil), nil),
 		searchBusy:         myui.NewSignal(false),
@@ -448,6 +453,9 @@ func (a *App) FinishUploads() {
 
 // SaveOnClose persists active reading progress before the app exits.
 func (a *App) SaveOnClose() {
+	if a.sourceCheck != nil {
+		a.cancelSourceCheck()
+	}
 	if a.readTime != nil {
 		a.readTime.close()
 	}
@@ -720,6 +728,8 @@ func (a *App) View() {
 				a.readRecordsView()
 			case ScreenSourceDebug:
 				a.sourceDebugView()
+			case ScreenSourceEdit:
+				a.sourceEditView()
 			case ScreenBackup:
 				a.backup.screenView()
 			default:
@@ -751,6 +761,8 @@ func (a *App) View() {
 	if a.progressSync != nil {
 		a.progressSync.dialog()
 	}
+	a.sourceEditDialogs()
+	a.sourceCheckDialogs()
 }
 
 // readerWindowTheme colors every control shown over the book, dialogs too, from

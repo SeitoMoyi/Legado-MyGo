@@ -527,6 +527,9 @@ func (a *App) detailHeader() {
 				m.Item(locales.DetailMenuSwitchSource()).OnClick(func() {
 					a.openSourceSwitch()
 				})
+				m.Item(locales.SourceEditMenu()).OnClick(func() {
+					a.openSourceEditByURL(b.Origin)
+				})
 			}
 			if online && inShelf {
 				m.Item(locales.DetailMenuOfflineCache()).OnClick(func() {

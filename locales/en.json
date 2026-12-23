@@ -1676,6 +1676,234 @@
   "stepLabelPassthrough": "Saving passthrough file {name}",
   "stepLabelConfig": "Restoring settings",
   "stepLabelPassword": "Saving the WebDAV password to the credential store",
+  "sourceEditTabBase": "Basic",
+  "sourceEditTabSearch": "Search",
+  "sourceEditTabFind": "Explore",
+  "sourceEditTabInfo": "Info",
+  "sourceEditTabToc": "TOC",
+  "sourceEditTabContent": "Content",
+  "sourceEditTypeText": "Text",
+  "sourceEditTypeAudio": "Audio",
+  "sourceEditTypeImage": "Image",
+  "sourceEditTypeFile": "File download",
+  "sourceEditTypeOther": "Other ({type})",
+  "@sourceEditTypeOther": {
+    "placeholders": {
+      "type": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceEditSourceMissing": "Source not found or already deleted",
+  "sourceEditNewTitle": "New source",
+  "sourceEditTitle": "Edit source",
+  "sourceEditMenu": "Edit source",
+  "sourceEditBackLabel": "Back",
+  "sourceEditSaveButtonLabel": "Save",
+  "sourceEditMoreOptions": "Source editor options",
+  "sourceEditCopy": "Copy source",
+  "sourceEditCopied": "Source JSON copied",
+  "sourceEditPaste": "Paste source",
+  "sourceEditPasteManual": "Paste source manually",
+  "sourceEditSaveAndDebug": "Save and debug",
+  "sourceEditNoLogin": "This source has no login configured",
+  "sourceEditDiscardTitle": "Discard unsaved changes?",
+  "sourceEditDiscardDesc": "Unsaved changes to this source will be lost.",
+  "sourceEditDiscardConfirm": "Discard",
+  "sourceEditPasteTitle": "Paste source JSON",
+  "sourceEditPasteHint": "Paste one source JSON object (or an array; the first is used). Save to apply.",
+  "sourceEditPasteLabel": "Source JSON",
+  "sourceEditPasteApply": "Load into form",
+  "sourceEditNameRequired": "Source name cannot be empty",
+  "sourceEditURLRequired": "Source URL cannot be empty",
+  "sourceEditDuplicateURL": "A source with this URL already exists",
+  "sourceEditSaveFailed": "Failed to save source: {err}",
+  "@sourceEditSaveFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditSaved": "Saved source: {name}",
+  "@sourceEditSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditPasteEmptyError": "Source JSON is empty",
+  "sourceEditPasteBadFormat": "Invalid source JSON: {err}",
+  "@sourceEditPasteBadFormat": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditPastedFirst": "Array has multiple sources; loaded the first ({count} total) into the form. Save to apply.",
+  "@sourceEditPastedFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceEditPasted": "Loaded source into the form. Save to apply.",
+  "sourceEditEnabled": "Enabled",
+  "sourceEditEnabledExplore": "Enable explore",
+  "sourceEditCookieJar": "Cookie jar",
+  "sourceEditType": "Source type",
+  "sourceEditUnsupportedHint": "This source type ({type}) cannot run directly here, but can be edited and saved with its type unchanged.",
+  "@sourceEditUnsupportedHint": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceEditFURL": "Source URL",
+  "sourceEditFName": "Source name",
+  "sourceEditFGroup": "Groups",
+  "sourceEditFComment": "Comment (comment)",
+  "sourceEditFLoginURL": "Login URL (loginUrl)",
+  "sourceEditFLoginUI": "Login UI (loginUi)",
+  "sourceEditFLoginCheckJS": "Login check (loginCheckJs)",
+  "sourceEditFCoverDecodeJS": "Cover decode (coverDecodeJs)",
+  "sourceEditFBookURLPattern": "Book URL pattern (bookUrlPattern)",
+  "sourceEditFHeader": "Header (header)",
+  "sourceEditFVariableComment": "Variable comment (variableComment)",
+  "sourceEditFConcurrentRate": "Concurrent rate (concurrentRate)",
+  "sourceEditFSearchURL": "Search URL (searchUrl)",
+  "sourceEditFCheckKeyword": "Check keyword (checkKeyWord)",
+  "sourceEditFBookList": "Book list (bookList)",
+  "sourceEditFBookName": "Name (name)",
+  "sourceEditFAuthor": "Author (author)",
+  "sourceEditFKind": "Kind (kind)",
+  "sourceEditFWordCount": "Word count (wordCount)",
+  "sourceEditFLastChapter": "Last chapter (lastChapter)",
+  "sourceEditFIntro": "Intro (intro)",
+  "sourceEditFCoverURL": "Cover (coverUrl)",
+  "sourceEditFBookURL": "Book URL (bookUrl)",
+  "sourceEditFExploreURL": "Explore URL (exploreUrl)",
+  "sourceEditFInit": "Init (init)",
+  "sourceEditFTocURL": "TOC URL (tocUrl)",
+  "sourceEditFCanReName": "Can rename (canReName)",
+  "sourceEditFDownloadURLs": "Download URLs (downloadUrls)",
+  "sourceEditFPreUpdateJS": "Pre-update JS (preUpdateJs)",
+  "sourceEditFChapterList": "Chapter list (chapterList)",
+  "sourceEditFChapterName": "Chapter name (chapterName)",
+  "sourceEditFChapterURL": "Chapter URL (chapterUrl)",
+  "sourceEditFFormatJS": "Format JS (formatJs)",
+  "sourceEditFIsVolume": "Is volume (isVolume)",
+  "sourceEditFUpdateTime": "Update time (updateTime)",
+  "sourceEditFIsVip": "Is VIP (isVip)",
+  "sourceEditFIsPay": "Is pay (isPay)",
+  "sourceEditFNextTocURL": "Next TOC URL (nextTocUrl)",
+  "sourceEditFContent": "Content (content)",
+  "sourceEditFTitle": "Title (title)",
+  "sourceEditFNextContentURL": "Next content URL (nextContentUrl)",
+  "sourceEditFWebJS": "Web JS (webJs)",
+  "sourceEditFSourceRegex": "Source regex (sourceRegex)",
+  "sourceEditFReplaceRegex": "Replace regex (replaceRegex)",
+  "sourceEditFImageStyle": "Image style (imageStyle)",
+  "sourceEditFImageDecode": "Image decode (imageDecode)",
+  "sourceEditFPayAction": "Pay action (payAction)",
+  "sourceCheckSelected": "Check selected sources",
+  "sourceCheckVisible": "Check shown sources",
+  "sourceCheckSettings": "Check settings",
+  "sourceCheckKeywordTitle": "Source check",
+  "sourceCheckTargetCount": "Checking {count} sources (unsupported types are skipped)",
+  "@sourceCheckTargetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckKeywordLabel": "Check keyword",
+  "sourceCheckStart": "Start check",
+  "sourceCheckProgress": "Checked {done}/{total}: {name}",
+  "@sourceCheckProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceCheckCancel": "Cancel check",
+  "sourceCheckAlreadyRunning": "A source check is already running; wait for it or cancel it first",
+  "sourceCheckDoneSummary": "Check finished: {total} checked, {failed} invalid",
+  "@sourceCheckDoneSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckCancelledSummary": "Check cancelled ({done}/{total} finished)",
+  "@sourceCheckCancelledSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckFilterFailedToast": "Invalid sources found; filtered for you",
+  "sourceCheckFilterFailed": "Check failed",
+  "sourceCheckDisableFailed": "Disable invalid sources",
+  "sourceCheckDisableConfirmTitle": "Disable invalid sources",
+  "sourceCheckDisableConfirmDesc": "This will disable the {count} filtered sources. Continue?",
+  "@sourceCheckDisableConfirmDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckTimeoutLabel": "Timeout (seconds)",
+  "sourceCheckSearchLabel": "Check search",
+  "sourceCheckDiscoveryLabel": "Check discovery",
+  "sourceCheckInfoLabel": "Check info",
+  "sourceCheckCategoryLabel": "Check TOC",
+  "sourceCheckContentLabel": "Check content",
+  "sourceCheckTimeoutEmpty": "Timeout cannot be empty",
+  "sourceCheckTimeoutInvalid": "Timeout must be a positive integer number of seconds",
+  "sourceCheckSkippedUnsupported": "Skipped {count} unsupported sources",
+  "@sourceCheckSkippedUnsupported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceCheckNoTargets": "No sources to check",
+  "sourceCheckConfigSummary": "Timeout {timeout}s; {items}",
+  "@sourceCheckConfigSummary": {
+    "placeholders": {
+      "timeout": {
+        "type": "int"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceCheckTimeoutGroup": "Check timed out",
+  "sourceCheckOK": "OK",
   "coverBytesLimit": "Cover exceeds the {mb} MB size limit",
   "changeCoverTitle": "Change Cover",
   "changeCoverCoverA11y": "Book cover: tap to change cover",
