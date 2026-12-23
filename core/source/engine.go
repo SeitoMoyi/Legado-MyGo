@@ -222,8 +222,13 @@ func (t *task) fetch(q *net.Request) (res *net.Response, err error) {
 		q.CookieDomain = t.src.URL
 	}
 	t.idle(func() {
-		var release func()
-		if release, err = t.e.Net.Limiter.Acquire(t.ctx, t.src.URL, t.src.ConcurrentRate); err != nil {
+		// Waiting for the source's rate slot is not request time; the caller's
+		// timeout clock must not run down while we queue.
+		resume := host.PauseTimeout(t.ctx)
+		release, acqErr := t.e.Net.Limiter.Acquire(t.ctx, t.src.URL, t.src.ConcurrentRate)
+		resume()
+		if acqErr != nil {
+			err = acqErr
 			return
 		}
 		defer release()

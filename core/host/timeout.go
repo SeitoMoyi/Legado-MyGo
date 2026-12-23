@@ -143,6 +143,22 @@ func (t *timeoutContext) resume() {
 	t.armLocked()
 }
 
+// PauseTimeout pauses a timeout clock made by WithTimeout and returns a resume
+// function to call when the wait ends (safe to call more than once). For other
+// contexts resume is a no-op. Cancellation still works while paused.
+func PauseTimeout(ctx context.Context) (resume func()) {
+	if ctx == nil {
+		return func() {}
+	}
+	c, ok := ctx.Value(timeoutControllerKey{}).(timeoutController)
+	if !ok {
+		return func() {}
+	}
+	c.pause()
+	var once sync.Once
+	return func() { once.Do(c.resume) }
+}
+
 // BeginUserWait pauses a timeout made by WithTimeout and gives the wait for the
 // user its own limit. The returned end function must always be called.
 func BeginUserWait(ctx context.Context, limit time.Duration) (context.Context, func()) {

@@ -89,7 +89,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 	}
 
 	run := a.detailRun
-	inShelf := a.detailInShelf.Peek()
+	runPreUpdateJS := a.detailInShelf.Peek()
 	post := func(fn func()) {
 		a.post(func() {
 			if run == a.detailRun { // else another book shows by now
@@ -104,17 +104,13 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 
 		if local.IsLocal(bookSnap) {
 			chs, err := local.Chapters(bookSnap)
-			var saveErr error
 			if err == nil {
 				bookSnap.TotalChapterNum = len(chs)
 				if len(chs) > 0 {
 					bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
 				}
-				if inShelf && a.cfg.Store != nil {
-					_, saveErr = a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
-				}
 			}
-			post(func() {
+			apply := func(savedInShelf bool, saveErr error) {
 				a.detailBusy.Set(false)
 				if err != nil {
 					a.detailErr.Set(locales.DetailReadLocalTocFailed(formatError(err)))
@@ -126,9 +122,30 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				if saveErr != nil {
 					a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
 				}
-				if inShelf {
+				if savedInShelf {
+					if bookSnap.URL != oldURL {
+						a.moveOpenBookToNewURL(oldURL, bookSnap.URL)
+					}
 					a.reloadShelf()
 				}
+			}
+			post(func() {
+				// Read detailInShelf on the UI goroutine after loading. When not
+				// on the shelf, apply chapters in the same callback as the check
+				// so an add-to-shelf tap right after cannot save an empty list.
+				if err != nil || a.cfg.Store == nil || !a.detailInShelf.Peek() {
+					apply(false, nil)
+					return
+				}
+				go func() {
+					saved, saveErr := a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
+					post(func() {
+						if !saved && saveErr == nil {
+							a.detailInShelf.Set(false)
+						}
+						apply(saved, saveErr)
+					})
+				}()
 			})
 			return
 		}
@@ -155,7 +172,7 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 		var tocErr error
 		if infoErr == nil {
 			// Android runs preUpdateJs here for a book on the shelf; it may change bookSnap.URL.
-			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, inShelf)
+			chs, tocErr = a.cfg.Engine.Toc(ctx, src, bookSnap, runPreUpdateJS)
 		}
 		if err := infoErr; err == nil {
 			err = tocErr
@@ -163,49 +180,95 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 				infoErr = err
 			}
 		}
-
-		var saveErr error
-		savedInShelf := false
-		if infoErr == nil && inShelf {
+		if infoErr == nil {
 			bookSnap.TotalChapterNum = len(chs)
 			if len(chs) > 0 {
 				bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
 			}
-			savedInShelf, saveErr = a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
 		}
 
 		post(func() {
-			a.detailBusy.Set(false)
-			if infoErr != nil {
-				if errors.Is(infoErr, context.Canceled) {
+			// Whether to save is decided after the network work, from the shelf
+			// signal on the UI goroutine. Not-saved branch updates detailChapters
+			// before returning to the event loop so a later add sees them.
+			if infoErr != nil || !a.detailInShelf.Peek() {
+				a.detailBusy.Set(false)
+				if infoErr != nil {
+					if errors.Is(infoErr, context.Canceled) {
+						return
+					}
+					a.detailCertErr.Set(errors.Is(infoErr, corenet.ErrCertificate))
+					if hasCached {
+						a.detailErr.Set(locales.DetailOfflineCacheShown(formatError(infoErr)))
+					} else {
+						a.detailErr.Set(locales.DetailFetchInfoFailed(formatError(infoErr)))
+					}
 					return
 				}
-				a.detailCertErr.Set(errors.Is(infoErr, corenet.ErrCertificate))
-				if hasCached {
-					a.detailErr.Set(locales.DetailOfflineCacheShown(formatError(infoErr)))
-				} else {
-					a.detailErr.Set(locales.DetailFetchInfoFailed(formatError(infoErr)))
-				}
+				a.detailBook.Set(bookSnap)
+				a.detailChapters.Set(chs)
+				a.refreshDetailTitles()
 				return
 			}
-			bookSnap.TotalChapterNum = len(chs)
-			if len(chs) > 0 {
-				bookSnap.LatestChapterTitle = chs[len(chs)-1].Title
-			}
-			if inShelf && !savedInShelf && saveErr == nil {
-				a.detailInShelf.Set(false)
-			}
-			a.detailBook.Set(bookSnap)
-			a.detailChapters.Set(chs)
-			a.refreshDetailTitles()
-			if saveErr != nil {
-				a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
-			}
-			if inShelf {
-				a.reloadShelf()
-			}
+			go func() {
+				savedInShelf, saveErr := a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
+				post(func() {
+					a.detailBusy.Set(false)
+					if !savedInShelf && saveErr == nil {
+						a.detailInShelf.Set(false)
+					}
+					a.detailBook.Set(bookSnap)
+					a.detailChapters.Set(chs)
+					a.refreshDetailTitles()
+					if saveErr != nil {
+						a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
+					}
+					if savedInShelf && bookSnap.URL != oldURL {
+						a.moveOpenBookToNewURL(oldURL, bookSnap.URL)
+					}
+					a.reloadShelf()
+				})
+			}()
 		})
 	}()
+}
+
+// moveOpenBookToNewURL re-points an open reader and an open detail page of
+// oldURL to newURL (and their chapters' BookURL) on the UI goroutine, then saves
+// the reader's current position once so position writes made between the DB key
+// move and this callback are not lost.
+func (a *App) moveOpenBookToNewURL(oldURL, newURL string) {
+	if oldURL == "" || newURL == "" || oldURL == newURL {
+		return
+	}
+	withBookURL := func(list []*model.Chapter) []*model.Chapter {
+		out := make([]*model.Chapter, len(list))
+		for i, ch := range list {
+			if ch != nil {
+				cp := cloneChapter(ch)
+				cp.BookURL = newURL
+				out[i] = cp
+			}
+		}
+		return out
+	}
+	if cur := a.detailBook.Peek(); cur != nil && cur.URL == oldURL {
+		moved := cloneBook(cur)
+		moved.URL = newURL
+		a.detailBook.Set(moved)
+		a.detailChapters.Set(withBookURL(a.detailChapters.Peek()))
+	}
+	rs := a.reader
+	if rs == nil {
+		return
+	}
+	if rb := rs.book.Peek(); rb != nil && rb.URL == oldURL {
+		moved := cloneBook(rb)
+		moved.URL = newURL
+		rs.book.Set(moved)
+		rs.chapters.Set(withBookURL(rs.chapters.Peek()))
+		rs.persistProgress()
+	}
 }
 
 func (a *App) applyDetailTXTTocReparsed(book *model.Book, chs []*model.Chapter) {
@@ -230,7 +293,8 @@ func (a *App) applyDetailTXTTocReparsed(book *model.Book, chs []*model.Chapter) 
 }
 
 // keepProgress gives b the reading progress on the shelf, which may be newer
-// than b: the book can be read while its details load.
+// than b. Used only by detailView's TXT reparse callback before ReparseTXTChapters
+// writes a full-row SaveBook of its clone.
 func (a *App) keepProgress(b *model.Book) {
 	saved, err := a.cfg.Store.Book(b.URL)
 	if err != nil || saved == nil {

@@ -84,6 +84,46 @@ func TestSilentAndPromptScopeSurviveTimeout(t *testing.T) {
 	}
 }
 
+func TestPauseTimeoutClock(t *testing.T) {
+	plainResume := PauseTimeout(context.Background())
+	plainResume()
+
+	op, cancel := WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	resume := PauseTimeout(op)
+	time.Sleep(90 * time.Millisecond)
+	if op.Err() != nil {
+		t.Fatalf("timeout fired while paused by PauseTimeout: %v", op.Err())
+	}
+	resume()
+	resume() // resume must be idempotent
+
+	select {
+	case <-op.Done():
+		if !errors.Is(op.Err(), context.DeadlineExceeded) {
+			t.Fatalf("resumed timeout error = %v", op.Err())
+		}
+	case <-time.After(300 * time.Millisecond):
+		t.Fatal("timeout did not fire after PauseTimeout resume")
+	}
+
+	op2, cancel2 := WithTimeout(context.Background(), time.Second)
+	resume2 := PauseTimeout(op2)
+	cancel2()
+	select {
+	case <-op2.Done():
+		if !errors.Is(op2.Err(), context.Canceled) {
+			t.Fatalf("canceled while paused err = %v", op2.Err())
+		}
+	case <-time.After(200 * time.Millisecond):
+		t.Fatal("cancel did not close paused context")
+	}
+	resume2()
+	if !errors.Is(op2.Err(), context.Canceled) {
+		t.Fatalf("resume overwrote cancellation: %v", op2.Err())
+	}
+}
+
 func TestTimeoutStaysPausedUntilTheLastWaitEnds(t *testing.T) {
 	op, cancel := WithTimeout(context.Background(), 40*time.Millisecond)
 	defer cancel()
