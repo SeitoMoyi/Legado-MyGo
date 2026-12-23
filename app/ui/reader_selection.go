@@ -584,6 +584,14 @@ func (a *App) readerSelectionMenuView() {
 					rule.ScopeTitle = false
 					a.openReplaceEditor(rule, true)
 				})
+				m.Item(locales.ContentSearchTitle()).OnClick(func() {
+					text := rs.selectionText()
+					rs.clearSelection()
+					if strings.TrimSpace(text) == "" {
+						return
+					}
+					a.openContentSearch(text, true)
+				})
 				m.Item(locales.ReaderSearch()).OnClick(func() {
 					text := rs.selectionText()
 					rs.clearSelection()

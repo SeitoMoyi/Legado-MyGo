@@ -719,15 +719,39 @@ var fileClass = &script.Class{Name: "java.io.File", Text: func(v any) string { r
 		}
 		return 0
 	},
-	"getName":         func(c *script.Call) any { return path.Base(c.This.(*file).name) },
+	"getName":         func(c *script.Call) any { return filepath.Base(c.This.(*file).name) },
 	"getPath":         func(c *script.Call) any { return c.This.(*file).name },
-	"getAbsolutePath": func(c *script.Call) any { return c.This.(*file).name },
+	"getAbsolutePath": func(c *script.Call) any { return c.This.(*file).path },
+	"getParent":       func(c *script.Call) any { return filepath.Dir(c.This.(*file).name) },
+	"isFile": func(c *script.Call) any {
+		st, err := os.Stat(c.This.(*file).path)
+		return err == nil && st.Mode().IsRegular()
+	},
+	"isDirectory": func(c *script.Call) any {
+		st, err := os.Stat(c.This.(*file).path)
+		return err == nil && st.IsDir()
+	},
+	"list": func(c *script.Call) any {
+		entries, err := os.ReadDir(c.This.(*file).path)
+		if err != nil {
+			return nil
+		}
+		out := make([]string, 0, len(entries))
+		for _, e := range entries {
+			out = append(out, e.Name())
+		}
+		return out
+	},
+	"listFiles": func(c *script.Call) any {
+		f := c.This.(*file)
+		entries, err := os.ReadDir(f.path)
+		if err != nil {
+			return nil
+		}
+		out := make(script.List, 0, len(entries))
+		for _, e := range entries {
+			out = append(out, &file{f.t, filepath.Join(f.name, e.Name()), filepath.Join(f.path, e.Name())})
+		}
+		return out
+	},
 }}
-
-func init() {
-	for _, n := range strings.Fields(`unzipFile un7zFile unrarFile unArchiveFile getTxtInFolder getZipStringContent
-		getRarStringContent get7zStringContent getZipByteArrayContent getRarByteArrayContent get7zByteArrayContent
-		queryTTF queryBase64TTF replaceFont`) {
-		extensions.Methods[n] = unsupported(n)
-	}
-}
