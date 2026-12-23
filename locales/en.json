@@ -1983,5 +1983,11 @@
   "coverRuleSaved": "Cover search rule saved",
   "coverRuleResetDone": "Default cover search rule restored",
   "coverRuleSaveFailed": "Failed to save cover search rule: {error}",
-  "backupAutoFailed": "Automatic backup failed: {err}"
+  "backupAutoFailed": "Automatic backup failed: {err}",
+  "archiveZipPickFilesTitle": "Select Local TXT, EPUB or ZIP Books",
+  "archiveZipChooseTitle": "Choose Book in Archive",
+  "archiveZipChooseBody": "Choose a book file to import from {name}:",
+  "archiveZipEntryA11y": "Import archive entry: {name}",
+  "archiveZipLoading": "Reading archive contents...",
+  "archiveZipNoBooks": "No importable TXT or EPUB files in this ZIP archive"
 }

@@ -549,12 +549,13 @@ func TestScriptBridgeCryptoEncodingFilesCacheCookiesAndSandbox(t *testing.T) {
 		t.Fatalf("cache/cookie = %q, %v", ccGot, err)
 	}
 
-	// Phase-2 unsupported JS methods return explicit unsupported error.
-	if _, err := eval(`java.queryTTF('abc')`); err == nil || !strings.Contains(err.Error(), "暂不支持") {
-		t.Errorf("phase-2 method err = %v", err)
+	// Broken font input and missing zip file now reach the real implementations
+	// and fail with their own errors (RAR/7z without a library fail too).
+	if _, err := eval(`java.queryTTF('abc')`); err == nil || strings.Contains(err.Error(), "暂不支持") {
+		t.Errorf("queryTTF broken font err = %v", err)
 	}
-	if _, err := eval(`java.unzipFile('/a.zip')`); err == nil || !strings.Contains(err.Error(), "暂不支持") {
-		t.Errorf("phase-2 unzip err = %v", err)
+	if _, err := eval(`java.unzipFile('/a.zip')`); err == nil || strings.Contains(err.Error(), "暂不支持") {
+		t.Errorf("unzip missing file err = %v", err)
 	}
 }
 

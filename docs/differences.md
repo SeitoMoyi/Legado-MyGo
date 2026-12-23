@@ -45,7 +45,8 @@
 ## 3. 范围取舍（按已确认的一期/二期/砍掉清单）
 
 - **不支持的书源类型**：音频（`1`）、图片/漫画（`2`）、下载类（`3`）书源可正常导入、存储并原样导出（含未知字段），但标记 `unsupported`，不参与搜索（`SearchableSources` 过滤），调用引擎方法返回 `source.ErrUnsupported`。
-- **二期 JS 方法**：压缩包相关（`unzipFile`、`un7zFile`、`unrarFile`、`unArchiveFile`、`getTxtInFolder`、`getZip*`、`getRar*`、`get7z*`）与字体混淆（`queryTTF`、`queryBase64TTF`、`replaceFont`）方法已注册，调用时返回明确的“当前版本暂不支持”错误。
+- **压缩包与字体 JS 方法**：`unzipFile`/`unArchiveFile`（ZIP）解压到缓存目录 `ArchiveTemp/<md5_16(文件名)>` 并返回相对路径；`getTxtInFolder` 按文件名排序读取目录内直接文件（不递归子目录、自动检测编码）后删除该目录，空目录或不存在目录返回 `""`；`getZipByteArrayContent`（URL 下载或非 URL 的 hex 字符串解码；缺文件项返回 `null`）与 `getZipStringContent`（2/3 参数重载，缺文件项返回 `""`）已实现。`queryTTF`/`queryBase64TTF`/`replaceFont` 支持 URL、缓存目录内本地文件、base64、`ByteArray` 输入，4 容量 LRU 缓存和 `replaceFont` 过滤参数，解析与安卓 `QueryTTF.java` 对齐（cmap 0/4/6、简单与复合 glyf 轮廓、Java HashMap 迭代顺序决定的反向映射冲突结果）。有意差异：RAR 和 7z 只提供可插拔后端接口，未集成解压库时抛带格式名的明确错误（安卓内置 libarchive 支持 rar/7z）；不支持加密 ZIP 条目；拒绝路径穿越、符号链接与超量/超压缩比（炸弹）条目；cmap format 4 负索引等安卓会抛数组越界崩溃的损坏输入在 Go 中安全跳过或报错；`queryTTF` 字符串参数除 URL/base64 外还接受缓存目录内相对路径。`cacheFile`/`downloadFile`/`importScript`/`getFile`/`readFile`/`readTxtFile`/`deleteFile` 已对照安卓核对，`java.io.File` 包装补齐 `exists`/`length`/`getName`/`getPath`/`getAbsolutePath`/`getParent`/`isFile`/`isDirectory`/`list`/`listFiles`（仍限制在缓存目录内）。
+- **本地 ZIP 书籍导入**：书架“导入本地”支持选择 ZIP：单个多书 ZIP 弹出条目选择对话框（仅 1 本时直接导入，无 TXT/EPUB 时提示原因），多选或批量导入遇到 ZIP 时自动导入其中全部 TXT/EPUB。与安卓差异：本地导入压缩包仅支持 ZIP 与 TXT/EPUB（安卓另支持 RAR/7Z 和 UMD/PDF/MOBI 等格式）；包内书籍复制保存到用户数据目录 `books/` 下持久化，不记录安卓 `origin` 的压缩包重解压引用，重导保持阅读进度。
 - **需宿主界面的方法**：`webView*`、`startBrowser*`、`getVerificationCode`、`openUrl` 通过 `core/host` 接口委托给外层平台；无宿主实现（如纯引擎测试或命令行）时返回包装 `host.ErrUnavailable` 的明确错误。
 - **不实现的字段保留**：`exploreScreen`、`ruleReview`、`imageDecode`、`payAction`、`downloadUrls` 及未知扩展字段导入时原样保留、导出时写回。
 

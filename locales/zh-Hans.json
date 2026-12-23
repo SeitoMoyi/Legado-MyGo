@@ -4963,5 +4963,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "archiveZipPickFilesTitle": "选择本地 TXT、EPUB 或 ZIP 书籍",
+  "archiveZipChooseTitle": "选择压缩包内书籍",
+  "archiveZipChooseBody": "从 {name} 中选择要导入的书籍文件：",
+  "@archiveZipChooseBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveZipEntryA11y": "导入压缩包内文件:{name}",
+  "@archiveZipEntryA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveZipLoading": "正在读取压缩包目录...",
+  "archiveZipNoBooks": "压缩包内没有可导入的 TXT 或 EPUB 文件"
 }
