@@ -325,17 +325,19 @@ func parseKnownEntry(b *Backup, name string, content []byte) error {
 		}
 		b.TxtTocRules = rules
 	case "bookGroup.json":
-		var rawList []map[string]any
+		var rawList []json.RawMessage
 		if err := json.Unmarshal(content, &rawList); err != nil {
 			return fmt.Errorf("bookGroup.json 解析失败：%w", err)
 		}
-		for i, m := range rawList {
-			data, err := json.Marshal(m)
-			if err != nil {
-				return fmt.Errorf("bookGroup.json 第 %d 条序列化失败：%w", i+1, err)
-			}
+		for i, raw := range rawList {
 			var g model.BookGroup
-			if err := json.Unmarshal(data, &g); err != nil {
+			if err := json.Unmarshal(raw, &g); err != nil {
+				return fmt.Errorf("bookGroup.json 第 %d 条解析失败：%w", i+1, err)
+			}
+			dec := json.NewDecoder(bytes.NewReader(raw))
+			dec.UseNumber()
+			var m map[string]any
+			if err := dec.Decode(&m); err != nil {
 				return fmt.Errorf("bookGroup.json 第 %d 条解析失败：%w", i+1, err)
 			}
 			b.BookGroups = append(b.BookGroups, BookGroupRecord{BookGroup: g, Raw: m})
@@ -1030,7 +1032,7 @@ func Build(s *store.Store, opts BuildOptions) ([]byte, error) {
 				m["cover"] = g.Cover
 			}
 			if g.Extra != "" {
-				var ext map[string]any
+				var ext map[string]json.RawMessage
 				if err := json.Unmarshal([]byte(g.Extra), &ext); err == nil {
 					for k, v := range ext {
 						if _, exists := m[k]; !exists {

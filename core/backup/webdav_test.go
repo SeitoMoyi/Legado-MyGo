@@ -214,3 +214,89 @@ func TestUploadProgressMakesMissingFolder(t *testing.T) {
 		t.Fatalf("progress = %+v, %v", got, err)
 	}
 }
+
+func TestEnsureDirsNestedSegmentsHaveCleanPaths(t *testing.T) {
+	srv := testserver.StartWebDAV("alice", "secret")
+	defer srv.Close()
+	srv.SetDir("/dav")
+
+	subDir := "team/a b/100%目录"
+	c := newTestDAVClient(t, srv.URL+"/dav/", "alice", "secret", subDir, 5*time.Second)
+	if err := c.EnsureDirs(context.Background()); err != nil {
+		t.Fatalf("EnsureDirs failed: %v", err)
+	}
+
+	want := []string{
+		"/dav/team/",
+		"/dav/team/a b/",
+		"/dav/team/a b/100%目录/",
+		"/dav/team/a b/100%目录/bookProgress/",
+	}
+	var got []string
+	for _, req := range srv.Requests() {
+		if req.Method == "MKCOL" {
+			got = append(got, req.Path)
+		}
+	}
+	if len(got) != len(want) {
+		t.Fatalf("MKCOL paths = %q, want %q", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("MKCOL[%d] = %q, want %q (all: %q)", i, got[i], want[i], got)
+		}
+	}
+	for _, dir := range want {
+		if !srv.HasDir(dir) {
+			t.Fatalf("expected directory %q to exist", dir)
+		}
+	}
+}
+
+func TestListBackupsPercentFileNameSingleUnescape(t *testing.T) {
+	// Hrefs are percent-encoded once, as WebDAV servers send them.
+	// backup%2520final.zip is the file named "backup%20final.zip" (literal percent).
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "PROPFIND" {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		w.WriteHeader(http.StatusMultiStatus)
+		_, _ = w.Write([]byte(`<?xml version="1.0" encoding="utf-8"?>
+<D:multistatus xmlns:D="DAV:">
+  <D:response>
+    <D:href>/dav/legado/</D:href>
+    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/dav/legado/backup%2520final.zip</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:getcontentlength>10</D:getcontentlength></D:prop></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/dav/legado/backup100%25.zip</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:getcontentlength>12</D:getcontentlength></D:prop></D:propstat>
+  </D:response>
+</D:multistatus>`))
+	}))
+	defer srv.Close()
+
+	c := newTestDAVClient(t, srv.URL+"/dav/legado/", "alice", "secret", "legado", 5*time.Second)
+	list, err := c.ListBackups(context.Background())
+	if err != nil {
+		t.Fatalf("ListBackups failed: %v", err)
+	}
+	byPath := map[string]backup.RemoteFile{}
+	for _, f := range list {
+		byPath[f.Path] = f
+	}
+	for _, tc := range [][2]string{
+		{"/dav/legado/backup%20final.zip", "backup%20final.zip"},
+		{"/dav/legado/backup100%.zip", "backup100%.zip"},
+	} {
+		f, ok := byPath[tc[0]]
+		if !ok || f.Name != tc[1] {
+			t.Fatalf("RemoteFile = %+v, found=%v, want Path=%q Name=%q (all: %+v)", f, ok, tc[0], tc[1], list)
+		}
+	}
+}

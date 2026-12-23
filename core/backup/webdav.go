@@ -267,7 +267,7 @@ func (c *WebDAVClient) EnsureDirs(ctx context.Context) error {
 	if c.subDir != "" {
 		cur := strings.TrimRight(c.baseURL.String(), "/")
 		for _, seg := range strings.Split(c.subDir, "/") {
-			cur += "/" + url.PathEscape(seg) + "/"
+			cur = strings.TrimRight(cur, "/") + "/" + url.PathEscape(seg) + "/"
 			if err := c.mkcol(ctx, cur); err != nil {
 				return err
 			}
@@ -456,10 +456,8 @@ func parsePropfindXML(data []byte, requestURL string) ([]RemoteFile, error) {
 				}
 				cleanPath := href
 				if hu, err := url.Parse(href); err == nil {
+					// hu.Path is already percent-decoded once.
 					cleanPath = hu.Path
-				}
-				if unescaped, err := url.PathUnescape(cleanPath); err == nil {
-					cleanPath = unescaped
 				}
 				if strings.HasSuffix(href, "/") {
 					cur.IsDir = true

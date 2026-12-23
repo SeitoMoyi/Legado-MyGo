@@ -12,6 +12,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -1464,4 +1465,101 @@ func TestTxtTocRuleBackupRoundTripStalePassthroughAndExactClear(t *testing.T) {
 	if n, err := to.TxtTocRuleCount(); err != nil || n != 0 {
 		t.Fatalf("exact restore should clear txt_toc_rules: count=%d err=%v", n, err)
 	}
+}
+
+func TestLargeGroupAndBookIDsSurviveParseRestoreBuild(t *testing.T) {
+	ids := []int64{1 << 40, 1 << 53, 1 << 56, 1 << 60, 1 << 62}
+	var groupsJSON strings.Builder
+	groupsJSON.WriteByte('[')
+	for i, id := range ids {
+		if i > 0 {
+			groupsJSON.WriteByte(',')
+		}
+		fmt.Fprintf(&groupsJSON, `{"groupId":%d,"groupName":"组%d","order":%d,"enableRefresh":true,"show":true,"bookSort":-1,"customBig":%d,"customText":"keep"}`,
+			id, i, i, (1<<60)+int64(i))
+	}
+	groupsJSON.WriteByte(']')
+
+	bookMask := ids[0] | ids[1] | ids[2] | ids[3] | ids[4]
+	bookJSON := fmt.Sprintf(`[{"bookUrl":"https://example.com/b1","name":"书一","author":"作者","origin":"https://example.com","group":%d,"customBookId":%d}]`,
+		bookMask, (1<<62)+99)
+	var ruleID int64 = (1 << 62) + 12345
+	ruleJSON := fmt.Sprintf(`[{"id":%d,"name":"规则","group":"g","pattern":"a","replacement":"b"}]`, ruleID)
+	srcJSON := `[{"bookSourceName":"源","bookSourceUrl":"https://source.example.com","bookSourceGroup":"默认","customSourceId":1152921504606847099}]`
+
+	zipData := makeZip(t, map[string][]byte{
+		"bookGroup.json":   []byte(groupsJSON.String()),
+		"bookshelf.json":   []byte(bookJSON),
+		"replaceRule.json": []byte(ruleJSON),
+		"bookSource.json":  []byte(srcJSON),
+	})
+
+	check := func(b *backup.Backup, stage string) {
+		t.Helper()
+		if len(b.BookGroups) != len(ids) {
+			t.Fatalf("%s: got %d groups, want %d", stage, len(b.BookGroups), len(ids))
+		}
+		seen := map[int64]bool{}
+		expectedCustom := map[int64]int64{}
+		for i, id := range ids {
+			expectedCustom[id] = (1 << 60) + int64(i)
+		}
+		for _, bg := range b.BookGroups {
+			seen[bg.GroupID] = true
+			rawBytes, err := json.Marshal(bg.Raw)
+			if err != nil {
+				t.Fatalf("%s: marshal Raw: %v", stage, err)
+			}
+			if !strings.Contains(string(rawBytes), fmt.Sprintf(`"groupId":%d`, bg.GroupID)) {
+				t.Errorf("%s: Raw groupId rounded: %s", stage, rawBytes)
+			}
+			if !strings.Contains(bg.Extra, fmt.Sprintf(`"customBig":%d`, expectedCustom[bg.GroupID])) {
+				t.Errorf("%s: group Extra lost exact customBig: %s", stage, bg.Extra)
+			}
+			if !strings.Contains(bg.Extra, `"customText":"keep"`) {
+				t.Errorf("%s: unknown field dropped from Extra: %s", stage, bg.Extra)
+			}
+		}
+		for _, id := range ids {
+			if !seen[id] {
+				t.Errorf("%s: groupId %d missing or changed", stage, id)
+			}
+		}
+		if len(b.Books) != 1 || b.Books[0].Group != bookMask {
+			t.Fatalf("%s: book group mask = %+v, want %d", stage, b.Books, bookMask)
+		}
+		if len(b.ReplaceRules) != 1 || b.ReplaceRules[0].ID != ruleID {
+			t.Fatalf("%s: replace rule ID = %+v, want %d", stage, b.ReplaceRules, ruleID)
+		}
+		if len(b.Sources) != 1 || !strings.Contains(jre.JSON(b.Sources[0].Extra), `"customSourceId":1152921504606847099`) {
+			t.Fatalf("%s: source unknown large int rounded: %+v", stage, b.Sources)
+		}
+	}
+
+	parsed, err := backup.Parse(zipData)
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	check(parsed, "Parse")
+
+	s, _ := openTestStore(t)
+	if _, err := backup.Restore(s, parsed, backup.RestoreOptions{DeviceID: "test-device"}); err != nil {
+		t.Fatalf("Restore failed: %v", err)
+	}
+	built, err := backup.Build(s, backup.BuildOptions{DeviceID: "test-device"})
+	if err != nil {
+		t.Fatalf("Build failed: %v", err)
+	}
+	entries := readZipEntries(t, built)
+	bgEntry := string(entries["bookGroup.json"])
+	for _, id := range ids {
+		if !strings.Contains(bgEntry, fmt.Sprintf(`"groupId":%d`, id)) {
+			t.Errorf("built bookGroup.json missing exact groupId %d: %s", id, bgEntry)
+		}
+	}
+	roundTripped, err := backup.Parse(built)
+	if err != nil {
+		t.Fatalf("re-Parse failed: %v", err)
+	}
+	check(roundTripped, "Restore+Build")
 }

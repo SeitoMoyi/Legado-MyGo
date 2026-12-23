@@ -56,10 +56,11 @@ func (l *Limiter) try(key, rate string) (*record, time.Duration) {
 		return nil, 0
 	}
 	slash := strings.IndexByte(rate, '/')
+	window := slash > 0
 	l.mu.Lock()
 	rec := l.recs[key]
-	if rec == nil {
-		rec = &record{window: slash > 0, start: l.now(), count: 1}
+	if rec == nil || rec.window != window {
+		rec = &record{window: window, start: l.now(), count: 1}
 		l.recs[key] = rec
 		l.mu.Unlock()
 		return rec, 0
