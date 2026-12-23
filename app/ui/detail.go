@@ -123,9 +123,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 					a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
 				}
 				if savedInShelf {
-					if bookSnap.URL != oldURL {
-						a.moveOpenBookToNewURL(oldURL, bookSnap.URL)
-					}
 					a.reloadShelf()
 				}
 			}
@@ -212,6 +209,10 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 			}
 			go func() {
 				savedInShelf, saveErr := a.cfg.Store.SaveRefreshedBook(oldURL, bookSnap, chs)
+				if savedInShelf && bookSnap.URL != oldURL {
+					// Also when the page was left meanwhile: the reader may be open.
+					a.post(func() { a.moveOpenBookToNewURL(oldURL, bookSnap.URL) })
+				}
 				post(func() {
 					a.detailBusy.Set(false)
 					if !savedInShelf && saveErr == nil {
@@ -222,9 +223,6 @@ func (a *App) loadDetailAsync(b *model.Book, hasCached bool) {
 					a.refreshDetailTitles()
 					if saveErr != nil {
 						a.detailErr.Set(locales.DetailSaveFailed(formatError(saveErr)))
-					}
-					if savedInShelf && bookSnap.URL != oldURL {
-						a.moveOpenBookToNewURL(oldURL, bookSnap.URL)
 					}
 					a.reloadShelf()
 				})

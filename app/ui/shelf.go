@@ -264,7 +264,7 @@ func (a *App) refreshShelfTOC() {
 			tocUpdated
 			tocFailed
 		)
-		refreshOne := func(b *model.Book) (int, string) {
+		refreshOne := func(b *model.Book) int {
 			oldURL := b.URL
 			ctx, cancel := host.WithTimeout(context.Background(), shelfRefreshTimeout)
 			ctx = host.WithSilent(ctx)
@@ -272,12 +272,12 @@ func (a *App) refreshShelfTOC() {
 			src, err := a.cfg.Store.Source(b.Origin)
 			if err != nil || src == nil {
 				_ = a.cfg.Store.MarkBookUpdateError(oldURL)
-				return tocFailed, ""
+				return tocFailed
 			}
 			chs, err := a.cfg.Engine.Toc(ctx, src, b, true)
 			if err != nil || len(chs) == 0 {
 				_ = a.cfg.Store.MarkBookUpdateError(oldURL)
-				return tocFailed, ""
+				return tocFailed
 			}
 			oldTotal := b.TotalChapterNum
 			b.Type &^= model.BookUpdateError
@@ -290,33 +290,34 @@ func (a *App) refreshShelfTOC() {
 			saved, err := a.cfg.Store.SaveRefreshedBook(oldURL, b, chs)
 			if err != nil {
 				_ = a.cfg.Store.MarkBookUpdateError(oldURL)
-				return tocFailed, ""
+				return tocFailed
 			}
 			if !saved { // deleted or switched source meanwhile; neither updated nor failed
-				return tocSkipped, ""
+				return tocSkipped
 			}
-			return tocUpdated, b.URL
+			if newURL := b.URL; newURL != oldURL {
+				// At once, not after the whole run: a reader closed before then
+				// would save its progress under the old address.
+				a.post(func() { a.moveOpenBookToNewURL(oldURL, newURL) })
+			}
+			return tocUpdated
 		}
 
 		jobs := make(chan *model.Book)
 		var wg sync.WaitGroup
 		var mu sync.Mutex
 		updated, failed := 0, 0
-		var moves [][2]string
 		for i := 0; i < threads; i++ {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
 				for b := range jobs {
-					oldURL := b.URL
-					outcome, newURL := refreshOne(b)
+					outcome := refreshOne(b)
 					mu.Lock()
-					if outcome == tocUpdated {
+					switch outcome {
+					case tocUpdated:
 						updated++
-						if newURL != oldURL {
-							moves = append(moves, [2]string{oldURL, newURL})
-						}
-					} else if outcome == tocFailed {
+					case tocFailed:
 						failed++
 					}
 					mu.Unlock()
@@ -333,13 +334,7 @@ func (a *App) refreshShelfTOC() {
 		a.post(func() {
 			a.shelfBusy.Set(false)
 			a.shelfRefreshBusy.Set(false)
-			for _, m := range moves {
-				a.moveOpenBookToNewURL(m[0], m[1])
-			}
 			a.books.Set(list)
-			if len(moves) > 0 {
-				a.reloadShelf()
-			}
 			msg := locales.ShelfUpdateDone(updated)
 			if failed > 0 {
 				msg += locales.ShelfUpdateFailedCount(failed)
