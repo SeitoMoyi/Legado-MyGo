@@ -228,6 +228,10 @@ type App struct {
 	dictRules *dictState
 	// TXT table-of-contents rules for local books.
 	txtTocRules *txtTocRuleState
+	// Custom covers and the cover search rule.
+	coverVersion  *myui.Signal[int]
+	changeCover   *changeCoverState
+	coverRuleEdit *coverRuleEditState
 	// Backup/restore and WebDAV reading progress sync.
 	backup       *backupState
 	progressSync *progressSyncState
@@ -368,6 +372,7 @@ func New(cfg Config) *App {
 	}
 	a.reloadBookGroups()
 	a.initTxtTocRules()
+	a.initCoverFeatures()
 	a.reloadShelf()
 	a.reloadSources()
 	a.reloadKeywords()
@@ -738,6 +743,7 @@ func (a *App) View() {
 	a.dictDialogs()
 	a.shelfDialogs()
 	a.txtTocDialogs()
+	a.changeCoverDialog()
 	if a.backup != nil {
 		a.backup.dialogs()
 	}
