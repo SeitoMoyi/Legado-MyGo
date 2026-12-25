@@ -17,7 +17,6 @@ func keyboardDialog(open *myui.Signal[bool], fn func(panel myui.Element)) {
 	c := myui.Current()
 	myui.Dialog(open, func(panel myui.Element) {
 		panel.Style(s.Radius(kit.RadiusSheet))
-		leaveTextOnTap(c, panel)
 		fn(panel)
 		panel.Style(s.Dynamic(func() s.Attr {
 			in := c.SafeArea().Get()
