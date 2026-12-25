@@ -23,7 +23,7 @@ const (
 )
 
 // appVersion is the version in mygo.json; a test keeps them the same.
-const appVersion = "0.2.1"
+const appVersion = "0.3.0"
 
 func (a *App) openSettingsPage(page settingsPage) {
 	if a.settingsPage == nil {
