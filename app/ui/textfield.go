@@ -55,7 +55,7 @@ func (a *App) hideKeyboard() {
 // leaveTextOnTap takes the focus away from a text box when a finger taps
 // something else in el, which puts the keyboard away. MyGo does so itself, but
 // not when the tap makes the button go away, as with a search history entry
-// (still in v1.0.0-beta.16): then the keyboard stays up and the system's text
+// (egoist/mygo#4633, still in v1.0.0-beta.16): then the keyboard stays up and the system's text
 // menu opens over the text box. An overlay needs its own call: el does not see
 // its input.
 func leaveTextOnTap(c *myui.Context, el myui.Element) {

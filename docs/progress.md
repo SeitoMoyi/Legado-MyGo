@@ -168,7 +168,7 @@
 2. **7z**：用户决定先只加 RAR（`rardecode/v2`）。以后需要 7z 时可用 `bodgit/sevenzip`（BSD-3，13 个直接依赖）。
 3. **GitHub 构建缓存安卓依赖**：2026-12-23 有一次因 Maven 限流（429）构建失败，重跑后通过。
 4. **补做上面“可以在模拟器或测试机上补做”的项**，先做安卓 10 到 14 和长时间使用。
-5. **发布带 MyGo beta.16 的版本**：等用户决定。报告给 MyGo 的 [#4426](https://github.com/egoist/mygo/issues/4426) 和 [#4427](https://github.com/egoist/mygo/issues/4427) 都已在 beta.16 修好并在红米 K60 上确认。`leaveTextOnTap` 仍要保留：点了之后自己会消失的按钮（如搜索历史），MyGo 不会移走焦点，键盘不收起，还会弹出“全选”菜单。这一点还没有报告给 MyGo；修好后可用 `TestTappedButtonThatGoesAwayClosesKeyboard` 判断能否删掉。
+5. **发布带 MyGo beta.16 的版本**：等用户决定。报告给 MyGo 的 [#4426](https://github.com/egoist/mygo/issues/4426) 和 [#4427](https://github.com/egoist/mygo/issues/4427) 都已在 beta.16 修好并在红米 K60 上确认。`leaveTextOnTap` 仍要保留：点了之后自己会消失的按钮（如搜索历史），MyGo 不会移走焦点，键盘不收起，还会弹出“全选”菜单。已报告为 [#4633](https://github.com/egoist/mygo/issues/4633)；修好后可用 `TestTappedButtonThatGoesAwayClosesKeyboard` 判断能否删掉。
 
 ## 不做
 
