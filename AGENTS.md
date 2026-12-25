@@ -28,7 +28,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 5. Keep unknown JSON fields (the `extra` columns) and write them back.
 6. Show errors to the user in the app language (Chinese source text, English via the catalog). No dead buttons and no placeholder features.
 7. Layout must work at 360 px wide and on a wide window (720 or more). Touch comes first. Give controls a `Label`.
-8. Dialogs with text fields use `keyboardDialog`, so the phone keyboard does not cover them. Wrap form fields in `myui.Field(label, ...)`: a placeholder alone disappears once the field is filled. Make text boxes with `textInput`/`textArea`, so that the keyboard's Enter key does not miss the word still being typed.
+8. Dialogs with text fields use `keyboardDialog`, so the phone keyboard does not cover them. Wrap form fields in `myui.Field(label, ...)`: a placeholder alone disappears once the field is filled. Make text boxes with `textInput`/`textArea`, so that the keyboard's Enter key does not miss the word still being typed, and call `leaveTextOnTap` in any other overlay that has one, or the keyboard stays open after a tap on a button that goes away.
 9. App text is written in Simplified Chinese and wrapped for i18n; add the English entry in `locales/en.json` and regenerate `locales/catalog_gen.go` (`mygo i18n check -generated` must pass). Code, comments and commit messages are short plain English.
 
 ## Known traps

@@ -188,7 +188,9 @@ func (a *App) logout(src *model.BookSource) {
 }
 
 func (a *App) loginDialog() {
+	c := myui.Current()
 	myui.DialogFor(a.login, func(f *loginForm, panel myui.Element) {
+		leaveTextOnTap(c, panel)
 		myui.OnCleanup(f.cancel)
 		panel.Label(locales.LoginDialogTitle()).Style(s.Width(420), s.MaxWidth(s.Percent(92)), s.Gap(12))
 		myui.Text(locales.LoginTitlePrefix()+f.src.Name).Style(s.FontSize(17), s.FontWeight(s.Bold))

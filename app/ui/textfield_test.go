@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -65,6 +68,44 @@ func TestTappedButtonKeepsUnfinishedWord(t *testing.T) {
 	tap("搜索")
 	if menu, _ := tt.EditMenu(); c.FocusTakesText() || len(menu) != 0 {
 		t.Fatalf("keyboard still up %v, text menu %q", c.FocusTakesText(), menu)
+	}
+}
+
+// A search history entry goes away as it is tapped, and MyGo then leaves the
+// focus where it was: the keyboard would stay up, with the text menu open.
+func TestTappedButtonThatGoesAwayClosesKeyboard(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<div class="item"><a class="title" href="/book/1">found</a><span class="author">someone</span></div>`)
+	}))
+	t.Cleanup(srv.Close)
+	app, db := newTestApp(t, filepath.Join(t.TempDir(), "history.db"), nil)
+	if err := db.SaveSources(redesignSearchSource(srv.URL, "a", "a")); err != nil {
+		t.Fatal(err)
+	}
+	tt := myui.NewTester(app.View, 412, 800)
+	t.Cleanup(tt.Close)
+	tap := func(label string) {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q among %q", label, tt.Texts())
+		}
+		tt.FingerDown(r.Center())
+		tt.Advance(60 * time.Millisecond)
+		tt.FingerUp(r.Center())
+		settle(tt)
+	}
+	tap("底部:搜索")
+	app.keywords.Set([]string{"title"})
+	settle(tt)
+	tap("搜索关键词")
+	if !app.uiCtx.FocusTakesText() {
+		t.Fatal("the text box did not take the focus")
+	}
+	tap("title")
+	waitUntil(t, tt, 5*time.Second, "search ends", func() bool { return len(app.searchResults.Peek()) == 1 })
+	if menu, _ := tt.EditMenu(); app.uiCtx.FocusTakesText() || len(menu) != 0 {
+		t.Fatalf("keyboard still up %v, text menu %q", app.uiCtx.FocusTakesText(), menu)
 	}
 }
 
