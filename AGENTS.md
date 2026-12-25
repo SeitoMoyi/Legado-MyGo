@@ -16,7 +16,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 ## Code map
 
 - `core/model` data types; `core/store` SQLite; `core/source` search, details, contents and text flow; `core/rule` CSS, XPath, JSONPath, regex; `core/script` JavaScript (goja) and the `java.*` bridge; `core/jre` Java-compatible regex, JSON and URL; `core/net` requests, cookies, rate limits; `core/host` interfaces to the platform; `core/content` replacement rules and Simplified/Traditional; `core/local` TXT, EPUB, MOBI/AZW3 and picking books out of a ZIP or RAR; `core/archive` safe unpacking; `core/ttf` font parsing for `queryTTF`; `core/export` TXT and EPUB export; `core/remote` books on WebDAV; `core/download` offline cache; `core/backup` backup files, WebDAV, progress sync.
-- `app/ui` has one `*App` holding signals. `app.go` is the shell and tabs; `reader.go` is the reader; `prefs.go` holds reader settings, saved as JSON under `reader_prefs_v1`; `source_switch.go` is a good example of a dialog with cancellable work. The reader is split further: `reader_autoread.go`, `reader_double.go`, `reader_bg.go`, `reader_pay.go`.
+- `app/ui` has one `*App` holding signals. `app.go` is the shell and tabs; `reader.go` is the reader; `prefs.go` holds reader settings, saved as JSON under `reader_prefs_v1`; `source_switch.go` is a good example of a dialog with cancellable work. The reader is split further: `reader_autoread.go`, `reader_double.go`, `reader_bg.go`, `reader_pay.go`, `reader_next.go` (next chapter for auto reading), `reader_anim.go` (page turns), `reader_colors.go`. `app_bg.go` and `kit/surface.go` make the colors for a custom interface background.
 - `main.go` connects platform parts to `appui.Config`.
 
 ## Rules for the code

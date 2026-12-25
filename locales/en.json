@@ -2286,6 +2286,31 @@
     }
   },
   "rlBgTooLarge": "Image dimensions too large",
+  "appBgTitle": "Interface Background",
+  "appBgOpenA11y": "Open interface background",
+  "appBgDesc": "Background color and picture, separate for day and night, reading page unaffected",
+  "appBgCustom": "Custom",
+  "appBgDefault": "Default",
+  "appBgDayA11y": "Daytime background settings",
+  "appBgNightA11y": "Nighttime background settings",
+  "appBgColorLabel": "Background color",
+  "appBgColorReset": "Reset color to default",
+  "appBgPicLabel": "Background picture",
+  "appBgChoose": "Choose background picture",
+  "appBgRemove": "Remove background picture",
+  "appBgAlphaLabel": "Picture opacity",
+  "appBgAlphaDec": "Decrease interface background picture opacity",
+  "appBgAlphaInc": "Increase interface background picture opacity",
+  "appBgPickTitle": "Choose interface background picture",
+  "appBgImportFailed": "Could not import background picture: {error}",
+  "@appBgImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "appBgReaderNote": "The picture is faded as needed to keep text clear. Reading page background is set separately in reader settings",
   "payChapterMenu": "Buy chapter",
   "payChapterTitle": "Buy VIP chapter",
   "payChapterConfirmBody": "Buy chapter “{chapter}” of “{book}”?",

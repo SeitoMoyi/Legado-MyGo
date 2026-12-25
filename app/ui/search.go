@@ -335,7 +335,7 @@ func (a *App) searchView() {
 		myui.Row().Ref(&searchHeader).Style(
 			s.Width(s.Fill),
 			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
+			s.Background(func() s.Color { return kit.BarColor() }),
 			s.Padding(10, 16),
 			s.Gap(8),
 			s.Align(s.Center),
@@ -398,7 +398,7 @@ func (a *App) searchView() {
 		myui.Row().Style(
 			s.Width(s.Fill),
 			s.NoShrink(true),
-			s.Background(s.Palette.Surface),
+			s.Background(func() s.Color { return kit.BarColor() }),
 			s.Padding(0, 8),
 			s.Gap(4),
 			s.Align(s.Center),

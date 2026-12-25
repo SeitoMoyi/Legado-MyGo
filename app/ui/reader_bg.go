@@ -177,6 +177,7 @@ type bgBitmapKey struct {
 	alpha   int
 	w, h    int
 	r, g, b uint8
+	text    s.Color // weakest text that must stay readable; none when see-through
 }
 
 // readerBgCache keeps one blended background bitmap at a time so memory stays
@@ -189,6 +190,7 @@ type readerBgCache struct {
 	gen     uint64
 	bm      *myui.Bitmap
 	key     bgBitmapKey
+	ready   bool
 	loading bgBitmapKey
 }
 
@@ -204,8 +206,10 @@ func (c *readerBgCache) Reset() {
 	c.gen++
 	c.bm = nil
 	c.key = bgBitmapKey{}
+	c.ready = false
 	c.loading = bgBitmapKey{}
 	c.mu.Unlock()
+	c.ver.Update(func(v int) int { return v + 1 })
 }
 
 func quantizeBgDim(v float32) int {
@@ -219,21 +223,43 @@ func quantizeBgDim(v float32) int {
 // bitmap returns the cached bitmap for the current key, kicking off a decode
 // when needed. It never touches signals, so it is safe to call from Draw.
 func (c *readerBgCache) bitmap(file string, alpha int, w, h float32, rt ReaderTheme) *myui.Bitmap {
+	return c.bitmapWithColor(file, alpha, w, h, rt.BG, s.Color{})
+}
+
+// bitmapWithColor blends file over bg. A failed decode is cached as nil for
+// that key so a broken file falls back to the colour without decoding per frame.
+func (c *readerBgCache) bitmapWithColor(file string, alpha int, w, h float32, bg, text s.Color) *myui.Bitmap {
 	file = cleanBgImageName(file)
 	if file == "" || alpha <= 0 {
 		return nil
 	}
 	alpha = model.Clamp(alpha, 0, 100)
 	tw, th := quantizeBgDim(w), quantizeBgDim(h)
-	key := bgBitmapKey{file: file, alpha: alpha, w: tw, h: th, r: rt.BG.R, g: rt.BG.G, b: rt.BG.B}
+	key := bgBitmapKey{file: file, alpha: alpha, w: tw, h: th, r: bg.R, g: bg.G, b: bg.B, text: text}
 
+	dir := c.app.managedBgDir()
 	c.mu.Lock()
-	if c.bm != nil && c.key == key {
+	if c.ready && c.key == key {
 		bm := c.bm
 		c.mu.Unlock()
 		return bm
 	}
-	if c.loading == key {
+	// Until the new blend is ready, show the last one of the same picture.
+	var prev *myui.Bitmap
+	if c.key.file == file {
+		prev = c.bm
+	}
+	// One blend at a time while a color or the opacity moves: when it is done
+	// the page draws again and asks for the newest.
+	if c.loading.file == file {
+		c.mu.Unlock()
+		return prev
+	}
+	if dir == "" {
+		c.bm = nil
+		c.key = key
+		c.ready = true
+		c.loading = bgBitmapKey{}
 		c.mu.Unlock()
 		return nil
 	}
@@ -242,10 +268,6 @@ func (c *readerBgCache) bitmap(file string, alpha int, w, h float32, rt ReaderTh
 	c.loading = key
 	c.mu.Unlock()
 
-	dir := c.app.managedBgDir()
-	if dir == "" {
-		return nil
-	}
 	go func() {
 		bm := renderBgBitmap(filepath.Join(dir, file), key)
 		c.app.post(func() {
@@ -259,14 +281,13 @@ func (c *readerBgCache) bitmap(file string, alpha int, w, h float32, rt ReaderTh
 			}
 			c.bm = bm
 			c.key = key
+			c.ready = true
 			c.loading = bgBitmapKey{}
 			c.mu.Unlock()
-			if bm != nil {
-				c.ver.Update(func(v int) int { return v + 1 })
-			}
+			c.ver.Update(func(v int) int { return v + 1 })
 		})
 	}()
-	return nil
+	return prev
 }
 
 func renderBgBitmap(path string, key bgBitmapKey) *myui.Bitmap {
@@ -302,7 +323,11 @@ func renderBgBitmap(path string, key bgBitmapKey) *myui.Bitmap {
 	out := image.NewRGBA(image.Rect(0, 0, key.w, key.h))
 	draw.Draw(out, out.Bounds(), image.NewUniform(color.RGBA{R: key.r, G: key.g, B: key.b, A: 255}), image.Point{}, draw.Src)
 	// Blend the picture over the theme colour at Android's bgAlpha opacity.
-	mask := image.NewUniform(color.Alpha{A: uint8(model.Clamp(key.alpha, 0, 100) * 255 / 100)})
+	alpha := float32(model.Clamp(key.alpha, 0, 100)) / 100
+	if key.text.A != 0 {
+		alpha *= kit.ReadableOpacity(scaled, s.RGB(key.r, key.g, key.b), key.text)
+	}
+	mask := image.NewUniform(color.Alpha{A: uint8(alpha * 255)})
 	draw.DrawMask(out, out.Bounds(), scaled, image.Point{}, mask, image.Point{}, draw.Over)
 	return myui.NewBitmap(out)
 }
@@ -388,11 +413,17 @@ func (a *App) pickReaderBg(themeID string) {
 // picture being imported is in the folder before a color set names it.
 func (a *App) removeUnusedReaderBg() {
 	dir := a.managedBgDir()
-	if dir == "" || a.reader.bgPicking.Peek() {
+	if dir == "" {
+		return
+	}
+	if a.reader != nil && a.reader.bgPicking.Peek() {
+		return
+	}
+	if a.appBg != nil && a.appBg.picking.Peek() {
 		return
 	}
 	p := a.prefs.Peek()
-	used := []string{p.BgImagePaper, p.BgImageDay, p.BgImageGreen, p.BgImageNight, p.BgImageCustom, p.BgImageCustomNight}
+	used := []string{p.BgImagePaper, p.BgImageDay, p.BgImageGreen, p.BgImageNight, p.BgImageCustom, p.BgImageCustomNight, p.AppBgImageLight, p.AppBgImageDark}
 	old, _ := filepath.Glob(filepath.Join(dir, "*.png"))
 	for _, path := range old {
 		if !slices.Contains(used, filepath.Base(path)) {

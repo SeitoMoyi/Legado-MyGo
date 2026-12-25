@@ -229,6 +229,7 @@ type App struct {
 
 	// Reader
 	reader *readerState
+	appBg  *appBgState
 
 	download *download.Manager
 	cache    *cacheUI
@@ -384,6 +385,7 @@ func New(cfg Config) *App {
 	a.tapZones = newTapZoneState()
 	a.fonts = newFontState(a)
 	a.reader = newReaderState(a)
+	a.appBg = newAppBgState(a)
 	a.verify = newVerifyManager(a)
 	if a.cfg.Engine != nil {
 		a.cfg.Engine.Host.Browser = a.verify
@@ -695,13 +697,21 @@ func (a *App) toggleReaderTheme() {
 
 func (a *App) applyTheme(dark bool) {
 	if c := a.context(); c != nil {
-		c.SetTheme(a.appTheme(dark))
+		c.SetTheme(a.appWindowTheme(a.prefs.Peek(), dark))
 	}
 }
 
+// appTheme is the theme without a custom background; the reader builds on it.
 func (a *App) appTheme(dark bool) *myui.Theme {
 	t := kit.AppTheme(dark)
 	t.Font = a.appFontFamily(a.prefs.Peek().AppFontChoice)
+	return t
+}
+
+// appWindowTheme is the theme of every screen but the reader.
+func (a *App) appWindowTheme(p ReaderPrefs, dark bool) *myui.Theme {
+	t := kit.AppThemeForBg(dark, p.AppBgColorFor(dark), appPictureActive(p, dark))
+	t.Font = a.appFontFamily(p.AppFontChoice)
 	return t
 }
 
@@ -732,7 +742,7 @@ func (a *App) View() {
 			c.SetTheme(readerWindowTheme(base, rt))
 			return
 		}
-		c.SetTheme(base)
+		c.SetTheme(a.appWindowTheme(prefs, prefs.EffectiveDark(systemDark)))
 	})
 	myui.ToastViewport(func(v myui.Element) {
 		// In the layer's flow, not absolute: MyGo sizes an absolute box to the
@@ -765,7 +775,7 @@ func (a *App) View() {
 			if a.screen.Get() == ScreenReader {
 				return readerThemeGet(a).Dark
 			}
-			return a.prefs.Get().EffectiveDark(a.systemDark.Get())
+			return appBgStatusBarDark(a.prefs.Get(), a.systemDark.Get())
 		}, func(dark, _ bool) { a.cfg.SetDarkScreen(dark) })
 	}
 	if a.cfg.SetVolumeKeyPage != nil {
@@ -789,9 +799,22 @@ func (a *App) View() {
 				rt := a.prefs.Get().EffectiveReaderTheme(a.systemDark.Get())
 				return s.Of(s.Background(rt.BG), s.TextColor(rt.FG))
 			}
+			p := a.prefs.Get()
+			if appPictureActive(p, p.EffectiveDark(a.systemDark.Get())) {
+				return s.Of(s.Background(s.Transparent), s.TextColor(s.Palette.Text))
+			}
 			return s.Of(s.Background(s.Palette.Background), s.TextColor(s.Palette.Text))
 		}),
 	).Children(func() {
+		myui.Show(func() bool {
+			if a.screen.Get() == ScreenReader || a.appBg == nil {
+				return false
+			}
+			p := a.prefs.Get()
+			return appPictureActive(p, p.EffectiveDark(a.systemDark.Get()))
+		}, func() {
+			a.appBackground()
+		})
 		myui.Dynamic(func() {
 			switch a.screen.Get() {
 			case ScreenReader:
@@ -938,7 +961,7 @@ func (a *App) sidebarView() {
 		s.Width(sidebarWidth),
 		s.NoShrink(true),
 		s.Height(s.Fill),
-		s.Background(sidebarBackground),
+		s.Background(func() s.Color { return kit.SidebarColor(sidebarBackground) }),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(s.Palette.Border),
 		s.Padding(12, 10),
@@ -948,7 +971,7 @@ func (a *App) sidebarView() {
 			myui.Row().Style(
 				s.Width(32), s.Height(32), s.MinWidth(32),
 				s.Radius(kit.RadiusXL),
-				s.Background(navActiveBg),
+				s.Background(func() s.Color { return kit.NavTint(navActiveBg, 0.08) }),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 			).Children(func() {
@@ -1009,11 +1032,11 @@ func (a *App) navButton(entry navEntry) {
 		s.Dynamic(func() s.Attr {
 			if active() {
 				return s.Of(
-					s.Background(navActiveBg),
+					s.Background(kit.NavTint(navActiveBg, 0.08)),
 					s.TextColor(s.Palette.Accent),
 					s.FontWeight(s.Semibold),
-					s.Hover(s.Background(navActiveHoverBg)),
-					s.Pressed(s.Background(navActivePressBg)),
+					s.Hover(s.Background(kit.NavTint(navActiveHoverBg, 0.12))),
+					s.Pressed(s.Background(kit.NavTint(navActivePressBg, 0.16))),
 				)
 			}
 			return s.Of(
@@ -1058,6 +1081,7 @@ func (a *App) bottomNavView() {
 		s.Gap(2),
 		s.Align(s.Center),
 	).Children(func() {
+		kit.BottomBarEdge()
 		for _, item := range navEntries {
 			entry := item
 			active := func() bool { return a.tab.Get() == entry.tab }
@@ -1085,7 +1109,7 @@ func (a *App) bottomNavView() {
 					s.Justify(s.Center),
 					s.Background(func() s.Color {
 						if active() {
-							return navActiveBg
+							return kit.NavTint(navActiveBg, 0.08)
 						}
 						return transparentColor
 					}),

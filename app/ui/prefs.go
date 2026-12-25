@@ -135,6 +135,12 @@ type ReaderPrefs struct {
 	BgAlphaNight       int     `json:"bgAlphaNight"`
 	BgAlphaCustom      int     `json:"bgAlphaCustom"`
 	BgAlphaCustomNight int     `json:"bgAlphaCustomNight"`
+	AppBgColorLight    string  `json:"appBgColorLight,omitempty"`
+	AppBgColorDark     string  `json:"appBgColorDark,omitempty"`
+	AppBgImageLight    string  `json:"appBgImageLight,omitempty"`
+	AppBgImageDark     string  `json:"appBgImageDark,omitempty"`
+	AppBgAlphaLight    int     `json:"appBgAlphaLight"`
+	AppBgAlphaDark     int     `json:"appBgAlphaDark"`
 	extra              string  // unknown fields kept for forward compatibility
 }
 
@@ -173,6 +179,8 @@ func DefaultPrefs() ReaderPrefs {
 		BgAlphaNight:       100,
 		BgAlphaCustom:      100,
 		BgAlphaCustomNight: 100,
+		AppBgAlphaLight:    100,
+		AppBgAlphaDark:     100,
 	}
 }
 
@@ -248,6 +256,12 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	p.BgAlphaCustom = model.Clamp(p.BgAlphaCustom, 0, 100)
 	p.BgAlphaCustomNight = model.Clamp(p.BgAlphaCustomNight, 0, 100)
 	p.PageAnim = p.pageAnimMode()
+	p.AppBgColorLight = cleanAppBgColor(p.AppBgColorLight)
+	p.AppBgColorDark = cleanAppBgColor(p.AppBgColorDark)
+	p.AppBgImageLight = cleanBgImageName(p.AppBgImageLight)
+	p.AppBgImageDark = cleanBgImageName(p.AppBgImageDark)
+	p.AppBgAlphaLight = model.Clamp(p.AppBgAlphaLight, 0, 100)
+	p.AppBgAlphaDark = model.Clamp(p.AppBgAlphaDark, 0, 100)
 	return p
 }
 

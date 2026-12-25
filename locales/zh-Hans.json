@@ -5649,6 +5649,31 @@
     }
   },
   "rlBgTooLarge": "图片尺寸过大",
+  "appBgTitle": "界面背景",
+  "appBgOpenA11y": "打开界面背景",
+  "appBgDesc": "界面颜色与背景图，日夜分开，不影响阅读页",
+  "appBgCustom": "已自定义",
+  "appBgDefault": "默认",
+  "appBgDayA11y": "界面背景日间设置",
+  "appBgNightA11y": "界面背景夜间设置",
+  "appBgColorLabel": "背景颜色",
+  "appBgColorReset": "恢复默认颜色",
+  "appBgPicLabel": "背景图片",
+  "appBgChoose": "选择背景图",
+  "appBgRemove": "移除背景图",
+  "appBgAlphaLabel": "图片不透明度",
+  "appBgAlphaDec": "降低界面背景图不透明度",
+  "appBgAlphaInc": "提高界面背景图不透明度",
+  "appBgPickTitle": "选择界面背景图",
+  "appBgImportFailed": "背景图导入失败：{error}",
+  "@appBgImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "appBgReaderNote": "背景图会按需要变淡，让文字保持清楚。阅读页背景在阅读设置中单独调整",
   "payChapterMenu": "购买本章",
   "payChapterTitle": "购买付费章节",
   "payChapterConfirmBody": "确定购买《{book}》的章节“{chapter}”吗？",

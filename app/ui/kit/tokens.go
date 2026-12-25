@@ -161,6 +161,9 @@ func CurrentTokens() (t Tokens) {
 		return LightTokens
 	}
 	if th := c.Theme(); th != nil {
+		if st, ok := surfaceKey.Lookup(th); ok && st.Active {
+			return st.Tokens
+		}
 		return ThemeTokens(th.Dark)
 	}
 	return LightTokens

@@ -19,6 +19,7 @@ const (
 	settingsTypography
 	settingsAbout
 	settingsCoverRule
+	settingsAppBg
 )
 
 // appVersion is the version in mygo.json; a test keeps them the same.
@@ -30,6 +31,13 @@ func (a *App) openSettingsPage(page settingsPage) {
 	}
 	if page != settingsHome && a.settingsSubScroll != nil {
 		a.settingsSubScroll.ScrollTo(0, 0)
+	}
+	if page == settingsAppBg && a.appBg != nil {
+		p := a.prefs.Peek()
+		targetDark := p.EffectiveDark(a.systemDark.Peek())
+		a.appBg.targetDark.Set(targetDark)
+		a.appBg.dayColor.Set(appBgWellInitial(p, false))
+		a.appBg.nightColor.Set(appBgWellInitial(p, true))
 	}
 	a.settingsPage.Set(page)
 }
@@ -117,6 +125,8 @@ func (a *App) settingsView() {
 		a.settingsAboutView()
 	case settingsCoverRule:
 		a.settingsCoverRuleView()
+	case settingsAppBg:
+		a.settingsAppBgView()
 	default:
 		a.settingsHomeView()
 	}
@@ -159,6 +169,21 @@ func (a *App) settingsHomeView() {
 						func() string { return a.themeModeLabel() },
 						locales.SettingsOpenAppearance(),
 						func() { a.openSettingsPage(settingsAppearance) },
+					)
+					kit.ListRowLabeled(
+						kit.Palette(),
+						locales.AppBgTitle(),
+						locales.AppBgDesc(),
+						func() string {
+							p := a.prefs.Get()
+							if p.AppBgColorFor(false) != "" || p.AppBgColorFor(true) != "" ||
+								p.AppBgImageLight != "" || p.AppBgImageDark != "" {
+								return locales.AppBgCustom()
+							}
+							return locales.AppBgDefault()
+						},
+						locales.AppBgOpenA11y(),
+						func() { a.openSettingsPage(settingsAppBg) },
 					)
 					kit.ListRowLabeled(
 						kit.Type(),

@@ -487,7 +487,7 @@ func CompactSheet(open *myui.Signal[bool], maxHeightFraction float64, children f
 		panel.Style(
 			s.Width(s.Fill),
 			s.MaxWidth(720),
-			s.Background(s.Palette.Surface),
+			s.Background(func() s.Color { return OpaqueSurfaceColor() }),
 			s.TextColor(s.Palette.Text),
 			s.BorderWidth(1, 1, 0, 1),
 			s.BorderColor(s.Palette.Border),
@@ -583,7 +583,7 @@ func PageHeader(title, subtitle any, leading, trailing func()) myui.Element {
 		s.Width(s.Fill),
 		s.NoShrink(true),
 		s.MinHeight(56),
-		s.Background(s.Palette.Background),
+		s.Background(func() s.Color { return PageBackground() }),
 		s.Padding(10, 8, 6, left),
 		s.Gap(8),
 		s.Align(s.Center),

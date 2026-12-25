@@ -488,7 +488,7 @@ func (a *App) detailView() {
 				s.Width(s.Fill),
 				s.Height(s.Fill),
 				s.MinHeight(0),
-				s.Background(s.Palette.Background),
+				s.Background(func() s.Color { return kit.PageBackground() }),
 			).Children(func() {
 				a.detailHeader()
 				wide := func() bool {
@@ -899,6 +899,7 @@ func (a *App) detailStickyBar() {
 		s.Gap(10),
 		s.Align(s.Center),
 	).Children(func() {
+		kit.BottomBarEdge()
 		a.detailShelfButton(kit.Outline).Style(s.NoShrink(true))
 		a.detailReadButton().Style(s.Grow(1), s.MinWidth(0))
 	})

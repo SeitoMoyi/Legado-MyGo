@@ -25690,6 +25690,222 @@ func (msgs Messages) RlBgTooLarge() string {
 	return Catalog.Format(msgs.locale, "rlBgTooLarge", nil)
 }
 
+// AppBgTitle says "界面背景"
+// in the language the app shows.
+func AppBgTitle() string {
+	return Catalog.Say("appBgTitle", nil)
+}
+
+// AppBgTitle says "界面背景"
+// in the language of msgs.
+func (msgs Messages) AppBgTitle() string {
+	return Catalog.Format(msgs.locale, "appBgTitle", nil)
+}
+
+// AppBgOpenA11y says "打开界面背景"
+// in the language the app shows.
+func AppBgOpenA11y() string {
+	return Catalog.Say("appBgOpenA11y", nil)
+}
+
+// AppBgOpenA11y says "打开界面背景"
+// in the language of msgs.
+func (msgs Messages) AppBgOpenA11y() string {
+	return Catalog.Format(msgs.locale, "appBgOpenA11y", nil)
+}
+
+// AppBgDesc says "界面颜色与背景图，日夜分开，不影响阅读页"
+// in the language the app shows.
+func AppBgDesc() string {
+	return Catalog.Say("appBgDesc", nil)
+}
+
+// AppBgDesc says "界面颜色与背景图，日夜分开，不影响阅读页"
+// in the language of msgs.
+func (msgs Messages) AppBgDesc() string {
+	return Catalog.Format(msgs.locale, "appBgDesc", nil)
+}
+
+// AppBgCustom says "已自定义"
+// in the language the app shows.
+func AppBgCustom() string {
+	return Catalog.Say("appBgCustom", nil)
+}
+
+// AppBgCustom says "已自定义"
+// in the language of msgs.
+func (msgs Messages) AppBgCustom() string {
+	return Catalog.Format(msgs.locale, "appBgCustom", nil)
+}
+
+// AppBgDefault says "默认"
+// in the language the app shows.
+func AppBgDefault() string {
+	return Catalog.Say("appBgDefault", nil)
+}
+
+// AppBgDefault says "默认"
+// in the language of msgs.
+func (msgs Messages) AppBgDefault() string {
+	return Catalog.Format(msgs.locale, "appBgDefault", nil)
+}
+
+// AppBgDayA11y says "界面背景日间设置"
+// in the language the app shows.
+func AppBgDayA11y() string {
+	return Catalog.Say("appBgDayA11y", nil)
+}
+
+// AppBgDayA11y says "界面背景日间设置"
+// in the language of msgs.
+func (msgs Messages) AppBgDayA11y() string {
+	return Catalog.Format(msgs.locale, "appBgDayA11y", nil)
+}
+
+// AppBgNightA11y says "界面背景夜间设置"
+// in the language the app shows.
+func AppBgNightA11y() string {
+	return Catalog.Say("appBgNightA11y", nil)
+}
+
+// AppBgNightA11y says "界面背景夜间设置"
+// in the language of msgs.
+func (msgs Messages) AppBgNightA11y() string {
+	return Catalog.Format(msgs.locale, "appBgNightA11y", nil)
+}
+
+// AppBgColorLabel says "背景颜色"
+// in the language the app shows.
+func AppBgColorLabel() string {
+	return Catalog.Say("appBgColorLabel", nil)
+}
+
+// AppBgColorLabel says "背景颜色"
+// in the language of msgs.
+func (msgs Messages) AppBgColorLabel() string {
+	return Catalog.Format(msgs.locale, "appBgColorLabel", nil)
+}
+
+// AppBgColorReset says "恢复默认颜色"
+// in the language the app shows.
+func AppBgColorReset() string {
+	return Catalog.Say("appBgColorReset", nil)
+}
+
+// AppBgColorReset says "恢复默认颜色"
+// in the language of msgs.
+func (msgs Messages) AppBgColorReset() string {
+	return Catalog.Format(msgs.locale, "appBgColorReset", nil)
+}
+
+// AppBgPicLabel says "背景图片"
+// in the language the app shows.
+func AppBgPicLabel() string {
+	return Catalog.Say("appBgPicLabel", nil)
+}
+
+// AppBgPicLabel says "背景图片"
+// in the language of msgs.
+func (msgs Messages) AppBgPicLabel() string {
+	return Catalog.Format(msgs.locale, "appBgPicLabel", nil)
+}
+
+// AppBgChoose says "选择背景图"
+// in the language the app shows.
+func AppBgChoose() string {
+	return Catalog.Say("appBgChoose", nil)
+}
+
+// AppBgChoose says "选择背景图"
+// in the language of msgs.
+func (msgs Messages) AppBgChoose() string {
+	return Catalog.Format(msgs.locale, "appBgChoose", nil)
+}
+
+// AppBgRemove says "移除背景图"
+// in the language the app shows.
+func AppBgRemove() string {
+	return Catalog.Say("appBgRemove", nil)
+}
+
+// AppBgRemove says "移除背景图"
+// in the language of msgs.
+func (msgs Messages) AppBgRemove() string {
+	return Catalog.Format(msgs.locale, "appBgRemove", nil)
+}
+
+// AppBgAlphaLabel says "图片不透明度"
+// in the language the app shows.
+func AppBgAlphaLabel() string {
+	return Catalog.Say("appBgAlphaLabel", nil)
+}
+
+// AppBgAlphaLabel says "图片不透明度"
+// in the language of msgs.
+func (msgs Messages) AppBgAlphaLabel() string {
+	return Catalog.Format(msgs.locale, "appBgAlphaLabel", nil)
+}
+
+// AppBgAlphaDec says "降低界面背景图不透明度"
+// in the language the app shows.
+func AppBgAlphaDec() string {
+	return Catalog.Say("appBgAlphaDec", nil)
+}
+
+// AppBgAlphaDec says "降低界面背景图不透明度"
+// in the language of msgs.
+func (msgs Messages) AppBgAlphaDec() string {
+	return Catalog.Format(msgs.locale, "appBgAlphaDec", nil)
+}
+
+// AppBgAlphaInc says "提高界面背景图不透明度"
+// in the language the app shows.
+func AppBgAlphaInc() string {
+	return Catalog.Say("appBgAlphaInc", nil)
+}
+
+// AppBgAlphaInc says "提高界面背景图不透明度"
+// in the language of msgs.
+func (msgs Messages) AppBgAlphaInc() string {
+	return Catalog.Format(msgs.locale, "appBgAlphaInc", nil)
+}
+
+// AppBgPickTitle says "选择界面背景图"
+// in the language the app shows.
+func AppBgPickTitle() string {
+	return Catalog.Say("appBgPickTitle", nil)
+}
+
+// AppBgPickTitle says "选择界面背景图"
+// in the language of msgs.
+func (msgs Messages) AppBgPickTitle() string {
+	return Catalog.Format(msgs.locale, "appBgPickTitle", nil)
+}
+
+// AppBgImportFailed says "背景图导入失败：{error}"
+// in the language the app shows.
+func AppBgImportFailed(error string) string {
+	return Catalog.Say("appBgImportFailed", map[string]any{"error": error})
+}
+
+// AppBgImportFailed says "背景图导入失败：{error}"
+// in the language of msgs.
+func (msgs Messages) AppBgImportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "appBgImportFailed", map[string]any{"error": error})
+}
+
+// AppBgReaderNote says "背景图会按需要变淡，让文字保持清楚。阅读页背景在阅读设置中单独调整"
+// in the language the app shows.
+func AppBgReaderNote() string {
+	return Catalog.Say("appBgReaderNote", nil)
+}
+
+// AppBgReaderNote says "背景图会按需要变淡，让文字保持清楚。阅读页背景在阅读设置中单独调整"
+// in the language of msgs.
+func (msgs Messages) AppBgReaderNote() string {
+	return Catalog.Format(msgs.locale, "appBgReaderNote", nil)
+}
+
 // PayChapterMenu says "购买本章"
 // in the language the app shows.
 func PayChapterMenu() string {

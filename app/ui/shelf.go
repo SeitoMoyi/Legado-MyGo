@@ -748,6 +748,10 @@ func (a *App) shelfManualSortControls(b *model.Book, size float32, compact bool)
 }
 
 func (a *App) shelfBookRow(b *model.Book, sortMode *myui.Memo[int]) {
+	kit.SeeThrough(func() { a.shelfSwipeRow(b, sortMode) })
+}
+
+func (a *App) shelfSwipeRow(b *model.Book, sortMode *myui.Memo[int]) {
 	author := bookAuthorLabel(b)
 	if author == "" {
 		author = locales.ShelfUnknownAuthor()
