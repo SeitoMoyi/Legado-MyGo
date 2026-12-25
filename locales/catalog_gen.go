@@ -6106,6 +6106,90 @@ func (msgs Messages) ReaderOfflineCache() string {
 	return Catalog.Format(msgs.locale, "readerOfflineCache", nil)
 }
 
+// ReaderPageAnim says "翻页动画"
+// in the language the app shows.
+func ReaderPageAnim() string {
+	return Catalog.Say("readerPageAnim", nil)
+}
+
+// ReaderPageAnim says "翻页动画"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnim() string {
+	return Catalog.Format(msgs.locale, "readerPageAnim", nil)
+}
+
+// ReaderPageAnimCover says "覆盖"
+// in the language the app shows.
+func ReaderPageAnimCover() string {
+	return Catalog.Say("readerPageAnimCover", nil)
+}
+
+// ReaderPageAnimCover says "覆盖"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnimCover() string {
+	return Catalog.Format(msgs.locale, "readerPageAnimCover", nil)
+}
+
+// ReaderPageAnimCoverA11y says "翻页动画:覆盖"
+// in the language the app shows.
+func ReaderPageAnimCoverA11y() string {
+	return Catalog.Say("readerPageAnimCoverA11y", nil)
+}
+
+// ReaderPageAnimCoverA11y says "翻页动画:覆盖"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnimCoverA11y() string {
+	return Catalog.Format(msgs.locale, "readerPageAnimCoverA11y", nil)
+}
+
+// ReaderPageAnimNone says "无"
+// in the language the app shows.
+func ReaderPageAnimNone() string {
+	return Catalog.Say("readerPageAnimNone", nil)
+}
+
+// ReaderPageAnimNone says "无"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnimNone() string {
+	return Catalog.Format(msgs.locale, "readerPageAnimNone", nil)
+}
+
+// ReaderPageAnimNoneA11y says "翻页动画:无"
+// in the language the app shows.
+func ReaderPageAnimNoneA11y() string {
+	return Catalog.Say("readerPageAnimNoneA11y", nil)
+}
+
+// ReaderPageAnimNoneA11y says "翻页动画:无"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnimNoneA11y() string {
+	return Catalog.Format(msgs.locale, "readerPageAnimNoneA11y", nil)
+}
+
+// ReaderPageAnimSlide says "滑动"
+// in the language the app shows.
+func ReaderPageAnimSlide() string {
+	return Catalog.Say("readerPageAnimSlide", nil)
+}
+
+// ReaderPageAnimSlide says "滑动"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnimSlide() string {
+	return Catalog.Format(msgs.locale, "readerPageAnimSlide", nil)
+}
+
+// ReaderPageAnimSlideA11y says "翻页动画:滑动"
+// in the language the app shows.
+func ReaderPageAnimSlideA11y() string {
+	return Catalog.Say("readerPageAnimSlideA11y", nil)
+}
+
+// ReaderPageAnimSlideA11y says "翻页动画:滑动"
+// in the language of msgs.
+func (msgs Messages) ReaderPageAnimSlideA11y() string {
+	return Catalog.Format(msgs.locale, "readerPageAnimSlideA11y", nil)
+}
+
 // ReaderPageChapterProgress says "第 {page}/{pages} 页 · 第 {chapter}/{chapters} 章"
 // in the language the app shows.
 func ReaderPageChapterProgress(page int, pages int, chapter int, chapters int) string {

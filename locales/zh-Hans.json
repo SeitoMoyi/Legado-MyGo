@@ -1497,6 +1497,13 @@
   "readerBackToShelf": "返回书架",
   "readerReadingBody": "阅读正文",
   "readerOfflineCache": "离线缓存",
+  "readerPageAnim": "翻页动画",
+  "readerPageAnimCover": "覆盖",
+  "readerPageAnimCoverA11y": "翻页动画:覆盖",
+  "readerPageAnimNone": "无",
+  "readerPageAnimNoneA11y": "翻页动画:无",
+  "readerPageAnimSlide": "滑动",
+  "readerPageAnimSlideA11y": "翻页动画:滑动",
   "readerPageChapterProgress": "第 {page}/{pages} 页 · 第 {chapter}/{chapters} 章",
   "@readerPageChapterProgress": {
     "placeholders": {

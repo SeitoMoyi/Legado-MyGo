@@ -333,6 +333,26 @@ func (a *App) readerTypographyGrid(pageLabel, scrollLabel string) myui.Element {
 				})
 			})
 		})
+		row(func() {
+			myui.Text(locales.ReaderPageAnim()).Style(s.FontSize(13), s.NoShrink(true))
+			myui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+				modes := []int{pageAnimCover, pageAnimSlide, pageAnimNone}
+				kit.SegmentedLabeled(
+					[]string{locales.ReaderPageAnimCover(), locales.ReaderPageAnimSlide(), locales.ReaderPageAnimNone()},
+					[]string{locales.ReaderPageAnimCoverA11y(), locales.ReaderPageAnimSlideA11y(), locales.ReaderPageAnimNoneA11y()},
+					func() int {
+						mode := a.prefs.Get().pageAnimMode()
+						for i, m := range modes {
+							if m == mode {
+								return i
+							}
+						}
+						return 0
+					}, func(i int) {
+						a.updatePrefs(func(p ReaderPrefs) ReaderPrefs { p.PageAnim = modes[i]; return p })
+					})
+			})
+		})
 	})
 }
 
@@ -475,7 +495,7 @@ func (a *App) readerPanelTabs() {
 // It is the same on every tab, so that the tabs stay put under the finger. On
 // very low windows the tab's content scrolls.
 func readerPanelHeight(windowHeight float32) float32 {
-	const full = 8 + kit.ControlHeight + 6 + 4*kit.ControlHeight + 3*8 + 14
+	const full = 8 + kit.ControlHeight + 6 + 5*kit.ControlHeight + 4*8 + 14
 	if windowHeight <= 0 {
 		return full
 	}

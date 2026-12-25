@@ -108,6 +108,7 @@ func TestReplaceRulesTitlesChineseAndLiveEditInReader(t *testing.T) {
 	waitUntil(t, tt, 2*time.Second, "effective rule dialog", func() bool {
 		return tt.HasText("生效替换规则") && tt.HasText("本章共 2 条生效规则") && tt.HasText("简繁转换已生效")
 	})
+	tt.Advance(5 * time.Second) // let the import toast expire off the dialog
 	click(t, tt, "编辑生效规则:清理雨落")
 	waitUntil(t, tt, 2*time.Second, "effective rule editor", func() bool { return tt.HasText("编辑替换规则") })
 	setReplaceField(t, tt, "替换为", "新雨")

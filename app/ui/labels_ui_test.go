@@ -161,11 +161,14 @@ func TestReaderTypographyPanelTextIsNotCut(t *testing.T) {
 				settle(tt)
 				assertStepperRows(t, app, tt, width, false, typographySteppers(m))
 				panel, ok := tt.Find(m.ReaderSettingsPanelLabel())
-				if !ok || panel.H != 252 {
-					t.Errorf("width %v: panel height = %v, want 252", width, panel.H)
+				if !ok || panel.H != 300 {
+					t.Errorf("width %v: panel height = %v, want 300", width, panel.H)
 				}
 				if bold, _ := tt.Find(m.ReaderFontWeightBoldA11y()); bold.Y+bold.H > panel.Y+panel.H {
-					t.Errorf("width %v: last row %+v is below the panel %+v", width, bold, panel)
+					t.Errorf("width %v: row %+v is below the panel %+v", width, bold, panel)
+				}
+				if none, _ := tt.Find(m.ReaderPageAnimNoneA11y()); none.Y+none.H > panel.Y+panel.H {
+					t.Errorf("width %v: last row %+v is below the panel %+v", width, none, panel)
 				}
 				saveTestPicture(t, tt, fmt.Sprintf(lang+"-reader-%.0f", width))
 			}

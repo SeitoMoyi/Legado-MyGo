@@ -82,6 +82,7 @@ type readerState struct {
 	auto      *autoReadState
 	next      *nextChapter // made ready by auto reading
 	laidFor   layoutKey    // what the layout shown was made for
+	anim      *pageTurnAnim
 	bg        *readerBgCache
 	bgPicking *myui.Signal[bool]
 
@@ -119,6 +120,7 @@ func newReaderState(app *App) *readerState {
 		images:        newReaderImageCache(app),
 		preview:       myui.NewSignal(readerImagePreview{}),
 		auto:          newAutoReadState(),
+		anim:          newPageTurnAnim(),
 		bg:            newReaderBgCache(app),
 		bgPicking:     myui.NewSignal(false),
 		pay:           newReaderPayState(),
@@ -316,6 +318,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool, ready *nextChapte
 		rs.loadCancel = nil
 	}
 	rs.cancelPrefetch()
+	rs.stopPageAnim()
 	rs.loadRun++
 	run := rs.loadRun
 	rs.clearSelection()
@@ -531,6 +534,7 @@ func (rs *readerState) layoutText(title, body string, ruby []text.Ruby, viewW, v
 }
 
 func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
+	rs.stopPageAnim()
 	if viewW < 120 || viewH < 120 {
 		return
 	}
@@ -665,9 +669,12 @@ func (rs *readerState) turnPage(delta int) {
 	cur := rs.alignSpreadIndex(rs.pageIdx.Peek())
 	next := cur + delta*rs.spreadStep()
 	if next >= 0 && next < len(lay.Pages) {
-		rs.pageIdx.Set(next)
-		rs.charPos.Set(lay.Pages[next].StartUTF16)
-		rs.persistProgress()
+		if rs.pageTurnAnimEnabled() {
+			rs.startSpreadTurn(lay, cur, next, rs.now())
+		} else {
+			rs.stopPageAnim()
+			rs.commitSpread(lay, next)
+		}
 		return
 	}
 	if next >= len(lay.Pages) {
@@ -730,6 +737,7 @@ func (rs *readerState) prevChapter(toLastPage bool) {
 
 func (rs *readerState) closeReader() {
 	rs.stopAutoRead()
+	rs.stopPageAnim()
 	if rs.bg != nil {
 		rs.bg.Reset()
 	}
@@ -1111,6 +1119,20 @@ func (a *App) readerPagedSurface() {
 	var downX, downY float32
 	var wheel pageWheel
 
+	loop := myui.OnFrame(func(f myui.Frame) bool {
+		return rs.stepPageTurn(f.Now)
+	})
+	loop.Stop()
+	rs.anim.loop = loop
+	rs.anim.repaint = func() { canvas.Repaint() }
+	myui.OnCleanup(func() {
+		if rs.anim.loop == loop {
+			rs.anim.loop = nil
+		}
+		rs.stopPageAnim()
+		rs.anim.repaint = nil
+	})
+
 	// MyGo Draw does not track signals: trigger Repaint reactively via Effect.
 	myui.Effect(func() {
 		rs.layoutVer.Get()
@@ -1119,6 +1141,7 @@ func (a *App) readerPagedSurface() {
 		a.systemDark.Get()
 		a.fontVersion.Get()
 		rs.images.ver.Get()
+		rs.bg.ver.Get()
 		if rs.auto != nil {
 			rs.auto.running.Get()
 			rs.auto.progress.Get()
@@ -1145,10 +1168,13 @@ func (a *App) readerPagedSurface() {
 				return
 			}
 			rs.selectionPointerDown(c, e, prefs, viewH)
+			rs.pageAnimPointerDown(c, e)
 		case myui.PointerMove:
 			rs.selectionPointerMove(e, prefs, true)
+			rs.pageAnimPointerMove(c, e)
 		case myui.PointerCancel:
 			rs.selectionPointerCancel()
+			rs.pageAnimPointerCancel()
 		case myui.PointerRelease:
 			if rs.showMenu.Peek() {
 				rs.showMenu.Set(false)
@@ -1157,9 +1183,14 @@ func (a *App) readerPagedSurface() {
 				return
 			}
 			if rs.selectionPointerUp(prefs, viewH) {
+				rs.pageAnimPointerCancel()
 				return
 			}
 			if e.Button != 0 {
+				rs.pageAnimPointerCancel()
+				return
+			}
+			if rs.pageAnimPointerUp(c, e) {
 				return
 			}
 			dx := e.X - downX
@@ -1194,41 +1225,15 @@ func (a *App) readerPagedSurface() {
 		}
 		pgIdx := rs.alignSpreadIndex(min(max(rs.pageIdx.Peek(), 0), len(lay.Pages)-1))
 		leftX := r.X + prefs.MarginX
-		topHeaderY := r.Y + 6
 		bodyTopY := r.Y + prefs.MarginY + 26
 
 		if next, h := rs.autoReveal(lay, r.H); h > 0 {
 			rs.drawAutoSweep(p, r, lay, pgIdx, next, h, leftX, bodyTopY, rt)
-		} else {
+			a.drawSpreadChrome(p, r, prefs, lay, pgIdx, rt)
+		} else if !rs.drawPageTurn(p, r, lay, prefs, bodyTopY, rt) {
 			rs.drawSpreadAt(p, r, lay, pgIdx, leftX, bodyTopY, rt)
+			a.drawSpreadChrome(p, r, prefs, lay, pgIdx, rt)
 		}
-
-		// Top subtle header (chapter title)
-		header := func(title string) {
-			if title == "" {
-				return
-			}
-			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.readerHeaderFont(prefs))), max(r.W-2*prefs.MarginX-80, 60))
-			p.Text(hdr, leftX, topHeaderY, rt.Muted)
-		}
-		if next, h := rs.autoRevealChapter(lay, r.H); next != nil {
-			p.Clip(myui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, 0, func() { header(next.title()) })
-			p.Clip(myui.Rect{X: r.X, Y: r.Y + h, W: r.W, H: r.H - h}, 0, func() { header(rs.chapterTitlePeek()) })
-		} else {
-			header(rs.chapterTitlePeek())
-		}
-		if rs.fromCache.Peek() {
-			badge := p.ShapeText(locales.ReaderOfflineCache(), s.FontSize(10), 0)
-			p.Text(badge, r.X+r.W-prefs.MarginX-badge.Width, topHeaderY+1, rt.Muted)
-		}
-
-		// Bottom footer (page progress & chapter progress)
-		totalChs := len(rs.chapters.Peek())
-		chNum := rs.chapterIdx.Peek() + 1
-		pageNum, pageTotal := rs.pageFooterNumbers(lay, pgIdx)
-		footerText := locales.ReaderPageChapterProgress(pageNum, pageTotal, chNum, totalChs)
-		foot := p.ShapeText(footerText, s.FontSize(11), 0)
-		p.Text(foot, r.X+r.W-prefs.MarginX-foot.Width, r.Y+r.H-20, rt.Muted)
 	})
 }
 

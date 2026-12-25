@@ -97,6 +97,7 @@ type ReaderPrefs struct {
 	MarginY            float32 `json:"marginY"`
 	ParaGap            float32 `json:"paraGap"`
 	ScrollMode         bool    `json:"scrollMode"`
+	PageAnim           int     `json:"pageAnim"` // Android pageAnim: 0 cover, 1 slide, 4 none
 	ThemeID            string  `json:"themeId"`
 	LightTheme         string  `json:"lightTheme"` // remembered non-night theme when toggling night off
 	DarkTheme          string  `json:"darkTheme"`  // remembered night theme when toggling night on
@@ -246,6 +247,7 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	p.BgAlphaNight = model.Clamp(p.BgAlphaNight, 0, 100)
 	p.BgAlphaCustom = model.Clamp(p.BgAlphaCustom, 0, 100)
 	p.BgAlphaCustomNight = model.Clamp(p.BgAlphaCustomNight, 0, 100)
+	p.PageAnim = p.pageAnimMode()
 	return p
 }
 
