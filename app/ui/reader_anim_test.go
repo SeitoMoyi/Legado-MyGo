@@ -543,16 +543,12 @@ func TestPageCoverBackgroundPictureIsOpaquePerPage(t *testing.T) {
 	// Force the canvas to draw once so the bitmap decode starts.
 	rs.turnPage(1)
 	rs.stopPageAnim()
+	// Only the page asks for the picture: another size asked for here would
+	// make the two take turns, and the picture would move between the shots.
 	waitUntil(t, tt, 3*time.Second, "bg bitmap decoded", func() bool {
-		lay := rs.currentLayout()
-		rt := app.prefs.Peek().EffectiveReaderTheme(app.systemDark.Peek())
-		if lay == nil {
-			return false
-		}
-		_ = rs.bg.bitmap(name, 100, 412, 800, rt)
 		rs.bg.mu.Lock()
 		defer rs.bg.mu.Unlock()
-		return rs.bg.bm != nil
+		return rs.bg.bm != nil && rs.bg.loading == (bgBitmapKey{})
 	})
 	settle(tt)
 

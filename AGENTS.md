@@ -47,6 +47,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 
 - A feature needs tests of its logic and UI tests that click what a user clicks, then check the screen and the database. See `newTestApp`, `click`, `fill`, `settle`, `waitUntil` in `app/ui/ui_test.go` and `search_switch_test.go`.
 - Break the code briefly to see that a new test can fail.
+- GitHub runs the tests with fewer cores and other fonts (DejaVu Sans and Noto CJK). Before a release, run the UI tests that way too: `GOMAXPROCS=2` and a `FONTCONFIG_FILE` that lists only those fonts.
 - Before finishing: `gofmt -l .` prints nothing; `go vet ./...`; `go test ./...`; `go test -race ./core/... ./app/ui`.
 - Look at UI changes on the Linux app and in an Android emulator. Passing tests is not enough.
 - Run the app with `LEGADO_DATA_DIR` set to an empty folder, so the user's own data is untouched.

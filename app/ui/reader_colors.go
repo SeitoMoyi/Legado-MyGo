@@ -312,7 +312,8 @@ func (a *App) customColorDialog() {
 							return locales.ReaderCustomFGAutoState()
 						}
 						return locales.ReaderCustomFGManualState()
-					}).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.Text))
+						// Without room for the line, the button goes below it.
+					}).Style(s.Grow(1), s.MinWidth(120), s.FontSize(12), s.TextColor(s.Palette.Text))
 					kit.PlainButton(locales.ReaderCustomUseAutoFG()).Label(locales.ReaderCustomUseAutoFG()).
 						Disabled(func() bool { return a.prefs.Get().customFGAuto(slot.Get()) }).
 						OnClick(func() {
