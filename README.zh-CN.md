@@ -44,7 +44,7 @@
 需要 Go 1.27.5 或更新版本，以及 MyGo 命令。请固定这个版本，因为 `@latest` 会装到更旧的版本：
 
 ```sh
-go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.15
+go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.16
 ```
 
 Linux 上隐藏网页需要 WebKitGTK 6.0。安卓构建需要 JDK 21、Android SDK 36 和 NDK 29。

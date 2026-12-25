@@ -33,7 +33,7 @@ Read first: [docs/progress.md](docs/progress.md) (done, missing, next) and [docs
 
 ## Known traps
 
-- **MyGo:** locked to v1.0.0-beta.15; `@latest` gives v0.11.1. Read its source in the module cache and do not guess an API. After an upgrade, check fonts, hidden web pages, layout and drawing on a real phone again. `redraw_android.go` turns off its partial redraw, which the Adreno 730 draws wrong.
+- **MyGo:** locked to v1.0.0-beta.16; `@latest` gives v0.11.1. Read its source in the module cache and do not guess an API. After an upgrade, check fonts, hidden web pages, layout and drawing on a real phone again. `redraw_android.go` turns off its partial redraw, which the Adreno 730 draws wrong.
 - **Drawing:** `Draw` does not follow signals. Use `Peek` inside it and call `Repaint` from an `Effect`.
 - **goja:** running top-level `let`/`const` twice in one runtime fails. A stuck regex stops only through regexp2's match timeout. Sources often swallow errors in `try/catch`, so unsupported Java calls must also go to the debug log.
 - **Android web pages:** MyGo's hidden page cannot read cookies there, so `platform/webfetch` has its own Kotlin plugin.
