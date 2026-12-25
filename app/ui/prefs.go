@@ -75,6 +75,8 @@ var ReaderThemes = []ReaderTheme{
 		BarBG: s.Hex("#1f2228"),
 		Dark:  true,
 	},
+	makeCustomTheme(customDayThemeID, s.Hex(defaultCustomDayBG), autoReaderFG(s.Hex(defaultCustomDayBG))),
+	makeCustomTheme(customNightThemeID, s.Hex(defaultCustomNightBG), autoReaderFG(s.Hex(defaultCustomNightBG))),
 }
 
 // LookupReaderTheme returns the ReaderTheme matching id, defaulting to "paper".
@@ -89,69 +91,87 @@ func LookupReaderTheme(id string) ReaderTheme {
 
 // ReaderPrefs stores persisted reader, prefetch, and download preferences.
 type ReaderPrefs struct {
-	FontSize         float32 `json:"fontSize"`
-	LineHeight       float32 `json:"lineHeight"`
-	MarginX          float32 `json:"marginX"`
-	MarginY          float32 `json:"marginY"`
-	ParaGap          float32 `json:"paraGap"`
-	ScrollMode       bool    `json:"scrollMode"`
-	ThemeID          string  `json:"themeId"`
-	LightTheme       string  `json:"lightTheme"` // remembered non-night theme when toggling night off
-	ThemeMode        string  `json:"themeMode"`
-	DarkUI           bool    `json:"darkUi"`
-	ClickActions     [9]int  `json:"clickActions"`
-	FontChoice       string  `json:"fontChoice"`
-	AppFontChoice    string  `json:"appFontChoice,omitempty"`
-	FontBold         bool    `json:"fontBold"`
-	LetterSpacing    float32 `json:"letterSpacing"`
-	ChineseConverter int     `json:"chineseConverterType"`
-	ThreadCount      int     `json:"threadCount"`
-	PreDownloadNum   int     `json:"preDownloadNum"`
-	BookshelfLayout  int     `json:"bookshelfLayout"`
-	BookshelfSort    int     `json:"bookshelfSort"`
-	ActiveBookGroup  int64   `json:"activeBookGroupId"`
-	VolumeKeyPage    bool    `json:"volumeKeyPage"`
-	DoublePage       string  `json:"doublePage"`    // Android doubleHorizontalPage: "0".."3"
-	AutoReadSpeed    int     `json:"autoReadSpeed"` // seconds per page, >= 1
-	BgImagePaper     string  `json:"bgImagePaper,omitempty"`
-	BgImageDay       string  `json:"bgImageDay,omitempty"`
-	BgImageGreen     string  `json:"bgImageGreen,omitempty"`
-	BgImageNight     string  `json:"bgImageNight,omitempty"`
-	BgAlphaPaper     int     `json:"bgAlphaPaper"` // image opacity 0..100
-	BgAlphaDay       int     `json:"bgAlphaDay"`
-	BgAlphaGreen     int     `json:"bgAlphaGreen"`
-	BgAlphaNight     int     `json:"bgAlphaNight"`
-	extra            string  // unknown fields kept for forward compatibility
+	FontSize           float32 `json:"fontSize"`
+	LineHeight         float32 `json:"lineHeight"`
+	MarginX            float32 `json:"marginX"`
+	MarginY            float32 `json:"marginY"`
+	ParaGap            float32 `json:"paraGap"`
+	ScrollMode         bool    `json:"scrollMode"`
+	ThemeID            string  `json:"themeId"`
+	LightTheme         string  `json:"lightTheme"` // remembered non-night theme when toggling night off
+	DarkTheme          string  `json:"darkTheme"`  // remembered night theme when toggling night on
+	CustomBG           string  `json:"customBg"`
+	CustomFG           string  `json:"customFg"`
+	CustomFGAuto       bool    `json:"customFgAuto"`
+	NightCustomBG      string  `json:"nightCustomBg"`
+	NightCustomFG      string  `json:"nightCustomFg"`
+	NightCustomFGAuto  bool    `json:"nightCustomFgAuto"`
+	ThemeMode          string  `json:"themeMode"`
+	DarkUI             bool    `json:"darkUi"`
+	ClickActions       [9]int  `json:"clickActions"`
+	FontChoice         string  `json:"fontChoice"`
+	AppFontChoice      string  `json:"appFontChoice,omitempty"`
+	FontBold           bool    `json:"fontBold"`
+	LetterSpacing      float32 `json:"letterSpacing"`
+	ChineseConverter   int     `json:"chineseConverterType"`
+	ThreadCount        int     `json:"threadCount"`
+	PreDownloadNum     int     `json:"preDownloadNum"`
+	BookshelfLayout    int     `json:"bookshelfLayout"`
+	BookshelfSort      int     `json:"bookshelfSort"`
+	ActiveBookGroup    int64   `json:"activeBookGroupId"`
+	VolumeKeyPage      bool    `json:"volumeKeyPage"`
+	DoublePage         string  `json:"doublePage"`    // Android doubleHorizontalPage: "0".."3"
+	AutoReadSpeed      int     `json:"autoReadSpeed"` // seconds per page, >= 1
+	BgImagePaper       string  `json:"bgImagePaper,omitempty"`
+	BgImageDay         string  `json:"bgImageDay,omitempty"`
+	BgImageGreen       string  `json:"bgImageGreen,omitempty"`
+	BgImageNight       string  `json:"bgImageNight,omitempty"`
+	BgImageCustom      string  `json:"bgImageCustom,omitempty"`
+	BgImageCustomNight string  `json:"bgImageCustomNight,omitempty"`
+	BgAlphaPaper       int     `json:"bgAlphaPaper"` // image opacity 0..100
+	BgAlphaDay         int     `json:"bgAlphaDay"`
+	BgAlphaGreen       int     `json:"bgAlphaGreen"`
+	BgAlphaNight       int     `json:"bgAlphaNight"`
+	BgAlphaCustom      int     `json:"bgAlphaCustom"`
+	BgAlphaCustomNight int     `json:"bgAlphaCustomNight"`
+	extra              string  // unknown fields kept for forward compatibility
 }
 
 func DefaultPrefs() ReaderPrefs {
 	return ReaderPrefs{
-		FontSize:        19,
-		LineHeight:      1.7,
-		MarginX:         24,
-		MarginY:         20,
-		ParaGap:         10,
-		ScrollMode:      false,
-		ThemeID:         ThemeModeSystem,
-		LightTheme:      "paper",
-		ThemeMode:       ThemeModeSystem,
-		DarkUI:          false,
-		ClickActions:    defaultClickActions(),
-		FontChoice:      readerFontDefault,
-		FontBold:        false,
-		LetterSpacing:   0,
-		ThreadCount:     8,
-		PreDownloadNum:  1,
-		BookshelfLayout: model.BookshelfLayoutList,
-		BookshelfSort:   model.BookshelfSortReadTime,
-		ActiveBookGroup: model.BookGroupAll,
-		VolumeKeyPage:   true,
-		DoublePage:      "0",
-		AutoReadSpeed:   10,
-		BgAlphaPaper:    100,
-		BgAlphaDay:      100,
-		BgAlphaGreen:    100,
-		BgAlphaNight:    100,
+		FontSize:           19,
+		LineHeight:         1.7,
+		MarginX:            24,
+		MarginY:            20,
+		ParaGap:            10,
+		ScrollMode:         false,
+		ThemeID:            ThemeModeSystem,
+		LightTheme:         "paper",
+		DarkTheme:          "night",
+		CustomBG:           defaultCustomDayBG,
+		CustomFGAuto:       true,
+		NightCustomBG:      defaultCustomNightBG,
+		NightCustomFGAuto:  true,
+		ThemeMode:          ThemeModeSystem,
+		DarkUI:             false,
+		ClickActions:       defaultClickActions(),
+		FontChoice:         readerFontDefault,
+		FontBold:           false,
+		LetterSpacing:      0,
+		ThreadCount:        8,
+		PreDownloadNum:     1,
+		BookshelfLayout:    model.BookshelfLayoutList,
+		BookshelfSort:      model.BookshelfSortReadTime,
+		ActiveBookGroup:    model.BookGroupAll,
+		VolumeKeyPage:      true,
+		DoublePage:         "0",
+		AutoReadSpeed:      10,
+		BgAlphaPaper:       100,
+		BgAlphaDay:         100,
+		BgAlphaGreen:       100,
+		BgAlphaNight:       100,
+		BgAlphaCustom:      100,
+		BgAlphaCustomNight: 100,
 	}
 }
 
@@ -167,9 +187,24 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	if p.ThemeID == "" {
 		p.ThemeID = ThemeModeSystem
 	}
-	if p.LightTheme == "" || p.LightTheme == "night" {
+	if p.LightTheme == "" || isNightThemeID(p.LightTheme) {
 		p.LightTheme = "paper"
 	}
+	if !isNightThemeID(p.DarkTheme) {
+		p.DarkTheme = "night"
+	}
+	if v := cleanCustomHex(p.CustomBG); v != "" {
+		p.CustomBG = v
+	} else {
+		p.CustomBG = defaultCustomDayBG
+	}
+	if v := cleanCustomHex(p.NightCustomBG); v != "" {
+		p.NightCustomBG = v
+	} else {
+		p.NightCustomBG = defaultCustomNightBG
+	}
+	p.CustomFG = cleanCustomHex(p.CustomFG)
+	p.NightCustomFG = cleanCustomHex(p.NightCustomFG)
 	switch p.ThemeMode {
 	case ThemeModeSystem, ThemeModeLight, ThemeModeDark:
 	case "":
@@ -203,10 +238,14 @@ func (p ReaderPrefs) clamped() ReaderPrefs {
 	p.BgImageDay = cleanBgImageName(p.BgImageDay)
 	p.BgImageGreen = cleanBgImageName(p.BgImageGreen)
 	p.BgImageNight = cleanBgImageName(p.BgImageNight)
+	p.BgImageCustom = cleanBgImageName(p.BgImageCustom)
+	p.BgImageCustomNight = cleanBgImageName(p.BgImageCustomNight)
 	p.BgAlphaPaper = model.Clamp(p.BgAlphaPaper, 0, 100)
 	p.BgAlphaDay = model.Clamp(p.BgAlphaDay, 0, 100)
 	p.BgAlphaGreen = model.Clamp(p.BgAlphaGreen, 0, 100)
 	p.BgAlphaNight = model.Clamp(p.BgAlphaNight, 0, 100)
+	p.BgAlphaCustom = model.Clamp(p.BgAlphaCustom, 0, 100)
+	p.BgAlphaCustomNight = model.Clamp(p.BgAlphaCustomNight, 0, 100)
 	return p
 }
 
@@ -222,21 +261,35 @@ func (p ReaderPrefs) EffectiveDark(systemDark bool) bool {
 	}
 }
 
+func (p ReaderPrefs) readerThemeByID(id string) ReaderTheme {
+	if isCustomThemeID(id) {
+		return customThemeFor(p.clamped(), id)
+	}
+	return LookupReaderTheme(id)
+}
+
 func (p ReaderPrefs) lightReaderTheme() ReaderTheme {
-	if p.LightTheme != "" && p.LightTheme != "night" {
-		return LookupReaderTheme(p.LightTheme)
+	if p.LightTheme != "" && !isNightThemeID(p.LightTheme) {
+		return p.readerThemeByID(p.LightTheme)
 	}
 	return LookupReaderTheme("paper")
+}
+
+func (p ReaderPrefs) darkReaderTheme() ReaderTheme {
+	if isNightThemeID(p.DarkTheme) {
+		return p.readerThemeByID(p.DarkTheme)
+	}
+	return LookupReaderTheme("night")
 }
 
 // EffectiveReaderTheme returns the reading palette. An explicit reader theme
 // wins over the app appearance; system follows the OS day/night state.
 func (p ReaderPrefs) EffectiveReaderTheme(systemDark bool) ReaderTheme {
 	if p.ThemeID != "" && p.ThemeID != ThemeModeSystem {
-		return LookupReaderTheme(p.ThemeID)
+		return p.readerThemeByID(p.ThemeID)
 	}
 	if systemDark {
-		return LookupReaderTheme("night")
+		return p.darkReaderTheme()
 	}
 	return p.lightReaderTheme()
 }

@@ -538,6 +538,138 @@ func (msgs Messages) ReaderThemeNight() string {
 	return Catalog.Format(msgs.locale, "readerThemeNight", nil)
 }
 
+// ReaderThemeCustom says "自定义（日间）"
+// in the language the app shows.
+func ReaderThemeCustom() string {
+	return Catalog.Say("readerThemeCustom", nil)
+}
+
+// ReaderThemeCustom says "自定义（日间）"
+// in the language of msgs.
+func (msgs Messages) ReaderThemeCustom() string {
+	return Catalog.Format(msgs.locale, "readerThemeCustom", nil)
+}
+
+// ReaderThemeCustomNight says "自定义（夜间）"
+// in the language the app shows.
+func ReaderThemeCustomNight() string {
+	return Catalog.Say("readerThemeCustomNight", nil)
+}
+
+// ReaderThemeCustomNight says "自定义（夜间）"
+// in the language of msgs.
+func (msgs Messages) ReaderThemeCustomNight() string {
+	return Catalog.Format(msgs.locale, "readerThemeCustomNight", nil)
+}
+
+// ReaderCustomColorsTitle says "自定义颜色"
+// in the language the app shows.
+func ReaderCustomColorsTitle() string {
+	return Catalog.Say("readerCustomColorsTitle", nil)
+}
+
+// ReaderCustomColorsTitle says "自定义颜色"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomColorsTitle() string {
+	return Catalog.Format(msgs.locale, "readerCustomColorsTitle", nil)
+}
+
+// ReaderCustomBGColor says "背景颜色"
+// in the language the app shows.
+func ReaderCustomBGColor() string {
+	return Catalog.Say("readerCustomBGColor", nil)
+}
+
+// ReaderCustomBGColor says "背景颜色"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomBGColor() string {
+	return Catalog.Format(msgs.locale, "readerCustomBGColor", nil)
+}
+
+// ReaderCustomFGColor says "文字颜色"
+// in the language the app shows.
+func ReaderCustomFGColor() string {
+	return Catalog.Say("readerCustomFGColor", nil)
+}
+
+// ReaderCustomFGColor says "文字颜色"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomFGColor() string {
+	return Catalog.Format(msgs.locale, "readerCustomFGColor", nil)
+}
+
+// ReaderCustomUseAutoFG says "恢复自动文字颜色"
+// in the language the app shows.
+func ReaderCustomUseAutoFG() string {
+	return Catalog.Say("readerCustomUseAutoFG", nil)
+}
+
+// ReaderCustomUseAutoFG says "恢复自动文字颜色"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomUseAutoFG() string {
+	return Catalog.Format(msgs.locale, "readerCustomUseAutoFG", nil)
+}
+
+// ReaderCustomFGAutoState says "文字颜色：自动"
+// in the language the app shows.
+func ReaderCustomFGAutoState() string {
+	return Catalog.Say("readerCustomFGAutoState", nil)
+}
+
+// ReaderCustomFGAutoState says "文字颜色：自动"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomFGAutoState() string {
+	return Catalog.Format(msgs.locale, "readerCustomFGAutoState", nil)
+}
+
+// ReaderCustomFGManualState says "文字颜色：手动"
+// in the language the app shows.
+func ReaderCustomFGManualState() string {
+	return Catalog.Say("readerCustomFGManualState", nil)
+}
+
+// ReaderCustomFGManualState says "文字颜色：手动"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomFGManualState() string {
+	return Catalog.Format(msgs.locale, "readerCustomFGManualState", nil)
+}
+
+// ReaderCustomLowContrast says "文字与背景对比度低于 4.5:1，可能难以看清"
+// in the language the app shows.
+func ReaderCustomLowContrast() string {
+	return Catalog.Say("readerCustomLowContrast", nil)
+}
+
+// ReaderCustomLowContrast says "文字与背景对比度低于 4.5:1，可能难以看清"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomLowContrast() string {
+	return Catalog.Format(msgs.locale, "readerCustomLowContrast", nil)
+}
+
+// ReaderCustomPreviewSample says "床前明月光，疑是地上霜。"
+// in the language the app shows.
+func ReaderCustomPreviewSample() string {
+	return Catalog.Say("readerCustomPreviewSample", nil)
+}
+
+// ReaderCustomPreviewSample says "床前明月光，疑是地上霜。"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomPreviewSample() string {
+	return Catalog.Format(msgs.locale, "readerCustomPreviewSample", nil)
+}
+
+// ReaderCustomSlotLabel says "自定义配色：{theme}"
+// in the language the app shows.
+func ReaderCustomSlotLabel(theme string) string {
+	return Catalog.Say("readerCustomSlotLabel", map[string]any{"theme": theme})
+}
+
+// ReaderCustomSlotLabel says "自定义配色：{theme}"
+// in the language of msgs.
+func (msgs Messages) ReaderCustomSlotLabel(theme string) string {
+	return Catalog.Format(msgs.locale, "readerCustomSlotLabel", map[string]any{"theme": theme})
+}
+
 // ThemeModeSystem says "跟随系统"
 // in the language the app shows.
 func ThemeModeSystem() string {

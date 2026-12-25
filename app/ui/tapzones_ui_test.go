@@ -250,9 +250,7 @@ func TestTapZoneSafeAreaAndDialogs(t *testing.T) {
 			t.Fatal(err)
 		}
 		settle(tt)
-		if err := tt.Click("自定义点击区域"); err != nil {
-			t.Fatal(err)
-		}
+		clickInSettings(t, tt, "自定义点击区域")
 		assertTapZoneGrid(t, tt, 360)
 
 		if err := tt.Click("点击区域:左上"); err != nil {

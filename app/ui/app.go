@@ -138,6 +138,7 @@ type App struct {
 	settingsSubScroll *myui.ScrollState
 
 	// Preferences & fonts
+	customColors *customColorsUI
 	prefs        *myui.Signal[ReaderPrefs]
 	systemDark   *myui.Signal[bool]
 	chosenLocale *myui.Signal[string]
@@ -674,12 +675,19 @@ func (a *App) toggleDayNight() {
 // remembered light theme, leaving the app appearance alone.
 func (a *App) toggleReaderTheme() {
 	a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-		rt := p.EffectiveReaderTheme(a.systemDark.Peek())
-		if rt.Dark {
+		isNight := isNightThemeID(p.ThemeID)
+		if p.ThemeID == "" || p.ThemeID == ThemeModeSystem {
+			isNight = p.EffectiveReaderTheme(a.systemDark.Peek()).Dark
+		}
+		if isNight {
 			p.ThemeID = p.lightReaderTheme().ID
 		} else {
-			p.LightTheme = rt.ID
-			p.ThemeID = "night"
+			if p.ThemeID != "" && p.ThemeID != ThemeModeSystem {
+				p.LightTheme = p.ThemeID
+			} else {
+				p.LightTheme = p.lightReaderTheme().ID
+			}
+			p.ThemeID = p.darkReaderTheme().ID
 		}
 		return p
 	})
@@ -825,6 +833,7 @@ func (a *App) View() {
 	}
 	a.verifyDialog()
 	a.viewTapZoneDialog()
+	a.customColorDialog()
 	a.viewReaderFontDialogs()
 	a.replaceDialogs()
 	a.bookmarkDialogView()

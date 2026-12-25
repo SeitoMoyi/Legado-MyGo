@@ -781,6 +781,16 @@ type layoutKey struct {
 	imageDimsVer int
 }
 
+// layoutPrefs keeps the settings that place text. The others, such as colors,
+// must not lay the chapter out again while the user drags one.
+func layoutPrefs(p ReaderPrefs) ReaderPrefs {
+	return ReaderPrefs{
+		FontSize: p.FontSize, LineHeight: p.LineHeight, MarginX: p.MarginX, MarginY: p.MarginY,
+		ParaGap: p.ParaGap, ScrollMode: p.ScrollMode, FontChoice: p.FontChoice, FontBold: p.FontBold,
+		LetterSpacing: p.LetterSpacing, DoublePage: p.DoublePage,
+	}
+}
+
 func (a *App) readerView() {
 	c := myui.Current()
 	rs := a.reader
@@ -792,7 +802,7 @@ func (a *App) readerView() {
 		return layoutKey{
 			w:            int(math.Round(float64(sz.Width - ins.Left - ins.Right))),
 			h:            int(math.Round(float64(sz.Height - ins.Top - ins.Bottom))),
-			prefs:        a.prefs.Get(),
+			prefs:        layoutPrefs(a.prefs.Get()),
 			fontVer:      a.fontVersion.Get(),
 			textVer:      rs.textVersion.Get(),
 			chapterIdx:   rs.chapterIdx.Get(),
@@ -1456,6 +1466,7 @@ func (a *App) readerTypographyControls() {
 			return a.readerFontLabel(a.prefs.Get().FontChoice)
 		}, func() { a.fonts.openDialog() })
 		settingsValueRow(locales.ReaderTapZoneSetting(), locales.ReaderAdjustTapZones(), func() string { return locales.ReaderAdjust() }, func() { a.openTapZoneDialog() })
+		a.readerCustomColorsEntry()
 	})
 }
 

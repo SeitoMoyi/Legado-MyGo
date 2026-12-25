@@ -780,6 +780,7 @@ func applyConfigXML(tx *store.BackupTx, incoming *configMap, opts RestoreOptions
 					delete(mp, "themeMode")
 					delete(mp, "themeId") // the reader theme goes with day or night
 					delete(mp, "lightTheme")
+					delete(mp, "darkTheme")
 				} else {
 					if _, ok := mp["themeMode"]; ok {
 						mygoHasThemeMode = true

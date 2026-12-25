@@ -80,6 +80,24 @@
   "readerThemeDay": "日间",
   "readerThemeGreen": "护眼",
   "readerThemeNight": "夜间",
+  "readerThemeCustom": "自定义（日间）",
+  "readerThemeCustomNight": "自定义（夜间）",
+  "readerCustomColorsTitle": "自定义颜色",
+  "readerCustomBGColor": "背景颜色",
+  "readerCustomFGColor": "文字颜色",
+  "readerCustomUseAutoFG": "恢复自动文字颜色",
+  "readerCustomFGAutoState": "文字颜色：自动",
+  "readerCustomFGManualState": "文字颜色：手动",
+  "readerCustomLowContrast": "文字与背景对比度低于 4.5:1，可能难以看清",
+  "readerCustomPreviewSample": "床前明月光，疑是地上霜。",
+  "readerCustomSlotLabel": "自定义配色：{theme}",
+  "@readerCustomSlotLabel": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
   "themeModeSystem": "跟随系统",
   "themeModeLight": "日间",
   "themeModeDark": "夜间",

@@ -369,28 +369,32 @@ func (a *App) readerDoublePageControl() myui.Element {
 // use ringed. In the reader it ends with the follow-system choice.
 func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 	base := s.Of(
-		s.Grow(1), s.MinWidth(0), s.MinHeight(kit.ControlHeight), s.Padding(4, 6),
+		s.Grow(1), s.Basis(96), s.MinWidth(88), s.MinHeight(kit.ControlHeight), s.Padding(4, 6),
 		s.Radius(kit.RadiusPill), s.SingleLine(true), s.Cursor(s.CursorPointer),
 		s.BorderWidth(2),
 	)
 	current := func() ReaderTheme { return readerThemeGet(a) }
-	return myui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+	return myui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
 		for _, theme := range ReaderThemes {
+			theme := theme
 			myui.ButtonBase().Label(locales.ReaderThemeA11y(theme.DisplayLabel())).OnClick(func() {
 				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
 					p.ThemeID = theme.ID
-					if !theme.Dark {
+					if isNightThemeID(theme.ID) {
+						p.DarkTheme = theme.ID
+					} else {
 						p.LightTheme = theme.ID
 					}
 					return p
 				})
 			}).Style(
-				base, s.Background(theme.BG), s.TextColor(theme.FG),
-				s.Dynamic(func() s.Attr {
+				base, s.Dynamic(func() s.Attr {
+					rt := a.prefs.Get().readerThemeByID(theme.ID)
+					border := rt.Muted.Alpha(0.25)
 					if current().ID == theme.ID {
-						return s.BorderColor(s.Palette.Accent)
+						border = s.Palette.Accent
 					}
-					return s.BorderColor(theme.Muted.Alpha(0.25))
+					return s.Of(s.Background(rt.BG), s.TextColor(rt.FG), s.BorderColor(border))
 				}),
 			).Children(func() { myui.Text(theme.DisplayLabel()).Style(s.FontSize(12)) })
 		}
@@ -400,7 +404,7 @@ func (a *App) readerThemeSwatches(withSystem bool) myui.Element {
 					p.ThemeID = ThemeModeSystem
 					return p
 				})
-			}).Style(base, s.NoShrink(true), s.Dynamic(func() s.Attr {
+			}).Style(base, s.Dynamic(func() s.Attr {
 				mode := a.prefs.Get().ThemeID
 				if mode == "" || mode == ThemeModeSystem {
 					return s.Of(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText), s.BorderColor(s.Palette.Accent))
@@ -429,6 +433,7 @@ func (a *App) readerAppearanceTab() myui.Element {
 		})
 		a.readerDoublePageControl()
 		a.readerBgControls()
+		a.readerCustomColorsEntry()
 	})
 	return col
 }

@@ -46,7 +46,7 @@ func cleanBgImageName(name string) string {
 
 func bgThemeKey(themeID string) string {
 	switch themeID {
-	case "day", "green", "night":
+	case "day", "green", "night", customDayThemeID, customNightThemeID:
 		return themeID
 	default:
 		return "paper"
@@ -62,6 +62,10 @@ func (p ReaderPrefs) BgImageFor(themeID string) (string, int) {
 		return p.BgImageGreen, p.BgAlphaGreen
 	case "night":
 		return p.BgImageNight, p.BgAlphaNight
+	case customDayThemeID:
+		return p.BgImageCustom, p.BgAlphaCustom
+	case customNightThemeID:
+		return p.BgImageCustomNight, p.BgAlphaCustomNight
 	default:
 		return p.BgImagePaper, p.BgAlphaPaper
 	}
@@ -77,6 +81,10 @@ func (p *ReaderPrefs) setBgImageFor(themeID, file string, alpha int) {
 		p.BgImageGreen, p.BgAlphaGreen = file, alpha
 	case "night":
 		p.BgImageNight, p.BgAlphaNight = file, alpha
+	case customDayThemeID:
+		p.BgImageCustom, p.BgAlphaCustom = file, alpha
+	case customNightThemeID:
+		p.BgImageCustomNight, p.BgAlphaCustomNight = file, alpha
 	default:
 		p.BgImagePaper, p.BgAlphaPaper = file, alpha
 	}
@@ -384,7 +392,7 @@ func (a *App) removeUnusedReaderBg() {
 		return
 	}
 	p := a.prefs.Peek()
-	used := []string{p.BgImagePaper, p.BgImageDay, p.BgImageGreen, p.BgImageNight}
+	used := []string{p.BgImagePaper, p.BgImageDay, p.BgImageGreen, p.BgImageNight, p.BgImageCustom, p.BgImageCustomNight}
 	old, _ := filepath.Glob(filepath.Join(dir, "*.png"))
 	for _, path := range old {
 		if !slices.Contains(used, filepath.Base(path)) {

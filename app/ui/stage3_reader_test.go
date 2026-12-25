@@ -259,7 +259,7 @@ func TestTapZoneActionListReachableAt360x640(t *testing.T) {
 	openStage3Menu(t, app, tt, 180, 320)
 	click(t, tt, "排版")
 	click(t, tt, "外观")
-	click(t, tt, "自定义点击区域")
+	clickInSettings(t, tt, "自定义点击区域")
 	waitUntil(t, tt, 2*time.Second, "tap zone dialog", func() bool { return tt.HasText("点击区域设置") })
 	assertTapZoneGrid(t, tt, 360)
 	for _, pos := range []string{"左上", "中上", "右上", "左中", "正中", "右中", "左下", "中下", "右下"} {
