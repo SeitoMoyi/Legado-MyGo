@@ -5845,5 +5845,34 @@
   "exportBookEpubSizeInputA11y": "每卷章节数输入框",
   "exportBookFileRuleInputA11y": "文件名规则输入框",
   "exportBookEpisodeRuleInputA11y": "分卷文件名规则输入框",
-  "coverRuleSettingsDesc": "换封面时多搜索一个网站"
+  "coverRuleSettingsDesc": "换封面时多搜索一个网站",
+  "updateTitle": "版本更新",
+  "updateAuto": "自动检查更新",
+  "updateAutoDesc": "打开应用时向 GitHub 查询最新版本，一天一次。不会发送书籍、书源或个人信息。",
+  "updateCheck": "检查更新",
+  "updateChecking": "正在检查…",
+  "updateLatest": "已是最新版本",
+  "updateFound": "有新版本 {version}",
+  "@updateFound": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateView": "查看新版本",
+  "updateToastAction": "查看",
+  "updateFailed": "检查失败，没有连上 GitHub。请检查网络或代理后再试。",
+  "updateInstalled": "当前版本 {version}",
+  "@updateInstalled": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNoNotes": "没有取到更新说明，可以在下载页查看。",
+  "updateInstallHint": "下载安装包后直接覆盖安装，书籍和设置都会保留。",
+  "updateLater": "以后再说",
+  "updateOpenPage": "打开下载页"
 }

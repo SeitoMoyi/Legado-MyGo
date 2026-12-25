@@ -26,6 +26,7 @@ import (
 	"legado-mygo/core/script"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
+	"legado-mygo/core/update"
 	"legado-mygo/locales"
 )
 
@@ -95,6 +96,8 @@ type Config struct {
 	OpenBrowserPage func(context.Context, BrowserPageOptions, LoginPageEvents) (BrowserPage, error)
 	// OpenURL shows an address in the system's browser.
 	OpenURL func(url string) error
+	// Updates is where to look for newer versions; nil turns that off.
+	Updates *update.Source
 	// CanScanCamera reports whether live QR scanning is available on this platform.
 	CanScanCamera bool
 	// OpenQRScanner opens a live camera preview and calls onCode for each QR code.
@@ -112,6 +115,8 @@ type Config struct {
 // App holds all reactive UI state and coordinates background engine operations.
 type App struct {
 	cfg Config
+
+	update *updateState
 
 	// Active UI context (set when View mounts; protected by mu for background goroutines).
 	ctxMu        sync.RWMutex
@@ -421,6 +426,7 @@ func New(cfg Config) *App {
 	a.backup.checkNewBackupOnLaunch()
 	a.backup.remindAutoBackup()
 	a.progressSync.pullAllOnLaunch()
+	a.update = newUpdateState(a)
 	return a
 }
 
@@ -516,6 +522,9 @@ func (a *App) SaveOnClose() {
 	}
 	if a.export != nil {
 		a.export.cancelAll()
+	}
+	if a.update != nil {
+		a.update.cancel()
 	}
 	if a.download != nil {
 		a.download.Close()
@@ -819,6 +828,8 @@ func (a *App) View() {
 	a.ruleSubDialogs()
 	a.bookListDialogs()
 	a.extLinkDialogs()
+	a.update.dialog()
+	a.update.reminder()
 	a.sourceImportDialog()
 	a.readerPayDialog()
 	a.webFileDialogs()
@@ -1000,6 +1011,9 @@ func (a *App) navButton(entry navEntry) {
 	btn.Children(func() {
 		myui.Icon(entry.icon).Style(s.Width(18), s.Height(18))
 		myui.Text(entry.label).Style(s.FontSize(14), s.SingleLine(true))
+		if entry.tab == TabSettings {
+			a.update.dot()
+		}
 	})
 }
 
@@ -1068,6 +1082,9 @@ func (a *App) bottomNavView() {
 							return s.Palette.TextMuted
 						}),
 					)
+					if entry.tab == TabSettings {
+						a.update.dot(s.Position(s.Absolute), s.Top(1), s.Right(8))
+					}
 				})
 				myui.Text(entry.label).Style(
 					s.FontSize(11),

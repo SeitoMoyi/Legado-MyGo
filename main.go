@@ -18,6 +18,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/source"
 	"legado-mygo/core/store"
+	"legado-mygo/core/update"
 	"legado-mygo/locales"
 	_ "legado-mygo/platform/cleartext"
 	"legado-mygo/platform/fonts"
@@ -168,6 +169,7 @@ func main() {
 				return locales.MainSecretsKeyring()
 			},
 			OpenURL:       mygo.Shell.OpenExternal,
+			Updates:       &update.GitHub,
 			CanScanCamera: qrscan.Supported(),
 			OpenQRScanner: func(onCode func(string)) (appui.QRScanner, error) {
 				s, err := qrscan.Open(win, onCode)

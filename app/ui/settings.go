@@ -288,7 +288,12 @@ func (a *App) settingsHomeView() {
 					kit.ListRowLabeled(
 						kit.Shield(),
 						locales.SettingsAbout(),
-						locales.SettingsAboutDesc(),
+						func() string {
+							if v := a.update.found.Get(); v != "" {
+								return locales.UpdateFound(v)
+							}
+							return locales.SettingsAboutDesc()
+						},
 						nil,
 						locales.SettingsOpenAbout(),
 						func() { a.openSettingsPage(settingsAbout) },
@@ -452,6 +457,7 @@ func (a *App) settingsTypographyView() {
 
 func (a *App) settingsAboutView() {
 	a.settingsSubpage(locales.SettingsAbout(), func() {
+		a.update.settings()
 		a.settingsCard(locales.SettingsDataSecurity(), 8, func() {
 			if a.cfg.DBPath != "" {
 				myui.Text(locales.SettingsDbPath(a.cfg.DBPath)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))

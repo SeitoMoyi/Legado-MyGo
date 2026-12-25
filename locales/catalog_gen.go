@@ -26253,3 +26253,183 @@ func CoverRuleSettingsDesc() string {
 func (msgs Messages) CoverRuleSettingsDesc() string {
 	return Catalog.Format(msgs.locale, "coverRuleSettingsDesc", nil)
 }
+
+// UpdateTitle says "版本更新"
+// in the language the app shows.
+func UpdateTitle() string {
+	return Catalog.Say("updateTitle", nil)
+}
+
+// UpdateTitle says "版本更新"
+// in the language of msgs.
+func (msgs Messages) UpdateTitle() string {
+	return Catalog.Format(msgs.locale, "updateTitle", nil)
+}
+
+// UpdateAuto says "自动检查更新"
+// in the language the app shows.
+func UpdateAuto() string {
+	return Catalog.Say("updateAuto", nil)
+}
+
+// UpdateAuto says "自动检查更新"
+// in the language of msgs.
+func (msgs Messages) UpdateAuto() string {
+	return Catalog.Format(msgs.locale, "updateAuto", nil)
+}
+
+// UpdateAutoDesc says "打开应用时向 GitHub 查询最新版本，一天一次。不会发送书籍、书源或个人信息。"
+// in the language the app shows.
+func UpdateAutoDesc() string {
+	return Catalog.Say("updateAutoDesc", nil)
+}
+
+// UpdateAutoDesc says "打开应用时向 GitHub 查询最新版本，一天一次。不会发送书籍、书源或个人信息。"
+// in the language of msgs.
+func (msgs Messages) UpdateAutoDesc() string {
+	return Catalog.Format(msgs.locale, "updateAutoDesc", nil)
+}
+
+// UpdateCheck says "检查更新"
+// in the language the app shows.
+func UpdateCheck() string {
+	return Catalog.Say("updateCheck", nil)
+}
+
+// UpdateCheck says "检查更新"
+// in the language of msgs.
+func (msgs Messages) UpdateCheck() string {
+	return Catalog.Format(msgs.locale, "updateCheck", nil)
+}
+
+// UpdateChecking says "正在检查…"
+// in the language the app shows.
+func UpdateChecking() string {
+	return Catalog.Say("updateChecking", nil)
+}
+
+// UpdateChecking says "正在检查…"
+// in the language of msgs.
+func (msgs Messages) UpdateChecking() string {
+	return Catalog.Format(msgs.locale, "updateChecking", nil)
+}
+
+// UpdateLatest says "已是最新版本"
+// in the language the app shows.
+func UpdateLatest() string {
+	return Catalog.Say("updateLatest", nil)
+}
+
+// UpdateLatest says "已是最新版本"
+// in the language of msgs.
+func (msgs Messages) UpdateLatest() string {
+	return Catalog.Format(msgs.locale, "updateLatest", nil)
+}
+
+// UpdateFound says "有新版本 {version}"
+// in the language the app shows.
+func UpdateFound(version string) string {
+	return Catalog.Say("updateFound", map[string]any{"version": version})
+}
+
+// UpdateFound says "有新版本 {version}"
+// in the language of msgs.
+func (msgs Messages) UpdateFound(version string) string {
+	return Catalog.Format(msgs.locale, "updateFound", map[string]any{"version": version})
+}
+
+// UpdateView says "查看新版本"
+// in the language the app shows.
+func UpdateView() string {
+	return Catalog.Say("updateView", nil)
+}
+
+// UpdateView says "查看新版本"
+// in the language of msgs.
+func (msgs Messages) UpdateView() string {
+	return Catalog.Format(msgs.locale, "updateView", nil)
+}
+
+// UpdateToastAction says "查看"
+// in the language the app shows.
+func UpdateToastAction() string {
+	return Catalog.Say("updateToastAction", nil)
+}
+
+// UpdateToastAction says "查看"
+// in the language of msgs.
+func (msgs Messages) UpdateToastAction() string {
+	return Catalog.Format(msgs.locale, "updateToastAction", nil)
+}
+
+// UpdateFailed says "检查失败，没有连上 GitHub。请检查网络或代理后再试。"
+// in the language the app shows.
+func UpdateFailed() string {
+	return Catalog.Say("updateFailed", nil)
+}
+
+// UpdateFailed says "检查失败，没有连上 GitHub。请检查网络或代理后再试。"
+// in the language of msgs.
+func (msgs Messages) UpdateFailed() string {
+	return Catalog.Format(msgs.locale, "updateFailed", nil)
+}
+
+// UpdateInstalled says "当前版本 {version}"
+// in the language the app shows.
+func UpdateInstalled(version string) string {
+	return Catalog.Say("updateInstalled", map[string]any{"version": version})
+}
+
+// UpdateInstalled says "当前版本 {version}"
+// in the language of msgs.
+func (msgs Messages) UpdateInstalled(version string) string {
+	return Catalog.Format(msgs.locale, "updateInstalled", map[string]any{"version": version})
+}
+
+// UpdateNoNotes says "没有取到更新说明，可以在下载页查看。"
+// in the language the app shows.
+func UpdateNoNotes() string {
+	return Catalog.Say("updateNoNotes", nil)
+}
+
+// UpdateNoNotes says "没有取到更新说明，可以在下载页查看。"
+// in the language of msgs.
+func (msgs Messages) UpdateNoNotes() string {
+	return Catalog.Format(msgs.locale, "updateNoNotes", nil)
+}
+
+// UpdateInstallHint says "下载安装包后直接覆盖安装，书籍和设置都会保留。"
+// in the language the app shows.
+func UpdateInstallHint() string {
+	return Catalog.Say("updateInstallHint", nil)
+}
+
+// UpdateInstallHint says "下载安装包后直接覆盖安装，书籍和设置都会保留。"
+// in the language of msgs.
+func (msgs Messages) UpdateInstallHint() string {
+	return Catalog.Format(msgs.locale, "updateInstallHint", nil)
+}
+
+// UpdateLater says "以后再说"
+// in the language the app shows.
+func UpdateLater() string {
+	return Catalog.Say("updateLater", nil)
+}
+
+// UpdateLater says "以后再说"
+// in the language of msgs.
+func (msgs Messages) UpdateLater() string {
+	return Catalog.Format(msgs.locale, "updateLater", nil)
+}
+
+// UpdateOpenPage says "打开下载页"
+// in the language the app shows.
+func UpdateOpenPage() string {
+	return Catalog.Say("updateOpenPage", nil)
+}
+
+// UpdateOpenPage says "打开下载页"
+// in the language of msgs.
+func (msgs Messages) UpdateOpenPage() string {
+	return Catalog.Format(msgs.locale, "updateOpenPage", nil)
+}

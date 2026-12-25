@@ -36,6 +36,7 @@ Packages for Android, Linux, Windows and macOS are on the [Releases](https://git
 - **Offline:** download chapters for reading without a network; export books as TXT or EPUB
 - **Languages:** Simplified Chinese, English, or follow the system; switch live in Settings
 - **Sync:** back up and restore through WebDAV or a file, and sync reading progress with the Android app
+- **Updates:** tells you when a new version is out; it asks GitHub at most once a day and can be turned off
 
 Differences from the Android app are listed in [docs/differences.md](docs/differences.md).
 

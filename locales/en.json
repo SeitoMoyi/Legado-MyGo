@@ -2394,5 +2394,20 @@
   "exportBookEpubSizeInputA11y": "Chapters per EPUB part input",
   "exportBookFileRuleInputA11y": "File name rule input",
   "exportBookEpisodeRuleInputA11y": "Part file name rule input",
-  "coverRuleSettingsDesc": "One more site to search in Change Cover"
+  "coverRuleSettingsDesc": "One more site to search in Change Cover",
+  "updateTitle": "Updates",
+  "updateAuto": "Check automatically",
+  "updateAutoDesc": "Asks GitHub for the latest version when you open the app, once a day. Nothing about your books, sources or you is sent.",
+  "updateCheck": "Check for updates",
+  "updateChecking": "Checking…",
+  "updateLatest": "You have the latest version",
+  "updateFound": "Version {version} is available",
+  "updateView": "See what's new",
+  "updateToastAction": "View",
+  "updateFailed": "The check failed: GitHub could not be reached. Check your network or proxy and try again.",
+  "updateInstalled": "You have version {version}",
+  "updateNoNotes": "The release notes did not load. You can read them on the download page.",
+  "updateInstallHint": "Install the downloaded file over this version. Your books and settings stay.",
+  "updateLater": "Not now",
+  "updateOpenPage": "Open download page"
 }
