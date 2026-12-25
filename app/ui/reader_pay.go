@@ -333,7 +333,7 @@ func (a *App) refreshAfterPurchase(ctx context.Context, src *model.BookSource, b
 				}
 				rs.chapters.Set(chs)
 				if newIdx >= 0 {
-					rs.load(newIdx, pos, false, true)
+					rs.load(newIdx, pos, false, true, nil)
 				}
 			}
 		}

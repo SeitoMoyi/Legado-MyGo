@@ -121,6 +121,7 @@ func (rs *readerState) stopAutoRead() {
 		rs.auto.progress.Set(0)
 	}
 	rs.auto.rem = 0
+	rs.dropNextChapter()
 	if rs.auto.keepAwake != nil {
 		off := rs.auto.keepAwake
 		rs.auto.keepAwake = nil
@@ -220,6 +221,13 @@ func (rs *readerState) autoTick(c *myui.Context, gen uint64) {
 	rs.noteReaderInput()
 
 	prefs := rs.app.prefs.Peek()
+	if !prefs.ScrollMode && !rs.readyNextChapter() {
+		// The next chapter's first page is still to come: uncover it from the
+		// top once it is here.
+		rs.resetAutoReadProgress()
+		rs.scheduleAutoTick(c, gen)
+		return
+	}
 	speed := min(max(prefs.AutoReadSpeed, autoReadMinSpeed), autoReadMaxSpeed)
 	elapsedMs := float64(elapsed) / float64(time.Millisecond)
 	viewH := rs.viewportH
@@ -257,7 +265,7 @@ func (rs *readerState) autoAdvanceChapter() bool {
 		rs.stopAutoRead()
 		return false
 	}
-	rs.loadChapter(cur+1, 0, false)
+	rs.load(cur+1, 0, false, false, rs.shownNextChapter())
 	rs.scrollState.ScrollTo(0, 0)
 	rs.auto.progress.Set(0)
 	rs.auto.rem = 0
@@ -291,8 +299,8 @@ func (rs *readerState) changeAutoReadSpeed(delta int) {
 
 // autoReveal returns the spread that page-sweep auto reading is revealing and
 // how much of the view's height it covers. The height is 0 when nothing shows.
-// On the last spread of a chapter next is past the pages: the line finishes the
-// countdown and then the next chapter loads.
+// On the last spread of a chapter next is past the pages: autoRevealChapter
+// gives the chapter whose first spread shows.
 func (rs *readerState) autoReveal(lay *typeset.ChapterLayout, viewH float32) (next int, h float32) {
 	if rs.auto == nil || !rs.auto.running.Peek() || rs.app.prefs.Peek().ScrollMode {
 		return 0, 0
@@ -305,16 +313,23 @@ func (rs *readerState) autoReveal(lay *typeset.ChapterLayout, viewH float32) (ne
 // points and an accent line between them, matching Android's non-e-ink
 // AutoPager.onDraw. Only the visible part of each spread is drawn.
 func (rs *readerState) drawAutoSweep(p *myui.Painter, r myui.Rect, lay *typeset.ChapterLayout, cur, next int, h, leftX, bodyTopY float32, rt ReaderTheme) {
+	nextLay := lay
 	if next >= len(lay.Pages) {
-		rs.drawSpreadAt(p, r, lay, cur, leftX, bodyTopY, rt)
-	} else {
-		p.Clip(myui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, 0, func() {
-			rs.drawSpreadAt(p, r, lay, next, leftX, bodyTopY, rt)
-		})
-		p.Clip(myui.Rect{X: r.X, Y: r.Y + h, W: r.W, H: r.H - h}, 0, func() {
+		ch, _ := rs.autoRevealChapter(lay, r.H)
+		if ch == nil {
+			// Nothing follows, so nothing is uncovered: the time for the page
+			// runs out unseen.
 			rs.drawSpreadAt(p, r, lay, cur, leftX, bodyTopY, rt)
-		})
+			return
+		}
+		nextLay, next = ch.lay, 0
 	}
+	p.Clip(myui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, 0, func() {
+		rs.drawSpreadAt(p, r, nextLay, next, leftX, bodyTopY, rt)
+	})
+	p.Clip(myui.Rect{X: r.X, Y: r.Y + h, W: r.W, H: r.H - h}, 0, func() {
+		rs.drawSpreadAt(p, r, lay, cur, leftX, bodyTopY, rt)
+	})
 	p.Fill(myui.Rect{X: r.X, Y: r.Y + h - 1, W: r.W, H: 2}, s.Palette.Accent, 0)
 }
 

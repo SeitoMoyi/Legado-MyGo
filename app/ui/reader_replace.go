@@ -126,6 +126,7 @@ func (rs *readerState) reprocessCurrent() {
 
 func (cs *readerContentState) reprocess() {
 	rs := cs.app.reader
+	rs.dropNextChapter()
 	book := rs.book.Peek()
 	ch := rs.currentChapter()
 	if book == nil || ch == nil || cs.rawBody == "" {
@@ -162,38 +163,7 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 	done := make(chan outcome, 1)
 	go func() {
 		defer cancel()
-		var rules content.RuleSet
-		opts := content.Options{
-			UseReplaceRule:   book.UseReplaceRule(),
-			ChineseConverter: converter,
-			KeepSameTitle:    keepSameTitle,
-		}
-		if rs.app.cfg.Store != nil {
-			opts.DisableRule = func(rule *model.ReplaceRule) error {
-				err := rs.app.cfg.Store.SetReplaceRuleEnabled(rule.ID, false)
-				if err == nil {
-					rs.app.post(func() {
-						if rs.app.replace != nil {
-							rs.app.reloadReplaceRules()
-						}
-					})
-				}
-				return err
-			}
-		}
-		opts.Notify = func(message string) { rs.app.Toast(message, true) }
-		if opts.UseReplaceRule && rs.app.cfg.Store != nil {
-			var err error
-			rules.Content, err = rs.app.cfg.Store.EnabledReplaceRulesForContent(book.Name, book.Origin)
-			if err != nil {
-				rs.app.Toast(locales.ReaderContentReplaceReadFailed(formatError(err)), true)
-			}
-			rules.Title, err = rs.app.cfg.Store.EnabledReplaceRulesForTitle(book.Name, book.Origin)
-			if err != nil {
-				rs.app.Toast(locales.ReaderTitleReplaceReadFailed(formatError(err)), true)
-			}
-		}
-		res, err := content.Process(ctx, raw, book, ch, rules, opts)
+		res, err := rs.processText(ctx, raw, book, ch, converter, keepSameTitle)
 		done <- outcome{res, err}
 	}()
 
@@ -202,30 +172,14 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 			rs.book.Peek() == nil || rs.book.Peek().URL != book.URL {
 			return
 		}
-		res, err := out.res, out.err
-		if err != nil {
+		if err := out.err; err != nil {
 			rs.loading.Set(false)
 			if !errors.Is(err, context.Canceled) {
 				rs.errMsg.Set(locales.ReaderContentProcessFailed(formatError(err)))
 			}
 			return
 		}
-		pos := rs.charPos.Peek()
-		if oldBody != "" && oldBody != res.Text {
-			pos = remapUTF16Position(oldBody, res.Text, pos)
-		}
-		pos = max(0, min(pos, typeset.UTF16Len(res.Text)))
-		rs.charPos.Set(pos)
-		rs.content.ruby = res.Ruby
-		rs.chapterBody.Set(res.Text)
-		rs.content.currentTitle.Set(res.Title)
-		rs.content.effective.Set(res.Applied)
-		rs.content.converted.Set(res.Converted)
-		rs.sameTitleRemoved.Set(res.SameTitleRemoved)
-		rs.loading.Set(false)
-		rs.errMsg.Set("")
-		rs.textVersion.Update(func(v int) int { return v + 1 })
-		rs.persistProgress()
+		rs.showContent(out.res, oldBody)
 	}
 	// Most chapters take a few milliseconds. Waiting that long shows the text in
 	// the same frame, so turning to a cached chapter does not flash a spinner.
@@ -238,6 +192,64 @@ func (rs *readerState) startContentProcessing(book *model.Book, ch *model.Chapte
 			rs.app.post(func() { apply(out) })
 		}()
 	}
+}
+
+// processText applies the replacement rules and the Chinese conversion to the
+// text of a chapter. It blocks, so call it off the UI goroutine.
+func (rs *readerState) processText(ctx context.Context, raw string, book *model.Book, ch *model.Chapter, converter int, keepSameTitle bool) (content.Result, error) {
+	var rules content.RuleSet
+	opts := content.Options{
+		UseReplaceRule:   book.UseReplaceRule(),
+		ChineseConverter: converter,
+		KeepSameTitle:    keepSameTitle,
+	}
+	if rs.app.cfg.Store != nil {
+		opts.DisableRule = func(rule *model.ReplaceRule) error {
+			err := rs.app.cfg.Store.SetReplaceRuleEnabled(rule.ID, false)
+			if err == nil {
+				rs.app.post(func() {
+					if rs.app.replace != nil {
+						rs.app.reloadReplaceRules()
+					}
+				})
+			}
+			return err
+		}
+	}
+	opts.Notify = func(message string) { rs.app.Toast(message, true) }
+	if opts.UseReplaceRule && rs.app.cfg.Store != nil {
+		var err error
+		rules.Content, err = rs.app.cfg.Store.EnabledReplaceRulesForContent(book.Name, book.Origin)
+		if err != nil {
+			rs.app.Toast(locales.ReaderContentReplaceReadFailed(formatError(err)), true)
+		}
+		rules.Title, err = rs.app.cfg.Store.EnabledReplaceRulesForTitle(book.Name, book.Origin)
+		if err != nil {
+			rs.app.Toast(locales.ReaderTitleReplaceReadFailed(formatError(err)), true)
+		}
+	}
+	return content.Process(ctx, raw, book, ch, rules, opts)
+}
+
+// showContent shows the processed text of the chapter being read. oldBody is
+// the text it takes the place of, if the reader was in it.
+func (rs *readerState) showContent(res content.Result, oldBody string) {
+	pos := rs.charPos.Peek()
+	if oldBody != "" && oldBody != res.Text {
+		pos = remapUTF16Position(oldBody, res.Text, pos)
+	}
+	pos = max(0, min(pos, typeset.UTF16Len(res.Text)))
+	rs.charPos.Set(pos)
+	rs.content.ruby = res.Ruby
+	rs.chapterBody.Set(res.Text)
+	rs.content.currentTitle.Set(res.Title)
+	rs.content.effective.Set(res.Applied)
+	rs.content.converted.Set(res.Converted)
+	rs.sameTitleRemoved.Set(res.SameTitleRemoved)
+	rs.loading.Set(false)
+	rs.errMsg.Set("")
+	rs.textVersion.Update(func(v int) int { return v + 1 })
+	rs.persistProgress()
 }
 
 // contentProcessGrace is how long opening a chapter waits for its processing.

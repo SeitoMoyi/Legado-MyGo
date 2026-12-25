@@ -20,6 +20,7 @@ import (
 	"legado-mygo/core/local"
 	"legado-mygo/core/model"
 	corenet "legado-mygo/core/net"
+	"legado-mygo/core/text"
 	"legado-mygo/locales"
 )
 
@@ -79,6 +80,8 @@ type readerState struct {
 	preview *myui.Signal[readerImagePreview]
 
 	auto      *autoReadState
+	next      *nextChapter // made ready by auto reading
+	laidFor   layoutKey    // what the layout shown was made for
 	bg        *readerBgCache
 	bgPicking *myui.Signal[bool]
 
@@ -291,17 +294,19 @@ func (rs *readerState) currentLayout() *typeset.ChapterLayout {
 
 func (rs *readerState) loadChapter(idx, pos int, goToEnd bool) {
 	rs.noteReaderInput()
-	rs.load(idx, pos, goToEnd, false)
+	rs.load(idx, pos, goToEnd, false, nil)
 }
 
 // refreshChapter asks the site again for the chapter being read, whose kept
 // text may be from before a login. The kept text stays until that works.
 func (rs *readerState) refreshChapter() {
 	rs.noteReaderInput()
-	rs.load(rs.chapterIdx.Peek(), rs.charPos.Peek(), false, true)
+	rs.load(rs.chapterIdx.Peek(), rs.charPos.Peek(), false, true, nil)
 }
 
-func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
+// load opens chapter idx. A chapter made ready before shows at once.
+func (rs *readerState) load(idx, pos int, goToEnd, fresh bool, ready *nextChapter) {
+	rs.dropNextChapter()
 	chs := rs.chapters.Peek()
 	if idx < 0 || idx >= len(chs) {
 		return
@@ -338,6 +343,14 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 	// Persist target chapter immediately when on shelf.
 	rs.persistProgress()
 
+	if ready != nil {
+		rs.fromCache.Set(ready.cached)
+		rs.content.rawBody = ready.raw
+		rs.showContent(ready.res, "")
+		rs.prefetchAhead(book, chs, idx)
+		return
+	}
+
 	// Fast-path: offline SQLite cache for online books, or the user's edit of a
 	// local chapter, which only 恢复原文 removes.
 	if (!fresh || local.IsLocal(book)) && rs.app.cfg.Store != nil {
@@ -361,35 +374,7 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 
 	go func() {
 		defer cancel()
-		var (
-			body    string
-			saveErr error
-			err     error
-		)
-		if local.IsLocal(bookSnap) {
-			body, err = local.Content(bookSnap, chSnap)
-		} else {
-			if rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil {
-				err = errors.New(locales.ReaderEngineNotReady())
-			} else {
-				src, serr := rs.app.cfg.Store.Source(bookSnap.Origin)
-				if serr != nil || src == nil {
-					err = errors.New(locales.ReaderSourceNotFound())
-				} else {
-					if rs.app.download != nil {
-						var res download.ContentResult
-						res, err = rs.app.download.ReaderContent(ctx, src, bookSnap, chSnap, nextURL)
-						body, saveErr = res.Text, res.SaveErr
-					} else {
-						body, err = rs.app.cfg.Engine.Content(ctx, src, bookSnap, chSnap, nextURL)
-						if err == nil && strings.TrimSpace(body) != "" {
-							saveErr = rs.app.cfg.Store.SaveContent(chSnap, body)
-						}
-					}
-				}
-			}
-		}
-
+		body, saveErr, err := rs.fetchChapter(ctx, bookSnap, chSnap, nextURL)
 		rs.app.post(func() {
 			if run != rs.loadRun || rs.chapterIdx.Peek() != idx {
 				return
@@ -410,6 +395,32 @@ func (rs *readerState) load(idx, pos int, goToEnd, fresh bool) {
 			rs.prefetchAhead(bookSnap, chs, idx)
 		})
 	}()
+}
+
+// fetchChapter reads a chapter from its file or its site. It blocks, so call it
+// off the UI goroutine. saveErr is about keeping the text for offline reading.
+func (rs *readerState) fetchChapter(ctx context.Context, book *model.Book, ch *model.Chapter, nextURL string) (body string, saveErr, err error) {
+	if local.IsLocal(book) {
+		body, err = local.Content(book, ch)
+		return body, nil, err
+	}
+	if rs.app.cfg.Store == nil || rs.app.cfg.Engine == nil {
+		return "", nil, errors.New(locales.ReaderEngineNotReady())
+	}
+	src, err := rs.app.cfg.Store.Source(book.Origin)
+	if err != nil || src == nil {
+		return "", nil, errors.New(locales.ReaderSourceNotFound())
+	}
+	if rs.app.download != nil {
+		var res download.ContentResult
+		res, err = rs.app.download.ReaderContent(ctx, src, book, ch, nextURL)
+		return res.Text, res.SaveErr, err
+	}
+	body, err = rs.app.cfg.Engine.Content(ctx, src, book, ch, nextURL)
+	if err == nil && strings.TrimSpace(body) != "" {
+		saveErr = rs.app.cfg.Store.SaveContent(ch, body)
+	}
+	return body, saveErr, err
 }
 
 // prefetchAhead silently caches the next chapters. The manager makes this
@@ -483,12 +494,9 @@ func scrollYFor(lay *typeset.ChapterLayout, pos int, prefs ReaderPrefs) float32 
 	return y + scrollTextTop(prefs)
 }
 
-func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
-	if viewW < 120 || viewH < 120 {
-		return
-	}
-	body := rs.chapterBody.Peek()
-	title := rs.chapterTitlePeek()
+// layoutText lays out a chapter for a view of the given size, and reports
+// whether it is in two pages side by side.
+func (rs *readerState) layoutText(title, body string, ruby []text.Ruby, viewW, viewH float32, prefs ReaderPrefs) (*typeset.ChapterLayout, bool) {
 	// Reserve room for header (28) + footer (26) + margins.
 	dbl := doublePageFor(viewW, viewH, prefs)
 	colW := viewW - 2*prefs.MarginX
@@ -509,7 +517,7 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		Bold:          prefs.FontBold,
 		LetterSpacing: prefs.LetterSpacing,
 		SplitDash:     rs.app.cfg.SplitDash,
-		Ruby:          rs.content.ruby,
+		Ruby:          ruby,
 	}
 	if b := rs.book.Peek(); b != nil {
 		bookURL := b.URL
@@ -519,7 +527,14 @@ func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
 		}
 		cfg.ImageStyle = images.imageStyle(b)
 	}
-	lay := typeset.Layout(title, body, cfg)
+	return typeset.Layout(title, body, cfg), dbl
+}
+
+func (rs *readerState) relayout(viewW, viewH float32, prefs ReaderPrefs) {
+	if viewW < 120 || viewH < 120 {
+		return
+	}
+	lay, dbl := rs.layoutText(rs.chapterTitlePeek(), rs.chapterBody.Peek(), rs.content.ruby, viewW, viewH, prefs)
 
 	rs.layoutMu.Lock()
 	rs.layout = lay
@@ -786,6 +801,8 @@ func (a *App) readerView() {
 	}, func(k, _ layoutKey) {
 		if k.w > 0 && k.h > 0 {
 			rs.relayout(float32(k.w), float32(k.h), k.prefs)
+			rs.laidFor = k
+			rs.layoutNextChapter()
 		}
 	})
 
@@ -1177,9 +1194,18 @@ func (a *App) readerPagedSurface() {
 		}
 
 		// Top subtle header (chapter title)
-		if title := rs.chapterTitlePeek(); title != "" {
+		header := func(title string) {
+			if title == "" {
+				return
+			}
 			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
 			p.Text(hdr, leftX, topHeaderY, rt.Muted)
+		}
+		if next, h := rs.autoRevealChapter(lay, r.H); next != nil {
+			p.Clip(myui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, 0, func() { header(next.title()) })
+			p.Clip(myui.Rect{X: r.X, Y: r.Y + h, W: r.W, H: r.H - h}, 0, func() { header(rs.chapterTitlePeek()) })
+		} else {
+			header(rs.chapterTitlePeek())
 		}
 		if rs.fromCache.Peek() {
 			badge := p.ShapeText(locales.ReaderOfflineCache(), s.FontSize(10), 0)
