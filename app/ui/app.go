@@ -687,8 +687,14 @@ func (a *App) toggleReaderTheme() {
 
 func (a *App) applyTheme(dark bool) {
 	if c := a.context(); c != nil {
-		c.SetTheme(kit.AppTheme(dark))
+		c.SetTheme(a.appTheme(dark))
 	}
+}
+
+func (a *App) appTheme(dark bool) *myui.Theme {
+	t := kit.AppTheme(dark)
+	t.Font = a.appFontFamily(a.prefs.Peek().AppFontChoice)
+	return t
 }
 
 // View returns the root MyGo UI view function.
@@ -710,13 +716,15 @@ func (a *App) View() {
 		screen := a.screen.Get()
 		prefs := a.prefs.Get()
 		systemDark := a.systemDark.Get()
+		a.fontVersion.Get()
+		a.fonts.list.Get()
+		base := a.appTheme(prefs.EffectiveDark(systemDark))
 		if screen == ScreenReader {
-			base := kit.AppTheme(prefs.EffectiveDark(systemDark))
 			rt := prefs.EffectiveReaderTheme(systemDark)
 			c.SetTheme(readerWindowTheme(base, rt))
 			return
 		}
-		c.SetTheme(kit.AppTheme(prefs.EffectiveDark(systemDark)))
+		c.SetTheme(base)
 	})
 	myui.ToastViewport(func(v myui.Element) {
 		// In the layer's flow, not absolute: MyGo sizes an absolute box to the

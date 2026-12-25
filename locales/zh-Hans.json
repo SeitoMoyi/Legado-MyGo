@@ -1989,16 +1989,27 @@
   "fontMono": "等宽",
   "fontDefault": "默认",
   "fontDeleteConfirmTitle": "删除字体？",
-  "fontDeleteConfirmBody": "将从设备删除“{label}”。如果正在使用，阅读字体会恢复为默认。",
+  "fontDeleteConfirmBody": "将从设备删除“{label}”。{effect}",
   "@fontDeleteConfirmBody": {
     "placeholders": {
       "label": {
         "type": "String"
+      },
+      "effect": {
+        "type": "String"
       }
     }
   },
+  "fontDeleteEffectBoth": "阅读字体和界面字体正在使用它，删除后两者都会恢复为默认。",
+  "fontDeleteEffectReader": "阅读字体正在使用它，删除后阅读字体会恢复为默认。",
+  "fontDeleteEffectApp": "界面字体正在使用它，删除后界面字体会恢复为默认。",
+  "fontDeleteEffectNone": "当前没有字体设置在使用它。",
   "fontDeleteConfirmDelete": "删除字体",
   "fontReaderFontTitle": "阅读字体",
+  "appFontTitle": "界面字体",
+  "appFontDesc": "用于书架、搜索、设置、对话框和阅读器菜单，不影响书籍正文",
+  "appFontChoose": "选择界面字体",
+  "appFontMissingFallback": "所选界面字体已丢失或损坏，已恢复默认字体",
   "fontCurrent": "当前：{font}",
   "@fontCurrent": {
     "placeholders": {

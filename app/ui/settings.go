@@ -373,6 +373,20 @@ func (a *App) settingsAppearanceView() {
 			}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 
+		a.settingsCard(locales.AppFontTitle(), 12, func() {
+			myui.Text(locales.AppFontDesc()).Style(
+				s.FontSize(12),
+				s.TextColor(s.Palette.TextMuted),
+			)
+			kit.PlainButton("").Children(func() {
+				myui.Text(func() string {
+					return locales.FontCurrent(a.appFontLabel(a.prefs.Get().AppFontChoice))
+				}).Style(s.SingleLine(true))
+			}).Label(locales.AppFontChoose()).OnClick(func() {
+				a.fonts.openAppDialog()
+			}).Style(s.Width(s.Fill), s.Justify(s.Start))
+		})
+
 		a.settingsCard(locales.SettingsLanguage(), 12, func() {
 			myui.Text(locales.SettingsLanguageDesc()).Style(
 				s.FontSize(12),

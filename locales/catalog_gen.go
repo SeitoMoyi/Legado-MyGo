@@ -8482,16 +8482,64 @@ func (msgs Messages) FontDeleteConfirmTitle() string {
 	return Catalog.Format(msgs.locale, "fontDeleteConfirmTitle", nil)
 }
 
-// FontDeleteConfirmBody says "将从设备删除“{label}”。如果正在使用，阅读字体会恢复为默认。"
+// FontDeleteConfirmBody says "将从设备删除“{label}”。{effect}"
 // in the language the app shows.
-func FontDeleteConfirmBody(label string) string {
-	return Catalog.Say("fontDeleteConfirmBody", map[string]any{"label": label})
+func FontDeleteConfirmBody(label string, effect string) string {
+	return Catalog.Say("fontDeleteConfirmBody", map[string]any{"label": label, "effect": effect})
 }
 
-// FontDeleteConfirmBody says "将从设备删除“{label}”。如果正在使用，阅读字体会恢复为默认。"
+// FontDeleteConfirmBody says "将从设备删除“{label}”。{effect}"
 // in the language of msgs.
-func (msgs Messages) FontDeleteConfirmBody(label string) string {
-	return Catalog.Format(msgs.locale, "fontDeleteConfirmBody", map[string]any{"label": label})
+func (msgs Messages) FontDeleteConfirmBody(label string, effect string) string {
+	return Catalog.Format(msgs.locale, "fontDeleteConfirmBody", map[string]any{"label": label, "effect": effect})
+}
+
+// FontDeleteEffectBoth says "阅读字体和界面字体正在使用它，删除后两者都会恢复为默认。"
+// in the language the app shows.
+func FontDeleteEffectBoth() string {
+	return Catalog.Say("fontDeleteEffectBoth", nil)
+}
+
+// FontDeleteEffectBoth says "阅读字体和界面字体正在使用它，删除后两者都会恢复为默认。"
+// in the language of msgs.
+func (msgs Messages) FontDeleteEffectBoth() string {
+	return Catalog.Format(msgs.locale, "fontDeleteEffectBoth", nil)
+}
+
+// FontDeleteEffectReader says "阅读字体正在使用它，删除后阅读字体会恢复为默认。"
+// in the language the app shows.
+func FontDeleteEffectReader() string {
+	return Catalog.Say("fontDeleteEffectReader", nil)
+}
+
+// FontDeleteEffectReader says "阅读字体正在使用它，删除后阅读字体会恢复为默认。"
+// in the language of msgs.
+func (msgs Messages) FontDeleteEffectReader() string {
+	return Catalog.Format(msgs.locale, "fontDeleteEffectReader", nil)
+}
+
+// FontDeleteEffectApp says "界面字体正在使用它，删除后界面字体会恢复为默认。"
+// in the language the app shows.
+func FontDeleteEffectApp() string {
+	return Catalog.Say("fontDeleteEffectApp", nil)
+}
+
+// FontDeleteEffectApp says "界面字体正在使用它，删除后界面字体会恢复为默认。"
+// in the language of msgs.
+func (msgs Messages) FontDeleteEffectApp() string {
+	return Catalog.Format(msgs.locale, "fontDeleteEffectApp", nil)
+}
+
+// FontDeleteEffectNone says "当前没有字体设置在使用它。"
+// in the language the app shows.
+func FontDeleteEffectNone() string {
+	return Catalog.Say("fontDeleteEffectNone", nil)
+}
+
+// FontDeleteEffectNone says "当前没有字体设置在使用它。"
+// in the language of msgs.
+func (msgs Messages) FontDeleteEffectNone() string {
+	return Catalog.Format(msgs.locale, "fontDeleteEffectNone", nil)
 }
 
 // FontDeleteConfirmDelete says "删除字体"
@@ -8516,6 +8564,54 @@ func FontReaderFontTitle() string {
 // in the language of msgs.
 func (msgs Messages) FontReaderFontTitle() string {
 	return Catalog.Format(msgs.locale, "fontReaderFontTitle", nil)
+}
+
+// AppFontTitle says "界面字体"
+// in the language the app shows.
+func AppFontTitle() string {
+	return Catalog.Say("appFontTitle", nil)
+}
+
+// AppFontTitle says "界面字体"
+// in the language of msgs.
+func (msgs Messages) AppFontTitle() string {
+	return Catalog.Format(msgs.locale, "appFontTitle", nil)
+}
+
+// AppFontDesc says "用于书架、搜索、设置、对话框和阅读器菜单，不影响书籍正文"
+// in the language the app shows.
+func AppFontDesc() string {
+	return Catalog.Say("appFontDesc", nil)
+}
+
+// AppFontDesc says "用于书架、搜索、设置、对话框和阅读器菜单，不影响书籍正文"
+// in the language of msgs.
+func (msgs Messages) AppFontDesc() string {
+	return Catalog.Format(msgs.locale, "appFontDesc", nil)
+}
+
+// AppFontChoose says "选择界面字体"
+// in the language the app shows.
+func AppFontChoose() string {
+	return Catalog.Say("appFontChoose", nil)
+}
+
+// AppFontChoose says "选择界面字体"
+// in the language of msgs.
+func (msgs Messages) AppFontChoose() string {
+	return Catalog.Format(msgs.locale, "appFontChoose", nil)
+}
+
+// AppFontMissingFallback says "所选界面字体已丢失或损坏，已恢复默认字体"
+// in the language the app shows.
+func AppFontMissingFallback() string {
+	return Catalog.Say("appFontMissingFallback", nil)
+}
+
+// AppFontMissingFallback says "所选界面字体已丢失或损坏，已恢复默认字体"
+// in the language of msgs.
+func (msgs Messages) AppFontMissingFallback() string {
+	return Catalog.Format(msgs.locale, "appFontMissingFallback", nil)
 }
 
 // FontCurrent says "当前：{font}"

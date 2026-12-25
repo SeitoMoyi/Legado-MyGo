@@ -54,6 +54,7 @@ type fontState struct {
 	busy        *myui.Signal[bool]
 	status      *myui.Signal[string]
 	dialog      *myui.Signal[bool]
+	targetApp   *myui.Signal[bool]
 	deleteOpen  *myui.Signal[bool]
 	deleteID    *myui.Signal[string]
 	deleteLabel *myui.Signal[string]
@@ -68,6 +69,7 @@ func newFontState(app *App) *fontState {
 		busy:        myui.NewSignal(false),
 		status:      myui.NewSignal(""),
 		dialog:      myui.NewSignal(false),
+		targetApp:   myui.NewSignal(false),
 		deleteOpen:  myui.NewSignal(false),
 		deleteID:    myui.NewSignal(""),
 		deleteLabel: myui.NewSignal(""),
@@ -75,23 +77,46 @@ func newFontState(app *App) *fontState {
 }
 
 func (fs *fontState) startOnLaunch() {
+	p := fs.app.prefs.Peek()
+	readerImport := strings.HasPrefix(p.FontChoice, readerFontImportPrefix)
+	appImport := strings.HasPrefix(p.AppFontChoice, readerFontImportPrefix)
 	dir := fs.app.fontsDir()
 	if dir == "" {
-		if strings.HasPrefix(fs.app.prefs.Peek().FontChoice, readerFontImportPrefix) {
+		if readerImport || appImport {
 			fs.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-				p.FontChoice = readerFontDefault
+				if strings.HasPrefix(p.FontChoice, readerFontImportPrefix) {
+					p.FontChoice = readerFontDefault
+				}
+				if strings.HasPrefix(p.AppFontChoice, readerFontImportPrefix) {
+					p.AppFontChoice = ""
+				}
 				return p
 			})
-			fs.app.Toast(locales.FontMissingFallback(), true)
+			if readerImport {
+				fs.app.Toast(locales.FontMissingFallback(), true)
+			}
+			if appImport {
+				fs.app.Toast(locales.AppFontMissingFallback(), true)
+			}
 		}
 		return
 	}
-	if strings.HasPrefix(fs.app.prefs.Peek().FontChoice, readerFontImportPrefix) || fontDirHasFonts(dir) {
+	if readerImport || appImport || fontDirHasFonts(dir) {
 		fs.app.refreshFontsAsync(nil, "")
 	}
 }
 
 func (fs *fontState) openDialog() {
+	fs.targetApp.Set(false)
+	fs.openDialogView()
+}
+
+func (fs *fontState) openAppDialog() {
+	fs.targetApp.Set(true)
+	fs.openDialogView()
+}
+
+func (fs *fontState) openDialogView() {
 	fs.dialog.Set(true)
 	if !fs.loaded && !fs.busy.Peek() {
 		fs.app.refreshFontsAsync(nil, "")
@@ -131,9 +156,16 @@ func (fs *fontState) confirmDelete() {
 	if id == "" || !storedFontFileName(id) || fs.busy.Peek() {
 		return
 	}
-	if fs.app.prefs.Peek().FontChoice == readerFontImportPrefix+id {
+	key := readerFontImportPrefix + id
+	prefs := fs.app.prefs.Peek()
+	if prefs.FontChoice == key || prefs.AppFontChoice == key {
 		fs.app.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
-			p.FontChoice = readerFontDefault
+			if p.FontChoice == key {
+				p.FontChoice = readerFontDefault
+			}
+			if p.AppFontChoice == key {
+				p.AppFontChoice = ""
+			}
 			return p
 		})
 	}
@@ -212,13 +244,25 @@ func (a *App) refreshFontsAsync(paths []string, removeID string) {
 			}
 
 			current := a.prefs.Peek()
-			if strings.HasPrefix(current.FontChoice, readerFontImportPrefix) {
-				if _, ok := findReaderFont(res.fonts, current.FontChoice); !ok {
-					a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+			_, readerFound := findReaderFont(res.fonts, current.FontChoice)
+			_, appFound := findReaderFont(res.fonts, current.AppFontChoice)
+			readerMissing := strings.HasPrefix(current.FontChoice, readerFontImportPrefix) && !readerFound
+			appMissing := strings.HasPrefix(current.AppFontChoice, readerFontImportPrefix) && !appFound
+			if readerMissing || appMissing {
+				a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+					if readerMissing {
 						p.FontChoice = readerFontDefault
-						return p
-					})
+					}
+					if appMissing {
+						p.AppFontChoice = ""
+					}
+					return p
+				})
+				if readerMissing {
 					a.Toast(locales.FontMissingFallback(), true)
+				}
+				if appMissing {
+					a.Toast(locales.AppFontMissingFallback(), true)
 				}
 			}
 			if res.registeredAny {
@@ -509,6 +553,56 @@ func (a *App) readerFontFamily(prefs ReaderPrefs) string {
 	return a.fontFamilyForChoice(prefs.FontChoice)
 }
 
+func (a *App) appFontFamily(choice string) string {
+	return appFontFamilyIn(a.fonts.list.Peek(), choice)
+}
+
+// appFontFamilyIn resolves the interface font. system-ui falls back to the
+// desktop's interface font on Linux (and system sans on Android), never the
+// reader's serif chain. "" leaves Theme.Font at MyGo's system default.
+func appFontFamilyIn(list []readerFont, choice string) string {
+	switch choice {
+	case readerFontSans:
+		return "sans-serif"
+	case readerFontMono:
+		return "monospace"
+	case readerFontDefault, "":
+		return ""
+	}
+	if strings.HasPrefix(choice, readerFontImportPrefix) {
+		if f, ok := findReaderFont(list, choice); ok {
+			return f.Registered + ", system-ui"
+		}
+	}
+	return ""
+}
+
+// readerHeaderFont is the font of the chapter title above a page: the chosen
+// interface font, or the default book font.
+func (a *App) readerHeaderFont(prefs ReaderPrefs) string {
+	if family := a.appFontFamily(prefs.AppFontChoice); family != "" {
+		return family
+	}
+	return a.cfg.FontFamily()
+}
+
+func (a *App) appFontLabel(choice string) string {
+	switch choice {
+	case readerFontSans:
+		return locales.FontSystemSans()
+	case readerFontMono:
+		return locales.FontMono()
+	case readerFontDefault, "":
+		return locales.FontDefault()
+	}
+	if strings.HasPrefix(choice, readerFontImportPrefix) {
+		if f, ok := findReaderFont(a.fonts.list.Get(), choice); ok {
+			return f.Family
+		}
+	}
+	return locales.FontDefault()
+}
+
 func (a *App) readerFontLabel(choice string) string {
 	switch choice {
 	case readerFontSans:
@@ -534,13 +628,57 @@ func (a *App) chooseReaderFont(key string) {
 	a.fonts.dialog.Set(false)
 }
 
+func (a *App) dialogFontChoiceGet() string {
+	p := a.prefs.Get()
+	if a.fonts.targetApp.Get() {
+		return p.AppFontChoice
+	}
+	return p.FontChoice
+}
+
+func (a *App) dialogFontSelected(key string) bool {
+	choice := a.dialogFontChoiceGet()
+	if a.fonts.targetApp.Get() && choice == "" {
+		choice = readerFontDefault
+	}
+	return choice == key
+}
+
+func (a *App) chooseDialogFont(key string) {
+	if a.fonts.targetApp.Peek() {
+		if key == readerFontDefault {
+			key = ""
+		}
+		a.updatePrefs(func(p ReaderPrefs) ReaderPrefs {
+			p.AppFontChoice = key
+			return p
+		})
+		a.fonts.dialog.Set(false)
+		return
+	}
+	a.chooseReaderFont(key)
+}
+
 func (a *App) viewReaderFontDialogs() {
 	a.readerFontDialogView()
 	myui.AlertDialog(
 		a.fonts.deleteOpen,
 		locales.FontDeleteConfirmTitle(),
 		func() string {
-			return locales.FontDeleteConfirmBody(a.fonts.deleteLabel.Get())
+			key := readerFontImportPrefix + a.fonts.deleteID.Get()
+			p := a.prefs.Get()
+			readerUsed := p.FontChoice == key
+			appUsed := p.AppFontChoice == key
+			effect := locales.FontDeleteEffectNone()
+			switch {
+			case readerUsed && appUsed:
+				effect = locales.FontDeleteEffectBoth()
+			case readerUsed:
+				effect = locales.FontDeleteEffectReader()
+			case appUsed:
+				effect = locales.FontDeleteEffectApp()
+			}
+			return locales.FontDeleteConfirmBody(a.fonts.deleteLabel.Get(), effect)
 		},
 		myui.AlertButton{Label: locales.KitCancel()},
 		myui.AlertButton{Label: locales.FontDeleteConfirmDelete(), Destructive: true, OnClick: func() {
@@ -551,15 +689,33 @@ func (a *App) viewReaderFontDialogs() {
 
 func (a *App) readerFontDialogView() {
 	keyboardDialog(a.fonts.dialog, func(panel myui.Element) {
-		panel.Label(locales.FontReaderFontTitle()).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
-		myui.Text(locales.FontReaderFontTitle()).Style(s.FontSize(17), s.FontWeight(s.Bold))
+		title := func() string {
+			if a.fonts.targetApp.Get() {
+				return locales.AppFontTitle()
+			}
+			return locales.FontReaderFontTitle()
+		}
+		panel.Label(title).Style(s.Width(500), s.MaxWidth(s.Percent(92)), s.Gap(12))
+		myui.Text(title).Style(s.FontSize(17), s.FontWeight(s.Bold))
 		myui.Text(func() string {
-			return locales.FontCurrent(a.readerFontLabel(a.prefs.Get().FontChoice))
+			choice := a.dialogFontChoiceGet()
+			if a.fonts.targetApp.Get() {
+				return locales.FontCurrent(a.appFontLabel(choice))
+			}
+			return locales.FontCurrent(a.readerFontLabel(choice))
 		}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 
-		a.fontChoiceButton(readerFontDefault, locales.FontDefault(), a.cfg.FontFamily())
-		a.fontChoiceButton(readerFontSans, locales.FontSystemSans(), "sans-serif")
-		a.fontChoiceButton(readerFontMono, locales.FontMono(), "monospace")
+		myui.Dynamic(func() {
+			preview := a.cfg.FontFamily()
+			if a.fonts.targetApp.Get() {
+				preview = "system-ui"
+			}
+			a.fontChoiceButton(readerFontDefault, locales.FontDefault(), preview)
+		})
+		myui.Show(func() bool { return !a.fonts.targetApp.Get() }, func() {
+			a.fontChoiceButton(readerFontSans, locales.FontSystemSans(), "sans-serif")
+			a.fontChoiceButton(readerFontMono, locales.FontMono(), "monospace")
+		})
 
 		myui.Divider()
 		myui.Text(locales.FontImportedSection()).Style(s.FontSize(13), s.FontWeight(s.Semibold))
@@ -576,19 +732,19 @@ func (a *App) readerFontDialogView() {
 					// needs its own text to end in "…".
 					kit.PlainButton("").Children(func() {
 						myui.Text(func() string {
-							if a.prefs.Get().FontChoice == font.Key() {
+							if a.dialogFontSelected(font.Key()) {
 								return locales.FontInUseSuffix(font.Family)
 							}
 							return font.Family
 						}).Style(s.SingleLine(true))
 					}).Label(locales.FontSelectLabel(font.Key())).OnClick(func() {
-						a.chooseReaderFont(font.Key())
+						a.chooseDialogFont(font.Key())
 					}).Style(
 						s.Width(s.Fill),
 						s.Font(font.Registered),
 						s.Justify(s.Start),
 						s.Dynamic(func() s.Attr {
-							if a.prefs.Get().FontChoice == font.Key() {
+							if a.dialogFontSelected(font.Key()) {
 								return selectedButtonStyle()
 							}
 							return s.Of()
@@ -626,18 +782,18 @@ func (a *App) readerFontDialogView() {
 
 func (a *App) fontChoiceButton(key, label, preview string) {
 	kit.PlainButton(func() string {
-		if a.prefs.Get().FontChoice == key {
+		if a.dialogFontSelected(key) {
 			return locales.FontInUseSuffix(label)
 		}
 		return label
 	}).Label(locales.FontSelectLabel(key)).OnClick(func() {
-		a.chooseReaderFont(key)
+		a.chooseDialogFont(key)
 	}).Style(
 		s.Width(s.Fill),
 		s.Font(preview),
 		s.Justify(s.Start),
 		s.Dynamic(func() s.Attr {
-			if a.prefs.Get().FontChoice == key {
+			if a.dialogFontSelected(key) {
 				return selectedButtonStyle()
 			}
 			return s.Of()

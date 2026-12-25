@@ -1198,7 +1198,7 @@ func (a *App) readerPagedSurface() {
 			if title == "" {
 				return
 			}
-			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.cfg.FontFamily())), max(r.W-2*prefs.MarginX-80, 60))
+			hdr := p.ShapeText(title, s.Of(s.FontSize(11), s.Font(a.readerHeaderFont(prefs))), max(r.W-2*prefs.MarginX-80, 60))
 			p.Text(hdr, leftX, topHeaderY, rt.Muted)
 		}
 		if next, h := rs.autoRevealChapter(lay, r.H); next != nil {

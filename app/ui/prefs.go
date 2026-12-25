@@ -101,6 +101,7 @@ type ReaderPrefs struct {
 	DarkUI           bool    `json:"darkUi"`
 	ClickActions     [9]int  `json:"clickActions"`
 	FontChoice       string  `json:"fontChoice"`
+	AppFontChoice    string  `json:"appFontChoice,omitempty"`
 	FontBold         bool    `json:"fontBold"`
 	LetterSpacing    float32 `json:"letterSpacing"`
 	ChineseConverter int     `json:"chineseConverterType"`
