@@ -152,10 +152,28 @@ func hitTapZone(x, y, width, height float32) int {
 	return row*3 + col
 }
 
+// readingTapZone tells the zone of a tap on the reading surface. The place of
+// the event is already inside the safe area. A tap beside the camera cutout is
+// left or right of it (readerSideSlop) and counts for the nearest column.
 func readingTapZone(e myui.PointerEvent, size myui.Size, insets myui.Insets) int {
 	width := size.Width - insets.Left - insets.Right
 	height := size.Height - insets.Top - insets.Bottom
-	return hitTapZone(e.X-insets.Left, e.Y-insets.Top, width, height)
+	return hitTapZone(min(max(e.X, 0), width-1), e.Y, width, height)
+}
+
+// readerSideSlop lets the reading surface take touches in the strips beside
+// it, which a phone on its side leaves free for the camera. Nothing may reach
+// the text under the contents or a picture, which leave the strips open.
+func (a *App) readerSideSlop() s.Attr {
+	c := myui.Current()
+	rs := a.reader
+	return s.Dynamic(func() s.Attr {
+		in := c.SafeArea().Get()
+		if rs.showTOC.Get() || rs.preview.Get().Open {
+			in = myui.Insets{}
+		}
+		return s.Of(s.HitSlopLeft(in.Left), s.HitSlopRight(in.Right))
+	})
 }
 
 func (a *App) openTapZoneDialog() {

@@ -1152,6 +1152,7 @@ func (a *App) readerPagedSurface() {
 	myui.Box().Ref(&canvas).Label(locales.ReaderReadingBody()).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
+		a.readerSideSlop(),
 	).OnPointer(func(e myui.PointerEvent) {
 		prefs := a.prefs.Peek()
 		viewH := c.Size().Peek().Height
@@ -1315,6 +1316,7 @@ func (a *App) readerScrollSurface() {
 			// Without an axis the surface would follow a finger going down too,
 			// and the text would never scroll by touch.
 		}).DragAxis(s.Horizontal).Style(
+			a.readerSideSlop(),
 			s.Width(s.Fill),
 			s.Grow(1),
 			s.MinWidth(0),

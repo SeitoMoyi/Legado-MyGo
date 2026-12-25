@@ -46,14 +46,19 @@ func TestHitTapZoneCoversAllNineRegions(t *testing.T) {
 func TestReadingTapZoneUsesSafeArea(t *testing.T) {
 	size := myui.Size{Width: 420, Height: 760}
 	insets := myui.Insets{Top: 40, Right: 20, Bottom: 20, Left: 20}
-	// This point is outside the old, inset-unaware top-left third but inside
-	// the reading surface's top-left third once the safe area is removed.
-	event := myui.PointerEvent{X: 145, Y: 260}
-	if got := readingTapZone(event, size, insets); got != 0 {
-		t.Fatalf("safe-area top-left zone = %d, want 0", got)
-	}
-	if got := readingTapZone(myui.PointerEvent{X: 10, Y: 100}, size, insets); got != -1 {
-		t.Fatalf("point in safe inset zone = %d, want -1", got)
+	// The surface is 380 x 700, and the event is placed inside it.
+	for _, tc := range []struct {
+		x, y float32
+		want int
+	}{
+		{0, 0, 0}, {125, 232, 0}, {128, 232, 1}, {125, 235, 3},
+		{252, 350, 4}, {255, 350, 5}, {379, 699, 8},
+		{-15, 100, 0}, {-15, 350, 3}, {395, 350, 5}, {395, 600, 8}, // beside it
+		{100, -1, -1}, {100, 700, -1},
+	} {
+		if got := readingTapZone(myui.PointerEvent{X: tc.x, Y: tc.y}, size, insets); got != tc.want {
+			t.Errorf("(%v,%v) zone = %d, want %d", tc.x, tc.y, got, tc.want)
+		}
 	}
 }
 
