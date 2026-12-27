@@ -231,10 +231,15 @@ func (a *App) settingsAppBgView() {
 			if targetDark {
 				colSig = a.appBg.nightColor
 			}
+			picked := opaquePick(colSig)
 			myui.Effect(func() {
 				hex := a.prefs.Get().AppBgColorFor(targetDark)
 				want, _, _ := kit.AppBgBase(hex, targetDark)
-				if colSig.Peek() != want {
+				c := colSig.Peek()
+				if c.A != 255 && s.RGB(c.R, c.G, c.B) == want {
+					return // being typed; opaquePick takes the opacity out
+				}
+				if c != want {
 					colSig.Set(want)
 				}
 			})
@@ -242,11 +247,7 @@ func (a *App) settingsAppBgView() {
 			a.settingsCard("", 12, func() {
 				myui.Field(locales.AppBgColorLabel(), func() {
 					myui.ColorWell(colSig).OnChange(func() {
-						c := colSig.Peek()
-						opaque := s.RGB(c.R, c.G, c.B)
-						if c.A != 255 {
-							colSig.Set(opaque)
-						}
+						opaque := picked()
 						next := a.prefs.Peek()
 						next.setAppBgColorFor(targetDark, fmt.Sprintf("#%02x%02x%02x", opaque.R, opaque.G, opaque.B))
 						a.applyPrefs(next, false)

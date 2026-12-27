@@ -227,6 +227,7 @@ func (a *App) customColorDialog() {
 			return rt.FG
 		}
 		pick := myui.NewSignal(curColor())
+		picked := opaquePick(pick)
 
 		var cancelTimer func()
 		dirty := false
@@ -355,11 +356,7 @@ func (a *App) customColorDialog() {
 						}
 						return locales.ReaderCustomFGColor()
 					}).OnChange(func() {
-						col := pick.Peek()
-						opaque := s.RGB(col.R, col.G, col.B)
-						if col != opaque {
-							pick.Set(opaque)
-						}
+						opaque := picked()
 						id := slot.Peek()
 						next := a.prefs.Peek()
 						if targetBG.Peek() {
