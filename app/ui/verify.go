@@ -664,9 +664,7 @@ func (a *App) verifyDialog() {
 			a.verify.cancelActive(was.req)
 		}
 	})
-	c := myui.Current()
 	myui.DialogFor(a.verify.prompt, func(p *verifyPrompt, panel myui.Element) {
-		leaveTextOnTap(c, panel)
 		switch p.req.kind {
 		case verifyCode:
 			a.verifyCodePanel(p, panel)

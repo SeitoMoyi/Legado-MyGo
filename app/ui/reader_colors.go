@@ -354,12 +354,6 @@ func (a *App) customColorDialog() {
 							return locales.ReaderCustomBGColor()
 						}
 						return locales.ReaderCustomFGColor()
-					}).ObserveInput(func(ev myui.InputEvent) {
-						// ColorPicker's hex field is its own TextInput; keep the dialog's
-						// leaveTextOnTap from blurring it on a touch tap.
-						if ev.Kind == myui.InputPointerDown {
-							pressOnField.Store(true)
-						}
 					}).OnChange(func() {
 						col := pick.Peek()
 						opaque := s.RGB(col.R, col.G, col.B)

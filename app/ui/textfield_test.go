@@ -71,8 +71,8 @@ func TestTappedButtonKeepsUnfinishedWord(t *testing.T) {
 	}
 }
 
-// A search history entry goes away as it is tapped, and MyGo then leaves the
-// focus where it was: the keyboard would stay up, with the text menu open.
+// A search history entry goes away as it is tapped. The keyboard must close all
+// the same, with no text menu open (egoist/mygo#4633).
 func TestTappedButtonThatGoesAwayClosesKeyboard(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `<div class="item"><a class="title" href="/book/1">found</a><span class="author">someone</span></div>`)
